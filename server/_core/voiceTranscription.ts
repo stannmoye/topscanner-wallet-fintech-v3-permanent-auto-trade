@@ -26,6 +26,7 @@
  * ```
  */
 import { ENV } from "./env";
+import { resolveProviderApiKey } from "./providerApiKeys";
 
 export type TranscribeOptions = {
   audioUrl: string; // URL to the audio file (e.g., S3 URL)
@@ -74,19 +75,21 @@ export async function transcribeAudio(
   options: TranscribeOptions
 ): Promise<TranscriptionResponse | TranscriptionError> {
   try {
+    const transcriptionApiBaseUrl = ENV.transcriptionApiBaseUrl;
+    const transcriptionApiKey = (await resolveProviderApiKey("transcription-api")) || "";
     // Step 1: Validate environment configuration
-    if (!ENV.transcriptionApiBaseUrl) {
+    if (!transcriptionApiBaseUrl) {
       return {
         error: "Voice transcription service is not configured",
         code: "SERVICE_ERROR",
-        details: "AI_API_BASE_URL is not set"
+        details: "TRANSCRIPTION_API_BASE_URL is not set"
       };
     }
-    if (!ENV.transcriptionApiKey && !["localhost", "127.0.0.1", "::1"].includes(new URL(ENV.transcriptionApiBaseUrl).hostname)) {
+    if (!transcriptionApiKey && !["localhost", "127.0.0.1", "::1"].includes(new URL(transcriptionApiBaseUrl).hostname)) {
       return {
         error: "Voice transcription service authentication is missing",
         code: "SERVICE_ERROR",
-        details: "AI_API_KEY is required for a remote transcription provider"
+        details: "TRANSCRIPTION_API_KEY is required for a remote transcription provider"
       };
     }
 
@@ -143,7 +146,7 @@ export async function transcribeAudio(
     formData.append("prompt", prompt);
 
     // Step 4: Call the transcription service
-    const baseUrl = `${ENV.transcriptionApiBaseUrl.replace(/\/+$/, "")}/`;
+    const baseUrl = `${transcriptionApiBaseUrl.replace(/\/+$/, "")}/`;
 
     const fullUrl = new URL(
       "v1/audio/transcriptions",
@@ -153,7 +156,7 @@ export async function transcribeAudio(
     const response = await fetch(fullUrl, {
       method: "POST",
       headers: {
-        ...(ENV.transcriptionApiKey ? { authorization: `Bearer ${ENV.transcriptionApiKey}` } : {}),
+        ...(transcriptionApiKey ? { authorization: `Bearer ${transcriptionApiKey}` } : {}),
         "Accept-Encoding": "identity",
       },
       body: formData,

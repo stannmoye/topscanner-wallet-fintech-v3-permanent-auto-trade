@@ -1,6 +1,7 @@
 /** Google Maps REST integration using the deployment-owned server API key. */
 
 import { ENV } from "./env";
+import { resolveProviderApiKey } from "./providerApiKeys";
 
 // ============================================================================
 // Configuration
@@ -11,8 +12,8 @@ type MapsConfig = {
   apiKey: string;
 };
 
-function getMapsConfig(): MapsConfig {
-  const apiKey = ENV.mapsServerApiKey;
+async function getMapsConfig(): Promise<MapsConfig> {
+  const apiKey = (await resolveProviderApiKey("google-maps")) || "";
   if (!apiKey) throw new Error("Google Maps is optional; configure GOOGLE_MAPS_SERVER_KEY to enable server-side map APIs");
   return { baseUrl: "https://maps.googleapis.com", apiKey };
 }
@@ -39,7 +40,7 @@ export async function makeRequest<T = unknown>(
   params: Record<string, unknown> = {},
   options: RequestOptions = {}
 ): Promise<T> {
-  const { baseUrl, apiKey } = getMapsConfig();
+  const { baseUrl, apiKey } = await getMapsConfig();
 
   // Requests go directly to the provider API; no hosted proxy is involved.
   const url = new URL(endpoint.replace(/^\/+/, ""), baseUrl + "/");

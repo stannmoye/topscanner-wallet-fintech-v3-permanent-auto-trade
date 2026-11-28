@@ -33,7 +33,7 @@ import {
   TENDER_INGEST_RETRY_BASE_DELAY_MS,
 } from "./ingest";
 import { readZipEntries } from "./zip";
-import { fetchText, TENDER_HTTP_MAX_RESPONSE_BYTES } from "./http";
+import { fetchJson, fetchText, TENDER_HTTP_MAX_RESPONSE_BYTES } from "./http";
 import { WORKER_HEALTH_REGISTRY } from "../../_core/workerHealth";
 
 const read = (relative: string) => readFileSync(new URL(relative, import.meta.url), "utf8");
@@ -436,6 +436,32 @@ describe("Tender Bid Stage 6 — bounded memory on source responses", () => {
       headers: { "content-length": String(TENDER_HTTP_MAX_RESPONSE_BYTES + 1) },
     })));
     await expect(fetchText("https://example.org/oversized")).rejects.toThrow(/exceeds the .*byte limit/);
+  });
+
+  it("shows bounded provider error details while redacting API keys from URLs and bodies", async () => {
+    const secret = "test-secret-key";
+    vi.stubGlobal("fetch", () => Promise.resolve(new Response(`invalid key ${secret}`, {
+      status: 403,
+      headers: { "content-type": "text/plain" },
+    })));
+    let message = "";
+    try {
+      await fetchJson(`https://example.org/feed?api_key=${secret}`);
+    } catch (error) {
+      message = error instanceof Error ? error.message : "";
+    }
+    expect(message).toContain("returned 403");
+    expect(message).toContain("invalid key");
+    expect(message).not.toContain(secret);
+    expect(message).toContain("api_key=***");
+  });
+
+  it("explains when a provider returns HTML instead of JSON", async () => {
+    vi.stubGlobal("fetch", () => Promise.resolve(new Response("<!DOCTYPE html><title>Bot check</title>", {
+      status: 200,
+      headers: { "content-type": "text/html" },
+    })));
+    await expect(fetchJson("https://example.org/feed")).rejects.toThrow(/Expected JSON.*text\/html.*Bot check/);
   });
 
   it("refuses a ZIP member whose declared decompressed size exceeds the per-member limit", () => {

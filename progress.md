@@ -1,3 +1,35 @@
+## 2026-11-29 (feat / tender API credentials and source diagnostics) — Admin-managed keys and bounded source fixes
+
+Owner reported tender source errors in the admin portal and requested an API submenu for entering and saving keys so
+they take effect without a redeploy, plus fixes for the customer and admin tender paths and a push to `main`.
+
+- **Admin API keys (`client/src/components/AdminApiKeys.tsx`, `client/src/App.tsx`, `client/src/admin-navigation.ts`).**
+  Replaced the static API placeholder with a real admin submenu for tender credentials and platform AI, image,
+  transcription, and Maps keys. Saves, tests, and removals require an audited reason; key values are never returned to
+  the browser and only masked status is shown.
+- **Credential storage (`server/modules/tender/credentials.ts`, `server/_core/providerApiKeys.ts`, `server/routers.ts`).**
+  Added admin-only procedures and encrypted, audited persistence in `app_settings`. Saved values take precedence over
+  environment fallbacks and are resolved when each provider is called, without a redeploy.
+- **Tender providers and source errors.** SAM.gov, ChileCompra, and KONEPS now use dynamically resolved credentials.
+  Improved shared tender HTTP diagnostics with sanitized, bounded upstream response details and explicit HTML-vs-JSON
+  errors. CanadaBuys now fetches only current new/open notice datasets instead of oversized archives.
+- **Other platform providers and health.** AI, image, transcription, and Maps calls resolve admin-saved keys at request
+  time. API health probes recognize those keys and tender credentials without disclosing them. Environment guidance
+  and the tender specification document the new configuration.
+- **Customer path.** No secret is sent to customer APIs; tender records continue to flow through the shared ingestion
+  pipeline into the customer tender desk. External providers without authorized machine-readable access remain
+  unavailable rather than being scraped as if successful.
+- **Contract coverage.** Added coverage for credential registries and secret non-disclosure, CanadaBuys resource
+  selection, sanitized HTTP errors, and API-key navigation.
+- **Verification:** `pnpm check` passed; `pnpm test` passed (237 files passed, 9 skipped; 2,022 tests passed, 42 skipped);
+  `pnpm build` passed. Build emits a Vite large-chunk advisory.
+- **Live verification limitation:** the supplied production admin login was rejected, so production source health could
+  not be inspected. No valid provider API keys were supplied; successful authenticated live calls remain unverified.
+  Configure keys in the new admin submenu and use its Test action after deployment.
+- **Release status:** `origin/main` was fetched and confirmed at `3e8001a`, including the three previously outstanding
+  tender-bid commits. This API increment is still uncommitted at handoff; commit and push it to `main`, then verify the
+  remote SHA. Hosted deployment and live provider verification remain separate acceptance steps.
+
 ## 2026-11-29 (fix / no balance required to commit) — Every customer can commit; the debit gate is removed
 
 Owner: "Remove the debit — customer does not have to have money before they can commit to bid; let every customer be

@@ -38,10 +38,63 @@ function withDefaults(init: RequestInit | undefined): RequestInit {
   };
 }
 
+function safeRequestUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    for (const [key] of url.searchParams) {
+      if (/api[_-]?key|ticket|servicekey|token|secret|password/i.test(key)) {
+        url.searchParams.set(key, "***");
+      }
+    }
+    return url.toString();
+  } catch {
+    return value.slice(0, 300);
+  }
+}
+
+function redactSensitiveValues(value: string, url: string): string {
+  let result = value;
+  try {
+    const parsed = new URL(url);
+    for (const [key, secret] of parsed.searchParams) {
+      if (secret && secret !== "***" && /api[_-]?key|ticket|servicekey|token|secret|password/i.test(key)) {
+        result = result.split(secret).join("***");
+      }
+    }
+  } catch {
+    // Keep the URL-safe fallback for malformed URLs.
+  }
+  return result
+    .replace(/([?&](?:api[_-]?key|ticket|servicekey|token|secret|password)=)[^&\s"'<>]+/gi, "$1***")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 360);
+}
+
+async function readErrorExcerpt(response: Response, requestUrl: string): Promise<string> {
+  if (!response.body) return "";
+  try {
+    const reader = response.body.getReader();
+    const { value } = await reader.read();
+    await reader.cancel().catch(() => undefined);
+    if (!value) return "";
+    const text = new TextDecoder().decode(value);
+    const safe = redactSensitiveValues(text, requestUrl);
+    return safe ? `: ${safe}` : "";
+  } catch {
+    return "";
+  }
+}
+
 /** Fetch a response, throwing a redaction-safe error when the source rejects the request. */
 export async function fetchResponse(url: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(url, withDefaults(init));
-  if (!response.ok) throw new Error(`${url} returned ${response.status}`);
+  if (!response.ok) {
+    const contentType = response.headers.get("content-type")?.split(";")[0]?.slice(0, 80);
+    const excerpt = await readErrorExcerpt(response, url);
+    throw new Error(`${safeRequestUrl(url)} returned ${response.status}${contentType ? ` (${contentType})` : ""}${excerpt}`);
+  }
   return response;
 }
 
@@ -82,8 +135,18 @@ async function readBoundedBody(response: Response): Promise<Buffer> {
 
 /** Fetch and parse a JSON document, preserving the untouched payload for `rawJson` auditing. */
 export async function fetchJson<T = unknown>(url: string, init?: RequestInit): Promise<T> {
-  const buffer = await readBoundedBody(await fetchResponse(url, init));
-  return JSON.parse(buffer.toString("utf8")) as T;
+  const response = await fetchResponse(url, init);
+  const buffer = await readBoundedBody(response);
+  const text = buffer.toString("utf8");
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    const contentType = response.headers.get("content-type")?.split(";")[0]?.slice(0, 80);
+    const excerpt = redactSensitiveValues(text, url);
+    throw new Error(
+      `Expected JSON from ${safeRequestUrl(url)}${contentType ? ` (${contentType})` : ""}; response begins with ${excerpt.slice(0, 180) || "an empty body"}.`,
+    );
+  }
 }
 
 /** Fetch a text document (CSV, XML, plain text). */

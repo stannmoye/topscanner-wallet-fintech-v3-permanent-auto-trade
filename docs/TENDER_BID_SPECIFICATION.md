@@ -69,8 +69,17 @@ data; it simply stops refreshing and is flagged).
 - Every tender stores its `sourceUrl` and source name, shown to the customer.
 - Each adapter respects the source's robots/ToS and documented rate limits, and identifies the platform
   in its user agent.
-- API keys (SAM.gov, any commercial aggregator) are secrets, read from environment/secret storage,
-  never committed.
+- API keys are secrets, read server-side from encrypted secret storage or an environment fallback,
+  never committed or exposed to customer/admin browser responses.
+- Administrators manage the current keyed sources in **Admin Portal → Tender Bid → Tender API Keys**.
+  SAM.gov, ChileCompra/Mercado Público, and KONEPS/data.go.kr keys are encrypted at rest in
+  `app_settings`, audited on save/removal, and take effect on the next adapter request without a
+  redeploy. The UI exposes only configuration state and a masked key suffix; it can run a live
+  request through the same adapter used by ingestion.
+- A saved key takes precedence over its environment fallback. Removing the saved key resumes the
+  environment value, if set. A provider that does not publish an authorized machine-readable feed
+  cannot be repaired by adding a key to an unrelated adapter; it stays fail-closed and its source
+  health must report the upstream access/format error.
 
 ---
 

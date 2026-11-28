@@ -23,7 +23,7 @@ const CANADA_BUYS_DATASET_ID = "6abd20d4-7a1c-4b38-baa2-9525d0bb2fd2";
 const CANADA_BUYS_PACKAGE_URL = `https://open.canada.ca/data/api/3/action/package_show?id=${CANADA_BUYS_DATASET_ID}`;
 const CANADA_BUYS_LISTING_URL = "https://canadabuys.canada.ca/en/tender-opportunities";
 const CANADA_BUYS_PAGE_SIZE = 2000;
-const CANADA_BUYS_MAX_RESOURCES = 8;
+const CANADA_BUYS_ACTIVE_RESOURCE_NAMES = new Set(["new tender notices", "open tender notices"]);
 
 type CkanPackageResponse = {
   success?: boolean;
@@ -44,25 +44,34 @@ function parseCursor(cursor: string | null | undefined): CanadaBuysCursor {
   }
 }
 
-/** The CSV resource URLs on the dataset, in dataset order. */
+/**
+ * Select only the official current "new" and "open" tender CSVs. The all-notice
+ * and fiscal-archive exports are not paginated and can exceed the bounded HTTP
+ * response limit; downloading one in full before slicing it into pages cannot
+ * work safely. Active sources also match this adapter's customer bidding use.
+ */
 export function selectCanadaBuysCsvResources(payload: CkanPackageResponse): string[] {
   const resources = payload.result?.resources ?? [];
   return resources
     .filter((resource) => {
       const format = (resource.format ?? "").toUpperCase();
       const url = resource.url ?? "";
-      return format === "CSV" || /\.csv(\?|$)/i.test(url);
+      if (!(format === "CSV" || /\.csv(\?|$)/i.test(url))) return false;
+      const name = (resource.name ?? "").trim().toLowerCase();
+      const filename = url.split("/").pop()?.split("?")[0]?.toLowerCase() ?? "";
+      return CANADA_BUYS_ACTIVE_RESOURCE_NAMES.has(name)
+        || filename.startsWith("newtendernotice-")
+        || filename.startsWith("opentendernotice-");
     })
     .map((resource) => resource.url)
     .filter((url): url is string => Boolean(url))
-    .slice(0, CANADA_BUYS_MAX_RESOURCES);
 }
 
 export async function fetchCanadaBuysPage(params: TenderFetchParams): Promise<RawTenderPage> {
   const cursor = parseCursor(params.cursor);
   const payload = await fetchJson<CkanPackageResponse>(CANADA_BUYS_PACKAGE_URL);
   const resources = selectCanadaBuysCsvResources(payload);
-  if (!resources.length) throw new Error("CanadaBuys dataset exposes no CSV resources.");
+  if (!resources.length) throw new Error("CanadaBuys dataset exposes no current new/open tender CSV resources.");
   if (cursor.r >= resources.length) return { items: [], nextCursor: null };
 
   const text = await fetchText(resources[cursor.r]);

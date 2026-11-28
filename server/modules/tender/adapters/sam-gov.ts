@@ -1,5 +1,6 @@
 import type { NormalizedTender, RawTenderPage, TenderFetchParams, TenderProvider } from "../provider";
 import { fetchJson } from "../http";
+import { resolveTenderCredentialValue } from "../credentials";
 import {
   TENDER_COLUMN_LIMITS,
   canonicalIndustry,
@@ -18,10 +19,11 @@ import {
  * and `postedTo` (both `MM/DD/YYYY`, a window of at most one year), `limit`
  * (1–1000) and `offset`. The response is
  * `{ totalRecords, limit, offset, opportunitiesData: [...] }`. The key is a
- * secret read from `SAM_GOV_API_KEY`; when it is absent the provider refuses
- * rather than fetching anonymously, and the worker records the source as
- * unhealthy. Contract values are only present on award notices; an open
- * solicitation legitimately has no amount and therefore no USD value.
+ * secret read from the admin API Keys menu (or the `SAM_GOV_API_KEY`
+ * environment fallback); when neither is present the provider refuses rather
+ * than fetching anonymously, and the worker records the source as unhealthy.
+ * Contract values are only present on award notices; an open solicitation
+ * legitimately has no amount and therefore no USD value.
  */
 const SAM_GOV_SEARCH_URL = "https://api.sam.gov/opportunities/v2/search";
 const SAM_GOV_NOTICE_URL = "https://sam.gov/opp";
@@ -50,14 +52,14 @@ export function resolveSamGovWindow(since: Date | undefined, now: Date): { poste
   return { postedFrom: formatSamGovDate(from), postedTo: formatSamGovDate(now) };
 }
 
-function readApiKey(): string {
-  const key = process.env.SAM_GOV_API_KEY?.trim();
-  if (!key) throw new Error("SAM.gov API key is not configured (SAM_GOV_API_KEY).");
+async function readApiKey(): Promise<string> {
+  const key = await resolveTenderCredentialValue("sam-gov");
+  if (!key) throw new Error("SAM.gov API key is not configured. Add it in the admin portal under Integrations → API Keys, or set SAM_GOV_API_KEY.");
   return key;
 }
 
 export async function fetchSamGovPage(params: TenderFetchParams): Promise<RawTenderPage> {
-  const key = readApiKey();
+  const key = await readApiKey();
   const offset = Number.parseInt(params.cursor ?? "0", 10);
   const safeOffset = Number.isFinite(offset) && offset > 0 ? offset : 0;
   const { postedFrom, postedTo } = resolveSamGovWindow(params.since, new Date());

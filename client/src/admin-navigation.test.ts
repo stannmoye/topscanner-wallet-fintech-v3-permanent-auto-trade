@@ -79,6 +79,13 @@ describe("Trading administrator navigation", () => {
     expect(adminSecondaryNavigationGroups.flatMap((group) => group.items).map((item) => item.label)).toContain("Reports & Exports");
   });
 
+  it("exposes the API key manager under Tender Bid and keeps provider health under Integrations", () => {
+    const tenderApi = group("tender-bid")?.items.find((item) => item.id === "tender-api-keys");
+    expect(tenderApi?.target).toBe("apis");
+    expect(tenderApi?.label).toBe("Tender API Keys");
+    expect(group("integrations")?.items.some((item) => item.target === "apis")).toBe(false);
+  });
+
   it("does not expose quick-create shortcuts in the secondary drawer registry", () => {
     const secondaryLabels = adminSecondaryNavigationGroups.flatMap((group) => group.items).map((item) => item.label);
     expect(secondaryLabels).not.toEqual(expect.arrayContaining(["Add Customer", "Credit Adjustment", "Debit Adjustment", "Create Offer", "Compose Email"]));

@@ -1,5 +1,6 @@
 import type { NormalizedTender, RawTenderPage, TenderFetchParams, TenderProvider } from "../provider";
 import { fetchJson } from "../http";
+import { resolveTenderCredentialValue } from "../credentials";
 import {
   TENDER_COLUMN_LIMITS,
   canonicalIndustry,
@@ -16,7 +17,8 @@ import {
  *
  * `GET https://api.mercadopublico.cl/servicios/v1/publico/licitaciones.json`
  * with `estado=publicada` and a `ticket` (the ChileCompra API key, read from
- * `CHILECOMPRA_TICKET`) is the documented public licitaciones feed. The response
+ * the admin API Keys menu or the `CHILECOMPRA_TICKET` environment fallback) is
+ * the documented public licitaciones feed. The response
  * is `{ Cantidad, Listado: [ … ] }`; each row carries `CodigoExterno`, `Nombre`,
  * `Descripcion`, `FechaPublicacion`, `FechaCierre`, `Estado`,
  * `Comprador.NombreOrganismo` and `MontoEstimado` (CLP). When no ticket is
@@ -37,14 +39,14 @@ export function readChileMercadoPublico(payload: unknown): Record<string, unknow
   return Array.isArray(listado) ? (listado as Record<string, unknown>[]) : [];
 }
 
-function readTicket(): string {
-  const ticket = process.env.CHILECOMPRA_TICKET?.trim();
-  if (!ticket) throw new Error("ChileCompra API ticket is not configured (CHILECOMPRA_TICKET).");
+async function readTicket(): Promise<string> {
+  const ticket = await resolveTenderCredentialValue("chilecompra");
+  if (!ticket) throw new Error("ChileCompra API ticket is not configured. Add it in the admin portal under Integrations → API Keys, or set CHILECOMPRA_TICKET.");
   return ticket;
 }
 
 export async function fetchChileMercadoPublicoPage(params: TenderFetchParams): Promise<RawTenderPage> {
-  const ticket = readTicket();
+  const ticket = await readTicket();
   const page = Math.max(Number.parseInt(params.cursor ?? "1", 10) || 1, 1);
   const url = new URL(CHILECOMPRA_LICITACIONES_URL);
   url.searchParams.set("estado", "publicada");

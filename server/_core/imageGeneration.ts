@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { storagePut } from "../storage";
 import { ENV } from "./env";
+import { resolveProviderApiKey } from "./providerApiKeys";
 
 const DEFAULT_IMAGE_MODEL = process.env.IMAGE_MODEL || "gpt-image-1";
 const DEFAULT_IMAGE_QUALITY = "medium";
@@ -16,18 +17,19 @@ export type GenerateImageResponse = { url?: string };
 export type ImageModelInfo = { model?: string; id?: string };
 export type ListImageModelsResponse = { models: ImageModelInfo[] };
 
-function apiBase(): string {
+async function imageApiConfig(): Promise<{ base: string; apiKey: string }> {
   const base = ENV.imageApiBaseUrl;
   if (!base) throw new Error("Image generation is optional; configure IMAGE_API_BASE_URL for a self-hosted or operator-controlled OpenAI-compatible image API");
   const host = new URL(base).hostname;
-  if (!ENV.imageApiKey && !["localhost", "127.0.0.1", "::1"].includes(host)) {
+  const apiKey = (await resolveProviderApiKey("image-api")) || "";
+  if (!apiKey && !["localhost", "127.0.0.1", "::1"].includes(host)) {
     throw new Error("IMAGE_API_KEY is required for a remote image provider");
   }
-  return base;
+  return { base, apiKey };
 }
 
-function authHeaders(): Record<string, string> {
-  return ENV.imageApiKey ? { authorization: `Bearer ${ENV.imageApiKey}` } : {};
+function authHeaders(apiKey: string): Record<string, string> {
+  return apiKey ? { authorization: `Bearer ${apiKey}` } : {};
 }
 
 async function imageBytes(source: { url?: string; b64Json?: string; mimeType?: string }): Promise<{ buffer: Buffer; mimeType: string }> {
@@ -57,7 +59,7 @@ async function imageBytes(source: { url?: string; b64Json?: string; mimeType?: s
 }
 
 export async function generateImage(options: GenerateImageOptions): Promise<GenerateImageResponse> {
-  const base = apiBase();
+  const { base, apiKey } = await imageApiConfig();
   if (!options.prompt?.trim()) throw new Error("Image prompt is required");
   const model = options.model || DEFAULT_IMAGE_MODEL;
   const quality = options.quality || DEFAULT_IMAGE_QUALITY;
@@ -72,11 +74,11 @@ export async function generateImage(options: GenerateImageOptions): Promise<Gene
       const extension = mimeType.split("/")[1]?.replace(/[^a-z0-9]/gi, "") || "png";
       form.append("image", new Blob([new Uint8Array(buffer)], { type: mimeType }), `source.${extension}`);
     }
-    response = await fetch(`${base}/images/edits`, { method: "POST", headers: authHeaders(), body: form, signal: AbortSignal.timeout(120_000) });
+    response = await fetch(`${base}/images/edits`, { method: "POST", headers: authHeaders(apiKey), body: form, signal: AbortSignal.timeout(120_000) });
   } else {
     response = await fetch(`${base}/images/generations`, {
       method: "POST",
-      headers: { "content-type": "application/json", ...authHeaders() },
+      headers: { "content-type": "application/json", ...authHeaders(apiKey) },
       body: JSON.stringify({ model, prompt: options.prompt, size: "1024x1024", quality, n: 1 }),
       signal: AbortSignal.timeout(120_000),
     });
@@ -100,8 +102,9 @@ export async function generateImage(options: GenerateImageOptions): Promise<Gene
 }
 
 export async function listImageModels(): Promise<ListImageModelsResponse> {
-  const response = await fetch(`${apiBase()}/models`, {
-    headers: { accept: "application/json", ...authHeaders() },
+  const { base, apiKey } = await imageApiConfig();
+  const response = await fetch(`${base}/models`, {
+    headers: { accept: "application/json", ...authHeaders(apiKey) },
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) throw new Error(`Configured image provider model list failed (${response.status})`);

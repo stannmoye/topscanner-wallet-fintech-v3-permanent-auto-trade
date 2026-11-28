@@ -1,4 +1,5 @@
 import { ENV } from "./env";
+import { resolveProviderApiKey } from "./providerApiKeys";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
@@ -213,14 +214,17 @@ const normalizeToolChoice = (
 };
 
 const platformApiBase = () => ENV.aiApiBaseUrl;
-const resolveApiUrl = () => `${platformApiBase()}/chat/completions`;
+const resolveApiUrl = (base: string) => `${base}/chat/completions`;
 
-const assertApiKey = () => {
-  const base = new URL(platformApiBase());
+const resolveLlmConfig = async () => {
+  const baseUrl = platformApiBase();
+  const apiKey = (await resolveProviderApiKey("ai-llm")) || "";
+  const base = new URL(baseUrl);
   const local = ["localhost", "127.0.0.1", "::1"].includes(base.hostname);
-  if (!ENV.aiApiKey && !local) {
+  if (!apiKey && !local) {
     throw new Error("AI_API_KEY is required when AI_API_BASE_URL points to a remote provider");
   }
+  return { baseUrl, apiKey };
 };
 
 const normalizeResponseFormat = ({
@@ -340,7 +344,7 @@ const fetchWithBackoff = async (
 };
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  assertApiKey();
+  const config = await resolveLlmConfig();
 
   const {
     messages,
@@ -401,11 +405,11 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.response_format = normalizedResponseFormat;
   }
 
-  const response = await fetchWithBackoff(resolveApiUrl(), {
+  const response = await fetchWithBackoff(resolveApiUrl(config.baseUrl), {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      ...(ENV.aiApiKey ? { authorization: `Bearer ${ENV.aiApiKey}` } : {}),
+      ...(config.apiKey ? { authorization: `Bearer ${config.apiKey}` } : {}),
     },
     body: JSON.stringify(payload),
   });
@@ -433,12 +437,12 @@ export type ModelsResponse = {
 };
 
 export async function listLLMModels(): Promise<ModelsResponse> {
-  assertApiKey();
+  const config = await resolveLlmConfig();
 
-  const url = `${platformApiBase()}/models`;
+  const url = `${config.baseUrl}/models`;
 
   const response = await fetchWithBackoff(url, {
-    headers: { ...(ENV.aiApiKey ? { authorization: `Bearer ${ENV.aiApiKey}` } : {}) },
+    headers: { ...(config.apiKey ? { authorization: `Bearer ${config.apiKey}` } : {}) },
   });
 
   if (!response.ok) {

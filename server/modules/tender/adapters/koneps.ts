@@ -1,5 +1,6 @@
 import type { NormalizedTender, RawTenderPage, TenderFetchParams, TenderProvider } from "../provider";
 import { fetchJson } from "../http";
+import { resolveTenderCredentialValue } from "../credentials";
 import {
   TENDER_COLUMN_LIMITS,
   canonicalIndustry,
@@ -16,8 +17,9 @@ import {
  *
  * The public procurement open API is published on the Korean open-data portal:
  * `GET https://apis.data.go.kr/1230000/ad/BidPublicInfoService/getBidPblancListInfoThng`
- * (goods notices). It requires a `serviceKey` from data.go.kr (read from
- * `KOREA_KONEPS_API_KEY`, falling back to `DATA_GO_KR_SERVICE_KEY`) and takes
+ * (goods notices). It requires a `serviceKey` from data.go.kr (read from the
+ * admin API Keys menu, or the `KOREA_KONEPS_API_KEY` / `DATA_GO_KR_SERVICE_KEY`
+ * environment fallbacks) and takes
  * `pageNo`, `numOfRows`, `type=json`, `inqryDiv=1` and the notice window
  * `inqryBgnDt`/`inqryEndDt` (`YYYYMMDDHHmm`). The response is
  * `{ response: { header, body: { items: [ … ], totalCount } } }`; each row carries
@@ -60,14 +62,14 @@ export function readKonepsItems(payload: unknown): Record<string, unknown>[] {
   return [];
 }
 
-function readServiceKey(): string {
-  const key = process.env.KOREA_KONEPS_API_KEY?.trim() || process.env.DATA_GO_KR_SERVICE_KEY?.trim();
-  if (!key) throw new Error("data.go.kr service key is not configured (KOREA_KONEPS_API_KEY or DATA_GO_KR_SERVICE_KEY).");
+async function readServiceKey(): Promise<string> {
+  const key = await resolveTenderCredentialValue("korea-koneps");
+  if (!key) throw new Error("data.go.kr service key is not configured. Add it in the admin portal under Integrations → API Keys, or set KOREA_KONEPS_API_KEY / DATA_GO_KR_SERVICE_KEY.");
   return key;
 }
 
 export async function fetchKonepsPage(params: TenderFetchParams): Promise<RawTenderPage> {
-  const key = readServiceKey();
+  const key = await readServiceKey();
   const page = Math.max(Number.parseInt(params.cursor ?? "1", 10) || 1, 1);
   const { inqryBgnDt, inqryEndDt } = resolveKonepsWindow(params.since, new Date());
 

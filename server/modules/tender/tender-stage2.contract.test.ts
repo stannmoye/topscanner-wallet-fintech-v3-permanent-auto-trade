@@ -26,7 +26,7 @@ import {
 } from "./adapters/oeffentlichevergabe";
 import { normaliseSamGovOpportunity } from "./adapters/sam-gov";
 import { normaliseFindATenderRelease } from "./adapters/find-a-tender";
-import { normaliseCanadaBuysRow } from "./adapters/canada-buys";
+import { normaliseCanadaBuysRow, selectCanadaBuysCsvResources } from "./adapters/canada-buys";
 import { normaliseTedNotice } from "./adapters/ted";
 import { normaliseWorldBankNotice } from "./adapters/world-bank";
 import { TENDER_SOURCES, getTenderSource } from "./source-registry";
@@ -223,6 +223,23 @@ describe("Tender Bid Stage 2 — source normalisers", () => {
     expect(tender!.industry).toBe("Construction");
     expect(tender!.contractAmountMinor).toBeNull();
     expect(tender!.contractCurrency).toBeNull();
+  });
+
+  it("uses only current CanadaBuys new/open CSVs and skips oversized all/history exports", () => {
+    const resources = selectCanadaBuysCsvResources({
+      result: {
+        resources: [
+          { name: "New tender notices", format: "CSV", url: "https://example.ca/newTenderNotice.csv" },
+          { name: "Open tender notices", format: "CSV", url: "https://example.ca/openTenderNotice.csv" },
+          { name: "All CanadaBuys tender notices, 2022-08-08 onwards", format: "CSV", url: "https://example.ca/complete.csv" },
+          { name: "Archived, 2009-2022 legacy tender notices", format: "CSV", url: "https://example.ca/archive.csv" },
+        ],
+      },
+    });
+    expect(resources).toEqual([
+      "https://example.ca/newTenderNotice.csv",
+      "https://example.ca/openTenderNotice.csv",
+    ]);
   });
 
   it("normalises a German OCDS release and keeps the native EUR amount", () => {

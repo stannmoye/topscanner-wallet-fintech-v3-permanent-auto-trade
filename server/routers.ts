@@ -35,6 +35,8 @@ import { disburseLendingLoan, fundLendingLoan, getLendingDesk, getLendingLoanVie
 import { getCustomerTender, getTenderDeskOverview } from "./modules/tender/customerDesk";
 import { applyTenderBidCharge, declineTenderBid, getTenderBidContext, listTenderBidsForAdmin, placeTenderBid, recordTenderBidOutcome } from "./modules/tender/bidding";
 import { correctTenderField, getTenderForAdmin, listTenderCorrectionFields, listTenderSourcesForAdmin, listTendersForAdmin, revertTenderField, runTenderIngestNow, setTenderSourceEnabled } from "./modules/tender/admin";
+import { clearTenderApiCredential, listTenderApiCredentialsForAdmin, saveTenderApiCredential, testTenderApiCredential } from "./modules/tender/credentials";
+import { clearProviderApiKey, listProviderApiKeysForAdmin, saveProviderApiKey } from "./_core/providerApiKeys";
 import { createAdminLenderReserve, createAdminLendingLoan, deleteAdminLenderReserve, deleteAdminLendingLoan, listAdminLenderReserves, listAdminLendingLoans, meetAdminLendingCondition, seedExampleLendingDesk, setAdminLenderReserveEnabled, setAdminLendingConditions, setAdminLendingLoanEnabled, setAdminLendingLoanSchedule, setAdminLendingLoanStage, updateAdminLenderReserve, updateAdminLendingLoan } from "./lendingDossiers";
 import {
   LENDING_CONDITION_STATUSES,
@@ -1650,6 +1652,36 @@ export const appRouter = router({
       fetchNow: adminProcedure.input(z.object({
         reason: z.string().trim().min(3).max(500),
       })).mutation(({ ctx, input }) => runTenderIngestNow(ctx.user.id, input)),
+    }),
+    // Tender API keys: enter, save, clear and live-test the provider credentials
+    // the tender adapters use. A saved key is encrypted at rest and takes effect
+    // on the next request, so the administrator does not redeploy to rotate one.
+    tenderApiKeys: router({
+      list: adminProcedure.query(() => listTenderApiCredentialsForAdmin()),
+      save: adminProcedure.input(z.object({
+        id: z.string().trim().min(1).max(64),
+        value: z.string().trim().min(8).max(512),
+        reason: z.string().trim().min(3).max(500),
+      })).mutation(({ ctx, input }) => saveTenderApiCredential(ctx.user.id, input)),
+      clear: adminProcedure.input(z.object({
+        id: z.string().trim().min(1).max(64),
+        reason: z.string().trim().min(3).max(500),
+      })).mutation(({ ctx, input }) => clearTenderApiCredential(ctx.user.id, input)),
+      test: adminProcedure.input(z.object({
+        id: z.string().trim().min(1).max(64),
+      })).mutation(({ input }) => testTenderApiCredential(input.id)),
+    }),
+    providerApiKeys: router({
+      list: adminProcedure.query(() => listProviderApiKeysForAdmin()),
+      save: adminProcedure.input(z.object({
+        id: z.string().trim().min(1).max(64),
+        value: z.string().trim().min(8).max(512),
+        reason: z.string().trim().min(3).max(500),
+      })).mutation(({ ctx, input }) => saveProviderApiKey(ctx.user.id, input)),
+      clear: adminProcedure.input(z.object({
+        id: z.string().trim().min(1).max(64),
+        reason: z.string().trim().min(3).max(500),
+      })).mutation(({ ctx, input }) => clearProviderApiKey(ctx.user.id, input)),
     }),
     withdrawalPins: adminProcedure.query(() => listCustomerWithdrawalPins()),
     clearWithdrawalPin: adminProcedure.input(z.object({ userId: z.number().int().positive() })).mutation(({ input }) => clearCustomerWithdrawalPin(input.userId)),

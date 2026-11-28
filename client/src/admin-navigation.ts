@@ -179,6 +179,7 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Edit Fields", detail: "Change any field; each change is audited old → new with a note" },
       { label: "Correcting History", detail: "Review the append-only correction history and revert to source" },
     ]},
+    { id: "tender-api-keys", target: "apis", label: "Tender API Keys", detail: "Save, rotate and live-test the tender providers that require an API key", icon: KeyRound },
     { id: "tender-sources", target: "tenderSources", label: "Tender Sources", detail: "Enable or disable each source and read its sync health and per-source tender count", icon: Activity, children: [
       { label: "Sources", detail: "Each configured country and supranational source with its health" },
       { label: "Enable / Disable", detail: "Stop or resume future polling; stored tenders remain visible" },
@@ -217,9 +218,6 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
   ]},
   { id: "integrations", label: "Integrations", detail: "Providers and operational readiness", items: [
     { id: "customer-api-access", target: "apiAccess", label: "Customer API", detail: "Create, update and revoke customer API keys, set each customer's access policy and review the request and delivery audit", icon: PlugZap },
-    { id: "provider-registry", target: "apis", label: "Provider Registry", detail: "API, market, payment and identity adapters", icon: PlugZap },
-    { id: "provider-details", target: "apis", label: "Provider Details", detail: "Connection state and setup readiness", icon: Search },
-    { id: "readiness-approval", target: "apis", label: "Readiness & Approval", detail: "Sandbox, permissions and activation gates", icon: ShieldCheck },
   ]},
   { id: "governance-reports", label: "Governance & Reports", detail: "Audit records and operational exports", items: [
     { id: "reports-exports", target: "reportsExports", label: "Reports & Exports", detail: "Customer, finance, KYC and admin records", icon: FileText },

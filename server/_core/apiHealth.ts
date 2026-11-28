@@ -39,7 +39,9 @@ type ProviderDefinition = {
   /** Providers that are always available because their endpoint is built into the code. */
   builtIn?: boolean;
   /** A dynamic configuration check (for providers configured through the admin portal, not env). */
-  configCheck?: "email";
+  configCheck?: "email" | "tender" | "provider-key";
+  /** Credential id in the tender or platform API-key store. */
+  credentialId?: string;
   timeoutMs: number;
   note: string;
   reductionNote: string;
@@ -106,7 +108,9 @@ export const API_PROVIDER_REGISTRY: ProviderDefinition[] = [
     kind: "ai",
     probeMode: "reachability",
     resolveEndpoint: () => process.env.AI_API_BASE_URL?.trim() || null,
-    configKeys: ["AI_API_BASE_URL", "AI_API_KEY"],
+    configKeys: ["AI_API_BASE_URL"],
+    configCheck: "provider-key",
+    credentialId: "ai-llm",
     timeoutMs: API_PROBE_TIMEOUT_MS,
     note: "OpenAI-compatible language model endpoint used by assistant features.",
     reductionNote: "Apply request timeouts and small max-token limits, and cache or debounce identical prompts to avoid repeated billable calls.",
@@ -118,7 +122,9 @@ export const API_PROVIDER_REGISTRY: ProviderDefinition[] = [
     kind: "media",
     probeMode: "reachability",
     resolveEndpoint: () => process.env.IMAGE_API_BASE_URL?.trim() || null,
-    configKeys: ["IMAGE_API_BASE_URL", "IMAGE_API_KEY"],
+    configKeys: ["IMAGE_API_BASE_URL"],
+    configCheck: "provider-key",
+    credentialId: "image-api",
     timeoutMs: API_PROBE_TIMEOUT_MS,
     note: "Image generation endpoint used for visual assets.",
     reductionNote: "Generate on demand and cache the resulting asset; avoid regenerating an image that already exists.",
@@ -130,7 +136,9 @@ export const API_PROVIDER_REGISTRY: ProviderDefinition[] = [
     kind: "media",
     probeMode: "reachability",
     resolveEndpoint: () => process.env.TRANSCRIPTION_API_BASE_URL?.trim() || null,
-    configKeys: ["TRANSCRIPTION_API_BASE_URL", "TRANSCRIPTION_API_KEY"],
+    configKeys: ["TRANSCRIPTION_API_BASE_URL"],
+    configCheck: "provider-key",
+    credentialId: "transcription-api",
     timeoutMs: API_PROBE_TIMEOUT_MS,
     note: "Speech-to-text endpoint used for audio transcription.",
     reductionNote: "Upload the smallest acceptable audio and avoid re-transcribing unchanged media.",
@@ -141,11 +149,10 @@ export const API_PROVIDER_REGISTRY: ProviderDefinition[] = [
     category: "Maps",
     kind: "maps",
     probeMode: "data",
-    resolveEndpoint: () => {
-      const key = process.env.GOOGLE_MAPS_SERVER_KEY?.trim();
-      return key ? `https://maps.googleapis.com/maps/api/geocode/json?address=Arbitrade&key=${encodeURIComponent(key)}` : null;
-    },
-    configKeys: ["GOOGLE_MAPS_SERVER_KEY"],
+    endpoint: "https://maps.googleapis.com/maps/api/geocode/json?address=Arbitrade",
+    configKeys: [],
+    configCheck: "provider-key",
+    credentialId: "google-maps",
     timeoutMs: API_PROBE_TIMEOUT_MS,
     note: "Server-side geocoding key used for location features.",
     reductionNote: "Geocode each address once and store the result instead of geocoding it again on every render.",
@@ -161,6 +168,48 @@ export const API_PROVIDER_REGISTRY: ProviderDefinition[] = [
     timeoutMs: 0,
     note: "Transactional email transport configured in the admin portal. Credentials are never sent from a diagnostic probe.",
     reductionNote: "Batch and throttle non-urgent mail so the transport and provider quota are not saturated.",
+  },
+  {
+    id: "tender-sam-gov",
+    label: "SAM.gov opportunities (tender)",
+    category: "Tender data",
+    kind: "tender",
+    probeMode: "none",
+    endpoint: "https://api.sam.gov/opportunities/v2/search",
+    configKeys: [],
+    configCheck: "tender",
+    credentialId: "sam-gov",
+    timeoutMs: 0,
+    note: "United States tender source. The SAM.gov API key is entered in the admin API Keys menu; run a live test there.",
+    reductionNote: "The ingestion worker polls each enabled source on a weekly cadence; keep the one-year maximum window but avoid ad-hoc repeated fetches.",
+  },
+  {
+    id: "tender-chilecompra",
+    label: "ChileCompra / Mercado Público (tender)",
+    category: "Tender data",
+    kind: "tender",
+    probeMode: "none",
+    endpoint: "https://api.mercadopublico.cl/servicios/v1/publico/licitaciones.json",
+    configKeys: [],
+    configCheck: "tender",
+    credentialId: "chilecompra",
+    timeoutMs: 0,
+    note: "Chile tender source. The ChileCompra ticket is entered in the admin API Keys menu; run a live test there.",
+    reductionNote: "The ingestion worker polls each enabled source on a weekly cadence; page through the published licitaciones rather than fetching per tick.",
+  },
+  {
+    id: "tender-koneps",
+    label: "KONEPS / data.go.kr (tender)",
+    category: "Tender data",
+    kind: "tender",
+    probeMode: "none",
+    endpoint: "https://apis.data.go.kr/1230000/ad/BidPublicInfoService/getBidPblancListInfoThng",
+    configKeys: [],
+    configCheck: "tender",
+    credentialId: "korea-koneps",
+    timeoutMs: 0,
+    note: "South Korea tender source. The data.go.kr service key is entered in the admin API Keys menu; run a live test there.",
+    reductionNote: "The ingestion worker polls each enabled source on a weekly cadence; keep the notice window bounded to avoid oversized responses.",
   },
 ];
 
@@ -292,6 +341,24 @@ async function resolveConfigured(definition: ProviderDefinition): Promise<boolea
     try {
       const mod = await import("../email");
       return Boolean(mod.isEmailDeliveryConfigured());
+    } catch {
+      return false;
+    }
+  }
+  if (definition.configCheck === "tender" && definition.credentialId) {
+    try {
+      const mod = await import("../modules/tender/credentials");
+      return Boolean(await mod.resolveTenderCredentialValue(definition.credentialId));
+    } catch {
+      return false;
+    }
+  }
+  if (definition.configCheck === "provider-key" && definition.credentialId) {
+    try {
+      const mod = await import("./providerApiKeys");
+      const key = await mod.resolveProviderApiKey(definition.credentialId);
+      const endpointConfigured = definition.configKeys.every((name) => Boolean(process.env[name]?.trim()));
+      return Boolean(key) && endpointConfigured;
     } catch {
       return false;
     }
@@ -431,18 +498,31 @@ export async function probeApiProvider(providerId: string): Promise<ProbeOutcome
   if (definition.probeMode === "none") return { providerId, ran: false, reason: "This provider is configured through the admin portal; a diagnostic probe does not send credentials.", result: null };
   const configured = await resolveConfigured(definition);
   if (!configured) return { providerId, ran: false, reason: "This provider is not configured, so there is nothing to probe.", result: null };
-  const endpoint = resolveEndpoint(definition);
+  let endpoint = resolveEndpoint(definition);
   if (!endpoint) return { providerId, ran: false, reason: "No endpoint is configured for this provider.", result: null };
+  let headers: Record<string, string> | undefined;
+  if (definition.configCheck === "provider-key" && definition.credentialId) {
+    const mod = await import("./providerApiKeys");
+    const key = await mod.resolveProviderApiKey(definition.credentialId);
+    if (!key) return { providerId, ran: false, reason: "This provider has no configured API key.", result: null };
+    if (providerId === "google-maps") {
+      const url = new URL(endpoint);
+      url.searchParams.set("key", key);
+      endpoint = url.toString();
+    } else {
+      headers = { authorization: `Bearer ${key}` };
+    }
+  }
   const now = Date.now();
   const previous = lastProbeAt.get(providerId) ?? 0;
   if (now - previous < API_PROBE_COOLDOWN_MS) return { providerId, ran: false, reason: "A probe was run moments ago; wait a few seconds before retrying.", result: null };
   lastProbeAt.set(providerId, now);
-  const result = await runHttpProbe(endpoint, definition.timeoutMs, definition.probeMode);
+  const result = await runHttpProbe(endpoint, definition.timeoutMs, definition.probeMode, headers);
   await persistProbe(providerId, result);
   return { providerId, ran: true, reason: null, result };
 }
 
-async function runHttpProbe(url: string, timeoutMs: number, mode: ApiProbeMode): Promise<ApiProbeResult> {
+async function runHttpProbe(url: string, timeoutMs: number, mode: ApiProbeMode, headers?: Record<string, string>): Promise<ApiProbeResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), Math.max(1_000, timeoutMs));
   const startedAt = Date.now();
@@ -450,7 +530,7 @@ async function runHttpProbe(url: string, timeoutMs: number, mode: ApiProbeMode):
     const response = await fetch(url, {
       signal: controller.signal,
       redirect: "follow",
-      headers: { "User-Agent": "Arbitrade-api-health/1.0", Accept: "application/json" },
+      headers: { "User-Agent": "Arbitrade-api-health/1.0", Accept: "application/json", ...headers },
     });
     const latencyMs = Date.now() - startedAt;
     const headerLength = Number(response.headers.get("content-length") || "0");
