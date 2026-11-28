@@ -397,6 +397,35 @@
   gap: 12px;
   margin-top: 15px;
 }
+/* Bid catalogue paging: at most six rows per page with Previous/Next controls. */
+.customer-portal .portal-main .customer-opportunities-page .trading-opportunity-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.customer-portal .portal-main .customer-opportunities-page .trading-opportunity-pagination button {
+  min-height: 40px;
+  padding: 8px 16px;
+  color: var(--arb-color-text, #f8fafc);
+  background: color-mix(in srgb, var(--trade-raised) 78%, transparent);
+  border: 1px solid var(--trade-border);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.customer-portal .portal-main .customer-opportunities-page .trading-opportunity-pagination button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.customer-portal .portal-main .customer-opportunities-page .trading-opportunity-pagination > span {
+  color: var(--arb-color-text-muted, #aab6c5);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .customer-portal .portal-main .customer-opportunities-page .trading-opportunity-row {
   display: grid;
   gap: 15px;
@@ -821,6 +850,7 @@
   .trade-admin-surface .portal-page-top > :last-child,
   .trade-admin-surface .admin-ops-actions { width: 100%; }
   .trade-admin-surface .admin-ops-actions > * { flex: 1 1 auto; }
+  .customer-portal .portal-main .customer-opportunities-page .trading-opportunity-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .customer-portal .portal-main .customer-opportunities-page .trading-opportunity-row { gap: 12px; }
   .customer-portal .portal-main .customer-opportunities-page .trading-opportunity-values { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

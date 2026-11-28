@@ -36,6 +36,7 @@ export default defineConfig({
       "client/src/trading-experience.styles.test.ts",
       "client/src/visibility-aware-polling.test.ts",
       "client/src/refresh-balance-invalidation.test.ts",
+      "client/src/customer-bid-pagination.contract.test.ts",
     ],
   },
 });

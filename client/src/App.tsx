@@ -1643,6 +1643,35 @@ function CompanyReferenceLogo({name,logoUrl,size=48}:{name:string;logoUrl:string
   return <img src={resolved} alt={name||"Company logo"} width={size} height={size} className="company-reference-logo" style={{objectFit:"contain",borderRadius:Math.max(8,Math.round(size*0.18)),background:"#e8edf3",padding:Math.max(3,Math.round(size*0.08)),width:size,height:size,display:"block"}} onError={()=>setFailedLogoUrl(resolved)}/>;
 }
 
+// Customer bid catalogue paging. The Trading Opportunities area never paints a
+// whole feed in one go: every list (eligible opportunities, missed events and
+// recorded results) shows at most six rows per page with Previous/Next controls.
+// On phones (Android) the stylesheet lays the rows out two-per-row.
+const CUSTOMER_OPPORTUNITY_PAGE_SIZE=6;
+function useCustomerListPager<T>(items:T[],pageSize:number=CUSTOMER_OPPORTUNITY_PAGE_SIZE){
+  const [page,setPage]=useState(0);
+  const pageCount=Math.max(1,Math.ceil(items.length/pageSize));
+  const currentPage=Math.min(page,pageCount-1);
+  const start=currentPage*pageSize;
+  const visible=items.slice(start,start+pageSize);
+  return {
+    page:currentPage,
+    pageCount,
+    visible,
+    start:items.length?start+1:0,
+    end:start+visible.length,
+    goPrev:()=>setPage(Math.max(0,currentPage-1)),
+    goNext:()=>setPage(Math.min(pageCount-1,currentPage+1)),
+  };
+}
+function CustomerListPagination({page,pageCount,onPrev,onNext,label}:{page:number;pageCount:number;onPrev:()=>void;onNext:()=>void;label:string}){
+  if(pageCount<=1)return null;
+  return <nav className="trading-opportunity-pagination" aria-label={label}>
+    <button type="button" onClick={onPrev} disabled={page<=0}>Previous</button>
+    <span aria-current="page">Page {page+1} of {pageCount}</span>
+    <button type="button" onClick={onNext} disabled={page>=pageCount-1}>Next</button>
+  </nav>;
+}
 function CustomerOpportunities({opportunityData}:{push:(x:string)=>void;sound:boolean;soundSettings:SoundSettings;opportunityData?:any}) {
   const balances=trpc.customer.balances.useQuery(undefined,{refetchInterval:(query)=>visibilityAwareRefetchInterval(CUSTOMER_BALANCE_POLL_INTERVAL_MS,query.state.fetchFailureCount)});
   const trades=trpc.customer.trades.useQuery(undefined,{refetchInterval:(query)=>visibilityAwareRefetchInterval(CUSTOMER_BALANCE_POLL_INTERVAL_MS,query.state.fetchFailureCount)});
@@ -1652,6 +1681,10 @@ function CustomerOpportunities({opportunityData}:{push:(x:string)=>void;sound:bo
   const offers:any[]=feed.offers||[];
   const missed:any[]=feed.missed||[];
   const notEligible=Boolean(feed.delivery?.packageNotActive||feed.delivery?.noPackage);
+  const tradeList:any[]=(trades.data||[]) as any[];
+  const offersPager=useCustomerListPager(offers);
+  const missedPager=useCustomerListPager(missed);
+  const tradesPager=useCustomerListPager(tradeList);
   const currencyCode=(value:unknown):string|null=>typeof value==="string"&&value.trim()?value.trim().toUpperCase():null;
   const currencyScale=(currency:unknown)=>{const code=currencyCode(currency);return Number(balances.data?.currencies?.find((item:any)=>String(item.code||"").toUpperCase()===code)?.scale??(code==="BTC"||code==="ETH"?8:2));};
   const money=(minor:number,currency:unknown)=>Number(minor||0)/(10**currencyScale(currency));
@@ -1671,7 +1704,7 @@ function CustomerOpportunities({opportunityData}:{push:(x:string)=>void;sound:bo
       {feed.delivery?.packagePolicyMissing && <div className="admin-ops-empty error">Automatic allocation is paused because no eligible tier policy is configured.</div>}
       {notEligible ? <div className="empty-state">You are not currently eligible for automatic opportunities, so no offers are listed as eligible here. Eligibility is confirmed automatically from qualifying manual administrator wallet credits.</div>
         : !offers.length ? <div className="empty-state">No eligible open opportunity is available at this time.</div>
-        : <div className="trading-opportunity-list">{offers.map((offer:any)=>{
+        : <><div className="trading-opportunity-list">{offersPager.visible.map((offer:any)=>{
           const required=Number(offer.minimumMinor||0);
           const balanceStatus=String(offer.balanceStatus||"unknown").toLowerCase();
           const available=Number(offer.balanceAvailableMinor);
@@ -1691,12 +1724,12 @@ function CustomerOpportunities({opportunityData}:{push:(x:string)=>void;sound:bo
             {!balanceKnown&&<div className="admin-ops-empty error" role="status"><span>Rate unavailable, try again. We could not calculate your combined balance because a current live FX quote is unavailable. No sufficiency is assumed.</span><button type="button" className="portal-action" disabled={balanceRefreshing} onClick={()=>void refreshBalance()}>{balanceRefreshing?"Refreshing…":"Refresh balance"}</button></div>}
             <small>Combined balance and shortfall are valued in {valuationCurrency} using server-provided wallet and FX data. They update with the opportunity feed and do not authorize or execute spending. Opportunity opened: {offer.opensAt?new Date(offer.opensAt).toLocaleString():"Recorded by server"} · Configured trade duration: {Number(offer.configuredDurationSeconds??offer.durationSeconds??0)} seconds · Configured return rate: {(Number(offer.configuredProfitRateBps??offer.expectedRewardBps??0)/100).toFixed(2)}% · not a guarantee of market performance.</small>
           </article>;
-        })}</div>}
+        })}</div><CustomerListPagination page={offersPager.page} pageCount={offersPager.pageCount} onPrev={offersPager.goPrev} onNext={offersPager.goNext} label="Eligible opportunities pages"/></>}
     </section>
     <section className="customer-panel">
       <div className="customer-panel-head"><div><div className="eyebrow">Unallocated events</div><h2>Missed opportunities</h2></div><span>{missed.length} recorded</span></div>
       {!missed.length?<div className="empty-state">No missed opportunities have been recorded for this account.</div>
-        :<div className="trading-opportunity-list">{missed.map((item:any)=>(
+        :<><div className="trading-opportunity-list">{missedPager.visible.map((item:any)=>(
           <article className="trading-opportunity-row missed" key={item.id}>
             <div className="trading-opportunity-identity"><span className="trading-opportunity-symbol">{item.symbol||"Opportunity"}</span><div><strong>{item.companyName||item.name||item.symbol||"Market opportunity"}</strong><small>{item.venueFrom&&item.venueTo?item.venueFrom+" → "+item.venueTo:"Opportunity "+item.offerId}</small></div></div>
             <div className="trading-opportunity-values">
@@ -1708,13 +1741,13 @@ function CustomerOpportunities({opportunityData}:{push:(x:string)=>void;sound:bo
             {item.publicTradeId&&<div className="customer-public-trade-id"><span>Trade ID</span><TradeIdCopyButton tradeId={String(item.publicTradeId)}/></div>}
             <small>Recorded: {item.createdAt?new Date(item.createdAt).toLocaleString():"Timestamp unavailable"} · Reason: {item.reason||"INSUFFICIENT_AVAILABLE_BALANCE"} · No trade was allocated and no capital was debited.</small>
           </article>
-        ))}</div>}
+        ))}</div><CustomerListPagination page={missedPager.page} pageCount={missedPager.pageCount} onPrev={missedPager.goPrev} onNext={missedPager.goNext} label="Missed opportunities pages"/></>}
     </section>
     <section className="customer-panel">
       <div className="customer-panel-head"><div><div className="eyebrow">Durable trade history</div><h2>Recorded results</h2></div><span>{(trades.data||[]).length} trades</span></div>
       {trades.isLoading?<div className="empty-state">Loading recorded trade history…</div>
         :!(trades.data||[]).length?<div className="empty-state">No trade allocations have been recorded.</div>
-        :<div className="trading-opportunity-list">{(trades.data||[]).slice(0,30).map((trade:any)=>(
+        :<><div className="trading-opportunity-list">{tradesPager.visible.map((trade:any)=>(
           <article className="trading-opportunity-row" key={trade.id}>
             <div className="trading-opportunity-identity">{trade.companyDisplayName?<CompanyReferenceLogo name={String(trade.companyDisplayName)} logoUrl={trade.companyLogoUrl||null}/>:<span className="trading-opportunity-symbol">#{trade.id}</span>}<div><strong>{trade.companyDisplayName||trade.symbol||"Trade allocation"}</strong><small>Trade #{trade.id} · {trade.status==="settled"?"Settled":trade.stage||"Pending settlement confirmation"}</small></div></div>
             <div className="trading-opportunity-values">
@@ -1729,7 +1762,7 @@ function CustomerOpportunities({opportunityData}:{push:(x:string)=>void;sound:bo
             {trade.publicTradeId&&<div className="customer-public-trade-id"><span>Trade ID</span><TradeIdCopyButton tradeId={String(trade.publicTradeId)}/></div>}
             <small>{trade.status==="settled"&&trade.settlementOutcome==="legacy_unrecorded"?"Historical settlement: gross result and fee were not recorded; no estimate is shown as realized.":"Allocated "+(trade.confirmedAt?new Date(trade.confirmedAt).toLocaleString():"time unavailable")+" · Configured return rate "+(Number(trade.configuredProfitRateBps||0)/100).toFixed(2)+"% · Duration "+Number(trade.configuredDurationSeconds||0)+"s · "+(trade.status==="settled"?"Settled "+(trade.settledAt?new Date(trade.settledAt).toLocaleString():"time unavailable"):"Waiting for actual settlement confirmation")}</small>
           </article>
-        ))}</div>}
+        ))}</div><CustomerListPagination page={tradesPager.page} pageCount={tradesPager.pageCount} onPrev={tradesPager.goPrev} onNext={tradesPager.goNext} label="Recorded results pages"/></>}
     </section>
   </div>;
 }
