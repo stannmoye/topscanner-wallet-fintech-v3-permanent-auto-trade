@@ -1,3 +1,27 @@
+## 2026-11-29 (fix / no balance required to commit) — Every customer can commit; the debit gate is removed
+
+Owner: "Remove the debit — customer does not have to have money before they can commit to bid; let every customer be
+able to click the button to commit", then push to `main`.
+
+- **Server (`server/modules/tender/bidding.ts`).** `placeTenderBid` no longer enforces any balance: the customer's
+  eligible balance is still valued (all wallets, USD equivalent, fresh FX) but only recorded in the bid event for the
+  administrator's context — the `if (!valuation.sufficient) return insufficient_balance` gate is removed, so a short or
+  unvaluable balance records the bid exactly like any other. A bid is still rejected only on a `closed`/`awarded`
+  tender, and a duplicate commit returns the existing bid. The qualification amount still becomes the snapshot when
+  configured (zero otherwise) and the amount itself moves no money; the separately-applied administrator charge is
+  unchanged and still fails closed.
+- **Customer (`client/src/components/CustomerTenderBid.tsx`).** The bid panel's balance gate and deposit prompt are
+  gone: while the window is open the panel always renders a **Commit** button (the qualification amount and eligible
+  balance are shown for context only). Removed the now-unused `qualified`/`shortfall` props, the `goToWallet` helper
+  and the client `insufficient_balance` handling; `requestBid` now only distinguishes a fresh bid from a duplicate.
+- **Spec (`docs/TENDER_BID_SPECIFICATION.md`).** §1, §2 (owner decisions), §7, §8, §9 and the Stage 4 "Done when" cell
+  updated: a commitment moves no money, so no balance is required; the balance is administrator context only.
+- **Contract tests.** `tender-stage4.contract.test.ts` (balance-gate test → never refuses a bid; customer-panel test →
+  every customer gets a Commit button, no deposit prompt) and `tender-stage7.contract.test.ts` (unvaluable-balance test
+  → recorded for context, no sufficiency gate) updated to the new behaviour.
+- Verification: `pnpm check` exit 0; `pnpm vitest run server/modules/tender` 161 passed; full `pnpm test` — 235 files /
+  **2,011 passed, 42 skipped, 0 failed**; `pnpm build` exit 0.
+
 ## 2026-11-29 (fix / tender commit button unlocked) — Commitment no longer gated on the qualification amount
 
 Owner reported the per-catalogue **Commit** button was locked/unusable: it must be clickable, notify the administrator of

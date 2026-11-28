@@ -19,8 +19,8 @@ Give customers a real, verifiable **Tender Bid** desk. The platform ingests publ
 tenders from national government procurement portals and commercial tender sources across 50 countries,
 normalises them into one schema, and displays each tender with the information needed to decide whether
 to bid. A customer can place a bid; the administrator is notified, reviews it, and may deduct the
-administrative charge from the customer's wallet. If the customer's balance does not cover the
-qualification amount, the customer is prompted to deposit.
+administrative charge from the customer's wallet. A commitment moves no money, so any customer can bid
+regardless of their balance; the balance is shown for the administrator's context only.
 
 The desk replaces the placeholder customer section currently keyed `tender-bid` (renamed from
 `token-launch`).
@@ -45,7 +45,7 @@ The desk replaces the placeholder customer section currently keyed `tender-bid` 
 | Qualification / bid amount | Administrator-configured **percent of contract value**, clamped to **$1,000 – $600,000** |
 | Administrative charge | The same configured amount as the qualification amount |
 | Charge application | **Manual** by the administrator (no automatic debit on bid) |
-| Insufficient balance | Prompt the customer to deposit before the bid can proceed |
+| Insufficient balance | Not a barrier — a commitment moves no money, so any customer may bid; the balance is shown for admin context only |
 | Plan record | This document, committed as Stage 0 |
 
 ---
@@ -246,8 +246,9 @@ two sources (e.g. a UK notice also on TED) is kept as two source records but gro
   computed (`qualificationPctBps`) and overridable per tender.
 - The **administrative charge** equals the qualification amount. It is deducted **manually** by the
   administrator; the ledger entry is classified and audited, and reversible with a compensating entry.
-- A customer qualifies to bid when their **available balance (all wallets, USD equivalent, fresh FX)**
-  is at least the qualification amount. If not, the bid screen prompts a deposit.
+- A commitment moves no money, so no balance is required to bid: the customer's **available balance
+  (all wallets, USD equivalent, fresh FX)** is reported for the administrator's context only and never
+  blocks the bid. The qualification amount governs the later, manually-applied charge.
 
 ---
 
@@ -259,9 +260,9 @@ On the **Tender Bid** desk (`tender-bid`):
   payout date, status, source badge (government/private).
 - A per-tender detail view/pop-up for the full record: description (long text scrolls in the pop-up),
   buyer, industry, procedure, all dates, documents/source links, attribution, and the bid panel.
-- The **bid panel** shows the qualification amount, the customer's eligible balance, and either a
-  **Bid** button (when qualified) or a **deposit prompt** (when short), linking to the existing funding
-  flow.
+- The **bid panel** shows the qualification amount and the customer's eligible balance for context, and
+  a **Commit** button that every customer can use while the bidding window is open (a commitment moves
+  no money, so no balance is required).
 - After a bid: a status chip (`Placed → Charge pending → Charged → Won/Lost`), driven by
   `tender_bids.status`, plus notifications.
 - Every figure is labelled as a **configured/contractual** value; nothing implies an external-market
@@ -273,13 +274,15 @@ On the **Tender Bid** desk (`tender-bid`):
 
 ## 9. Bidding flow & notifications
 
-1. Customer clicks **Bid** on a tender with status `open` and a valid qualification amount.
-2. Server (fail-closed, idempotent on `idempotencyKey`):
-   - re-checks the tender is open and the amount is current;
-   - computes the customer's eligible balance (all wallets, USD equivalent, fresh FX);
-   - if insufficient → returns `insufficient_balance` with the amount required (client shows deposit
-     prompt); no bid is recorded;
-   - if sufficient → inserts `tender_bids` (`placed`), writes a `tender_bid_events` row.
+1. Customer clicks **Commit** on any tender that is not closed/awarded (the button is enabled while the
+   bidding window is open, whatever the balance).
+2. Server (idempotent on `idempotencyKey`):
+   - returns the customer's existing bid if one already exists (at most one bid per tender);
+   - rejects only a `closed`/`awarded` tender;
+   - values the customer's eligible balance (all wallets, USD equivalent, fresh FX) for context only —
+     it never blocks the bid;
+   - inserts `tender_bids` (`placed`), writes a `tender_bid_events` row; the snapshot is the configured
+     qualification amount, or zero until an administrator configures it.
 3. **Admin notification** — `notifyAdminsOfTenderBid(...)` mirrors `notifyAdminsOfPayoutRequest`:
    `createNotification` to every administrator + a durable ticket/email, with the customer, tender,
    and qualification amount. `href` → the new admin Tender Bids queue.
@@ -314,7 +317,7 @@ On the **Tender Bid** desk (`tender-bid`):
 | **1** | Schema + guarded migration + `TenderProvider` interface + normalised model + source registry + admin seed of the 23 countries/sources. Contract tests. | Migration is idempotent; registry lists the 23 countries; tests pass; `pnpm check`/`build` green. |
 | **2** | Adapters for the first cohort (US SAM.gov, UK Find a Tender, CanadaBuys, Germany, EU TED, World Bank) + ingestion worker + dedupe/upsert + FX + health. | Worker ingests real tenders; dedupe proven; health recorded; nothing fabricated. |
 | **3** | Customer **Tender Bid** desk: list, filters, detail pop-up, timing/status, attribution, replacing the placeholder. | Desk renders only real ingested tenders; long descriptions open in the pop-up. |
-| **4** | Bidding: bid button, qualification/balance check, deposit prompt, admin notification, admin charge/decline workflow with classified audited ledger entries. | A bid notifies admins; charge posts a classified ledger entry; insufficient balance prompts deposit and records no bid. |
+| **4** | Bidding: Commit button (no balance gate), admin notification, admin charge/decline workflow with classified audited ledger entries. | A bid notifies admins; the charge posts a classified ledger entry; any customer can commit and a duplicate commit records no second bid. |
 | **5** | Admin corrections menu (any field, audit history, revert to source) + bid queue + source health. | Edits persist with history and reflect on the customer side; overrides survive re-ingestion. |
 | **6** | Remaining country adapters up to 23 + hardening: retries/backoff, rate limits, retention, timezones/i18n, load, monitoring, tests. | All 23 countries represented; `pnpm check`/`test`/`build` green. |
 

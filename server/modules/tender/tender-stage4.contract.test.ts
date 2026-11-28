@@ -51,16 +51,15 @@ describe("Tender Bid Stage 4 — bidding service is fail-closed", () => {
     expect(bidding).toContain("availableUsdMinor: null");
   });
 
-  it("records no bid when the balance is short and returns the required amount for the deposit prompt", () => {
-    expect(bidding).toContain('status: "insufficient_balance" as const');
-    expect(bidding).toContain("requiredUsdMinor");
-    expect(bidding).toContain("shortfallUsdMinor");
-    // The bid row is only written after the sufficiency gate, so a shortfall
-    // can never create a bid.
-    const gate = bidding.indexOf('if (!valuation.sufficient)');
-    const insert = bidding.indexOf(".insert(tenderBids)");
-    expect(gate).toBeGreaterThan(-1);
-    expect(insert).toBeGreaterThan(gate);
+  it("records a bid whatever the balance and never refuses one for a shortfall", () => {
+    // A commitment moves no money, so a short or unvaluable balance is only
+    // recorded for the administrator's context — it never blocks the bid and the
+    // server never returns an insufficient-balance outcome.
+    expect(bidding).not.toContain("valuation.sufficient");
+    expect(bidding).not.toContain('status: "insufficient_balance" as const');
+    expect(bidding).toContain("availableUsdMinor = valuation.availableUsdMinor");
+    // The bid row is still written through the idempotent insert.
+    expect(bidding).toContain(".insert(tenderBids)");
   });
 });
 
@@ -150,12 +149,15 @@ describe("Tender Bid Stage 4 — customer bid panel", () => {
     expect(component).toContain("newIdempotencyKey");
   });
 
-  it("shows a Bid button when qualified and a deposit prompt when short", () => {
+  it("offers a Commit button to every customer while the bidding window is open", () => {
+    // A commitment moves no money, so there is no balance gate and no deposit
+    // prompt: the button is always rendered once the window is open.
     expect(component).toContain("tb-bid-button");
-    expect(component).toContain("tb-bid-deposit-button");
-    expect(component).toContain("Add funds to qualify");
-    // The deposit prompt links into the existing funding flow.
-    expect(component).toContain('"arbitrade:customer-navigate", { detail: "wallet" }');
+    expect(component).toContain('{bidding ? "Committing…" : "Commit"}');
+    const code = stripComments(component);
+    expect(code).not.toContain("tb-bid-deposit");
+    expect(code).not.toContain("Add funds to qualify");
+    expect(code).not.toContain("insufficient_balance");
   });
 
   it("shows a server-driven status chip and never guesses a USD value client-side", () => {

@@ -17,10 +17,12 @@ import {
  * contract-value band, and each tender opens a pop-up holding the full record
  * (long description scrolls inside the pop-up) plus every source link.
  *
- * Stage 4 adds the bid panel: the qualification amount, the customer's combined
- * eligible balance (all wallets, USD, fresh FX), and either a Bid button (when
- * the balance qualifies) or a deposit prompt (when it is short). A placed bid is
- * shown as a status chip driven by the server's `tender_bids.status`.
+ * Stage 4 adds the bid panel: the qualification amount and the customer's
+ * combined eligible balance (all wallets, USD, fresh FX) for context, and a
+ * Commit button. Committing moves no money, so any customer can commit while the
+ * window is open; the qualification charge is applied later by an administrator.
+ * A placed bid is shown as a status chip driven by the server's
+ * `tender_bids.status`.
  *
  * Every amount is shown as a configured/contractual value; nothing implies an
  * external-market execution or a guaranteed award.
@@ -77,11 +79,6 @@ function dateText(value: string | null | undefined): string {
 function newIdempotencyKey(): string {
   const uuid = typeof globalThis.crypto?.randomUUID === "function" ? globalThis.crypto.randomUUID() : "";
   return uuid || `bid-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
-/** Ask the portal to show the wallet so a short-balance customer can deposit. */
-function goToWallet(): void {
-  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("arbitrade:customer-navigate", { detail: "wallet" }));
 }
 
 type Tender = any;
@@ -155,13 +152,8 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
         bidLock.current = false;
         setBiddingId(null);
         void bidContext.refetch();
-        if (result?.status === "insufficient_balance") {
-          void overview.refetch();
-          const text = result?.message || "Your balance does not cover the qualification amount. Deposit funds to qualify.";
-          setBidFeedback({ kind: "error", text });
-          push(text);
-          return;
-        }
+        // A commitment moves no money, so it is never refused for a balance
+        // shortfall; the only non-fresh outcome is a duplicate commitment.
         const text = result?.alreadyPlaced ? "Your bid on this tender is already recorded." : "Bid placed. The administrator will review it and apply the charge or decline it.";
         setBidFeedback({ kind: "success", text });
         push(text);
@@ -429,10 +421,6 @@ function TenderDetailModal({ tenderId, myBid, eligibleUsdMinor, valuationAvailab
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
   const canBid = tender?.status === "open" || tender?.status === "closing";
-  const qualified = tender?.qualificationConfigured && eligibleUsdMinor != null && eligibleUsdMinor >= Number(tender.qualificationAmountUsdMinor);
-  const shortfall = tender?.qualificationConfigured && eligibleUsdMinor != null
-    ? Math.max(0, Number(tender.qualificationAmountUsdMinor) - eligibleUsdMinor)
-    : null;
   return <div className="tb-modal-backdrop" role="presentation" onClick={onClose}>
     <div className="tb-modal" role="dialog" aria-modal="true" aria-label="Tender details" onClick={(event) => event.stopPropagation()}>
       <header className="tb-modal-head">
@@ -467,8 +455,6 @@ function TenderDetailModal({ tenderId, myBid, eligibleUsdMinor, valuationAvailab
             eligibleUsdMinor={eligibleUsdMinor}
             valuationAvailable={valuationAvailable}
             canBid={Boolean(canBid)}
-            qualified={Boolean(qualified)}
-            shortfall={shortfall}
             bidding={bidding}
             onBid={() => onBid(tender)}
           />
@@ -514,18 +500,17 @@ function TenderDetailModal({ tenderId, myBid, eligibleUsdMinor, valuationAvailab
 }
 
 /**
- * The bid panel. Shows the qualification amount and the customer's eligible
- * balance, then either a Bid button (qualified) or a deposit prompt (short or
- * unvalued). Once a bid exists it shows the server-driven status chip instead.
+ * The bid panel. Shows the qualification amount (or "Not yet configured") and
+ * the customer's eligible balance for context. Every customer can commit while
+ * the bidding window is open — a commitment moves no money, so no balance is
+ * required. Once a bid exists it shows the server-driven status chip instead.
  */
-function BidPanel({ tender, myBid, eligibleUsdMinor, valuationAvailable, canBid, qualified, shortfall, bidding, onBid }: {
+function BidPanel({ tender, myBid, eligibleUsdMinor, valuationAvailable, canBid, bidding, onBid }: {
   tender: Tender;
   myBid?: MyBid;
   eligibleUsdMinor: number | null;
   valuationAvailable: boolean;
   canBid: boolean;
-  qualified: boolean;
-  shortfall: number | null;
   bidding: boolean;
   onBid: () => void;
 }) {
@@ -551,35 +536,16 @@ function BidPanel({ tender, myBid, eligibleUsdMinor, valuationAvailable, canBid,
     </section>;
   }
 
-  // The qualification amount governs the charge, not the commitment: when it has
-  // not been configured yet the customer can still commit to record their
-  // interest. The administrator applies the charge once the amount is set.
-  if (!tender.qualificationConfigured) {
-    return <section className="tb-bid-panel">
-      <h3>Place a bid</h3>
-      <div className="tb-bid-figures">
-        <div><small>Qualification amount</small><strong>Not yet configured</strong></div>
-      </div>
-      <p className="tb-bid-message"><Info size={14}/>The qualification amount for this tender has not been configured yet. You can still commit to record your interest; the administrator applies the charge once the amount is set.</p>
-      <button type="button" className="tb-bid-button" onClick={onBid} disabled={bidding} aria-busy={bidding}>{bidding && <span className="tb-spinner" aria-hidden="true"/>}{bidding ? "Committing…" : "Commit"}</button>
-      <p className="tb-bid-note"><Info size={14}/>Placing a bid records your interest only. No funds leave your wallet until an administrator applies the charge, and no award is guaranteed.</p>
-    </section>;
-  }
-
+  // Every customer can commit while the window is open: a commitment moves no
+  // money, so the qualification amount and the eligible balance are shown for
+  // context only and never block the bid.
   return <section className="tb-bid-panel">
     <h3>Place a bid</h3>
     <div className="tb-bid-figures">
-      <div><small>Qualification amount</small><strong>{usd(tender.qualificationAmountUsdMinor)}</strong></div>
+      <div><small>Qualification amount</small><strong>{tender.qualificationConfigured ? usd(tender.qualificationAmountUsdMinor) : "Not yet configured"}</strong></div>
       <div><small>Your eligible balance</small><strong>{valuationAvailable && eligibleUsdMinor != null ? usd(eligibleUsdMinor) : "Valuation unavailable"}</strong></div>
     </div>
-    {qualified
-      ? <button type="button" className="tb-bid-button" onClick={onBid} disabled={bidding} aria-busy={bidding}>{bidding && <span className="tb-spinner" aria-hidden="true"/>}{bidding ? "Committing…" : "Commit"}</button>
-      : <div className="tb-bid-deposit">
-        <p>{!valuationAvailable || eligibleUsdMinor == null
-          ? `Your eligible balance could not be valued at a current exchange rate. Add funds to your wallet, then place your bid.`
-          : `Your eligible balance does not cover the ${usd(tender.qualificationAmountUsdMinor)} qualification amount${shortfall ? ` (short by ${usd(shortfall)})` : ""}. Add funds to your wallet to qualify, then place your bid.`}</p>
-        <button type="button" className="tb-bid-deposit-button" onClick={goToWallet}><Wallet size={15}/>Add funds to qualify</button>
-      </div>}
+    <button type="button" className="tb-bid-button" onClick={onBid} disabled={bidding} aria-busy={bidding}>{bidding && <span className="tb-spinner" aria-hidden="true"/>}{bidding ? "Committing…" : "Commit"}</button>
     <p className="tb-bid-note"><Info size={14}/>Placing a bid records your interest only. No funds leave your wallet until an administrator applies the charge, and no award is guaranteed.</p>
   </section>;
 }

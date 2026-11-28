@@ -116,14 +116,13 @@ describe("Tender Bid Stage 7 — guardrail: fail closed", () => {
     expect(ingestCode).not.toContain("usdRate");
   });
 
-  it("records no bid when the customer balance cannot be valued at a fresh rate", () => {
+  it("never blocks a bid on an unvaluable balance; it is recorded for context only", () => {
     expect(bidding).toContain('if (snapshot.balanceStatus === "unknown")');
     expect(bidding).toContain("availableUsdMinor: null, sufficient: false, shortfallUsdMinor: requiredMinor");
-    // The bid row is only written after the sufficiency gate.
-    const gate = bidding.indexOf("if (!valuation.sufficient)");
-    const insert = bidding.indexOf(".insert(tenderBids)");
-    expect(gate).toBeGreaterThan(-1);
-    expect(insert).toBeGreaterThan(gate);
+    // No sufficiency gate stands between the valuation and the insert: a
+    // commitment moves no money and is never refused for a balance shortfall.
+    expect(bidding).not.toContain("if (!valuation.sufficient)");
+    expect(bidding).toContain(".insert(tenderBids)");
   });
 });
 

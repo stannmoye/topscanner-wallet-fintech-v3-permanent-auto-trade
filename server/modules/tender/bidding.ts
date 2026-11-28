@@ -10,17 +10,18 @@ import type { TenderBidStatus } from "./provider";
 /**
  * Tender Bid — bidding (Stage 4).
  *
- * The customer bids on a real, open tender; the server re-checks the bidding
- * window and the qualification amount, values the customer's eligible balance
- * across every wallet at a fresh FX rate, and fails closed whenever a value is
- * missing. A bid is only recorded when the balance qualifies — otherwise the
- * customer is prompted to deposit and nothing is written.
+ * The customer bids on a real, non-closed tender. Placing a bid moves no money,
+ * so the commitment is not gated on the customer's balance or on the
+ * qualification amount being configured: every customer can commit, and the
+ * server just records the bid (plus the balance-at-bid for the administrator's
+ * context). The qualification amount is an administrator-owned figure that
+ * governs the later, separately-applied charge.
  *
- * Placing a bid moves no money. The administrative charge (equal to the
- * configured qualification amount) is applied manually by an administrator
- * through the existing classified manual-adjustment ledger path, so every charge
- * is a classified, reversible, audited internal-ledger entry. Reversals are
- * compensating entries; historical rows are never edited.
+ * The administrative charge (equal to the configured qualification amount) is
+ * applied manually by an administrator through the existing classified
+ * manual-adjustment ledger path, so every charge is a classified, reversible,
+ * audited internal-ledger entry. Reversals are compensating entries; historical
+ * rows are never edited.
  */
 
 /** Upper bound on the bids read in one queue/context request. */
@@ -244,17 +245,18 @@ function validateIdempotencyKey(value: string): string {
 }
 
 /**
- * Place a customer's bid — a commitment — on a published, still-open tender and
+ * Place a customer's bid — a commitment — on a published, non-closed tender and
  * notify the administrators of the customer's interest.
  *
- * A commitment moves no money, so it is not gated on the qualification amount
- * being configured: when the amount is not set the bid is recorded with a zero
- * snapshot (the administrator configures the amount before the charge, which
- * itself still fails closed). When the amount IS configured, the customer's
- * combined eligible balance (all wallets, USD, fresh FX) must cover it — a
- * shortfall records no bid and returns the required amount so the client can
- * prompt a deposit. Idempotent: a customer holds at most one bid per tender, and
- * a duplicate commit returns the existing bid instead of recording a second one.
+ * A commitment moves no money, so it is not gated on the customer's balance or
+ * on the qualification amount being configured: every customer can commit. When
+ * the amount is configured the bid records it as the snapshot (the figure the
+ * administrator later charges); when it is not the snapshot is zero. The
+ * customer's combined eligible balance is still valued (all wallets, USD, fresh
+ * FX) but only recorded for the administrator's context — a short or unvaluable
+ * balance never blocks the commitment. Idempotent: a customer holds at most one
+ * bid per tender, and a duplicate commit returns the existing bid instead of
+ * recording a second one.
  */
 export async function placeTenderBid(userId: number, input: { tenderId: number; idempotencyKey: string }) {
   const db = await getDb();
@@ -286,28 +288,19 @@ export async function placeTenderBid(userId: number, input: { tenderId: number; 
   const status = liveTenderStatus(tender);
   if (status === "closed" || status === "awarded") throw new Error("Bidding is closed on this tender.");
 
-  // The qualification amount governs the charge, not the commitment. A missing
-  // amount is recorded as a zero snapshot; the charge path fails closed until an
-  // administrator configures the amount.
+  // The qualification amount governs the later charge, not the commitment. A
+  // missing amount is recorded as a zero snapshot; the charge path fails closed
+  // until an administrator configures the amount.
   const configuredUsdMinor = tender.qualificationAmountUsdMinor == null ? null : Number(tender.qualificationAmountUsdMinor);
   const requiredMinor = configuredUsdMinor != null && Number.isSafeInteger(configuredUsdMinor) && configuredUsdMinor > 0 ? configuredUsdMinor : 0;
   const snapshotUsdMinor = requiredMinor;
 
+  // A commitment moves no money, so the balance is only valued for the
+  // administrator's context. It never blocks the bid: every customer commits.
   let availableUsdMinor: number | null = null;
   if (requiredMinor > 0) {
     const wallets = await readWalletRows(db, userId);
     const valuation = await valueEligible(wallets, requiredMinor);
-    if (!valuation.sufficient) {
-      return {
-        status: "insufficient_balance" as const,
-        requiredUsdMinor: requiredMinor,
-        availableUsdMinor: valuation.availableUsdMinor,
-        shortfallUsdMinor: valuation.shortfallUsdMinor,
-        message: valuation.availableUsdMinor == null
-          ? "Your eligible balance could not be valued at a current exchange rate. Deposit funds and try again."
-          : "Your eligible balance does not cover the qualification amount. Deposit funds to qualify for this tender.",
-      };
-    }
     availableUsdMinor = valuation.availableUsdMinor;
   }
 
