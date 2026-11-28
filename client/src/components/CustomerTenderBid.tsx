@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import "./tender-bid.css";
+import { flagFor } from "@shared/country-options";
+import { getPageCount, paginateItems } from "@/trading-catalogue-pagination";
 import {
   Banknote, Building2, Calendar, ChevronRight, Clock, ExternalLink, FileText,
-  Filter, Globe2, Info, Landmark, MapPin, RefreshCw, Search, ShieldCheck, Tag, Wallet, X,
+  Filter, Info, Landmark, RefreshCw, Search, ShieldCheck, Tag, Wallet, X,
 } from "lucide-react";
 
 /**
@@ -52,6 +54,9 @@ const CONTRACT_BANDS: { id: string; label: string; min: number; max: number }[] 
 
 const countryLabel = (code: string) => COUNTRY_NAMES[code] || code || "—";
 
+/** Rows painted per page. The catalogue never renders the whole feed at once. */
+const TENDER_PAGE_SIZE = 6;
+
 function usd(minor: number | null | undefined): string {
   if (minor == null || !Number.isFinite(Number(minor))) return "Not available";
   return `$${(Number(minor) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -95,6 +100,7 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
   const [status, setStatus] = useState("");
   const [closingSoon, setClosingSoon] = useState(false);
   const [band, setBand] = useState("any");
+  const [page, setPage] = useState(0);
   const [openId, setOpenId] = useState<number | null>(null);
   const [biddingId, setBiddingId] = useState<number | null>(null);
   const [bidFeedback, setBidFeedback] = useState<{ kind: "success" | "error"; text: string } | null>(null);
@@ -171,6 +177,16 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
     });
   }, [tenders, search, country, industry, tenderType, status, closingSoon, band]);
 
+  // A filter change invalidates the current page, so the pager returns to page 1
+  // rather than showing a stale (possibly empty) window.
+  useEffect(() => { setPage(0); }, [search, country, industry, tenderType, status, closingSoon, band]);
+
+  // Page the results six at a time: the desk never paints the whole feed at once.
+  const pageCount = getPageCount(filtered.length, TENDER_PAGE_SIZE);
+  const currentPage = Math.min(page, pageCount - 1);
+  const visible = paginateItems(filtered, currentPage, TENDER_PAGE_SIZE);
+  const goToPage = (next: number) => setPage(Math.min(Math.max(0, next), pageCount - 1));
+
   const openCount = tenders.filter((tender) => tender.status === "open" || tender.status === "closing").length;
   const closingCount = tenders.filter((tender) => tender.status === "closing").length;
   const myBidCount = bidContext.data?.bids.length || 0;
@@ -224,18 +240,19 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
     {overview.data && tenders.length > 0 && !filtered.length && <div className="tb-state" role="status">No tenders match the current filters. <button type="button" className="tb-link" onClick={resetFilters}>Reset filters</button>.</div>}
 
     {filtered.length > 0 && <section className="tb-grid" aria-label="Tender results">
-      {filtered.map((tender) => {
+      {visible.map((tender) => {
         const source = tender.sources?.[0];
         const myBid: MyBid | undefined = bidsByTender[tender.id];
-        return <article className="tb-card" key={tender.id}>
+        return <article className={`tb-card tb-card-${tender.status}${myBid ? ` tb-card-bid-${myBid.status}` : ""}`} key={tender.id}>
+          <span className="tb-card-rail" aria-hidden="true"/>
           <header className="tb-card-head">
             <span className={`tb-source-badge ${source?.kind === "private" ? "is-private" : "is-government"}`}>{source?.kind === "private" ? "Private source" : "Government source"}</span>
             <span className={`tb-status tb-status-${tender.status}`}>{STATUS_LABELS[tender.status] || tender.status}</span>
           </header>
-          <h2 className="tb-card-title">{tender.title}</h2>
+          <h2 className="tb-card-title"><span className="tb-flag" aria-hidden="true">{flagFor(tender.countryCode)}</span>{tender.title}</h2>
           <div className="tb-card-meta">
             <span><Building2 size={13}/>{tender.buyer || "Buyer not stated"}</span>
-            <span><MapPin size={13}/>{countryLabel(tender.countryCode)}</span>
+            <span className="tb-country"><span className="tb-flag" aria-hidden="true">{flagFor(tender.countryCode)}</span>{countryLabel(tender.countryCode)}</span>
             {tender.industry && <span><Tag size={13}/>{tender.industry}</span>}
           </div>
           <div className="tb-card-figures">
@@ -256,6 +273,8 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
       })}
     </section>}
 
+    <TenderPagination page={currentPage} pageCount={pageCount} total={filtered.length} pageSize={TENDER_PAGE_SIZE} onPage={goToPage}/>
+
     <p className="tb-disclaimer"><Info size={14}/><span>Contract and qualification amounts are configured/contractual values taken from each tender's published source record. They are not a market quote and do not guarantee an award. Every tender links to its original source.</span></p>
 
     {openId != null && <TenderDetailModal
@@ -269,6 +288,27 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
       onClose={() => setOpenId(null)}
     />}
   </div>;
+}
+
+/**
+ * Previous/Next pager for the tender catalogue. Rendered after the grid so the
+ * customer walks the results six cards at a time instead of one long page.
+ */
+function TenderPagination({ page, pageCount, total, pageSize, onPage }: {
+  page: number;
+  pageCount: number;
+  total: number;
+  pageSize: number;
+  onPage: (next: number) => void;
+}) {
+  if (total <= pageSize) return null;
+  const start = page * pageSize + 1;
+  const end = Math.min(total, (page + 1) * pageSize);
+  return <nav className="tb-pagination" aria-label="Tender results pages">
+    <button type="button" className="tb-page-btn" onClick={() => onPage(page - 1)} disabled={page <= 0} aria-label="Previous page">Previous</button>
+    <span className="tb-page-status" aria-current="page">Page {page + 1} of {pageCount} · {start}–{end} of {total}</span>
+    <button type="button" className="tb-page-btn" onClick={() => onPage(page + 1)} disabled={page >= pageCount - 1} aria-label="Next page">Next</button>
+  </nav>;
 }
 
 function TenderDetailModal({ tenderId, myBid, eligibleUsdMinor, valuationAvailable, bidding, bidFeedback, onBid, onClose }: {
@@ -302,7 +342,7 @@ function TenderDetailModal({ tenderId, myBid, eligibleUsdMinor, valuationAvailab
         <div>
           <span className="eyebrow">Tender details</span>
           <h2>{tender?.title || (detail.isLoading ? "Loading…" : "Tender unavailable")}</h2>
-          {tender && <div className="tb-modal-sub">{countryLabel(tender.countryCode)} · {tender.buyer || "Buyer not stated"}{tender.tenderType ? ` · ${tender.tenderType}` : ""}</div>}
+          {tender && <div className="tb-modal-sub"><span className="tb-flag" aria-hidden="true">{flagFor(tender.countryCode)}</span>{countryLabel(tender.countryCode)} · {tender.buyer || "Buyer not stated"}{tender.tenderType ? ` · ${tender.tenderType}` : ""}</div>}
         </div>
         <button type="button" className="tb-modal-close" ref={closeButtonRef} onClick={onClose} aria-label="Close tender details"><X size={18}/></button>
       </header>
@@ -339,7 +379,7 @@ function TenderDetailModal({ tenderId, myBid, eligibleUsdMinor, valuationAvailab
           <section className="tb-modal-block">
             <h3>Key facts</h3>
             <dl className="tb-modal-facts">
-              <div><dt>Country</dt><dd>{countryLabel(tender.countryCode)}</dd></div>
+              <div><dt>Country</dt><dd><span className="tb-flag" aria-hidden="true">{flagFor(tender.countryCode)}</span>{countryLabel(tender.countryCode)}</dd></div>
               <div><dt>Buyer</dt><dd>{tender.buyer || "Not stated"}</dd></div>
               {tender.buyerType && <div><dt>Buyer type</dt><dd>{tender.buyerType}</dd></div>}
               <div><dt>Industry</dt><dd>{tender.industry || "Not stated"}</dd></div>

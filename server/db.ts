@@ -928,6 +928,14 @@ export async function createRiskReport(userId: number, title: string, requestedF
  * produced. Full history is available through the paginated endpoints.
  */
 export const CUSTOMER_LIST_MAX_ROWS = 500;
+/**
+ * Upper bound for administrator "pick list" reads (assignees, currency registry,
+ * tier policy snapshots, etc.). These feed drop-downs and reconciliation checks
+ * rather than paginated tables, so a generous cap keeps them correct in normal
+ * operation while preventing a pathological table from materialising every row
+ * into memory on a single request. See docs/MEMORY_AND_RESPONSIVENESS_TUNING_PLAN.md.
+ */
+export const ADMIN_LIST_MAX_ROWS = 500;
 export async function listRiskReports(userId: number) { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select().from(riskReports).where(eq(riskReports.userId,userId)).orderBy(desc(riskReports.createdAt)).limit(CUSTOMER_LIST_MAX_ROWS); }
 export async function upsertCustomerSession(userId:number, data:{deviceLabel:string;ipAddress?:string;countryCode?:string;userAgent?:string}) { const db=await getDb(); if(!db) throw new Error("Database is not available"); const existing=await db.select().from(customerSessions).where(and(eq(customerSessions.userId,userId),eq(customerSessions.deviceLabel,data.deviceLabel))).limit(1); if(existing[0]) { await db.update(customerSessions).set({ ...data, lastSeenAt:new Date(), isCurrent:true }).where(eq(customerSessions.id,existing[0].id)); return existing[0].id; } const result=await db.insert(customerSessions).values({userId,...data}); return Number(result[0].insertId); }
 export async function listCustomerSessions(userId:number) { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select().from(customerSessions).where(eq(customerSessions.userId,userId)).orderBy(desc(customerSessions.lastSeenAt)).limit(CUSTOMER_LIST_MAX_ROWS); }
@@ -1030,7 +1038,7 @@ export async function createAccountClosureTicket(userId: number, reasons: Accoun
 
 
 export async function listAllTickets() { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select({id:supportTickets.id,ticketNumber:supportTickets.ticketNumber,customerId:supportTickets.customerId,assignedAdminId:supportTickets.assignedAdminId,subject:supportTickets.subject,category:supportTickets.category,priority:supportTickets.priority,status:supportTickets.status,createdAt:supportTickets.createdAt,updatedAt:supportTickets.updatedAt,customerName:users.name,customerEmail:users.email}).from(supportTickets).leftJoin(users,eq(users.id,supportTickets.customerId)).orderBy(desc(supportTickets.updatedAt)).limit(2000); }
-export async function listSupportAssignees() { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select({id:users.id,name:users.name,email:users.email}).from(users).where(eq(users.role,"admin")).orderBy(users.id); }
+export async function listSupportAssignees() { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select({id:users.id,name:users.name,email:users.email}).from(users).where(eq(users.role,"admin")).orderBy(users.id).limit(ADMIN_LIST_MAX_ROWS); }
 export async function assignSupportTicket(actorId:number,ticketId:number,assignedAdminId:number|null) {
  const db=await getDb(); if(!db) throw new Error("Database is not available");
  const committed=await db.transaction(async tx=>{
@@ -1583,7 +1591,7 @@ export async function provisionSignupCredit(userId: number) {
   await notifySignupCredit(credited.amountMinor, credited.currency);
 }
 const defaultCurrencies=[{code:"USD",name:"US Dollar",symbol:"$",scale:2,assetType:"fiat" as const,usdRate:"1",rateProvider:"manual",externalCode:"USD",enabled:true},{code:"EUR",name:"Euro",symbol:"€",scale:2,assetType:"fiat" as const,usdRate:"1.08",rateProvider:"manual",externalCode:"EUR",enabled:true},{code:"GBP",name:"British Pound",symbol:"£",scale:2,assetType:"fiat" as const,usdRate:"1.27",rateProvider:"manual",externalCode:"GBP",enabled:true},{code:"BTC",name:"Bitcoin",symbol:"₿",scale:8,assetType:"crypto" as const,usdRate:"65000",rateProvider:"manual",externalCode:"BTC",enabled:true},{code:"ETH",name:"Ethereum",symbol:"Ξ",scale:8,assetType:"crypto" as const,usdRate:"3500",rateProvider:"manual",externalCode:"ETH",enabled:true}];
-export async function listCurrencies(){const db=await getDb();if(!db)throw new Error("Database is not available");let rows=await db.select().from(currencyRegistry).where(eq(currencyRegistry.enabled,true));if(!rows.length){for(const c of defaultCurrencies)await db.insert(currencyRegistry).values(c).onDuplicateKeyUpdate({set:{name:c.name,symbol:c.symbol,scale:c.scale,usdRate:c.usdRate}});rows=await db.select().from(currencyRegistry).where(eq(currencyRegistry.enabled,true));}return rows;}
+export async function listCurrencies(){const db=await getDb();if(!db)throw new Error("Database is not available");let rows=await db.select().from(currencyRegistry).where(eq(currencyRegistry.enabled,true)).limit(ADMIN_LIST_MAX_ROWS);if(!rows.length){for(const c of defaultCurrencies)await db.insert(currencyRegistry).values(c).onDuplicateKeyUpdate({set:{name:c.name,symbol:c.symbol,scale:c.scale,usdRate:c.usdRate}});rows=await db.select().from(currencyRegistry).where(eq(currencyRegistry.enabled,true)).limit(ADMIN_LIST_MAX_ROWS);}return rows;}
 export async function upsertCurrency(input:{code:string;name:string;symbol:string;scale:number;assetType:"fiat"|"crypto"|"token";usdRate:string;rateProvider:string;externalCode?:string;enabled?:boolean}){const db=await getDb();if(!db)throw new Error("Database is not available");const code=input.code.trim().toUpperCase();if(!/^[A-Z0-9._-]{2,32}$/.test(code))throw new Error("Currency code must be 2-32 letters or numbers");if(!/^[0-9]+(\\.[0-9]+)?$/.test(input.usdRate)||Number(input.usdRate)<=0)throw new Error("USD rate must be a positive decimal");await db.insert(currencyRegistry).values({...input,code,enabled:input.enabled??true}).onDuplicateKeyUpdate({set:{name:input.name.trim(),symbol:input.symbol.trim(),scale:input.scale,assetType:input.assetType,usdRate:input.usdRate,rateProvider:input.rateProvider.trim(),externalCode:input.externalCode||null,enabled:input.enabled??true}});return (await db.select().from(currencyRegistry).where(eq(currencyRegistry.code,code)).limit(1))[0];}
 export async function listBalances(userId:number){const db=await getDb();if(!db)throw new Error("Database is not available");const currencies=await listCurrencies();const existing=await db.select().from(customerBalances).where(eq(customerBalances.userId,userId));const byCode=new Map(existing.map(x=>[x.currency,x]));return currencies.map(c=>byCode.get(c.code)||{id:0,userId,currency:c.code,availableMinor:0,lockedMinor:0,promotionalMinor:0,earnedMinor:0,updatedAt:null});}
 export async function getCustomerBalanceSummary(userId:number){const currencies=await listCurrencies();const baseBalances=await listBalances(userId);const db=await getDb();const pendingPayouts=db?await db.select({currency:payoutRequests.currency,amountMinor:payoutRequests.amountMinor}).from(payoutRequests).where(and(eq(payoutRequests.userId,userId),inArray(payoutRequests.status,["confirming","processing"]))):[];const pendingByCurrency=new Map<string,number>();for(const pending of pendingPayouts){const pendingCode=String(pending.currency).toUpperCase();pendingByCurrency.set(pendingCode,(pendingByCurrency.get(pendingCode)||0)+Number(pending.amountMinor||0));}/* Payout reservations share the same locked bucket as trade capital; report the pending-withdrawal portion separately so customer wording never labels a withdrawal as "locked". */const balances=baseBalances.map(row=>({...row,pendingWithdrawalMinor:pendingByCurrency.get(String(row.currency).toUpperCase())||0}));const byCode=new Map(balances.map(x=>[x.currency,x]));let availableUsd=0,lockedUsd=0,withdrawingUsd=0,promotionalUsd=0,earnedUsd=0,ratesUnavailable=false;/* Item 18: minimal customer-facing descriptor for each wallet that is ACTUALLY converted into the USD summary; sent only when a real live-rate conversion happens. */const conversions:Array<{from:string;to:string;rate:string;provider:string;updatedAt:string|null}>=[];for(const c of currencies){const b=byCode.get(c.code);const factor=Math.pow(10,c.scale);const code=String(c.code).toUpperCase();const hasBalance=Number(b?.availableMinor||0)!==0||Number(b?.lockedMinor||0)!==0||Number(b?.promotionalMinor||0)!==0||Number(b?.earnedMinor||0)!==0;/* Every conversion is fed by a LIVE rate; the stored registry rate is an audit snapshot only. */let rate=0;let snapshot:FxRateSnapshot|null=null;try{snapshot=await resolveLiveCurrencyUsdRate(c);rate=Number(snapshot.rateUsdPerUnit);}catch{rate=0;snapshot=null;}/* Item 55: a missing or zero rate for a wallet that holds a balance is an UNAVAILABLE state; it must never be surfaced as a real converted 0. */if(!Number.isFinite(rate)||rate<=0){rate=0;if(code!=="USD"&&hasBalance)ratesUnavailable=true;}availableUsd+=(Number(b?.availableMinor||0)/factor)*rate;lockedUsd+=(Number(b?.lockedMinor||0)/factor)*rate;withdrawingUsd+=(Number(b?.pendingWithdrawalMinor||0)/factor)*rate;promotionalUsd+=(Number(b?.promotionalMinor||0)/factor)*rate;earnedUsd+=(Number(b?.earnedMinor||0)/factor)*rate;if(code!=="USD"&&hasBalance&&snapshot&&rate>0){conversions.push({from:code,to:"USD",rate:String(snapshot.rateUsdPerUnit),provider:String(snapshot.provider||""),updatedAt:snapshot.fetchedAt?new Date(snapshot.fetchedAt).toISOString():(snapshot.sourceDate||null)});}}return {balances,currencies,summary:{availableUsd,lockedUsd,withdrawingUsd,promotionalUsd,earnedUsd,totalUsd:availableUsd+lockedUsd,conversions,ratesUnavailable}};}
@@ -2168,7 +2176,8 @@ export async function listCustomerWithdrawalPins() {
     `SELECT p.userId AS userId, p.pin AS pin, p.updatedAt AS updatedAt, u.name AS name, u.email AS email
        FROM customer_withdrawal_pins p
        LEFT JOIN users u ON u.id = p.userId
-      ORDER BY p.updatedAt DESC, p.userId ASC`,
+      ORDER BY p.updatedAt DESC, p.userId ASC
+      LIMIT ${ADMIN_LIST_MAX_ROWS}`,
   );
   return (rows as any[]).map((row) => ({
     userId: Number(row.userId),
@@ -3186,7 +3195,7 @@ export async function listAdminTradingPackages() {
   try {
     const db=await getDb();
     if(!db) throw new Error("Database is not available");
-    return await db.select().from(packages).orderBy(packages.minimumQualifyingBalanceUsdMinor,packages.id);
+    return await db.select().from(packages).orderBy(packages.minimumQualifyingBalanceUsdMinor,packages.id).limit(ADMIN_LIST_MAX_ROWS);
   } catch (error) {
     // Keep database details server-side while recording enough context to diagnose
     // missing migrations, missing tables/columns, connectivity, or permission errors.
@@ -4223,8 +4232,8 @@ export async function listOpportunityPackagePolicies() {
   const db=await getDb();
   if(!db) throw new Error("Database is not available");
   const [tiers,rows]=await Promise.all([
-    db.select({name:packages.name}).from(packages),
-    db.select().from(opportunityPackagePolicies),
+    db.select({name:packages.name}).from(packages).limit(ADMIN_LIST_MAX_ROWS),
+    db.select().from(opportunityPackagePolicies).limit(ADMIN_LIST_MAX_ROWS),
   ]);
   const tierNames=new Set(tiers.map(tier=>tier.name));
   return rows.filter(row=>tierNames.has(row.packageName));
@@ -4235,8 +4244,8 @@ export async function listPersistedOpportunityPackagePolicies() {
   const db=await getDb();
   if(!db) throw new Error("Database is not available");
   const [tiers,rows]=await Promise.all([
-    db.select({name:packages.name}).from(packages),
-    db.select().from(opportunityPackagePolicies),
+    db.select({name:packages.name}).from(packages).limit(ADMIN_LIST_MAX_ROWS),
+    db.select().from(opportunityPackagePolicies).limit(ADMIN_LIST_MAX_ROWS),
   ]);
   const tierNames=new Set(tiers.map(tier=>tier.name));
   const matchingRows=rows.filter(row=>tierNames.has(row.packageName));

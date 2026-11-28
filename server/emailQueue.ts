@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { getDb } from "./db";
 import { sendRenderedEmail, isEmailDeliveryConfigured, renderEmail, isValidEmailAddress, type EmailPayload, type EmailTemplate } from "./email";
 import { authEmailTokens, customerControls, customerEmailPreferences, customerNotifications, emailOutbox, balanceLedger, users } from "../drizzle/schema";
@@ -122,25 +122,45 @@ export function getZonedMinute(date: Date, timezone: string) {
   return { dateKey: `${part("year")}-${part("month")}-${part("day")}`, time: `${part("hour")}:${part("minute")}` };
 }
 
+/**
+ * Customers processed per digest page. The daily digest used to load the entire
+ * user table into memory in one array and then run two reads per customer (an
+ * N+1 storm). It now streams the customer base a page at a time, keyset-ordered
+ * on the primary key, so peak heap stays flat however large the base grows — the
+ * run is divided into small self-contained units instead of one giant batch.
+ */
+const DAILY_DIGEST_CUSTOMER_PAGE_SIZE = 200;
+
 export async function enqueueDailyDigests(now = new Date(), schedule = getDailyDigestSchedule()) {
   if (!schedule || !(await isEmailDeliveryConfigured())) return 0;
   const local = getZonedMinute(now, schedule.timezone);
   if (local.time !== schedule.time) return 0;
   const db = await getDb();
   if (!db) return 0;
-  const customers = await db.select({ id: users.id, email: users.email }).from(users).where(eq(users.role, "user"));
   let queued = 0;
   const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  for (const customer of customers) {
-    if (!customer.email) continue;
-    const control = (await db.select({ emailVerified: customerControls.emailVerified }).from(customerControls).where(eq(customerControls.userId, customer.id)).limit(1))[0];
-    if (!control?.emailVerified) continue;
-    const pref = (await db.select().from(customerEmailPreferences).where(eq(customerEmailPreferences.userId, customer.id)).limit(1))[0];
-    if (pref?.dailyTradingReports === false) continue;
-    const activity = await db.select({ id: balanceLedger.id }).from(balanceLedger).where(and(eq(balanceLedger.userId, customer.id), gte(balanceLedger.createdAt, since)));
-    const unread = await db.select({ id: customerNotifications.id }).from(customerNotifications).where(and(eq(customerNotifications.userId, customer.id), isNull(customerNotifications.readAt)));
-    const result = await enqueueEmail(customer.email, "daily_digest", { date: local.dateKey, timezone: schedule.timezone, activityCount: activity.length, unreadCount: unread.length }, `daily-digest:${customer.id}:${local.dateKey}`);
-    if (result.queued) queued++;
+  // Walk the customer base in bounded pages so the digest run never materialises
+  // the whole user table at once; each page is released before the next read.
+  let lastId = 0;
+  for (;;) {
+    const customers = await db.select({ id: users.id, email: users.email }).from(users)
+      .where(and(eq(users.role, "user"), gt(users.id, lastId)))
+      .orderBy(asc(users.id))
+      .limit(DAILY_DIGEST_CUSTOMER_PAGE_SIZE);
+    if (!customers.length) break;
+    for (const customer of customers) {
+      if (!customer.email) continue;
+      const control = (await db.select({ emailVerified: customerControls.emailVerified }).from(customerControls).where(eq(customerControls.userId, customer.id)).limit(1))[0];
+      if (!control?.emailVerified) continue;
+      const pref = (await db.select().from(customerEmailPreferences).where(eq(customerEmailPreferences.userId, customer.id)).limit(1))[0];
+      if (pref?.dailyTradingReports === false) continue;
+      const activity = await db.select({ id: balanceLedger.id }).from(balanceLedger).where(and(eq(balanceLedger.userId, customer.id), gte(balanceLedger.createdAt, since)));
+      const unread = await db.select({ id: customerNotifications.id }).from(customerNotifications).where(and(eq(customerNotifications.userId, customer.id), isNull(customerNotifications.readAt)));
+      const result = await enqueueEmail(customer.email, "daily_digest", { date: local.dateKey, timezone: schedule.timezone, activityCount: activity.length, unreadCount: unread.length }, `daily-digest:${customer.id}:${local.dateKey}`);
+      if (result.queued) queued++;
+    }
+    lastId = customers[customers.length - 1].id;
+    if (customers.length < DAILY_DIGEST_CUSTOMER_PAGE_SIZE) break;
   }
   return queued;
 }

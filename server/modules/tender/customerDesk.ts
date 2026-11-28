@@ -84,7 +84,22 @@ type TenderRow = typeof tenders.$inferSelect;
 const { rawJson: _rawJson, createdAt: _createdAt, updatedAt: _updatedAt, ...deskTenderColumns } =
   getTableColumns(tenders);
 
+/**
+ * The overview list never renders the long description or the summary — those
+ * appear only in the detail pop-up, which reads the full record through
+ * {@link getCustomerTender}. So the list projection drops `summary` and
+ * `descriptionText` as well. At up to {@link TENDER_DESK_MAX_ROWS} rows the
+ * description longtext is the largest remaining column, so omitting it keeps each
+ * catalogue request's heap footprint materially smaller with no visible change.
+ */
+const { summary: _summary, descriptionText: _descriptionText, ...listTenderColumns } = deskTenderColumns;
+
 type TenderDeskRow = Omit<TenderRow, "rawJson" | "createdAt" | "updatedAt">;
+/** A desk row that may omit the detail-only long-text columns (the list view). */
+type TenderRowShape = Omit<TenderDeskRow, "summary" | "descriptionText"> & {
+  summary?: string | null;
+  descriptionText?: string | null;
+};
 
 function iso(value: Date | string | null | undefined): string | null {
   if (!value) return null;
@@ -116,14 +131,14 @@ function readDocuments(value: unknown): { label: string; url: string }[] {
  * immediately); otherwise a tender keeps its recorded award outcome, and for
  * every other status the clock decides.
  */
-function liveStatus(row: TenderDeskRow): TenderStatus {
+function liveStatus(row: TenderRowShape): TenderStatus {
   if (hasTenderFieldOverride(row.overridesJson, "status")) return row.status;
   if (row.status === "awarded") return "awarded";
   return deriveTenderStatus({ bidOpenAt: iso(row.bidOpenAt), bidCloseAt: iso(row.bidCloseAt) });
 }
 
 /** Rank a row by how complete it is, so the richest record fronts a dedupe group. */
-function completeness(row: TenderDeskRow): number {
+function completeness(row: TenderRowShape): number {
   let score = 0;
   if (row.contractAmountUsdMinor != null) score += 4;
   if (row.buyer) score += 1;
@@ -135,7 +150,7 @@ function completeness(row: TenderDeskRow): number {
 }
 
 type JoinedRow = {
-  tender: TenderDeskRow;
+  tender: TenderRowShape;
   sourceKey: string | null;
   sourceLabel: string | null;
   sourceKind: string | null;
@@ -246,7 +261,7 @@ export async function getTenderDeskOverview(): Promise<TenderDeskOverview> {
 
   const rows = await db
     .select({
-      tender: deskTenderColumns,
+      tender: listTenderColumns,
       sourceKey: tenderSources.key,
       sourceLabel: tenderSources.label,
       sourceKind: tenderSources.kind,
@@ -295,7 +310,7 @@ export async function getCustomerTender(tenderId: number): Promise<CustomerTende
   if (dedupe && dedupe.length) {
     members = await db
       .select({
-        tender: tenders,
+        tender: deskTenderColumns,
         sourceKey: tenderSources.key,
         sourceLabel: tenderSources.label,
         sourceKind: tenderSources.kind,

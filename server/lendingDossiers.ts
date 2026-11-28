@@ -54,6 +54,14 @@ type Db = mysql.PoolConnection;
 export const LENDING_LOANS_TABLE = "lending_loans";
 export const LENDING_RESERVES_TABLE = "lending_reserves";
 
+/**
+ * Upper bound on lending desk rows read in one request. The desk is an
+ * administrator-curated catalogue, so this cap is generous enough never to bite
+ * in normal operation while stopping a runaway table from materialising in
+ * memory on a single call. See docs/MEMORY_AND_RESPONSIVENESS_TUNING_PLAN.md.
+ */
+const LENDING_DESK_MAX_ROWS = 500;
+
 const CREATE_LOANS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS lending_loans (
   id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   loanId VARCHAR(80) NOT NULL,
@@ -688,7 +696,7 @@ async function uniqueId(conn: Db, table: string, column: string, base: string): 
 export async function listAdminLendingLoans(): Promise<AdminLendingLoanRow[]> {
   await ensureLendingSchema();
   return withConnection(async (conn) => {
-    const [rows] = await conn.query<any[]>(`SELECT * FROM ${LENDING_LOANS_TABLE} ORDER BY createdAt DESC, id DESC`);
+    const [rows] = await conn.query<any[]>(`SELECT * FROM ${LENDING_LOANS_TABLE} ORDER BY createdAt DESC, id DESC LIMIT ${LENDING_DESK_MAX_ROWS}`);
     return rows.map(rowToLoan);
   });
 }
@@ -696,7 +704,7 @@ export async function listAdminLendingLoans(): Promise<AdminLendingLoanRow[]> {
 export async function listEnabledAdminLendingLoans(): Promise<LendingLoan[]> {
   await ensureLendingSchema();
   return withConnection(async (conn) => {
-    const [rows] = await conn.query<any[]>(`SELECT * FROM ${LENDING_LOANS_TABLE} WHERE enabled=1 ORDER BY createdAt DESC, id DESC`);
+    const [rows] = await conn.query<any[]>(`SELECT * FROM ${LENDING_LOANS_TABLE} WHERE enabled=1 ORDER BY createdAt DESC, id DESC LIMIT ${LENDING_DESK_MAX_ROWS}`);
     return rows.map((row) => loanRowToOpportunity(rowToLoan(row)));
   });
 }

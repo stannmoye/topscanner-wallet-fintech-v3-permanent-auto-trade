@@ -1,13 +1,15 @@
 import crypto from "node:crypto";
 import { sendRenderedEmail } from "./email";
 import { resolveCustomerPackageNames } from "./db";
-import mysql, { type Pool, type RowDataPacket, type ResultSetHeader } from "mysql2/promise";
-import { mysqlConnectionOptions } from "./_core/mysql";
+import { type RowDataPacket, type ResultSetHeader } from "mysql2/promise";
+import { getSharedMysqlPool } from "./_core/mysql";
 
 const STAGES = ["EMAIL", "PHONE", "ADDRESS", "IDENTITY_DOCUMENT", "FACE_LIVENESS"] as const;
 const stageNames: Record<string, string> = { EMAIL: "Email", PHONE: "Phone", ADDRESS: "Address", IDENTITY_DOCUMENT: "Identity document", FACE_LIVENESS: "Live face & liveness" };
-let pool: Pool | null = null;
-function db() { if (!pool) pool = mysql.createPool(mysqlConnectionOptions()); return pool; }
+// KYC reuses the process-wide bounded pool instead of opening (and leaking) its
+// own pool, so a burst of KYC requests cannot multiply MySQL sockets and packet
+// buffers. See docs/MEMORY_AND_RESPONSIVENESS_TUNING_PLAN.md (Stage 2).
+function db() { return getSharedMysqlPool(); }
 async function rows<T extends RowDataPacket = RowDataPacket>(sql: string, params: unknown[] = []) { const [result] = await db().query<T[]>(sql, params); return result; }
 async function exec(sql: string, params: unknown[] = []) { const [result] = await db().execute<ResultSetHeader>(sql, params); return result; }
 function hmac(value: string) { return crypto.createHmac("sha256", process.env.PASSWORD_PEPPER || process.env.SESSION_SECRET || "development-only").update(value).digest("hex"); }

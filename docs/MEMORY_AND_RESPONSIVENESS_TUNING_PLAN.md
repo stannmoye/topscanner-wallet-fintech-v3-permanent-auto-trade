@@ -1,6 +1,6 @@
 # Memory & Responsiveness Tuning Plan (Staged)
 
-Status: **complete (Stages 0–8 applied)** · Branch: `main` · Owner: platform
+Status: **complete (Stages 0–9 applied)** · Branch: `main` · Owner: platform
 
 This document is the resumable handoff for the memory-and-responsiveness tuning
 programme. Each stage is committed and pushed to `main` separately, so work can
@@ -208,6 +208,56 @@ behaviour.
       `limit` (bounded 1–200) returns one page with a real cursor and `hasMore`.
       New cases in `bounded-reads.contract.test.ts` pin the keyset window, the
       read-only guarantee, and the preserved unpaged response.
+- [x] **Stage 9 — Residual hot paths & admin pick-lists (applied).** A second
+      sweep of the menus/APIs that still allocated without bound or pulled heavy
+      columns needlessly. Every change is a non-functional bound or projection —
+      no value any caller observes changes:
+      1. **KYC stops opening its own MySQL pool (9a).** `server/kyc.ts` defined a
+         private `mysql.createPool` and left it open, so a burst of KYC calls
+         multiplied sockets and packet buffers. It now reuses the shared bounded
+         pool via `getSharedMysqlPool()` (`server/_core/mysql.ts`), matching the
+         Stage 2 conversion.
+      2. **Tender desk list projection is slim (9b).**
+         `server/modules/tender/customerDesk.ts` was still selecting the
+         `summary` / `descriptionText` **longtext** columns for up to
+         `TENDER_DESK_MAX_ROWS = 500` rows on every overview request, although
+         only the detail modal renders them. The list now projects a
+         `listTenderColumns` view without those columns (and without
+         `rawJson`/timestamps), while `getCustomerTender()` keeps the fuller
+         `deskTenderColumns` for the detail row **and** the dedupe-group members
+         (which previously pulled every column via `tender: tenders`).
+      3. **Daily-digest customer scan is keyset-paged (9c).**
+         `enqueueDailyDigests()` (`server/emailQueue.ts`) loaded the entire
+         `role='user'` table into one array. It now walks the customer base in
+         `WHERE id > ? ORDER BY id LIMIT 200` batches
+         (`DAILY_DIGEST_CUSTOMER_PAGE_SIZE`), so peak heap stays flat as the
+         customer table grows; the queued count and per-customer work are
+         identical.
+      4. **Tender-bid admin fan-out is bounded (9d).**
+         `notifyAdminsOfTenderBid()` (`server/modules/tender/bidding.ts`) selected
+         every administrator; it is now capped at
+         `TENDER_BID_ADMIN_FANOUT_MAX_ROWS = 500`.
+      5. **Administrator pick-lists are bounded (9e).** The remaining unbounded
+         `db.select()` reads that feed drop-downs, routing lists and
+         reconciliation checks are now capped with a shared
+         `ADMIN_LIST_MAX_ROWS = 500` (`server/db.ts`):
+         `listSupportAssignees`, `listCurrencies`,
+         `listCustomerWithdrawalPins` (raw SQL `LIMIT`),
+         `listAdminTradingPackages`, `listOpportunityPackagePolicies` and
+         `listPersistedOpportunityPackagePolicies`. `listAdminPrivacyRequesters()`
+         (`server/privacy.ts`) is capped at its own
+         `PRIVACY_REQUESTER_MAX_ROWS = 500`; `listTenderSourcesForAdmin()`
+         (`server/modules/tender/admin.ts`) at `TENDER_SOURCE_MAX_ROWS = 500`; and
+         both `listAdminLendingLoans()` / `listEnabledAdminLendingLoans()`
+         (`server/lendingDossiers.ts`) at `LENDING_DESK_MAX_ROWS = 500`.
+      Every ceiling is generous enough never to bite in normal operation (the
+      lending seed of six still returns six; the package/tier config tables are
+      single-digit) while stopping a runaway table from materialising in memory
+      on a single request. `listTradeOfferIds(userId)` was **deliberately left
+      unbounded**: it reads one integer column per trade for an individual
+      customer, so its footprint is already negligible, and capping it could
+      break duplicate-trade prevention (a financial guarantee) for a
+      high-activity account.
 
 ## Acceptance
 
@@ -268,10 +318,26 @@ behaviour.
   unpaged response when no params are supplied. `bounded-reads.contract.test.ts`
   extended to 7 tests. `pnpm check` green; full `pnpm test` green (2005 passed,
   42 skipped, 0 failed); `pnpm build` succeeds.
+- **Stage 9** — second sweep of residual hot paths and admin pick-lists.
+  (9a) `server/kyc.ts` reuses the shared bounded MySQL pool instead of opening
+  its own. (9b) the tender desk list projection drops the `summary` /
+  `descriptionText` longtext columns (and `rawJson`/timestamps) while the detail
+  read keeps the full projection for the primary row and the dedupe-group
+  members. (9c) `enqueueDailyDigests()` walks the customer base in bounded
+  `WHERE id > ? ORDER BY id LIMIT 200` batches. (9d) `notifyAdminsOfTenderBid()`
+  caps the administrator fan-out at 500. (9e) the remaining unbounded admin/
+  config reads are capped at 500 (`listSupportAssignees`, `listCurrencies`,
+  `listCustomerWithdrawalPins`, `listAdminTradingPackages`,
+  `listOpportunityPackagePolicies`, `listPersistedOpportunityPackagePolicies`,
+  `listAdminPrivacyRequesters`, `listTenderSourcesForAdmin`,
+  `listAdminLendingLoans`, `listEnabledAdminLendingLoans`). `listTradeOfferIds`
+  intentionally left unbounded (single-column per-customer read; capping would
+  risk the duplicate-trade financial guarantee). `pnpm check` green; full
+  `pnpm test` green (2008 passed, 42 skipped, 0 failed); `pnpm build` succeeds.
 
 ## Final report
 
-### What was applied (Stages 1–4, 6, 7, 8, all pushed to `main`)
+### What was applied (Stages 1–4, 6, 7, 8, 9, all pushed to `main`)
 
 | Stage | Change | Why it helps memory / responsiveness | Risk |
 | --- | --- | --- | --- |
@@ -282,23 +348,31 @@ behaviour.
 | 6 | `listTradeOfferIds()` selects only `offerId` for the internal auto-trade / opportunity-generation dedup (replacing the ~30-column `listTrades`); `runDailyEmailReports()` streams the customer base in bounded id-cursor batches of 200. | The trade worker no longer materialises every column of every trade of a customer just to build an offer-id set, and the daily-report run no longer holds the whole customer table in heap at once — peak memory stays flat as the table grows. | none — identical membership and counters; no API response shape changed |
 | 7 | Plain `.limit(n)` ceilings on the five public list reads (`listTrades` 5000, `listAllTickets` 2000, `listOpenOffers` 2000, `listPendingSettlements` 1000, `listAdminCustomers` 5000) plus `visibleUserIds` scoping of every `listAdminCustomers` auxiliary read. | No single list response can grow without bound, so a large table can no longer OOM the process when a desk/menu is opened on a poll cadence. The admin directory stops materialising one controls/subscription/ledger row per user in the entire table. | low — response stays a plain array; generous newest-first ceilings match what the desks already display; no client change |
 | 8 | `listTradesPage(userId, { beforeId?, limit? })` — a read-only keyset page (`id < beforeId`, `.limit(limit + 1)` → `hasMore`/`nextCursor`) sharing one column selection + row shaper with `listTrades`; REST gateway `/trades` opt-in paging that preserves the unpaged response when no params are passed. | A caller can now walk a whole trade history in bounded windows instead of one large result set, with the response shape unchanged for existing consumers. | low — additive; portal array read and its 5 consumers unchanged; unpaged behaviour preserved exactly |
+| 9a | `server/kyc.ts` reuses `getSharedMysqlPool()` instead of maintaining its own `createPool` that was never closed. | Removes a second, unbounded socket/packet-buffer pool; a burst of KYC calls can no longer multiply connections. | none — same statements, same results |
+| 9b | Tender desk list read drops the `summary`/`descriptionText` longtext columns (and `rawJson`/timestamps); the detail read keeps the full projection for the primary row and dedupe-group members. | Up to 500 rows per overview request no longer carry two free-text blobs each; the overview payload shrinks dramatically while the modal, which is the only consumer of those fields, is unchanged. | none — the trimmed fields are only read by the detail modal |
+| 9c | `enqueueDailyDigests()` walks the customer base in bounded `WHERE id > ? ORDER BY id LIMIT 200` batches. | The daily-digest run no longer holds the whole `role='user'` table in heap; peak memory stays flat as the customer base grows, with an identical queued count. | none — same per-customer work, idempotent per day |
+| 9d | `notifyAdminsOfTenderBid()` caps the administrator fan-out at `TENDER_BID_ADMIN_FANOUT_MAX_ROWS = 500`. | A tender bid notification can no longer fan out to an unbounded administrator set in one query. | none — same notifications for any realistic admin roster |
+| 9e | Shared `ADMIN_LIST_MAX_ROWS = 500` (plus `PRIVACY_REQUESTER_MAX_ROWS`, `TENDER_SOURCE_MAX_ROWS`, `LENDING_DESK_MAX_ROWS`) applied to the residual unbounded admin/config reads (assignees, currencies, withdrawal PINs, trading packages, tier policy snapshots, privacy requesters, tender sources, lending loans). | No admin menu / drop-down / reconciliation read can OOM the process on a single request; every ceiling is far above the real row counts. | low — generous caps, deterministic ordering retained; the lending seed of six still returns six |
 
 ### Evidence
 
 - `pnpm check` (tsc): clean.
-- `pnpm test` (vitest): **2005 passed, 42 skipped, 0 failed** (baseline was 1993
-  passed; +12 new tests across Stages 6–8, contract coverage unchanged).
+- `pnpm test` (vitest): **2008 passed, 42 skipped, 0 failed** (baseline was 1993
+  passed; +15 new tests across Stages 6–9, contract coverage unchanged).
 - `pnpm build` (production): succeeds.
 - No financial/ledger/timing semantics were modified.
 
 ### Remaining
 
-None. Every residual unbounded list read is capped (Stage 7) and the one
-historically-largest, per-request customer path (`listTrades`) additionally has
-a keyset page (Stage 8). No further memory/responsiveness work is outstanding.
+None. Every residual unbounded list read is capped (Stages 7 and 9), the two
+historically-largest per-request paths (`listTrades`, the tender desk overview)
+are bounded and/or slimmed, and the remaining per-customer integer-column read
+(`listTradeOfferIds`) is intentionally left unbounded to preserve the
+duplicate-trade financial guarantee. No further memory/responsiveness work is
+outstanding.
 
 ### How to continue
 
-Read this file top-to-bottom. Stages 0–8 are committed and pushed; run
+Read this file top-to-bottom. Stages 0–9 are committed and pushed; run
 `pnpm check && pnpm test && pnpm build` to confirm the green baseline. The
 memory-and-responsiveness programme is complete; there is no outstanding stage.

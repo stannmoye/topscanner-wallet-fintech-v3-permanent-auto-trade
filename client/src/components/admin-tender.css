@@ -299,6 +299,65 @@
   overflow-wrap: anywhere;
 }
 
+/* -------------------------- Country flag ---------------------------- */
+/* A regional-indicator emoji derived from the ISO alpha-2 code, so a row's flag
+   can never mismatch its country. Shown on every tender/source country cell. */
+.tb-admin-flag {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 6px;
+  font-size: 1.05em;
+  line-height: 1;
+  vertical-align: -0.08em;
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--arb-color-canvas) 45%, transparent));
+}
+
+/* ----------------------- Action-coloured rows ----------------------- */
+/* Each row carries a coloured left rail that encodes its action/state, so the
+   console reads as a rich board where a colour always means the same thing.
+   The rail is an inset shadow on the first cell so it survives the table's own
+   even-row and hover backgrounds. */
+.tb-admin-row > td:first-child { box-shadow: inset 3px 0 0 var(--tb-admin-line); }
+/* Bid action colours. */
+.tb-admin-row-bid-placed > td:first-child { box-shadow: inset 3px 0 0 var(--arb-color-info); }
+.tb-admin-row-bid-charge_pending > td:first-child { box-shadow: inset 3px 0 0 var(--arb-color-warning); }
+.tb-admin-row-bid-charged > td:first-child,
+.tb-admin-row-bid-won > td:first-child { box-shadow: inset 3px 0 0 var(--arb-color-accent); }
+.tb-admin-row-bid-lost > td:first-child { box-shadow: inset 3px 0 0 var(--tb-admin-muted); }
+.tb-admin-row-bid-cancelled > td:first-child { box-shadow: inset 3px 0 0 var(--arb-color-danger); }
+/* Live tender status colours. */
+.tb-admin-row-tender-upcoming > td:first-child { box-shadow: inset 3px 0 0 var(--arb-color-info); }
+.tb-admin-row-tender-open > td:first-child { box-shadow: inset 3px 0 0 var(--arb-color-accent); }
+.tb-admin-row-tender-closing > td:first-child { box-shadow: inset 3px 0 0 var(--arb-color-warning); }
+.tb-admin-row-tender-closed > td:first-child { box-shadow: inset 3px 0 0 var(--tb-admin-muted); }
+.tb-admin-row-tender-awarded > td:first-child { box-shadow: inset 3px 0 0 var(--arb-color-accent); }
+/* Source sync-health colours. */
+.tb-admin-row-sync-ok > td:first-child { box-shadow: inset 3px 0 0 var(--arb-color-accent); }
+.tb-admin-row-sync-partial > td:first-child { box-shadow: inset 3px 0 0 var(--arb-color-info); }
+.tb-admin-row-sync-error > td:first-child { box-shadow: inset 3px 0 0 var(--arb-color-danger); }
+.tb-admin-row-sync-no_adapter > td:first-child { box-shadow: inset 3px 0 0 var(--arb-color-warning); }
+.tb-admin-row-sync-never > td:first-child { box-shadow: inset 3px 0 0 var(--tb-admin-line); }
+
+/* A live tender-status chip, coloured like the customer desk. */
+.tb-admin-tender-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-transform: capitalize;
+  border: 1px solid var(--tb-admin-line);
+  background: var(--tb-admin-tint-weak);
+  color: var(--tb-admin-muted);
+}
+.tb-admin-tender-upcoming { color: var(--arb-color-info); border-color: var(--tb-admin-info-line); }
+.tb-admin-tender-open,
+.tb-admin-tender-awarded { color: var(--arb-color-accent); border-color: var(--tb-admin-accent-line); }
+.tb-admin-tender-closing { color: var(--arb-color-warning); border-color: var(--tb-admin-warning-line); }
+.tb-admin-tender-closed { color: var(--tb-admin-muted); border-color: var(--tb-admin-line); }
+
 /* ----------------------------- Errors ------------------------------- */
 .tb-admin-error {
   display: inline-block;

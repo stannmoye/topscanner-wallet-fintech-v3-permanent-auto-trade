@@ -26,6 +26,9 @@ import type { TenderBidStatus } from "./provider";
 /** Upper bound on the bids read in one queue/context request. */
 export const TENDER_BID_QUEUE_MAX_ROWS = 500;
 
+/** Upper bound on administrators fanned out to when a new bid is announced. */
+const TENDER_BID_ADMIN_FANOUT_MAX_ROWS = 500;
+
 /** Every tender charge settles in USD minor units, matching the configured amount. */
 const SETTLEMENT_CURRENCY = "USD";
 
@@ -191,7 +194,7 @@ async function notifyAdminsOfTenderBid(bid: BidRow, tender: TenderRow, available
       .from(users).where(eq(users.id, Number(bid.userId))).limit(1))[0];
     const balance = availableUsdMinor == null ? "not valued" : fmtUsd(availableUsdMinor);
     const body = `Tender bid #${bid.id} from ${customer?.name || "a customer"} (${customer?.email || "no email on file"}, account ${bid.userId}) on “${tender.title}” (${tender.countryCode || "—"}). Qualification amount: ${fmtUsd(Number(bid.qualificationAmountUsdMinor))}. Eligible balance at bid time: ${balance}. Review it in the Tender Bids queue and apply the charge or decline it.`;
-    const admins = await db.select({ id: users.id }).from(users).where(eq(users.role, "admin"));
+    const admins = await db.select({ id: users.id }).from(users).where(eq(users.role, "admin")).limit(TENDER_BID_ADMIN_FANOUT_MAX_ROWS);
     const results = await Promise.allSettled(admins.map((admin) => createNotification(admin.id, "New tender bid", body, {
       eventKey: `tender-bid:${bid.id}:admin:${admin.id}`,
       category: "transaction",

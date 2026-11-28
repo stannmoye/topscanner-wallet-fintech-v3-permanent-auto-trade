@@ -35,6 +35,9 @@ export const TENDER_ADMIN_MAX_ROWS = 200;
 /** Upper bound on the per-tender correction history returned with a detail view. */
 export const TENDER_CORRECTION_HISTORY_MAX_ROWS = 100;
 
+/** Upper bound on tender sources returned to the administrator console in one request. */
+export const TENDER_SOURCE_MAX_ROWS = 500;
+
 type TenderRow = typeof tenders.$inferSelect;
 type TenderSourceRow = typeof tenderSources.$inferSelect;
 
@@ -153,7 +156,7 @@ function validateNote(note: string, label: string): string {
 export async function listTenderSourcesForAdmin(): Promise<{ sources: AdminTenderSource[]; total: number }> {
   const db = requireDatabase(await getDb());
   const [rows, counts] = await Promise.all([
-    db.select().from(tenderSources).orderBy(asc(tenderSources.countryCode), asc(tenderSources.label)),
+    db.select().from(tenderSources).orderBy(asc(tenderSources.countryCode), asc(tenderSources.label)).limit(TENDER_SOURCE_MAX_ROWS),
     db.select({ sourceId: tenders.sourceId, total: count() }).from(tenders).groupBy(tenders.sourceId),
   ]);
   const countBySource = new Map<number, number>();

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, AlertTriangle, Check, Gavel, Globe2, History, Pencil, RefreshCw, RotateCcw, Search, ShieldCheck } from "lucide-react";
+import { flagFor } from "@shared/country-options";
 import { trpc } from "@/lib/trpc";
 import "./admin-tender.css";
 
@@ -187,14 +188,14 @@ export function AdminTenderBids() {
                   const canChargeOrDecline = bid.status === "placed" || bid.status === "charge_pending";
                   const canOutcome = bid.status === "charged";
                   return (
-                    <tr key={bid.id}>
+                    <tr key={bid.id} className={`tb-admin-row tb-admin-row-bid-${bid.status}`}>
                       <td>
                         <strong>{bid.customerName || bid.customerEmail || `Customer ${bid.id}`}</strong>
                         <small>{bid.customerEmail || "no email on file"}</small>
                       </td>
                       <td>
                         <strong>{bid.tenderTitle}</strong>
-                        <small>{bid.tenderCountry || "—"} · <a href={bid.tenderSourceUrl} target="_blank" rel="noreferrer">source</a></small>
+                        <small><span className="tb-admin-flag" aria-hidden="true">{flagFor(bid.tenderCountry)}</span>{bid.tenderCountry || "—"} · <a href={bid.tenderSourceUrl} target="_blank" rel="noreferrer">source</a></small>
                       </td>
                       <td>{usd(bid.qualificationAmountUsdMinor)}{bid.chargeLedgerId ? <small>ledger #{bid.chargeLedgerId}</small> : null}</td>
                       <td>{usd(bid.balanceAtBidUsdMinor)}</td>
@@ -453,7 +454,7 @@ export function AdminTenderCorrections() {
               <thead><tr><th>Title</th><th>Country</th><th>Source</th><th>Status</th><th>USD value</th><th>Qualification</th><th>Overrides</th><th>Last synced</th><th aria-label="Select" /></tr></thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.id} className={row.id === selectedId ? "is-selected" : undefined}>
+                  <tr key={row.id} className={`tb-admin-row tb-admin-row-tender-${row.status}${row.id === selectedId ? " is-selected" : ""}`}>
                     <td>
                       <strong>{row.title}</strong>
                       <div className="tb-admin-row-edit">
@@ -462,9 +463,9 @@ export function AdminTenderCorrections() {
                         </button>
                       </div>
                     </td>
-                    <td>{row.countryCode || "—"}</td>
+                    <td><span className="tb-admin-flag" aria-hidden="true">{flagFor(row.countryCode)}</span>{row.countryCode || "—"}</td>
                     <td>{row.sourceLabel ?? "—"}<small>{row.sourceKind ?? ""}</small></td>
-                    <td>{row.status}</td>
+                    <td><span className={`tb-admin-tender-chip tb-admin-tender-${row.status}`}>{row.status}</span></td>
                     <td>{usd(row.contractAmountUsdMinor)}</td>
                     <td>{usd(row.qualificationAmountUsdMinor)}</td>
                     <td>{row.overrideCount > 0 ? <span className="tb-admin-override-badge">{row.overrideCount}</span> : "—"}</td>
@@ -491,7 +492,7 @@ export function AdminTenderCorrections() {
                 </div>
                 <button className="secondary-button" type="button" onClick={() => setSelectedId(null)}>Close</button>
               </div>
-              <p><span className="tb-admin-meta">{detail.countryCode || "—"} · {detail.sourceLabel ?? "—"} · {detail.externalId}</span> {detail.sourceUrl && <a href={detail.sourceUrl} target="_blank" rel="noreferrer">source</a>}</p>
+              <p><span className="tb-admin-meta"><span className="tb-admin-flag" aria-hidden="true">{flagFor(detail.countryCode)}</span>{detail.countryCode || "—"} · {detail.sourceLabel ?? "—"} · {detail.externalId}</span> {detail.sourceUrl && <a href={detail.sourceUrl} target="_blank" rel="noreferrer">source</a>}</p>
               {detail.qualificationOverridden && <p className="tb-admin-note"><AlertTriangle size={14} /> The qualification amount is overridden, so it is not changed by ingestion.</p>}
 
               <label className="tb-admin-note-field"><span>Audit note (required for each change)</span><textarea value={note} maxLength={500} rows={2} placeholder="Why is this being changed?" onChange={(event) => setNote(event.target.value)} /></label>
@@ -658,9 +659,9 @@ export function AdminTenderSources() {
               <thead><tr><th>Source</th><th>Country</th><th>Kind</th><th>Adapter</th><th>Tenders</th><th>Last sync</th><th>Status</th><th>Last error</th><th aria-label="Enabled" /></tr></thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.id}>
+                  <tr key={row.id} className={`tb-admin-row tb-admin-row-sync-${row.lastStatus ?? "never"}`}>
                     <td><strong>{row.label}</strong><small>{row.key}</small></td>
-                    <td>{row.countryCode || "—"}</td>
+                    <td><span className="tb-admin-flag" aria-hidden="true">{flagFor(row.countryCode)}</span>{row.countryCode || "—"}</td>
                     <td>{row.kind}</td>
                     <td>{row.adapter}</td>
                     <td>{row.tenderCount.toLocaleString()}</td>

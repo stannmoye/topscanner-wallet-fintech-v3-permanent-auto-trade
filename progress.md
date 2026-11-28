@@ -1,3 +1,39 @@
+## 2026-11-29 (feat / catalogue UX + memory) — Flags, action colours, six-per-page catalogue, and a second memory-tuning sweep
+
+Owner asked for richer, more attractive tender catalogues with a country flag on **every** catalogue on **both** sides,
+colours that represent each catalogue's action/status, six-per-page pagination in the customer bid view, a deeper
+memory/RAM tuning pass, and a report — then a push to `main`.
+
+- **Country flags (customer + admin).** Every tender catalogue now shows `flagFor(countryCode)` (`@shared/country-options`,
+  regional-indicator emoji derived from the ISO code, so it can never mismatch). Customer cards render it in the title
+  and the country meta row; the admin bid queue, corrections table, detail meta and sources table each render a
+  `.tb-admin-flag` chip. Files: `client/src/components/CustomerTenderBid.tsx`, `client/src/components/AdminTenderBid.tsx`.
+- **Action/status colours.** Customer cards gained a status-keyed left rail (`.tb-card-rail`) and keep the existing
+  status/bid chips, so a card's colour reflects both the tender's live status (upcoming/open/closing/closed/awarded) and
+  the customer's own bid state. Admin table rows gained inset left-rail colours (surviving even-row/hover backgrounds)
+  plus a coloured tender status chip. Files: `client/src/components/tender-bid.css`,
+  `client/src/components/admin-tender.css`.
+- **Six-per-page customer pagination.** The customer bid catalogue now renders `TENDER_PAGE_SIZE = 6` cards per page
+  with Previous/Next buttons and a "Page X of Y · start–end of total" status (`TenderPagination`), reusing the shared
+  `getPageCount`/`paginateItems` helpers. On phones the grid is two-per-row (`@media max-width:760px` → 6 cards = 3
+  rows). Filters reset to page 1. File: `client/src/components/CustomerTenderBid.tsx`.
+- **Memory/RAM tuning — Stage 9 (see `docs/MEMORY_AND_RESPONSIVENESS_TUNING_PLAN.md`).**
+  (9a) `server/kyc.ts` reuses `getSharedMysqlPool()` instead of its own never-closed `createPool`.
+  (9b) `server/modules/tender/customerDesk.ts` list projection drops the `summary`/`descriptionText` longtext columns
+  (and `rawJson`/timestamps); the detail read keeps the full projection for the primary row and dedupe-group members.
+  (9c) `server/emailQueue.ts` `enqueueDailyDigests()` walks the customer base in `WHERE id > ? ORDER BY id LIMIT 200`
+  batches instead of loading the whole `users` table.
+  (9d) `server/modules/tender/bidding.ts` admin fan-out capped at `TENDER_BID_ADMIN_FANOUT_MAX_ROWS = 500`.
+  (9e) residual unbounded admin/config reads capped at `ADMIN_LIST_MAX_ROWS = 500` (`listSupportAssignees`,
+  `listCurrencies`, `listCustomerWithdrawalPins`, `listAdminTradingPackages`, `listOpportunityPackagePolicies`,
+  `listPersistedOpportunityPackagePolicies`), plus `PRIVACY_REQUESTER_MAX_ROWS` (`server/privacy.ts`),
+  `TENDER_SOURCE_MAX_ROWS` (`server/modules/tender/admin.ts`) and `LENDING_DESK_MAX_ROWS` (`server/lendingDossiers.ts`).
+  `listTradeOfferIds` intentionally left unbounded (single-column per-customer read; capping could break the
+  duplicate-trade financial guarantee).
+- Verification: `pnpm check` exit 0; full `pnpm test` — 235 files / **2,008 passed, 42 skipped, 0 failed**;
+  `pnpm build` exit 0 (emits `dist/index.js`, `dist/tender-ingest-worker.js`). Existing Vite large-chunk advisory remains.
+- No financial/ledger/timing semantics changed.
+
 ## 2026-11-28 (fix / tender memory) — Cut tender ingestion heap, round trips, and API coupling
 
 Owner asked whether the tender bid catalogue is held in memory. It is not — `tenders` is DB-backed and ingestion

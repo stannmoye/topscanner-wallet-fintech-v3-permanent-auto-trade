@@ -278,10 +278,13 @@ export async function getAccountPrivacySummary(userId: number) {
   };
 }
 
+/** Bound on administrators scanned when routing a privacy request. */
+const PRIVACY_REQUESTER_MAX_ROWS = 500;
+
 export async function listAdminPrivacyRequesters() {
   const db = await getDb();
   if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "The privacy request queue is temporarily unavailable." });
-  return db.select({ id: users.id }).from(users).where(eq(users.role, "admin"));
+  return db.select({ id: users.id }).from(users).where(eq(users.role, "admin")).limit(PRIVACY_REQUESTER_MAX_ROWS);
 }
 
 export async function listMyPrivacyRequests(userId: number) {

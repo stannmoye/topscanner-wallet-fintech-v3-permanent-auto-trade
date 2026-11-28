@@ -687,9 +687,110 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* ----------------------------- Country flag ----------------------------- */
+/* The flag is a regional-indicator emoji derived from the ISO alpha-2 code, so
+   it can never mismatch the country. It is shown as a crisp chip on the card
+   title, the country row and the pop-up so the origin reads at a glance. */
+.tb-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 6px;
+  font-size: 1.05em;
+  line-height: 1;
+  vertical-align: -0.08em;
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--arb-color-canvas) 45%, transparent));
+}
+.tb-card-title .tb-flag { font-size: 1.18em; margin-right: 8px; }
+.tb-country { color: var(--tb-white); font-weight: 600; }
+.tb-modal-sub .tb-flag,
+.tb-modal-facts dd .tb-flag { font-size: 1.18em; }
+
+/* ----------------------- Colour-coded catalogue cards ----------------------- */
+/* Each card carries a colour rail and a faint tint that encodes its live status,
+   so the catalogue reads as a rich, multi-coloured board where the colour always
+   means the same thing: info = upcoming, accent = open/awarded, warning =
+   closing soon, muted = closed. */
+.tb-card { position: relative; overflow: hidden; padding-left: 18px; }
+.tb-card-rail {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  pointer-events: none;
+  background: var(--tb-line);
+}
+.tb-card-upcoming { border-color: var(--tb-info-line); background: color-mix(in srgb, var(--arb-color-info) 6%, var(--tb-surface-2)); }
+.tb-card-upcoming .tb-card-rail { background: var(--tb-info); }
+.tb-card-open { border-color: var(--tb-accent-line); background: color-mix(in srgb, var(--arb-color-accent) 6%, var(--tb-surface-2)); }
+.tb-card-open .tb-card-rail { background: var(--tb-accent); }
+.tb-card-closing { border-color: color-mix(in srgb, var(--arb-color-warning) 46%, var(--arb-color-border)); background: color-mix(in srgb, var(--arb-color-warning) 8%, var(--tb-surface-2)); }
+.tb-card-closing .tb-card-rail { background: var(--tb-warning); }
+.tb-card-closed { border-color: var(--tb-line); background: var(--tb-surface-2); }
+.tb-card-closed .tb-card-rail { background: var(--tb-muted); }
+.tb-card-awarded { border-color: var(--tb-accent-line); background: color-mix(in srgb, var(--arb-color-accent) 5%, var(--tb-surface-2)); }
+.tb-card-awarded .tb-card-rail { background: linear-gradient(180deg, var(--tb-accent), var(--tb-info)); }
+/* A recorded bid adds its own action colour rail so "where I have acted" stands out. */
+.tb-card-bid-placed .tb-card-rail { background: linear-gradient(180deg, var(--tb-info), var(--tb-accent)); }
+.tb-card-bid-charge_pending .tb-card-rail { background: linear-gradient(180deg, var(--tb-warning), var(--tb-info)); }
+.tb-card-bid-charged .tb-card-rail,
+.tb-card-bid-won .tb-card-rail { background: linear-gradient(180deg, var(--tb-accent), var(--arb-color-success, var(--tb-accent))); }
+.tb-card-bid-lost .tb-card-rail { background: var(--tb-muted); }
+.tb-card-bid-cancelled .tb-card-rail { background: var(--tb-danger); }
+
+/* ------------------------------- Pagination ------------------------------- */
+/* The catalogue pages six cards at a time, so a large feed never paints in one
+   go. Previous/Next are always reachable and keyboard-focusable. */
+.tb-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 4px 0;
+}
+.tb-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: 1px solid var(--tb-accent-line);
+  background: color-mix(in srgb, var(--arb-color-accent) 12%, transparent);
+  color: var(--tb-accent);
+  transition: transform var(--tb-motion-fast) var(--tb-motion-ease), background var(--tb-motion-fast) var(--tb-motion-ease), border-color var(--tb-motion-fast) var(--tb-motion-ease);
+}
+.tb-page-btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--tb-accent); }
+.tb-page-btn:active:not(:disabled) { transform: translateY(1px); }
+.tb-page-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  border-color: var(--tb-line);
+  background: var(--tb-tint-weak);
+  color: var(--tb-muted);
+}
+.tb-page-status { font-size: 0.8rem; font-weight: 600; color: var(--tb-muted); }
+
 @media (max-width: 560px) {
   .tb-card-figures { grid-template-columns: minmax(0, 1fr); }
   .tb-modal-body { padding: 16px; }
+}
+
+/* Phones (Android and similar widths): lay the catalogue two cards per row so
+   six results fit in three tidy rows before the Next button. */
+@media (max-width: 760px) {
+  .tb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tb-card { padding: 13px 12px 13px 15px; }
+  .tb-pagination { gap: 8px; }
+  .tb-page-btn { flex: 1 1 auto; }
+  .tb-page-status { flex-basis: 100%; text-align: center; order: -1; }
+}
+@media (max-width: 380px) {
+  .tb-grid { gap: 8px; }
 }
 
 /* Touch devices: no hover, so give a clear pressed/passed-through tap response
