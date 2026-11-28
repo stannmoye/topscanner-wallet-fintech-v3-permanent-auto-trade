@@ -13,6 +13,7 @@ import {
   listCustomerWalletLedger,
   listTicketMessages,
   listTrades,
+  listTradesPage,
 } from "../db";
 import { apiRequestLog, payoutRequests } from "../../drizzle/schema";
 import { getCenter } from "../kyc";
@@ -314,9 +315,23 @@ function buildV1Router(): Router {
     res.json({ items, nextCursor: null });
   }));
 
-  router.get("/trades", requireScope("trading:read"), readHandler(async (_req, res, auth) => {
-    const items = (await listTrades(auth.userId)).map((row) => toSafeCustomerObject(row));
-    res.json({ items, nextCursor: null });
+  router.get("/trades", requireScope("trading:read"), readHandler(async (req, res, auth) => {
+    // Opt-in keyset pagination. With no paging params the historical unpaged
+    // response is preserved exactly (the whole bounded window, nextCursor null),
+    // so existing consumers are unaffected; passing `cursor` and/or `limit`
+    // returns one bounded page plus a real cursor so a caller can walk the whole
+    // history without ever pulling it in a single response.
+    const hasPaging = req.query.cursor !== undefined || req.query.limit !== undefined || req.query.pageSize !== undefined;
+    if (!hasPaging) {
+      const items = (await listTrades(auth.userId)).map((row) => toSafeCustomerObject(row));
+      res.json({ items, nextCursor: null });
+      return;
+    }
+    const limit = readBoundedInt(req.query.limit ?? req.query.pageSize, 50, 1, 200);
+    const cursorValue = Number(Array.isArray(req.query.cursor) ? req.query.cursor[0] : req.query.cursor);
+    const beforeId = Number.isSafeInteger(cursorValue) && cursorValue > 0 ? cursorValue : undefined;
+    const page = await listTradesPage(auth.userId, { beforeId, limit });
+    res.json({ items: page.items.map((row) => toSafeCustomerObject(row)), nextCursor: page.nextCursor, hasMore: page.hasMore });
   }));
 
   router.get("/opportunities", requireScope("trading:read"), readHandler(async (_req, res, auth) => {

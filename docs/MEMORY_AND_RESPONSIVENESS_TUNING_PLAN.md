@@ -1,6 +1,6 @@
 # Memory & Responsiveness Tuning Plan (Staged)
 
-Status: **complete (Stages 0–7 applied; Stage 8 optional)** · Branch: `main` · Owner: platform
+Status: **complete (Stages 0–8 applied)** · Branch: `main` · Owner: platform
 
 This document is the resumable handoff for the memory-and-responsiveness tuning
 programme. Each stage is committed and pushed to `main` separately, so work can
@@ -194,11 +194,20 @@ behaviour.
       Placing a `LIMIT` without a stable tie-breaker is only safe because each
       query already has a deterministic `ORDER BY`; the retained window is the
       newest/most-relevant rows, matching what the desks display.
-      **Deferred to a future Stage 8 (optional):** true keyset pagination
-      (`id < cursor` + append/"load more") on the customer trade history, which
-      would additionally let a customer with a very long history browse beyond
-      the newest 5,000 rows without a single large result set. Not required for
-      memory safety, so not applied now.
+- [x] **Stage 8 — Keyset pagination for the trade history (applied).** Added
+      `listTradesPage(userId, { beforeId?, limit? })` (`server/db.ts`), a
+      read-only keyset page over a customer's persisted trades using the trade id
+      as the cursor (`id < beforeId`, newest first) with `.limit(limit + 1)` to
+      derive `hasMore` / `nextCursor` — so a caller can walk the whole history in
+      bounded windows without ever materialising it in one result set. The array
+      read `listTrades(userId)` keeps its contract for the portal (unchanged), so
+      **no client/UI change was needed**; the two share one column selection and
+      one row shaper so they can never drift. The REST gateway `/trades` gained
+      **opt-in** paging: with no params the historical unpaged response is
+      preserved exactly (`{ items, nextCursor: null }`), and passing `cursor` /
+      `limit` (bounded 1–200) returns one page with a real cursor and `hasMore`.
+      New cases in `bounded-reads.contract.test.ts` pin the keyset window, the
+      read-only guarantee, and the preserved unpaged response.
 
 ## Acceptance
 
@@ -251,10 +260,18 @@ behaviour.
   ceiling, the ordering, and the `visibleUserIds` scoping. `pnpm check` green;
   full `pnpm test` green (2003 passed, 42 skipped, 0 failed); `pnpm build`
   succeeds. True keyset pagination deferred to an optional Stage 8.
+- **Stage 8** — `listTradesPage(userId, { beforeId?, limit? })` added as a
+  read-only keyset page (`id < beforeId`, `.limit(limit + 1)` → `hasMore` /
+  `nextCursor`), sharing one column selection and row shaper with `listTrades`
+  (whose array contract for the portal is unchanged, so no client change). The
+  REST gateway `/trades` gained opt-in paging that preserves the historical
+  unpaged response when no params are supplied. `bounded-reads.contract.test.ts`
+  extended to 7 tests. `pnpm check` green; full `pnpm test` green (2005 passed,
+  42 skipped, 0 failed); `pnpm build` succeeds.
 
 ## Final report
 
-### What was applied (Stages 1–4, 6, 7, all pushed to `main`)
+### What was applied (Stages 1–4, 6, 7, 8, all pushed to `main`)
 
 | Stage | Change | Why it helps memory / responsiveness | Risk |
 | --- | --- | --- | --- |
@@ -264,29 +281,24 @@ behaviour.
 | 4 | `shedRecoverableMemory()` on the existing watchdog trip (5-minute throttle): clears the mining live-token-rate, trading live-FX and company-spotlight-order caches and requests `globalThis.gc()` only when exposed. `registerWorkerInterval` gained opt-in first-tick jitter on the housekeeping timers. | Under real pressure the process now actively releases recoverable memory instead of only logging, and cold instances stop stampeding the DB in lockstep. Every shed cache is rebuilt on demand, so nothing financial can change. | low — best-effort, never throws |
 | 6 | `listTradeOfferIds()` selects only `offerId` for the internal auto-trade / opportunity-generation dedup (replacing the ~30-column `listTrades`); `runDailyEmailReports()` streams the customer base in bounded id-cursor batches of 200. | The trade worker no longer materialises every column of every trade of a customer just to build an offer-id set, and the daily-report run no longer holds the whole customer table in heap at once — peak memory stays flat as the table grows. | none — identical membership and counters; no API response shape changed |
 | 7 | Plain `.limit(n)` ceilings on the five public list reads (`listTrades` 5000, `listAllTickets` 2000, `listOpenOffers` 2000, `listPendingSettlements` 1000, `listAdminCustomers` 5000) plus `visibleUserIds` scoping of every `listAdminCustomers` auxiliary read. | No single list response can grow without bound, so a large table can no longer OOM the process when a desk/menu is opened on a poll cadence. The admin directory stops materialising one controls/subscription/ledger row per user in the entire table. | low — response stays a plain array; generous newest-first ceilings match what the desks already display; no client change |
+| 8 | `listTradesPage(userId, { beforeId?, limit? })` — a read-only keyset page (`id < beforeId`, `.limit(limit + 1)` → `hasMore`/`nextCursor`) sharing one column selection + row shaper with `listTrades`; REST gateway `/trades` opt-in paging that preserves the unpaged response when no params are passed. | A caller can now walk a whole trade history in bounded windows instead of one large result set, with the response shape unchanged for existing consumers. | low — additive; portal array read and its 5 consumers unchanged; unpaged behaviour preserved exactly |
 
 ### Evidence
 
 - `pnpm check` (tsc): clean.
-- `pnpm test` (vitest): **2003 passed, 42 skipped, 0 failed** (baseline was 1993
-  passed; +10 new tests across Stages 6–7, contract coverage unchanged).
+- `pnpm test` (vitest): **2005 passed, 42 skipped, 0 failed** (baseline was 1993
+  passed; +12 new tests across Stages 6–8, contract coverage unchanged).
 - `pnpm build` (production): succeeds.
 - No financial/ledger/timing semantics were modified.
 
-### Remaining (optional — future Stage 8)
+### Remaining
 
-Stage 7 bounds every public list response, which removes the OOM risk. The only
-remaining enhancement is **true keyset pagination** (`id < cursor` +
-append/"load more") on the customer trade history, so a customer with a very
-long history can browse beyond the newest 5,000 trades. It changes the response
-shape (adds a cursor) and therefore needs a coordinated client change and its
-own test; it is not required for memory safety, so it is deliberately not
-applied now.
+None. Every residual unbounded list read is capped (Stage 7) and the one
+historically-largest, per-request customer path (`listTrades`) additionally has
+a keyset page (Stage 8). No further memory/responsiveness work is outstanding.
 
 ### How to continue
 
-Read this file top-to-bottom. Stages 0–7 are committed and pushed; run
+Read this file top-to-bottom. Stages 0–8 are committed and pushed; run
 `pnpm check && pnpm test && pnpm build` to confirm the green baseline. The
-memory programme is complete; the only optional follow-up is the Stage 8 keyset
-pagination described above (its own commit + push), which requires a coordinated
-client change.
+memory-and-responsiveness programme is complete; there is no outstanding stage.

@@ -58,3 +58,39 @@ describe("bounded list reads (stage 7 memory safety)", () => {
     expect(body).toContain("visibleUserIds.length?await");
   });
 });
+
+describe("keyset trade pagination (stage 8)", () => {
+  const gatewaySource = readFileSync(new URL("./customer-api/gateway.ts", import.meta.url), "utf8");
+
+  it("walks a customer's trade history in bounded id-cursor windows", () => {
+    const { start, end, body } = bodyAfter("export async function listTradesPage(");
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    expect(body).toContain("lt(tradePositions.id,beforeId)");
+    expect(body).toContain("orderBy(desc(tradePositions.id))");
+    expect(body).toContain(".limit(limit+1)");
+    expect(body).toContain("slice(0,limit)");
+    expect(body).toContain("hasMore");
+    expect(body).toContain("nextCursor");
+    // The page helper is a read: it must never mutate a trade or ledger row.
+    expect(body).not.toContain(".update(");
+    expect(body).not.toContain(".insert(");
+    expect(body).not.toContain(".delete(");
+  });
+
+  it("keeps the unpaged REST /trades response unchanged and adds opt-in paging", () => {
+    const start = gatewaySource.indexOf('router.get("/trades"');
+    const end = gatewaySource.indexOf('router.get("/opportunities"', start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const handler = gatewaySource.slice(start, end);
+    // No paging params -> the historical response is preserved exactly.
+    expect(handler).toContain("{ items, nextCursor: null }");
+    expect(handler).toContain("const hasPaging =");
+    expect(handler).toContain("if (!hasPaging)");
+    // With paging params -> one bounded keyset page with a real cursor.
+    expect(handler).toContain("listTradesPage(auth.userId, { beforeId, limit })");
+    expect(handler).toContain("nextCursor: page.nextCursor");
+    expect(handler).toContain("hasMore: page.hasMore");
+  });
+});

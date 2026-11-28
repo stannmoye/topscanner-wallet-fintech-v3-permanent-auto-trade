@@ -5884,10 +5884,11 @@ export async function getCustomerEarnedUsdInWindow(userId:number,start:Date,end:
   }
   return totalUsd;
 }
-export async function listTrades(userId:number){
-  const db=await getDb();
-  if(!db)throw new Error("Database is not available");
-  const rows=await db.select({
+// Shared column selection and row shaping for the customer trade history, used by
+// both the array read (`listTrades`) and the keyset page (`listTradesPage`) so the
+// projected columns and the derived fields can never drift between the two paths.
+function tradeHistorySelection(){
+  return {
     id:tradePositions.id,
     publicTradeId:tradePositions.publicTradeId,
     userId:tradePositions.userId,
@@ -5927,29 +5928,61 @@ export async function listTrades(userId:number){
     symbol:opportunityOffers.symbol,
     venueFrom:opportunityOffers.venueFrom,
     venueTo:opportunityOffers.venueTo,
-  }).from(tradePositions)
+  };
+}
+function shapeTradeHistoryRow(row:any){
+  const settled=row.status==="settled";
+  const pending=row.status==="pending";
+  const hasActualBreakdown=Boolean(row.settlementConfirmedAt)&&row.settlementOutcome!=="legacy_unrecorded";
+  const stage=settled?"Trade Completed":row.lifecycleStage||(pending?"Trade Allocated":new Date(row.settlesAt).getTime()<=Date.now()?"Awaiting Settlement Confirmation":"Trade Executing");
+  return {
+    ...row,
+    tradeReference:`trade-${row.id}`,
+    opportunityReference:`opportunity-${row.offerId}`,
+    stage,
+    settlementStatus:row.settlementStatus,
+    rewardCredited:Boolean(row.walletUpdatedAt),
+    creditedRewardMinor:hasActualBreakdown&&row.walletUpdatedAt?Math.max(0,Number(row.netProfitMinor||0)):null,
+    walletUpdated:Boolean(row.walletUpdatedAt),
+    completionAt:row.completionAt,
+    transactionReference:row.transactionReference,
+    hasActualBreakdown,
+  };
+}
+export async function listTrades(userId:number){
+  const db=await getDb();
+  if(!db)throw new Error("Database is not available");
+  const rows=await db.select(tradeHistorySelection())
+    .from(tradePositions)
     .leftJoin(opportunityOffers,eq(opportunityOffers.id,tradePositions.offerId))
     .where(eq(tradePositions.userId,userId))
     .orderBy(desc(tradePositions.confirmedAt)).limit(5000);
-  return rows.map(row=>{
-    const settled=row.status==="settled";
-    const pending=row.status==="pending";
-    const hasActualBreakdown=Boolean(row.settlementConfirmedAt)&&row.settlementOutcome!=="legacy_unrecorded";
-    const stage=settled?"Trade Completed":row.lifecycleStage||(pending?"Trade Allocated":new Date(row.settlesAt).getTime()<=Date.now()?"Awaiting Settlement Confirmation":"Trade Executing");
-    return {
-      ...row,
-      tradeReference:`trade-${row.id}`,
-      opportunityReference:`opportunity-${row.offerId}`,
-      stage,
-      settlementStatus:row.settlementStatus,
-      rewardCredited:Boolean(row.walletUpdatedAt),
-      creditedRewardMinor:hasActualBreakdown&&row.walletUpdatedAt?Math.max(0,Number(row.netProfitMinor||0)):null,
-      walletUpdated:Boolean(row.walletUpdatedAt),
-      completionAt:row.completionAt,
-      transactionReference:row.transactionReference,
-      hasActualBreakdown,
-    };
-  });
+  return rows.map(shapeTradeHistoryRow);
+}
+// Read-only keyset page over a customer's persisted trades. The trade id is the
+// cursor (`id < beforeId`, newest first), so a caller can walk the whole history
+// in bounded windows without ever materialising it in one result set.
+// `listTrades` keeps its array contract for the portal; this powers the REST
+// gateway's opt-in pagination. Reads only: never mutates a trade or ledger row.
+export async function listTradesPage(userId:number,options?:{beforeId?:number;limit?:number}){
+  const db=await getDb();
+  if(!db)throw new Error("Database is not available");
+  const requestedLimit=Math.floor(Number(options?.limit));
+  const limit=Number.isSafeInteger(requestedLimit)&&requestedLimit>0?Math.min(requestedLimit,200):50;
+  const beforeId=Number(options?.beforeId);
+  const conditions=[eq(tradePositions.userId,userId)];
+  if(Number.isSafeInteger(beforeId)&&beforeId>0)conditions.push(lt(tradePositions.id,beforeId));
+  const rows=await db.select(tradeHistorySelection())
+    .from(tradePositions)
+    .leftJoin(opportunityOffers,eq(opportunityOffers.id,tradePositions.offerId))
+    .where(and(...conditions))
+    .orderBy(desc(tradePositions.id))
+    .limit(limit+1);
+  const hasMore=rows.length>limit;
+  const pageRows=hasMore?rows.slice(0,limit):rows;
+  const items=pageRows.map(shapeTradeHistoryRow);
+  const nextCursor=hasMore&&pageRows.length?Number(pageRows[pageRows.length-1].id):null;
+  return { items, nextCursor, hasMore };
 }
 // Internal dedup helper: the auto-trade and opportunity-generation paths only
 // need the set of offer ids that already have a trade for this customer. Selecting
