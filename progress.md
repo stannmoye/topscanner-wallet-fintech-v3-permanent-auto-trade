@@ -1,3 +1,29 @@
+## 2026-11-29 (feat / tender commit button) — Per-catalogue "Commit" button on the customer desk
+
+Owner asked for a "commit" button on **each** tender in the customer catalogue that places the bid and sends it to the
+administrator as a ticket/notification, asked whether that already existed, and asked that the current bid also show on
+the admin portal — then push to `main`.
+
+- **Already implemented (verified, not changed).** Placing a bid (`placeTenderBid`, `server/modules/tender/bidding.ts`)
+  already alerts every administrator (`notifyAdminsOfTenderBid` → "New tender bid" notification) and opens a durable
+  support ticket (`openTenderBidTicket`), and the administrator portal already lists every current bid with customer,
+  tender, qualification, balance-at-bid and status in the **Tender Bids** queue (`AdminTenderBids` →
+  `adminOperations.tenderBids.list`). So the admin side needed no change.
+- **Customer (`client/src/components/CustomerTenderBid.tsx`).** Added a `CommitButton` to **every** catalogue card
+  (footer actions row). It reuses the single server bid path (`onCommit={requestBid}` → `placeBid.mutate`), so a
+  commitment is a real recorded bid that lands in the administrator queue/ticket/notification. It is disabled when the
+  window is not open or the qualification amount is unset, shows an in-flight "Committing…" state (shared `bidLock`
+  still prevents a double submit), and settles into a non-interactive status pill ("Committed"/charged/won/…) once a
+  bid exists. The pop-up's primary button label was unified to "Commit" (same action, same `tb-bid-button` class).
+- **CSS (`tender-bid.css`).** New `.tb-commit` (accent-outline pill; hover fills accent with a lift + halo; pressed
+  state) plus `.tb-commit-done*` settled states keyed to the bid status, a `.tb-card-foot-tags`/`-actions` footer split,
+  and additions to the `@media (hover: none)` and `@media (prefers-reduced-motion: reduce)` rules.
+- **Contract test.** `server/modules/tender/tender-stage4.contract.test.ts` gained a "per-catalogue commitment button"
+  block (commit control present, routes through `placeBid`, open/closing + configured gate, settled pill, CSS states).
+- Verification: `pnpm check` exit 0; `pnpm vitest run server/modules/tender` 161 passed; `pnpm test` — 235 files /
+  **2,011 passed, 42 skipped, 0 failed**; `pnpm build` exit 0. No server, ledger, timing or financial semantics changed;
+  the button drives the existing fail-closed bid flow.
+
 ## 2026-11-29 (feat / tender closing-range segments) — Customer + admin catalogue range selector
 
 Owner asked the customer `Tender Bid` summary tiles ("Open for bidding / Closing within 7 days / Your bids") to behave

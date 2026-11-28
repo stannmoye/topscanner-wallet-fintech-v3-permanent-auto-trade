@@ -349,10 +349,22 @@
 .tb-card-figures em { font-size: 0.68rem; color: var(--tb-muted); font-style: normal; overflow-wrap: anywhere; }
 .tb-card-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
 }
+/* The footer groups the tender's tags on the left and its actions on the right,
+   so the commitment button and View details always sit together. */
+.tb-card-foot-tags,
+.tb-card-foot-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.tb-card-foot-actions { margin-left: auto; }
 .tb-multi-source { font-size: 0.7rem; color: var(--tb-muted); }
 .tb-view {
   display: inline-flex;
@@ -372,6 +384,59 @@
 }
 .tb-view:hover { transform: translateY(-1px); }
 .tb-view:active { transform: translateY(1px); }
+
+/* The per-catalogue commitment button. Committing places the customer's bid
+   (the same server path as the pop-up), so it lands in the administrator queue
+   with a ticket and a notification. Hover fills it with the accent colour and
+   lifts it; once a bid exists it settles into a coloured, non-interactive status
+   pill keyed to the bid status instead of offering a second bid. */
+.tb-commit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid var(--tb-accent);
+  background: color-mix(in srgb, var(--arb-color-accent) 14%, transparent);
+  color: var(--tb-accent);
+  transition: transform var(--tb-motion-fast) var(--tb-motion-ease), background var(--tb-motion-fast) var(--tb-motion-ease), color var(--tb-motion-fast) var(--tb-motion-ease), box-shadow var(--tb-motion-fast) var(--tb-motion-ease), border-color var(--tb-motion-fast) var(--tb-motion-ease);
+}
+.tb-commit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--tb-accent);
+  background: var(--tb-accent);
+  color: var(--arb-color-surface);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--arb-color-accent) 34%, transparent);
+}
+.tb-commit:active:not(:disabled) { transform: translateY(1px); }
+.tb-commit:disabled { cursor: not-allowed; opacity: 0.5; }
+.tb-commit-done {
+  cursor: default;
+  border-color: var(--tb-info-line);
+  background: color-mix(in srgb, var(--arb-color-info) 14%, transparent);
+  color: var(--tb-info);
+}
+.tb-commit-done-charged,
+.tb-commit-done-won {
+  border-color: var(--tb-accent-line);
+  background: color-mix(in srgb, var(--arb-color-accent) 16%, transparent);
+  color: var(--tb-accent);
+}
+.tb-commit-done-charge_pending {
+  border-color: color-mix(in srgb, var(--arb-color-warning) 42%, var(--arb-color-border));
+  background: color-mix(in srgb, var(--arb-color-warning) 12%, transparent);
+  color: var(--tb-warning);
+}
+.tb-commit-done-cancelled {
+  border-color: color-mix(in srgb, var(--arb-color-danger) 42%, var(--arb-color-border));
+  background: color-mix(in srgb, var(--arb-color-danger) 12%, transparent);
+  color: var(--tb-danger);
+}
 
 .tb-disclaimer,
 .tb-modal-note {
@@ -830,6 +895,7 @@
   .tb-refresh,
   .tb-reset,
   .tb-view,
+  .tb-commit,
   .tb-bid-button,
   .tb-bid-deposit-button,
   .tb-modal-close {
@@ -838,6 +904,7 @@
   }
   .tb-summary-select:active,
   .tb-view:active,
+  .tb-commit:active:not(:disabled),
   .tb-bid-button:active:not(:disabled),
   .tb-bid-deposit-button:active,
   .tb-toggle:active,
@@ -860,6 +927,8 @@
   .tb-summary-select:active,
   .tb-view:hover,
   .tb-view:active,
+  .tb-commit:hover:not(:disabled),
+  .tb-commit:active:not(:disabled),
   .tb-bid-button:hover:not(:disabled),
   .tb-bid-button:active:not(:disabled),
   .tb-bid-deposit-button:hover,

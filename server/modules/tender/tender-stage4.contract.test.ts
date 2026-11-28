@@ -172,6 +172,33 @@ describe("Tender Bid Stage 4 — customer bid panel", () => {
   });
 });
 
+describe("Tender Bid Stage 4 — per-catalogue commitment button", () => {
+  it("renders a commit control on every catalogue card that places a real bid", () => {
+    // The card grid mounts a commit control per tender and routes it through the
+    // single server bid path, so a commitment is a real bid — not a client state.
+    expect(component).toContain("function CommitButton");
+    expect(component).toContain("<CommitButton tender={tender}");
+    expect(component).toContain('className="tb-commit"');
+    expect(component).toContain("onCommit={requestBid}");
+    expect(component).toContain("placeBid.mutate");
+    // Only an open/closing tender with a configured amount can be committed to.
+    expect(component).toContain('tender.status === "open" || tender.status === "closing"');
+    expect(component).toContain("tender.qualificationConfigured");
+  });
+
+  it("settles a committed card into a status pill instead of offering a second bid", () => {
+    expect(component).toContain("tb-commit-done");
+    expect(component).toContain('|| "Committed"');
+  });
+
+  it("themes the commit button with hover, pressed, touch and reduced-motion states", () => {
+    expect(css).toContain(".tb-commit");
+    expect(css).toContain(".tb-commit:hover:not(:disabled)");
+    expect(css).toContain(".tb-commit-done");
+    expect(css).toContain(".tb-commit-done-charged");
+  });
+});
+
 describe("Tender Bid Stage 4 — themed bid-panel styles", () => {
   it("defines the bid-panel surfaces on the portal theme tokens", () => {
     for (const cls of ["tb-bid-panel", "tb-bid-chip", "tb-bid-figures", "tb-bid-button", "tb-bid-deposit", "tb-bid-deposit-button", "tb-bid-note"]) {

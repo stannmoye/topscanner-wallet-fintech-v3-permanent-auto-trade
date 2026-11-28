@@ -4,8 +4,8 @@ import "./tender-bid.css";
 import { flagFor } from "@shared/country-options";
 import { getPageCount, paginateItems } from "@/trading-catalogue-pagination";
 import {
-  Banknote, Building2, Calendar, ChevronRight, Clock, ExternalLink, FileText,
-  Filter, Info, Landmark, RefreshCw, Search, ShieldCheck, Tag, Wallet, X,
+  Banknote, Building2, Calendar, Check, ChevronRight, Clock, ExternalLink, FileText,
+  Filter, Gavel, Info, Landmark, RefreshCw, Search, ShieldCheck, Tag, Wallet, X,
 } from "lucide-react";
 
 /**
@@ -316,9 +316,13 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
             <span><Banknote size={13}/>Expected payout {dateText(tender.payoutAt)}</span>
           </div>
           <footer className="tb-card-foot">
-            {myBid && <span className={`tb-bid-chip tb-bid-chip-${myBid.status}`}>{BID_STATUS_LABELS[myBid.status] || myBid.status}</span>}
-            {tender.sourceCount > 1 && <span className="tb-multi-source">{tender.sourceCount} sources</span>}
-            <button type="button" className="tb-view" onClick={() => openDetail(tender)}>View details<ChevronRight size={14}/></button>
+            <div className="tb-card-foot-tags">
+              {tender.sourceCount > 1 && <span className="tb-multi-source">{tender.sourceCount} sources</span>}
+            </div>
+            <div className="tb-card-foot-actions">
+              <CommitButton tender={tender} myBid={myBid} bidding={biddingId === tender.id} onCommit={requestBid}/>
+              <button type="button" className="tb-view" onClick={() => openDetail(tender)}>View details<ChevronRight size={14}/></button>
+            </div>
           </footer>
         </article>;
       })}
@@ -360,6 +364,44 @@ function TenderPagination({ page, pageCount, total, pageSize, onPage }: {
     <span className="tb-page-status" aria-current="page">Page {page + 1} of {pageCount} · {start}–{end} of {total}</span>
     <button type="button" className="tb-page-btn" onClick={() => onPage(page + 1)} disabled={page >= pageCount - 1} aria-label="Next page">Next</button>
   </nav>;
+}
+
+/**
+ * The per-catalogue commitment button.
+ *
+ * Committing places the customer's bid on the tender through the same server
+ * path as the pop-up bid button (`placeTenderBid`), so a commitment is a real,
+ * recorded bid — never a synthesised browser state. It therefore reaches the
+ * administrator desk as a bid-queue row plus a support ticket and a
+ * notification. It is rendered on every card: an in-flight state while
+ * committing, disabled when the bidding window is not open or the qualification
+ * amount is unset, and settled into a non-interactive status pill once a bid
+ * exists. The server stays the authority on qualification: a short balance
+ * returns a clear, fail-closed message.
+ */
+function CommitButton({ tender, myBid, bidding, onCommit }: {
+  tender: Tender;
+  myBid?: MyBid;
+  bidding: boolean;
+  onCommit: (tender: Tender) => void;
+}) {
+  if (myBid) {
+    return <span className={`tb-commit tb-commit-done tb-commit-done-${myBid.status}`} title="Your commitment is recorded">
+      <Check size={14}/>{BID_STATUS_LABELS[myBid.status] || "Committed"}
+    </span>;
+  }
+  const canCommit = (tender.status === "open" || tender.status === "closing") && Boolean(tender.qualificationConfigured);
+  return <button
+    type="button"
+    className="tb-commit"
+    onClick={() => onCommit(tender)}
+    disabled={!canCommit || bidding}
+    aria-busy={bidding}
+    title={canCommit ? "Commit to bid on this tender" : "Bidding is not open on this tender"}
+  >
+    {bidding ? <span className="tb-spinner" aria-hidden="true"/> : <Gavel size={14}/>}
+    {bidding ? "Committing…" : "Commit"}
+  </button>;
 }
 
 function TenderDetailModal({ tenderId, myBid, eligibleUsdMinor, valuationAvailable, bidding, bidFeedback, onBid, onClose }: {
@@ -519,7 +561,7 @@ function BidPanel({ tender, myBid, eligibleUsdMinor, valuationAvailable, canBid,
       <div><small>Your eligible balance</small><strong>{valuationAvailable && eligibleUsdMinor != null ? usd(eligibleUsdMinor) : "Valuation unavailable"}</strong></div>
     </div>
     {qualified
-      ? <button type="button" className="tb-bid-button" onClick={onBid} disabled={bidding} aria-busy={bidding}>{bidding && <span className="tb-spinner" aria-hidden="true"/>}{bidding ? "Placing your bid…" : "Bid on this tender"}</button>
+      ? <button type="button" className="tb-bid-button" onClick={onBid} disabled={bidding} aria-busy={bidding}>{bidding && <span className="tb-spinner" aria-hidden="true"/>}{bidding ? "Committing…" : "Commit"}</button>
       : <div className="tb-bid-deposit">
         <p>{!valuationAvailable || eligibleUsdMinor == null
           ? `Your eligible balance could not be valued at a current exchange rate. Add funds to your wallet, then place your bid.`
