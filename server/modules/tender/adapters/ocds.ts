@@ -47,6 +47,12 @@ export type OcdsAdapterConfig = {
   buildQuery?: (params: TenderFetchParams) => Record<string, string>;
   /** Build the full request URL, overriding `endpoint` + `buildQuery` (a path-based date window, for example). */
   buildUrl?: (params: TenderFetchParams) => string;
+  /**
+   * Resolve extra request headers for the default fetcher (an `Authorization`
+   * bearer token, for example). Used by providers whose key is supplied from the
+   * admin API Keys menu rather than a query parameter.
+   */
+  buildHeaders?: (params: TenderFetchParams) => Promise<Record<string, string>> | Record<string, string>;
   /** Fully control pagination when the endpoint's paging is not a simple query offset. */
   fetchPage?: (params: TenderFetchParams) => Promise<RawTenderPage>;
   /** Extract raw releases from the payload (default: `payload.releases`). */
@@ -160,7 +166,8 @@ export function createOcdsProvider(config: OcdsAdapterConfig): TenderProvider {
       }
       url = parsed.toString();
     }
-    const payload = await fetchJson(url);
+    const headers = config.buildHeaders ? await config.buildHeaders(params) : undefined;
+    const payload = await fetchJson(url, headers ? { headers } : undefined);
     return {
       items: extractReleases(payload),
       nextCursor: config.extractNextCursor?.(payload) ?? null,

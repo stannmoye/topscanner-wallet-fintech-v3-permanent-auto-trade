@@ -1,3 +1,31 @@
+## 2026-11-29 (feat / tender credentials) — Goszakup key entry, and an honest audit of which sources need a key
+
+Owner asked "there are about 36 more that need me to manually enter the key but you did not implement where I can do
+them". Audit result (not an assumption — every adapter and the live source list were checked): **only four** tender
+sources authenticate with an operator-supplied key, and the other failing sources cannot be fixed by any key. The user
+chose "add key entry where it truly works", so this increment closes the one real gap and labels the rest.
+
+- **Keyed sources (4).** `sam-gov`, `chilecompra`, `korea-koneps` already had admin entry fields. **Kazakhstan /
+  Goszakup (`kz_goszakup`) was the one genuine gap** — its OWS feed (`https://ows.goszakup.gov.kz/v2/ocds`) returns
+  **HTTP 401 `{"name":"Unauthorized"}`** without a bearer token, and there was no way to enter one.
+- **Goszakup support added.**
+  - `server/modules/tender/adapters/ocds.ts`: `createOcdsProvider` gained an optional `buildHeaders` hook, resolved per
+    fetch and passed to `fetchJson` (the shared `withDefaults` still merges User-Agent/Accept).
+  - `server/modules/tender/adapters/goszakup.ts`: reads credential `kazakhstan-goszakup` and sends
+    `Authorization: Bearer <token>` (fail closed with a clear message when none is saved).
+  - `server/modules/tender/credentials.ts`: added the `kazakhstan-goszakup` spec (env fallbacks `GOSZAKUP_API_TOKEN` /
+    `KAZAKHSTAN_GOSZAKUP_API_KEY`, docs at `https://ows.goszakup.gov.kz/help/`). The admin "API Keys & Providers" page
+    renders tender credentials from this catalogue, so the new field appears with **no UI change**.
+  - `server/_core/apiHealth.ts`: registered `tender-goszakup` (configCheck `tender`, credentialId `kazakhstan-goszakup`).
+  - `server/modules/tender/credentials.contract.test.ts` updated to the four-credential catalogue.
+- **Sources that do NOT use a key (the honest rest).** The other ~34 failing sources fail for reasons a key cannot fix:
+  anti-bot 403 (afdb, adb, ungm, ccgp, spse), upstream 5xx/outages, DNS unreachable from the host, and HTML-only or
+  client-rendered portals (selector drift). No key field is added for these — a dead field would be dishonest.
+- **Where the owner enters keys:** admin portal → Integrations → **API Keys & Providers**. All four tender keys are
+  listed there with Save / Test / Remove; a saved key takes effect on the next request (no redeploy).
+- Verification: `pnpm check` exit 0; full `pnpm test` — **238 files / 2,027 passed, 42 skipped, 0 failed**;
+  `pnpm build` exit 0 (existing large-chunk advisory only).
+
 ## 2026-11-29 (fix / tender source errors) — Correct the request-shaped source failures
 
 Owner reported that many tender sources in the admin "Tender Sources" submenu were still erroring (SAM.gov now works).

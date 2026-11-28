@@ -11,6 +11,7 @@ describe("Tender API credential store", () => {
       "sam-gov",
       "chilecompra",
       "korea-koneps",
+      "kazakhstan-goszakup",
     ]);
     expect(TENDER_API_CREDENTIALS.every((entry) => entry.settingKey.startsWith("tender.credential."))).toBe(true);
   });
@@ -21,10 +22,12 @@ describe("Tender API credential store", () => {
     vi.stubEnv("CHILECOMPRA_TICKET", "chile-test-key-123");
     vi.stubEnv("KOREA_KONEPS_API_KEY", "");
     vi.stubEnv("DATA_GO_KR_SERVICE_KEY", "korea-test-key-123");
+    vi.stubEnv("GOSZAKUP_API_TOKEN", "kazakhstan-test-token-123");
 
     await expect(resolveTenderCredentialValue("sam-gov")).resolves.toBe("sam-test-key-123");
     await expect(resolveTenderCredentialValue("chilecompra")).resolves.toBe("chile-test-key-123");
     await expect(resolveTenderCredentialValue("korea-koneps")).resolves.toBe("korea-test-key-123");
+    await expect(resolveTenderCredentialValue("kazakhstan-goszakup")).resolves.toBe("kazakhstan-test-token-123");
     await expect(resolveTenderCredentialValue("unknown-provider")).resolves.toBeNull();
   });
 
@@ -34,9 +37,10 @@ describe("Tender API credential store", () => {
     vi.stubEnv("CHILECOMPRA_TICKET", "");
     vi.stubEnv("KOREA_KONEPS_API_KEY", "");
     vi.stubEnv("DATA_GO_KR_SERVICE_KEY", "");
+    vi.stubEnv("GOSZAKUP_API_TOKEN", "");
 
     const result = await listTenderApiCredentialsForAdmin();
-    expect(result.total).toBe(3);
+    expect(result.total).toBe(4);
     const sam = result.credentials.find((entry) => entry.id === "sam-gov");
     expect(sam?.configured).toBe(true);
     expect(sam?.source).toBe("environment");

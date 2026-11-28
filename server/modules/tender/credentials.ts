@@ -83,6 +83,16 @@ export const TENDER_API_CREDENTIALS: readonly TenderApiCredentialSpec[] = [
     docsUrl: "https://www.data.go.kr/",
     placeholder: "Paste the data.go.kr service key",
   },
+  {
+    id: "kazakhstan-goszakup",
+    label: "Goszakup / goszakup.gov.kz (Kazakhstan)",
+    adapter: "goszakup",
+    settingKey: "tender.credential.kazakhstan-goszakup",
+    envKeys: ["GOSZAKUP_API_TOKEN", "KAZAKHSTAN_GOSZAKUP_API_KEY"],
+    help: "The goszakup.gov.kz unified services (OWS) feed needs a bearer token issued by the Ministry of Finance of Kazakhstan; request access via the developer page and paste the token here.",
+    docsUrl: "https://ows.goszakup.gov.kz/help/",
+    placeholder: "Paste the Goszakup API token",
+  },
 ];
 
 export type AdminTenderApiCredential = {

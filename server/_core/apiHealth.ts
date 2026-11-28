@@ -211,6 +211,20 @@ export const API_PROVIDER_REGISTRY: ProviderDefinition[] = [
     note: "South Korea tender source. The data.go.kr service key is entered in the admin API Keys menu; run a live test there.",
     reductionNote: "The ingestion worker polls each enabled source on a weekly cadence; keep the notice window bounded to avoid oversized responses.",
   },
+  {
+    id: "tender-goszakup",
+    label: "Goszakup / goszakup.gov.kz (tender)",
+    category: "Tender data",
+    kind: "tender",
+    probeMode: "none",
+    endpoint: "https://ows.goszakup.gov.kz/v2/ocds",
+    configKeys: [],
+    configCheck: "tender",
+    credentialId: "kazakhstan-goszakup",
+    timeoutMs: 0,
+    note: "Kazakhstan tender source. The Ministry of Finance-issued Goszakup bearer token is entered in the admin API Keys menu; run a live test there.",
+    reductionNote: "The ingestion worker polls each enabled source on a weekly cadence; keep the OCDS window bounded rather than fetching the whole history per tick.",
+  },
 ];
 
 export type ApiProbeResult = {
