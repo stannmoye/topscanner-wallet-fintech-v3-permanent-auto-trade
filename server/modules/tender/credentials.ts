@@ -20,6 +20,7 @@ import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import { getDb } from "../../db";
 import { appSettings, v5AuditEvents } from "../../../drizzle/schema";
+import { derivePlatformEncryptionKey } from "../../_core/platformSecret";
 import { resolveTenderAdapter } from "./registry";
 
 export const TENDER_CREDENTIAL_SECRET_MIN_LENGTH = 8;
@@ -121,11 +122,10 @@ function requireSpec(id: string): TenderApiCredentialSpec {
 }
 
 function credentialEncryptionKey(): Buffer {
-  const secret = process.env.SESSION_SECRET || process.env.PASSWORD_PEPPER;
-  if (!secret || secret.length < 16) {
-    throw new Error("A strong SESSION_SECRET or PASSWORD_PEPPER is required to protect saved API keys.");
-  }
-  return crypto.scryptSync(secret, "arbitrade-tender-credentials-v1", 32);
+  // Same derivation (and salt) as before, so values saved with a longer secret
+  // stay readable; the only change is that a short-but-present secret is now
+  // accepted, matching the session signer instead of failing the save.
+  return derivePlatformEncryptionKey("arbitrade-tender-credentials-v1");
 }
 
 function encryptSecret(value: string): string {

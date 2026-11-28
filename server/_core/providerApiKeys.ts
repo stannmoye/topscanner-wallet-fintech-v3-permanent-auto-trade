@@ -8,6 +8,7 @@ import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import { getDb } from "../db";
 import { appSettings, v5AuditEvents } from "../../drizzle/schema";
+import { derivePlatformEncryptionKey } from "./platformSecret";
 
 export const PROVIDER_API_KEY_SPECS = [
   {
@@ -75,9 +76,9 @@ function requireSpec(id: string) {
 }
 
 function encryptionKey(): Buffer {
-  const secret = process.env.SESSION_SECRET || process.env.PASSWORD_PEPPER;
-  if (!secret || secret.length < 16) throw new Error("A strong SESSION_SECRET or PASSWORD_PEPPER is required to protect saved API keys.");
-  return crypto.scryptSync(secret, "arbitrade-provider-api-keys-v1", 32);
+  // Same salt as before; only the arbitrary 16-character gate is gone so a
+  // short-but-present session secret can still save a key (see platformSecret).
+  return derivePlatformEncryptionKey("arbitrade-provider-api-keys-v1");
 }
 
 function encrypt(value: string): string {

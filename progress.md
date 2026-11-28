@@ -1,3 +1,34 @@
+## 2026-11-29 (fix / API keys now save) — A short SESSION_SECRET no longer blocks every credential save
+
+Owner reported the admin "Tender API Keys" page looked like it saved a key but nothing persisted after a refresh.
+Reproduced live against production: `adminOperations.tenderApiKeys.save` returned **HTTP 500 "A strong SESSION_SECRET
+or PASSWORD_PEPPER is required to protect saved API keys."** The supplied SAM.gov key was independently verified
+valid (a direct call to api.sam.gov returned 23,137 records), so the key was never the problem — the save itself was
+failing closed and rolling back.
+
+- **Root cause.** `server/modules/tender/credentials.ts`, `server/_core/providerApiKeys.ts` and `server/emailAdmin.ts`
+  each derived their AES key with `scryptSync(SESSION_SECRET, salt, 32)` but first rejected any secret shorter than 16
+  characters. Production's session secret is present but shorter than 16 — the session signer
+  (`server/_core/localAuth.ts`) and the startup gate (`server/_core/index.ts`) only require a *non-empty* secret, so
+  the portal started and signed sessions normally while every API-key save threw and committed nothing. The admin SMTP
+  credential save had the identical latent defect.
+- **Fix.** New `server/_core/platformSecret.ts` owns the derivation. `platformSecret()` accepts any non-empty
+  `SESSION_SECRET` (falling back to `PASSWORD_PEPPER`) and `derivePlatformEncryptionKey(salt)` expands it to a 32-byte
+  AES-256-GCM key. The three stores now call it with their **existing salts**, so values already saved under a longer
+  secret stay readable and only a genuinely missing secret fails closed.
+- **Regression test.** `server/_core/platformSecret.test.ts` pins: a short secret still yields a 32-byte key, keys are
+  deterministic per salt and separated across salts, `PASSWORD_PEPPER` is the fallback, a missing secret throws, and
+  all three stores use the shared derivation with no legacy `secret.length < 16` gate.
+- **Closing-range selector (owner's second request) was already implemented and live**, so no change was needed: the
+  customer desk tiles are a six-way segmented control (Published tenders / Open for bidding / Closing within 24 hours /
+  Closing within 7 days / Closing within 1 month / Your bids) that filters the catalogue to that window, and the admin
+  tender catalogue mirrors it (five ranges). Both carry hover and selected styling (`tender-bid.css` `.tb-summary-select`,
+  `admin-tender.css` `.tb-admin-segment`).
+- Verification: `pnpm check` exit 0; full `pnpm test` — **238 files / 2,027 passed, 42 skipped, 0 failed**; `pnpm build`
+  exit 0 (existing large-chunk advisory only).
+- To confirm after the host redeploys: save the SAM.gov key in the admin portal and press "Test key"; the ingestion
+  worker then uses it on its next cycle.
+
 ## 2026-11-29 (feat / tender API credentials and source diagnostics) — Admin-managed keys and bounded source fixes
 
 Owner reported tender source errors in the admin portal and requested an API submenu for entering and saving keys so

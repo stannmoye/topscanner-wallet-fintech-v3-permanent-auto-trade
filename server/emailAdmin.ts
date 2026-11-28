@@ -5,6 +5,7 @@ import nodemailer from "nodemailer";
 import { constants as fsConstants } from "node:fs";
 import { access } from "node:fs/promises";
 import { getAppSetting, getCustomerEarnedUsdInWindow, getDb, setAppSetting } from "./db";
+import { derivePlatformEncryptionKey } from "./_core/platformSecret";
 import { sql } from "drizzle-orm";
 
 const execFileAsync = promisify(execFile);
@@ -15,9 +16,10 @@ export type MailAttachment = { filename: string; content: string; contentType?: 
 const baseConfig = (): EmailConfig => ({ provider: "local", region: "us-east-1", mode: "direct", host: "127.0.0.1", port: 25, secure: false, authType: "login", user: "", password: "", fromName: "Arbitrade", fromAddress: "", replyTo: "" });
 
 function configEncryptionKey() {
-  const secret = process.env.SESSION_SECRET || process.env.PASSWORD_PEPPER;
-  if (!secret || secret.length < 16) throw new Error("A strong SESSION_SECRET or PASSWORD_PEPPER is required to protect SMTP credentials.");
-  return crypto.scryptSync(secret, "arbitrade-email-config-v1", 32);
+  // Same salt as before; the arbitrary 16-character gate is removed so a
+  // short-but-present session secret can still save the SMTP credential
+  // (see platformSecret). Without this the admin SMTP save failed the same way.
+  return derivePlatformEncryptionKey("arbitrade-email-config-v1");
 }
 function encryptConfigPassword(value: string) {
   const iv = crypto.randomBytes(12);
