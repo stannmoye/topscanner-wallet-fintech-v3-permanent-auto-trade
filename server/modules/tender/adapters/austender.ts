@@ -1,5 +1,6 @@
-import type { NormalizedTender, TenderProvider } from "../provider";
+import type { NormalizedTender, RawTenderPage, TenderFetchParams, TenderProvider } from "../provider";
 import { createOcdsProvider, normaliseOcdsRelease } from "./ocds";
+import { fetchJson } from "../http";
 import { pickString } from "../normalise";
 
 /**
@@ -38,6 +39,26 @@ export function buildAustenderSourceUrl(externalId: string, raw: Record<string, 
   return `${AUSTENDER_SEARCH_URL}?searchTerm=${encodeURIComponent(contractId)}`;
 }
 
+/**
+ * Fetch one AusTender page. AusTender answers an empty (but valid) date window
+ * with HTTP 400 and `{"errorCode":100,"message":"No Records found for Date
+ * Range …"}`. That window genuinely contained nothing, so it is an empty page,
+ * not a source failure — every other non-ok response still fails closed.
+ */
+async function fetchAustenderPage(params: TenderFetchParams): Promise<RawTenderPage> {
+  const url = buildAustenderUrl(params);
+  try {
+    const payload = await fetchJson<{ releases?: unknown }>(url);
+    const releases = Array.isArray(payload?.releases) ? (payload.releases as Record<string, unknown>[]) : [];
+    return { items: releases, nextCursor: null };
+  } catch (error) {
+    if (error instanceof Error && /No Records found/i.test(error.message)) {
+      return { items: [], nextCursor: null };
+    }
+    throw error;
+  }
+}
+
 /** Normalise one AusTender OCDS release, or null when it has no identity. */
 export function normaliseAustenderRelease(raw: Record<string, unknown>): NormalizedTender | null {
   return normaliseOcdsRelease(raw, { countryCode: "AU", buildSourceUrl: buildAustenderSourceUrl });
@@ -50,4 +71,5 @@ export const austenderProvider: TenderProvider = createOcdsProvider({
   endpoint: AUSTENDER_OCDS_URL,
   buildUrl: buildAustenderUrl,
   buildSourceUrl: buildAustenderSourceUrl,
+  fetchPage: fetchAustenderPage,
 });

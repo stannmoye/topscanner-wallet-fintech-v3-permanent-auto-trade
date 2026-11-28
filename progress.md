@@ -1,3 +1,28 @@
+## 2026-11-29 (fix / tender source errors) — Correct the request-shaped source failures
+
+Owner reported that many tender sources in the admin "Tender Sources" submenu were still erroring (SAM.gov now works).
+Live `adminOperations.tenderSources.list` shows 55 sources: **12 ok, 38 error, 5 partial**. Triaged each failing
+source by probing its endpoint directly; the errors fall into distinct classes.
+
+- **EU TED (fixed).** The adapter sent `estimated-value` in its `fields` list; TED v3 rejects it
+  (`Parameter 'fields' contains unsupported value`). Removed the field and the now-dead `estimated-value` fallback in
+  `server/modules/tender/adapters/ted.ts`. Verified the corrected body returns **HTTP 200 with 100 notices**.
+- **Australia AusTender (fixed).** AusTender answers an empty-but-valid date window with **HTTP 400
+  `{"errorCode":100,"message":"No Records found for Date Range …"}`**, which `fetchResponse` treated as a fatal error.
+  `server/modules/tender/adapters/austender.ts` now has a `fetchPage` that maps "No Records found" to an empty page
+  (every other non-ok response still fails closed).
+- **HTML listings (fixed).** `createHtmlListingProvider` fetched listing pages with the shared default
+  `Accept: application/json`; portals that serve only HTML answer that with **406** (PhilGEPS, EKAP). The factory now
+  sends a browser-like `Accept: text/html,…` so the page is returned.
+- **Not fixable in code (reported to owner).** Anti-bot 403 (afdb, adb, ungm, ccgp, spse), upstream outages/hard
+  errors (mtender 502, ie/za etenders 500, anac WAF, pe/oece 403), DNS/network unreachable from the host
+  (eg_etenders, et_egp, cppp, nocopo, tuneps, gpp_uganda — "fetch failed"), missing keys the owner must supply
+  (Mercado Publico ticket, KONEPS data.go.kr key, Goszakup credentials), and ~10 HTML scrapers whose selectors have
+  drifted or are client-rendered (be, fi, ge, lk, ma, mx, no, np, rs, tz).
+
+- Verification: `pnpm check` exit 0; full `pnpm test` — **238 files / 2,027 passed, 42 skipped, 0 failed**;
+  `pnpm build` exit 0 (existing large-chunk advisory only).
+
 ## 2026-11-29 (fix / API keys now save) — A short SESSION_SECRET no longer blocks every credential save
 
 Owner reported the admin "Tender API Keys" page looked like it saved a key but nothing persisted after a refresh.

@@ -177,7 +177,10 @@ export function createHtmlListingProvider(config: HtmlListingAdapterConfig): Ten
       const listingUrl = (params.sourceKey ? config.listingUrlBySource?.[params.sourceKey] : null) ?? config.listingUrl;
       const pageUrl = config.buildPageUrl?.(page, params) ?? listingUrl;
 
-      const html = await fetchText(pageUrl);
+      // HTML listing pages are content-negotiated: a portal that only serves
+      // HTML rejects a request that asks for JSON with 406. Ask for HTML here
+      // (the shared default is `application/json`) so the page is returned.
+      const html = await fetchText(pageUrl, { headers: { Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" } });
       const items = extractRows(html, pageUrl);
       if (failOnEmpty && page === 1 && items.length === 0) {
         throw new Error(`No notice links found on ${pageUrl}; the listing may have changed.`);

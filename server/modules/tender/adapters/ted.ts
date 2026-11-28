@@ -36,7 +36,6 @@ const TED_FIELDS = [
   "classification-cpv",
   "contract-nature",
   "total-value",
-  "estimated-value",
   "publication-date",
   "deadline-receipt-tender-date-lot",
   "notice-type",
@@ -90,7 +89,7 @@ export function normaliseTedNotice(raw: Record<string, unknown>): NormalizedTend
   if (!externalId) return null;
   const title = firstLocalisedString(raw["notice-title"]) ?? externalId;
 
-  const value = firstOf(raw["total-value"]) ?? firstOf(raw["estimated-value"]);
+  const value = firstOf(raw["total-value"]);
   const amountMinor = toMinorUnits(firstNumber(value), 2);
   const cpv = firstOf(raw["classification-cpv"]);
   const sourceUrl = `${TED_NOTICE_URL}/${externalId}`;
