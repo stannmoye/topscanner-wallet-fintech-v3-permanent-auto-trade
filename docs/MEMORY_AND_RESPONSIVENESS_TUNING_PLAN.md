@@ -75,11 +75,11 @@ behaviour.
    does not release recoverable memory. `tradingFxRateCache` (bounded to 256) and
    similar maps can be dropped safely when the process is under pressure.
 
-6. **Unbounded list reads (deeper search, not yet fixed — see Stage 6).** A
-   handful of read paths materialise an entire result set with no `LIMIT`.
-   Confirmed by reading the source: `listTrades(userId)` (`server/db.ts:5882`,
-   ~30 columns, all rows for the user, on the per-request customer path),
-   `listAdminCustomers()` (`server/db.ts:2459`), `listAllTickets()`
+6. **Unbounded list reads (Stage 6 fixed the internal paths; Stage 7 covers the
+   public lists).** A handful of read paths materialise an entire result set with
+   no `LIMIT`. Confirmed by reading the source: `listTrades(userId)`
+   (`server/db.ts:5882`, ~30 columns, all rows for the user, on the per-request
+   customer path), `listAdminCustomers()` (`server/db.ts:2459`), `listAllTickets()`
    (`server/db.ts:1032`), `listPendingSettlements()` (`server/db.ts:6228`), and
    `listOpenOffers()` (`server/db.ts:2981`). Each is a single-shot `db.select()`
    with no bound. The periodic **workers are all bounded** (settlement
@@ -87,12 +87,13 @@ behaviour.
    `LIMIT 100`, mining cursor pagination `LIMIT 100`, auto-trade `batchSize`),
    and the JSON/form body parsers are already capped (`1mb` global, `50mb` scoped
    to the one base64 admin compose-email route), so the residual risk is these
-   list responses, not the workers.
+   list responses, not the workers. Stage 6 removed the two *internal* full-row
+   reads of `listTrades`; the four admin/customer list responses remain Stage 7.
 
-7. **Daily report worker loads the whole customer table.** `runDailyEmailReports()`
-   (`server/emailAdmin.ts:258`) selects every `role='user'` row into one array
-   before iterating. It is idempotent per customer and day, so it can be streamed
-   in id-cursor batches with no behaviour change.
+7. **Daily report worker loaded the whole customer table.** `runDailyEmailReports()`
+   (`server/emailAdmin.ts`) selected every `role='user'` row into one array
+   before iterating. It is idempotent per customer and day, so Stage 6 now streams
+   it in id-cursor batches with no behaviour change.
 
 ## Stages
 
@@ -146,22 +147,38 @@ behaviour.
 - [x] **Stage 5 — Validation & report.**
       `pnpm check` green; full `pnpm test` green (1998 passed, 42 skipped, 0
       failed); production `pnpm build` succeeds. Final tuning report below.
-- [ ] **Stage 6 — Bounded reads (recommended, not yet applied).** Give the five
-      unbounded list reads a bound/pagination and stream the daily-report user
-      scan in id-cursor batches. These change API *response shape* or worker
-      internals, so each needs a coordinated client/admin-UI update and its own
-      test; they are deliberately deferred so the live UI is never left broken.
-      Concretely:
+- [x] **Stage 6 — Bounded reads (internal paths).**
+      Applied the two changes that need **no API response-shape change**, so the
+      live customer and admin UIs are untouched:
+      1. **Internal trade-dedup reads (6a).** Added
+         `listTradeOfferIds(userId)` (`server/db.ts`) selecting only the
+         `offerId` column, and switched the two internal hot-path callers to it:
+         `autoTradeOpenOpportunities()` (the auto-trade worker dedup) and the
+         opportunity-generation dedup. Previously both called `listTrades(userId)`,
+         which materialises ~30 columns per row plus a left-joined offer row for
+         **every** trade of the customer, purely to build an offer-id set. The new
+         helper returns a `Set<number>` with identical membership, so dedup
+         semantics (`.some(...)`/`.has(...)`, and the self-grown
+         `existingOfferIds.add(...)`) are unchanged while the worker no longer
+         allocates the full row graph. `listTrades` itself is untouched, so the
+         customer trade-history API shape is unchanged.
+      2. **Daily-report customer scan (6b).** `runDailyEmailReports()`
+         (`server/emailAdmin.ts`) now walks the eligible customer base in bounded
+         id-cursor batches (`WHERE id > ? ORDER BY id LIMIT 200`) instead of
+         materialising every `role='user'` row in one result set, accumulating the
+         same `customerTotal`. Peak heap stays flat as the customer table grows;
+         per-customer work and the report/job rows written are identical, and the
+         run remains idempotent per customer and day.
+- [ ] **Stage 7 — Bounded public list reads (recommended, not yet applied).**
+      Still deferred because each changes an API *response shape* and therefore
+      needs a coordinated client/admin-UI change and its own test; they are
+      deliberately not applied so the live UI is never left broken:
       1. `listTrades(userId)` — add `LIMIT` + keyset (`id < cursor`) and make the
          customer trade history page page/append. Highest value: it is the only
          one on a per-request customer path.
       2. `listAdminCustomers()` / `listAllTickets()` / `listPendingSettlements()`
          / `listOpenOffers()` — add a hard `LIMIT` (e.g. 500/200/250/1000) with
          search-first UX, matching the existing paged admin desks.
-      3. `runDailyEmailReports()` (`server/emailAdmin.ts:258`) — replace the one
-         full-table `SELECT` with an id-cursor loop
-         (`WHERE id > ? ORDER BY id LIMIT 200`), accumulating the same
-         `customerTotal`. No API surface change; needs a db-mock test.
 
 ## Acceptance
 
@@ -195,10 +212,19 @@ behaviour.
   full `pnpm test` green (1998 passed, 42 skipped, 0 failed); `pnpm build`
   succeeds. Deeper search added findings 6–7 and Stage 6 (bounded reads) as the
   next, resumable increment.
+- **Stage 6** — two zero-API-surface bounded reads. (6a) new
+  `listTradeOfferIds(userId)` selects only `offerId`; `autoTradeOpenOpportunities()`
+  and the opportunity-generation dedup now use it instead of the ~30-column
+  `listTrades(userId)`, with identical dedup membership. (6b) `runDailyEmailReports()`
+  streams the customer base in `WHERE id > ? ORDER BY id LIMIT 200` batches,
+  accumulating the same `customerTotal`. No list API response shape or
+  financial behaviour changed. `pnpm check` green; full `pnpm test` green
+  (1998 passed, 42 skipped, 0 failed); `pnpm build` succeeds. Public list
+  pagination deferred to Stage 7.
 
 ## Final report
 
-### What was applied (Stages 1–4, all pushed to `main`)
+### What was applied (Stages 1–4, 6, all pushed to `main`)
 
 | Stage | Change | Why it helps memory / responsiveness | Risk |
 | --- | --- | --- | --- |
@@ -206,6 +232,7 @@ behaviour.
 | 2 | One lazy, bounded **shared** MySQL pool (default 8, `DB_SHARED_POOL_CONNECTION_LIMIT`) reused by all 24 `withConnection()` helpers; closed on graceful shutdown | Removes per-call `createPool`/`pool.end`, i.e. a fresh TCP/TLS connection, packet buffers and a connection object graph on *every* call. The single biggest reduction in steady-state churn and native (off-heap) memory, which is what the container limit counts. | none — same statements, same results |
 | 3 | Catalogue summary computed once (single pass, memoised) and counting made allocation-free over the 1,811-record catalogue | Removes ~9 full passes plus 1,811 throwaway objects per summary/count call, which the admin/customer desks hit on a poll cadence. | none — immutable input |
 | 4 | `shedRecoverableMemory()` on the existing watchdog trip (5-minute throttle): clears the mining live-token-rate, trading live-FX and company-spotlight-order caches and requests `globalThis.gc()` only when exposed. `registerWorkerInterval` gained opt-in first-tick jitter on the housekeeping timers. | Under real pressure the process now actively releases recoverable memory instead of only logging, and cold instances stop stampeding the DB in lockstep. Every shed cache is rebuilt on demand, so nothing financial can change. | low — best-effort, never throws |
+| 6 | `listTradeOfferIds()` selects only `offerId` for the internal auto-trade / opportunity-generation dedup (replacing the ~30-column `listTrades`); `runDailyEmailReports()` streams the customer base in bounded id-cursor batches of 200. | The trade worker no longer materialises every column of every trade of a customer just to build an offer-id set, and the daily-report run no longer holds the whole customer table in heap at once — peak memory stays flat as the table grows. | none — identical membership and counters; no API response shape changed |
 
 ### Evidence
 
@@ -215,17 +242,18 @@ behaviour.
 - `pnpm build` (production): succeeds.
 - No financial/ledger/timing semantics were modified.
 
-### Deliberately not changed (Stage 6)
+### Deliberately not changed (Stage 7)
 
-The deeper search confirmed the periodic **workers are already bounded** and the
-body parsers are already capped, so the residual memory risk is five **unbounded
-list reads** plus the daily-report scan (findings 6–7). Fixing them changes API
-response shape (pagination) or is a worker rewrite, so each needs a coordinated
-client/admin-UI update and its own test. They are captured as Stage 6 above
-rather than applied blindly, so the live UI is never left broken.
+Stage 6 fixed the internal full-row reads (trade dedup) and the daily-report
+scan. The remaining residual risk is four **unbounded public list responses**
+(`listTrades` customer API, `listAdminCustomers`, `listAllTickets`,
+`listPendingSettlements`, `listOpenOffers`). Fixing them changes API response
+shape (pagination), so each needs a coordinated client/admin-UI update and its
+own test. They are captured as Stage 7 above rather than applied blindly, so the
+live UI is never left broken.
 
 ### How to continue
 
-Read this file top-to-bottom. Stages 0–5 are committed and pushed; run
+Read this file top-to-bottom. Stages 0–6 are committed and pushed; run
 `pnpm check && pnpm test && pnpm build` to confirm the green baseline, then
-implement Stage 6 one item at a time (each its own commit + push).
+implement Stage 7 one item at a time (each its own commit + push).

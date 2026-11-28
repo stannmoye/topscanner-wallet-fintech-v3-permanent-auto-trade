@@ -4456,14 +4456,14 @@ export async function recordOpportunityExecutionFailure(userId:number,eventId:nu
 async function autoTradeOpenOpportunities(userId:number,offers:any[],controls:any){
   const executed:any[]=[];
   if(controls.accountStatus!=="active") return {executed,missed:await listMissedOpportunities(userId)};
-  const existingTrades:any[]=await listTrades(userId);
+  const existingOfferIds=await listTradeOfferIds(userId);
   const existingMisses=await listMissedOpportunities(userId);
   const missedOfferIds=new Set(existingMisses.map((row:any)=>Number(row.offerId)));
   for(const offer of offers){
     // A pending/retrying card is not a delivered opportunity and must never trigger
     // a trade. Only authoritative DELIVERED/NOTICED popup states are eligible.
     if(offer.executionEligible!==true) continue;
-    if(existingTrades.some((trade:any)=>Number(trade.offerId)===Number(offer.id))||missedOfferIds.has(Number(offer.id))) continue;
+    if(existingOfferIds.has(Number(offer.id))||missedOfferIds.has(Number(offer.id))) continue;
     const offerMinimum=Number(offer.minimumMinor);
     const packageMinimum=Number(offer.packageMinimumTradeMinor||0);
     const packageMaximum=Number(offer.packageMaximumTradeMinor??Number.MAX_SAFE_INTEGER);
@@ -4505,7 +4505,7 @@ async function autoTradeOpenOpportunities(userId:number,offers:any[],controls:an
       });
       await markOpportunityExecuted(userId,offer.id,executionLeaseToken);
       executed.push({...result,offerId:offer.id,symbol:offer.symbol,amountMinor:requestedAmount,rewardBps:Number(result.rewardBps),calculationMethod:String(result.calculationMethod||"saved-tier-policy")});
-      existingTrades.push({offerId:offer.id,confirmedAt:new Date()});
+      existingOfferIds.add(Number(offer.id));
       break;
     }catch(error){
       const message=error instanceof Error?error.message:"AUTO_TRADE_REJECTED";
@@ -4649,8 +4649,7 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
   let generationAssignments=offerRows.length?await db.select().from(opportunityGenerationAssignments)
     .where(and(eq(opportunityGenerationAssignments.userId,userId),inArray(opportunityGenerationAssignments.offerId,offerRows.map(row=>Number(row.id))))):[];
   let generationAssignmentByOffer=new Map(generationAssignments.map(row=>[Number(row.offerId),row]));
-  const tradeHistory=await listTrades(userId);
-  const tradeOfferIds=new Set(tradeHistory.map((row:any)=>Number(row.offerId)));
+  const tradeOfferIds=await listTradeOfferIds(userId);
   const missedHistory=await listMissedOpportunities(userId);
   const missedOfferIds=new Set(missedHistory.map((row:any)=>Number(row.offerId)));
   const deliveredToday=await db.select({
@@ -5945,6 +5944,19 @@ export async function listTrades(userId:number){
       hasActualBreakdown,
     };
   });
+}
+// Internal dedup helper: the auto-trade and opportunity-generation paths only
+// need the set of offer ids that already have a trade for this customer. Selecting
+// the single offerId column avoids materialising the ~30-column trade row (and its
+// left-joined offer columns) that listTrades() returns, keeping the hot worker path
+// memory-light without changing any value the callers observe.
+export async function listTradeOfferIds(userId:number):Promise<Set<number>>{
+  const db=await getDb();
+  if(!db)throw new Error("Database is not available");
+  const rows=await db.select({offerId:tradePositions.offerId})
+    .from(tradePositions)
+    .where(eq(tradePositions.userId,userId));
+  return new Set<number>(rows.map(row=>Number(row.offerId)));
 }
 export type AdminTradingHistoryFilters = {
   beforeTradeId?: number;

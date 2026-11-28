@@ -255,44 +255,55 @@ export async function runDailyEmailReports(force = false) {
   const key = `email.dailyReports.${reportingDate}`;
   if (!force && await getAppSetting(key)) return { skipped: true, reason: "already-generated" };
   const systemTimezone = (await getAppSetting("reporting.systemTimezone", "UTC")) || "UTC";
-  const rowsResult = await db.execute(sql`SELECT id,name,email,reportingTimezone FROM users WHERE role='user' AND email IS NOT NULL AND email<>''`);
-  const users = ((rowsResult as any)[0] || []) as any[];
   let reportsPersisted = 0;
   let customerSent = 0;
   let suppressed = 0;
   let failed = 0;
-  for (const user of users) {
-    try {
-      const figures = await loadDailyReportFigures(db, user.id, reportingDate, user.reportingTimezone || systemTimezone);
-      const reportId = await persistDailyReport(db, user.id, figures);
-      reportsPersisted++;
-      const idempotencyKey = `daily-report:${user.id}:${reportingDate}`;
-      const priorJob = (((await db.execute(sql`SELECT status FROM v5_email_jobs WHERE idempotencyKey=${idempotencyKey} LIMIT 1`)) as any)[0] || [])[0];
-      if (priorJob && String(priorJob.status) === "SENT") {
-        await recordDailyReportEmailJob(db, user.id, reportId, "SENT", idempotencyKey, null);
-        customerSent++;
-        continue;
-      }
-      let status = "SUPPRESSED";
-      let lastError: string | null = null;
-      if (await dailyReportEmailAllowed(db, user.id)) {
-        try {
-          await sendEmail({ to: user.email, subject: `WiseBond daily statement · ${reportingDate}`, html: renderDailyStatement(user, figures) });
-          status = "SENT";
+  let customerTotal = 0;
+  // Scan the eligible customer base in bounded id-cursor batches rather than
+  // materialising every row in one result set. Each batch is released before the
+  // next is read, so peak heap stays flat as the customer table grows; the
+  // per-customer work and the aggregate counters are unchanged.
+  let customerCursor = 0;
+  for (;;) {
+    const rowsResult = await db.execute(sql`SELECT id,name,email,reportingTimezone FROM users WHERE role='user' AND email IS NOT NULL AND email<>'' AND id>${customerCursor} ORDER BY id ASC LIMIT 200`);
+    const users = ((rowsResult as any)[0] || []) as any[];
+    if (users.length === 0) break;
+    customerCursor = Number(users[users.length - 1].id);
+    customerTotal += users.length;
+    for (const user of users) {
+      try {
+        const figures = await loadDailyReportFigures(db, user.id, reportingDate, user.reportingTimezone || systemTimezone);
+        const reportId = await persistDailyReport(db, user.id, figures);
+        reportsPersisted++;
+        const idempotencyKey = `daily-report:${user.id}:${reportingDate}`;
+        const priorJob = (((await db.execute(sql`SELECT status FROM v5_email_jobs WHERE idempotencyKey=${idempotencyKey} LIMIT 1`)) as any)[0] || [])[0];
+        if (priorJob && String(priorJob.status) === "SENT") {
+          await recordDailyReportEmailJob(db, user.id, reportId, "SENT", idempotencyKey, null);
           customerSent++;
-        } catch (error) {
-          status = "FAILED";
-          lastError = error instanceof Error ? error.name.slice(0, 120) : "EmailDeliveryError";
-          failed++;
-          console.error("[Email] customer daily statement failed", user.email, error);
+          continue;
         }
-      } else {
-        suppressed++;
+        let status = "SUPPRESSED";
+        let lastError: string | null = null;
+        if (await dailyReportEmailAllowed(db, user.id)) {
+          try {
+            await sendEmail({ to: user.email, subject: `WiseBond daily statement · ${reportingDate}`, html: renderDailyStatement(user, figures) });
+            status = "SENT";
+            customerSent++;
+          } catch (error) {
+            status = "FAILED";
+            lastError = error instanceof Error ? error.name.slice(0, 120) : "EmailDeliveryError";
+            failed++;
+            console.error("[Email] customer daily statement failed", user.email, error);
+          }
+        } else {
+          suppressed++;
+        }
+        await recordDailyReportEmailJob(db, user.id, reportId, status, idempotencyKey, lastError);
+      } catch (error) {
+        failed++;
+        console.error("[DailyReports] report failed for user", user.id, error instanceof Error ? error.message : error);
       }
-      await recordDailyReportEmailJob(db, user.id, reportId, status, idempotencyKey, lastError);
-    } catch (error) {
-      failed++;
-      console.error("[DailyReports] report failed for user", user.id, error instanceof Error ? error.message : error);
     }
   }
   const adminsResult = await db.execute(sql`SELECT email FROM users WHERE role='admin' AND email IS NOT NULL AND email<>''`);
@@ -300,9 +311,9 @@ export async function runDailyEmailReports(force = false) {
   if (admins.length) {
     const activityResult = await db.execute(sql`SELECT u.email,bl.currency,bl.amountMinor,bl.entryType,bl.createdAt FROM balance_ledger bl LEFT JOIN users u ON u.id=bl.userId WHERE DATE(bl.createdAt)=${reportingDate} ORDER BY bl.createdAt DESC LIMIT 500`);
     const activity = ((activityResult as any)[0] || []) as any[];
-    const html = `<div style="font-family:Arial,sans-serif"><h2>WiseBond admin progress report</h2><p>Daily operational report for ${reportingDate}.</p><p><b>Customer reports generated:</b> ${reportsPersisted} / ${users.length}</p><p><b>Statements sent:</b> ${customerSent} · <b>Suppressed:</b> ${suppressed} · <b>Failed:</b> ${failed}</p><h3>Ledger activity</h3><ul>${activity.map((x: any) => `<li>${x.email || "Unknown"} · ${x.currency} · ${x.entryType} · ${x.amountMinor}</li>`).join("") || "<li>No ledger activity today.</li>"}</ul></div>`;
+    const html = `<div style="font-family:Arial,sans-serif"><h2>WiseBond admin progress report</h2><p>Daily operational report for ${reportingDate}.</p><p><b>Customer reports generated:</b> ${reportsPersisted} / ${customerTotal}</p><p><b>Statements sent:</b> ${customerSent} · <b>Suppressed:</b> ${suppressed} · <b>Failed:</b> ${failed}</p><h3>Ledger activity</h3><ul>${activity.map((x: any) => `<li>${x.email || "Unknown"} · ${x.currency} · ${x.entryType} · ${x.amountMinor}</li>`).join("") || "<li>No ledger activity today.</li>"}</ul></div>`;
     try { await sendEmail({ to: admins, subject: `WiseBond admin progress report · ${reportingDate}`, html }); } catch (error) { console.error("[Email] admin daily report failed", error); }
   }
   await setAppSetting(key, new Date().toISOString());
-  return { reportingDate, reportsPersisted, customerTotal: users.length, customerSent, suppressed, failed, adminRecipients: admins.length };
+  return { reportingDate, reportsPersisted, customerTotal, customerSent, suppressed, failed, adminRecipients: admins.length };
 }
