@@ -1,3 +1,24 @@
+## 2026-11-29 (feat / tender closing-range segments) — Customer + admin catalogue range selector
+
+Owner asked the customer `Tender Bid` summary tiles ("Open for bidding / Closing within 7 days / Your bids") to behave
+as selectable ranges that populate the catalogue, to add two ranges (closing within 24 hours and within 1 month), to
+give the selection a clear hover/selected colour, and to mirror the feature on the admin tender catalogue — then push
+to `main`.
+
+- **Customer (`client/src/components/CustomerTenderBid.tsx`).** The summary tiles are now a segmented control
+  (`role="group"`, `aria-pressed`). Six ranges: Published tenders (all), Open for bidding, Closing within 24 hours,
+  Closing within 7 days, Closing within 1 month, Your bids. Selecting one narrows the card grid to that window (fixed
+  durations measured from "now" via `closesWithin`); the filter bar still applies on top. Each tile shows the count it
+  would render and is highlighted when active; the pager and Reset filters account for it.
+- **Admin (`client/src/components/AdminTenderBid.tsx`, `AdminTenderCorrections`).** The corrections catalogue gained the
+  same range segments (All tenders / Open for bidding / closing 24h / 7 days / 1 month) filtering the table, with counts
+  and an "x of y tenders" chip; an empty-range notice explains when nothing matches.
+- **CSS.** `tender-bid.css` gained `.tb-summary-select` hover/selected states (accent border, tint, halo, icon recolour);
+  `admin-tender.css` gained `.tb-admin-segments` / `.tb-admin-segment` pills with hover/selected fills. Both respect the
+  existing touch and reduced-motion rules.
+- Verification: `pnpm check` exit 0; `pnpm test` — 235 files / **2,008 passed, 42 skipped, 0 failed**; `pnpm build` exit 0.
+- No server, ledger, timing or financial semantics changed; filtering is client-side over the already-loaded catalogue.
+
 ## 2026-11-29 (feat / catalogue UX + memory) — Flags, action colours, six-per-page catalogue, and a second memory-tuning sweep
 
 Owner asked for richer, more attractive tender catalogues with a country flag on **every** catalogue on **both** sides,

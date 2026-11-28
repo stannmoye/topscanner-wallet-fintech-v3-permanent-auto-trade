@@ -87,6 +87,23 @@ function goToWallet(): void {
 type Tender = any;
 type MyBid = any;
 
+/**
+ * The catalogue's closing-range segments. Each is a fixed window measured from
+ * "now", so selecting one narrows the grid to every tender whose bidding window
+ * ends within that horizon — never a guessed or drifting range.
+ */
+const HOUR_MS = 60 * 60 * 1000;
+const CLOSING_WINDOWS = { hours24: 24 * HOUR_MS, days7: 7 * 24 * HOUR_MS, days30: 30 * 24 * HOUR_MS } as const;
+
+type DeskSegment = "all" | "open" | "closing24h" | "closing7d" | "closing1m" | "myBids";
+
+/** True when the tender's bidding window ends in the future, within `windowMs`. */
+function closesWithin(tender: Tender, windowMs: number, nowMs: number): boolean {
+  if (!tender.bidCloseAt) return false;
+  const closeMs = Date.parse(tender.bidCloseAt);
+  return Number.isFinite(closeMs) && closeMs > nowMs && closeMs - nowMs <= windowMs;
+}
+
 export function CustomerTenderBid({ push }: { push: (message: string) => void }) {
   // Refreshed on open and via the manual Refresh button only — no background
   // polling, so an idle tab never keeps the server (and its heap) busy.
@@ -100,6 +117,10 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
   const [status, setStatus] = useState("");
   const [closingSoon, setClosingSoon] = useState(false);
   const [band, setBand] = useState("any");
+  // The closing-range segment chosen in the summary tiles. "all" shows the whole
+  // catalogue; every other value narrows the grid to that closing window (or the
+  // customer's own bids) while the filter bar still applies on top.
+  const [summaryFilter, setSummaryFilter] = useState<DeskSegment>("all");
   const [page, setPage] = useState(0);
   const [openId, setOpenId] = useState<number | null>(null);
   const [biddingId, setBiddingId] = useState<number | null>(null);
@@ -158,7 +179,15 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     const selectedBand = CONTRACT_BANDS.find((entry) => entry.id === band) || CONTRACT_BANDS[0];
+    const nowMs = Date.now();
     return tenders.filter((tender) => {
+      // The summary segment narrows the grid first: a chosen closing window or
+      // "Your bids" decides the row set, and the filter bar then refines it.
+      if (summaryFilter === "open" && tender.status !== "open" && tender.status !== "closing") return false;
+      if (summaryFilter === "closing24h" && !closesWithin(tender, CLOSING_WINDOWS.hours24, nowMs)) return false;
+      if (summaryFilter === "closing7d" && !closesWithin(tender, CLOSING_WINDOWS.days7, nowMs)) return false;
+      if (summaryFilter === "closing1m" && !closesWithin(tender, CLOSING_WINDOWS.days30, nowMs)) return false;
+      if (summaryFilter === "myBids" && !bidsByTender[tender.id]) return false;
       if (country && tender.countryCode !== country) return false;
       if (industry && tender.industry !== industry) return false;
       if (tenderType && tender.tenderType !== tenderType) return false;
@@ -175,11 +204,11 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
       }
       return true;
     });
-  }, [tenders, search, country, industry, tenderType, status, closingSoon, band]);
+  }, [tenders, search, country, industry, tenderType, status, closingSoon, band, summaryFilter, bidsByTender]);
 
   // A filter change invalidates the current page, so the pager returns to page 1
   // rather than showing a stale (possibly empty) window.
-  useEffect(() => { setPage(0); }, [search, country, industry, tenderType, status, closingSoon, band]);
+  useEffect(() => { setPage(0); }, [search, country, industry, tenderType, status, closingSoon, band, summaryFilter]);
 
   // Page the results six at a time: the desk never paints the whole feed at once.
   const pageCount = getPageCount(filtered.length, TENDER_PAGE_SIZE);
@@ -187,14 +216,26 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
   const visible = paginateItems(filtered, currentPage, TENDER_PAGE_SIZE);
   const goToPage = (next: number) => setPage(Math.min(Math.max(0, next), pageCount - 1));
 
-  const openCount = tenders.filter((tender) => tender.status === "open" || tender.status === "closing").length;
-  const closingCount = tenders.filter((tender) => tender.status === "closing").length;
-  const myBidCount = bidContext.data?.bids.length || 0;
-  const filtersActive = Boolean(search || country || industry || tenderType || status || closingSoon || band !== "any");
+  // The summary segments double as tabs: each carries the count it would show and
+  // the predicate it applies, computed from the same catalogue the grid renders.
+  const segments = useMemo(() => {
+    const nowMs = Date.now();
+    const isOpen = (tender: Tender) => tender.status === "open" || tender.status === "closing";
+    return [
+      { key: "all" as const, label: "Published tenders", icon: Landmark, count: tenders.length },
+      { key: "open" as const, label: "Open for bidding", icon: Clock, count: tenders.filter(isOpen).length },
+      { key: "closing24h" as const, label: "Closing within 24 hours", icon: Clock, count: tenders.filter((tender) => closesWithin(tender, CLOSING_WINDOWS.hours24, nowMs)).length },
+      { key: "closing7d" as const, label: "Closing within 7 days", icon: Calendar, count: tenders.filter((tender) => closesWithin(tender, CLOSING_WINDOWS.days7, nowMs)).length },
+      { key: "closing1m" as const, label: "Closing within 1 month", icon: Calendar, count: tenders.filter((tender) => closesWithin(tender, CLOSING_WINDOWS.days30, nowMs)).length },
+      { key: "myBids" as const, label: "Your bids", icon: Wallet, count: tenders.filter((tender) => Boolean(bidsByTender[tender.id])).length },
+    ];
+  }, [tenders, bidsByTender]);
+
+  const filtersActive = Boolean(search || country || industry || tenderType || status || closingSoon || band !== "any" || summaryFilter !== "all");
 
   const resetFilters = () => {
     setSearch(""); setCountry(""); setIndustry(""); setTenderType("");
-    setStatus(""); setClosingSoon(false); setBand("any");
+    setStatus(""); setClosingSoon(false); setBand("any"); setSummaryFilter("all");
   };
 
   const openDetail = (tender: Tender) => { setBidFeedback(null); setOpenId(tender.id); };
@@ -209,11 +250,21 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
       <span className="admin-live-chip"><span className="pulse"/> Live tender feeds</span>
     </div>
 
-    <section className="tb-summary" aria-label="Tender desk summary">
-      <div className="tb-summary-tile"><span className="tb-summary-icon"><Landmark size={17}/></span><div><small>Published tenders</small><strong>{overview.isLoading ? "…" : tenders.length}</strong></div></div>
-      <div className="tb-summary-tile"><span className="tb-summary-icon"><Clock size={17}/></span><div><small>Open for bidding</small><strong>{overview.isLoading ? "…" : openCount}</strong></div></div>
-      <div className="tb-summary-tile"><span className="tb-summary-icon"><Calendar size={17}/></span><div><small>Closing within 7 days</small><strong>{overview.isLoading ? "…" : closingCount}</strong></div></div>
-      <div className="tb-summary-tile"><span className="tb-summary-icon"><Wallet size={17}/></span><div><small>Your bids</small><strong>{bidContext.isLoading ? "…" : myBidCount}</strong></div></div>
+    <section className="tb-summary" aria-label="Tender catalogue ranges" role="group">
+      {segments.map((segment) => {
+        const Icon = segment.icon;
+        const selected = summaryFilter === segment.key;
+        return <button
+          key={segment.key}
+          type="button"
+          className={`tb-summary-tile tb-summary-select${selected ? " is-selected" : ""}`}
+          aria-pressed={selected}
+          onClick={() => setSummaryFilter(segment.key)}
+        >
+          <span className="tb-summary-icon"><Icon size={17}/></span>
+          <div><small>{segment.label}</small><strong>{overview.isLoading ? "…" : segment.count}</strong></div>
+        </button>;
+      })}
     </section>
 
     <section className="tb-filters" aria-label="Filter tenders">

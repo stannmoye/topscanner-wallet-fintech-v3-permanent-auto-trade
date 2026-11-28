@@ -52,6 +52,22 @@ function fromLocalDateTime(value: string): string {
   return Number.isNaN(date.getTime()) ? "" : date.toISOString();
 }
 
+/**
+ * Closing-range segments for the corrections catalogue, mirroring the customer
+ * desk. Each is a fixed window measured from "now" so selecting one narrows the
+ * table to every tender whose bidding window ends within that horizon.
+ */
+const HOUR_MS = 60 * 60 * 1000;
+const ADMIN_CLOSING_WINDOWS = { hours24: 24 * HOUR_MS, days7: 7 * 24 * HOUR_MS, days30: 30 * 24 * HOUR_MS } as const;
+type TenderRange = "all" | "open" | "closing24h" | "closing7d" | "closing1m";
+
+/** True when the tender's bidding window ends in the future, within `windowMs`. */
+function closesWithin(bidCloseAt: string | null | undefined, windowMs: number, nowMs: number): boolean {
+  if (!bidCloseAt) return false;
+  const closeMs = Date.parse(bidCloseAt);
+  return Number.isFinite(closeMs) && closeMs > nowMs && closeMs - nowMs <= windowMs;
+}
+
 type TenderBidRow = {
   id: number;
   tenderId: number;
@@ -301,6 +317,8 @@ export function AdminTenderCorrections() {
   const [term, setTerm] = useState("");
   const [sourceId, setSourceId] = useState(0);
   const [countryCode, setCountryCode] = useState("");
+  // The closing-range segment chosen above the table, mirroring the customer desk.
+  const [rangeFilter, setRangeFilter] = useState<TenderRange>("all");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
@@ -322,6 +340,32 @@ export function AdminTenderCorrections() {
 
   const fields = useMemo(() => (fieldsQuery.data ?? []) as CorrectionField[], [fieldsQuery.data]);
   const rows = useMemo(() => (listQuery.data?.tenders ?? []) as CorrectionSummary[], [listQuery.data]);
+
+  // The closing-range segments mirror the customer desk: each carries the count
+  // it would show, and the table renders the currently selected range. Counts are
+  // taken from the rows the current search/source/country filters already loaded.
+  const rangeSegments = useMemo(() => {
+    const nowMs = Date.now();
+    const isOpen = (row: CorrectionSummary) => row.status === "open" || row.status === "closing";
+    return [
+      { key: "all" as const, label: "All tenders", count: rows.length },
+      { key: "open" as const, label: "Open for bidding", count: rows.filter(isOpen).length },
+      { key: "closing24h" as const, label: "Closing within 24 hours", count: rows.filter((row) => closesWithin(row.bidCloseAt, ADMIN_CLOSING_WINDOWS.hours24, nowMs)).length },
+      { key: "closing7d" as const, label: "Closing within 7 days", count: rows.filter((row) => closesWithin(row.bidCloseAt, ADMIN_CLOSING_WINDOWS.days7, nowMs)).length },
+      { key: "closing1m" as const, label: "Closing within 1 month", count: rows.filter((row) => closesWithin(row.bidCloseAt, ADMIN_CLOSING_WINDOWS.days30, nowMs)).length },
+    ];
+  }, [rows]);
+
+  const visibleRows = useMemo(() => {
+    const nowMs = Date.now();
+    return rows.filter((row) => {
+      if (rangeFilter === "open") return row.status === "open" || row.status === "closing";
+      if (rangeFilter === "closing24h") return closesWithin(row.bidCloseAt, ADMIN_CLOSING_WINDOWS.hours24, nowMs);
+      if (rangeFilter === "closing7d") return closesWithin(row.bidCloseAt, ADMIN_CLOSING_WINDOWS.days7, nowMs);
+      if (rangeFilter === "closing1m") return closesWithin(row.bidCloseAt, ADMIN_CLOSING_WINDOWS.days30, nowMs);
+      return true;
+    });
+  }, [rows, rangeFilter]);
   const detail = detailQuery.data as CorrectionDetail | null | undefined;
 
   useEffect(() => {
@@ -430,7 +474,7 @@ export function AdminTenderCorrections() {
       <section className="settings-card" aria-label="Find a tender">
         <div className="api-access-section-heading">
           <h2>Find a tender</h2>
-          <span className="admin-live-chip"><Search size={13} /> {rows.length} {rows.length === 1 ? "tender" : "tenders"}</span>
+          <span className="admin-live-chip"><Search size={13} /> {rangeFilter === "all" ? `${rows.length} ${rows.length === 1 ? "tender" : "tenders"}` : `${visibleRows.length} of ${rows.length} tenders`}</span>
         </div>
         <div className="form-two">
           <label><span>Search title, buyer or external id</span><input type="search" value={term} maxLength={160} placeholder="e.g. hospital, Ministry, 2024-…" onChange={(event) => setTerm(event.target.value)} /></label>
@@ -445,15 +489,30 @@ export function AdminTenderCorrections() {
         </div>
         <label><span>Country code</span><input type="text" value={countryCode} maxLength={8} placeholder="e.g. GB" onChange={(event) => setCountryCode(event.target.value)} /></label>
 
+        <div className="tb-admin-segments" role="group" aria-label="Tender closing ranges">
+          {rangeSegments.map((segment) => (
+            <button
+              key={segment.key}
+              type="button"
+              className={`tb-admin-segment${rangeFilter === segment.key ? " is-selected" : ""}`}
+              aria-pressed={rangeFilter === segment.key}
+              onClick={() => setRangeFilter(segment.key)}
+            >
+              {segment.label}<span className="tb-admin-segment-count">{segment.count}</span>
+            </button>
+          ))}
+        </div>
+
         {listQuery.isLoading && <div role="status">Loading tenders…</div>}
         {listQuery.isError && <div className="admin-ops-empty error" role="alert">Tenders could not be read. {listQuery.error.message}</div>}
         {listQuery.data && rows.length === 0 && <div className="empty-records">No ingested tender matches these filters.</div>}
-        {rows.length > 0 && (
+        {listQuery.data && rows.length > 0 && visibleRows.length === 0 && <div className="empty-records">No tender in this range. Select another closing range or reset the filters.</div>}
+        {visibleRows.length > 0 && (
           <div className="admin-ops-table-wrap" role="region" tabIndex={0} aria-label="Tenders">
             <table className="admin-ops-table">
               <thead><tr><th>Title</th><th>Country</th><th>Source</th><th>Status</th><th>USD value</th><th>Qualification</th><th>Overrides</th><th>Last synced</th><th aria-label="Select" /></tr></thead>
               <tbody>
-                {rows.map((row) => (
+                {visibleRows.map((row) => (
                   <tr key={row.id} className={`tb-admin-row tb-admin-row-tender-${row.status}${row.id === selectedId ? " is-selected" : ""}`}>
                     <td>
                       <strong>{row.title}</strong>

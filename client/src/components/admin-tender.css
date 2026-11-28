@@ -153,6 +153,59 @@
   font-size: 0.74rem;
   white-space: nowrap;
 }
+
+/* --------------------------- Closing ranges --------------------------- */
+/* A segmented control that narrows the corrections catalogue to a closing
+   window, mirroring the customer desk. Hover warms the pill; the selected pill
+   fills with the accent so the active range reads at a glance. */
+.tb-admin-segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.tb-admin-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--tb-admin-white);
+  border: 1px solid var(--tb-admin-line);
+  background: var(--tb-admin-tint-weak);
+  transition: border-color var(--tb-admin-motion-fast) var(--tb-admin-motion-ease), background var(--tb-admin-motion-fast) var(--tb-admin-motion-ease), color var(--tb-admin-motion-fast) var(--tb-admin-motion-ease);
+}
+.tb-admin-segment:hover {
+  border-color: var(--tb-admin-accent-line);
+  background: color-mix(in srgb, var(--arb-color-accent) 10%, transparent);
+}
+.tb-admin-segment.is-selected {
+  color: var(--arb-color-surface);
+  background: var(--arb-color-accent);
+  border-color: var(--arb-color-accent);
+}
+.tb-admin-segment-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  border: 1px solid var(--tb-admin-line);
+  background: var(--tb-admin-tint-weak);
+  color: var(--tb-admin-muted);
+}
+.tb-admin-segment.is-selected .tb-admin-segment-count {
+  color: var(--arb-color-surface);
+  border-color: color-mix(in srgb, var(--arb-color-surface) 40%, transparent);
+  background: color-mix(in srgb, var(--arb-color-surface) 18%, transparent);
+}
 .tb-admin-detail {
   scroll-margin-top: 18px;
 }

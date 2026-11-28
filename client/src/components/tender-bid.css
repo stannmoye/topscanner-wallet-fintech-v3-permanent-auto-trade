@@ -118,6 +118,35 @@
   color: var(--tb-info);
 }
 
+/* The tiles are a segmented control: selecting one narrows the catalogue to that
+   range. Hover lifts the tile and warms the border; the selected tile carries a
+   solid accent border, an accent tint and a halo so the active range is obvious. */
+.tb-summary-select {
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  appearance: none;
+  transition: border-color var(--tb-motion-fast) var(--tb-motion-ease), background var(--tb-motion-fast) var(--tb-motion-ease), transform var(--tb-motion-fast) var(--tb-motion-ease);
+}
+.tb-summary-select:hover {
+  border-color: var(--tb-accent-line);
+  background: color-mix(in srgb, var(--arb-color-accent) 9%, var(--tb-well));
+  transform: translateY(-1px);
+}
+.tb-summary-select:active { transform: translateY(1px); }
+.tb-summary-select.is-selected {
+  border-color: var(--tb-accent);
+  background: color-mix(in srgb, var(--arb-color-accent) 16%, var(--tb-well));
+  box-shadow: inset 0 0 0 1px var(--tb-accent);
+}
+.tb-summary-select.is-selected small { color: var(--tb-accent); }
+.tb-summary-select.is-selected .tb-summary-icon {
+  border-color: var(--tb-accent-line);
+  background: color-mix(in srgb, var(--arb-color-accent) 18%, transparent);
+  color: var(--tb-accent);
+}
+
 /* ------------------------------ Filters ------------------------------ */
 .tb-filters {
   display: flex;
@@ -796,6 +825,7 @@
 /* Touch devices: no hover, so give a clear pressed/passed-through tap response
    and a comfortable hit area instead of relying on a hover state. */
 @media (hover: none) {
+  .tb-summary-select,
   .tb-toggle,
   .tb-refresh,
   .tb-reset,
@@ -806,6 +836,7 @@
     min-height: 40px;
     touch-action: manipulation;
   }
+  .tb-summary-select:active,
   .tb-view:active,
   .tb-bid-button:active:not(:disabled),
   .tb-bid-deposit-button:active,
@@ -825,6 +856,8 @@
     transition-duration: 0.001ms !important;
   }
   .tb-card:hover,
+  .tb-summary-select:hover,
+  .tb-summary-select:active,
   .tb-view:hover,
   .tb-view:active,
   .tb-bid-button:hover:not(:disabled),
