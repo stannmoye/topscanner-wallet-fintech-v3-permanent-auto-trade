@@ -75,6 +75,25 @@ behaviour.
    does not release recoverable memory. `tradingFxRateCache` (bounded to 256) and
    similar maps can be dropped safely when the process is under pressure.
 
+6. **Unbounded list reads (deeper search, not yet fixed — see Stage 6).** A
+   handful of read paths materialise an entire result set with no `LIMIT`.
+   Confirmed by reading the source: `listTrades(userId)` (`server/db.ts:5882`,
+   ~30 columns, all rows for the user, on the per-request customer path),
+   `listAdminCustomers()` (`server/db.ts:2459`), `listAllTickets()`
+   (`server/db.ts:1032`), `listPendingSettlements()` (`server/db.ts:6228`), and
+   `listOpenOffers()` (`server/db.ts:2981`). Each is a single-shot `db.select()`
+   with no bound. The periodic **workers are all bounded** (settlement
+   reconciliation `LIMIT 1000`, automatic settlement `LIMIT 100`, credit posting
+   `LIMIT 100`, mining cursor pagination `LIMIT 100`, auto-trade `batchSize`),
+   and the JSON/form body parsers are already capped (`1mb` global, `50mb` scoped
+   to the one base64 admin compose-email route), so the residual risk is these
+   list responses, not the workers.
+
+7. **Daily report worker loads the whole customer table.** `runDailyEmailReports()`
+   (`server/emailAdmin.ts:258`) selects every `role='user'` row into one array
+   before iterating. It is idempotent per customer and day, so it can be streamed
+   in id-cursor batches with no behaviour change.
+
 ## Stages
 
 - [x] **Stage 0 — Investigation & plan (this document).** Commit + push. Anchor
@@ -124,9 +143,25 @@ behaviour.
       watchdog, incident retention, mining price feeds, popup retention). The
       per-run tender `fxCache` is not resident (created fresh each ingestion) so
       there is nothing to shed there.
-- [ ] **Stage 5 — Validation & report.**
-      `pnpm check`, `pnpm test`, production `pnpm build`, and a final tuning
-      report committed to this file.
+- [x] **Stage 5 — Validation & report.**
+      `pnpm check` green; full `pnpm test` green (1998 passed, 42 skipped, 0
+      failed); production `pnpm build` succeeds. Final tuning report below.
+- [ ] **Stage 6 — Bounded reads (recommended, not yet applied).** Give the five
+      unbounded list reads a bound/pagination and stream the daily-report user
+      scan in id-cursor batches. These change API *response shape* or worker
+      internals, so each needs a coordinated client/admin-UI update and its own
+      test; they are deliberately deferred so the live UI is never left broken.
+      Concretely:
+      1. `listTrades(userId)` — add `LIMIT` + keyset (`id < cursor`) and make the
+         customer trade history page page/append. Highest value: it is the only
+         one on a per-request customer path.
+      2. `listAdminCustomers()` / `listAllTickets()` / `listPendingSettlements()`
+         / `listOpenOffers()` — add a hard `LIMIT` (e.g. 500/200/250/1000) with
+         search-first UX, matching the existing paged admin desks.
+      3. `runDailyEmailReports()` (`server/emailAdmin.ts:258`) — replace the one
+         full-table `SELECT` with an id-cursor loop
+         (`WHERE id > ? ORDER BY id LIMIT 200`), accumulating the same
+         `customerTotal`. No API surface change; needs a db-mock test.
 
 ## Acceptance
 
@@ -155,3 +190,42 @@ behaviour.
   applied to the housekeeping timers. New tests: `memory-pressure.test.ts`
   (3) and jitter cases in `workerRuntime.test.ts` (2). `pnpm check` green; full
   `pnpm test` green (1998 passed, 42 skipped, 0 failed); `pnpm build` succeeds.
+  Commit `53c4e62`.
+- **Stage 5** — final validation re-run and this report. `pnpm check` green;
+  full `pnpm test` green (1998 passed, 42 skipped, 0 failed); `pnpm build`
+  succeeds. Deeper search added findings 6–7 and Stage 6 (bounded reads) as the
+  next, resumable increment.
+
+## Final report
+
+### What was applied (Stages 1–4, all pushed to `main`)
+
+| Stage | Change | Why it helps memory / responsiveness | Risk |
+| --- | --- | --- | --- |
+| 1 | Bounded `QueryClient` defaults (`staleTime 5s`, `gcTime 2min`, no refetch-on-focus) and routed 124 raw `refetchInterval` sites (29 components) through `visibilityAwareRefetchInterval` | Hidden tabs stop polling; the client cache no longer retains every payload for 5 minutes; failures back off. Cuts server work and client memory at the source. | none — UI cadence only |
+| 2 | One lazy, bounded **shared** MySQL pool (default 8, `DB_SHARED_POOL_CONNECTION_LIMIT`) reused by all 24 `withConnection()` helpers; closed on graceful shutdown | Removes per-call `createPool`/`pool.end`, i.e. a fresh TCP/TLS connection, packet buffers and a connection object graph on *every* call. The single biggest reduction in steady-state churn and native (off-heap) memory, which is what the container limit counts. | none — same statements, same results |
+| 3 | Catalogue summary computed once (single pass, memoised) and counting made allocation-free over the 1,811-record catalogue | Removes ~9 full passes plus 1,811 throwaway objects per summary/count call, which the admin/customer desks hit on a poll cadence. | none — immutable input |
+| 4 | `shedRecoverableMemory()` on the existing watchdog trip (5-minute throttle): clears the mining live-token-rate, trading live-FX and company-spotlight-order caches and requests `globalThis.gc()` only when exposed. `registerWorkerInterval` gained opt-in first-tick jitter on the housekeeping timers. | Under real pressure the process now actively releases recoverable memory instead of only logging, and cold instances stop stampeding the DB in lockstep. Every shed cache is rebuilt on demand, so nothing financial can change. | low — best-effort, never throws |
+
+### Evidence
+
+- `pnpm check` (tsc): clean.
+- `pnpm test` (vitest): **1998 passed, 42 skipped, 0 failed** (baseline was 1993
+  passed; +5 new tests, contract coverage unchanged).
+- `pnpm build` (production): succeeds.
+- No financial/ledger/timing semantics were modified.
+
+### Deliberately not changed (Stage 6)
+
+The deeper search confirmed the periodic **workers are already bounded** and the
+body parsers are already capped, so the residual memory risk is five **unbounded
+list reads** plus the daily-report scan (findings 6–7). Fixing them changes API
+response shape (pagination) or is a worker rewrite, so each needs a coordinated
+client/admin-UI update and its own test. They are captured as Stage 6 above
+rather than applied blindly, so the live UI is never left broken.
+
+### How to continue
+
+Read this file top-to-bottom. Stages 0–5 are committed and pushed; run
+`pnpm check && pnpm test && pnpm build` to confirm the green baseline, then
+implement Stage 6 one item at a time (each its own commit + push).
