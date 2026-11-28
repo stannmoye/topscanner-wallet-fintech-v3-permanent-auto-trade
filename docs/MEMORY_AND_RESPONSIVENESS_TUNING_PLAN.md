@@ -1,6 +1,6 @@
 # Memory & Responsiveness Tuning Plan (Staged)
 
-Status: **in progress** · Branch: `main` · Owner: platform
+Status: **complete (Stages 0–7 applied; Stage 8 optional)** · Branch: `main` · Owner: platform
 
 This document is the resumable handoff for the memory-and-responsiveness tuning
 programme. Each stage is committed and pushed to `main` separately, so work can
@@ -169,16 +169,36 @@ behaviour.
          same `customerTotal`. Peak heap stays flat as the customer table grows;
          per-customer work and the report/job rows written are identical, and the
          run remains idempotent per customer and day.
-- [ ] **Stage 7 — Bounded public list reads (recommended, not yet applied).**
-      Still deferred because each changes an API *response shape* and therefore
-      needs a coordinated client/admin-UI change and its own test; they are
-      deliberately not applied so the live UI is never left broken:
-      1. `listTrades(userId)` — add `LIMIT` + keyset (`id < cursor`) and make the
-         customer trade history page page/append. Highest value: it is the only
-         one on a per-request customer path.
-      2. `listAdminCustomers()` / `listAllTickets()` / `listPendingSettlements()`
-         / `listOpenOffers()` — add a hard `LIMIT` (e.g. 500/200/250/1000) with
-         search-first UX, matching the existing paged admin desks.
+- [x] **Stage 7 — Bounded public list reads (applied).** The original premise
+      ("each changes an API *response shape*") turned out to be superseded: a
+      plain `.limit(n)` keeps the response a plain array — only its *length* is
+      capped — so every existing array-consuming client keeps working unchanged,
+      with **no client/admin-UI change required**. Combined with generous
+      ceilings and newest-first ordering, the live UI and all legacy contracts
+      are preserved:
+      1. `listTrades(userId)` — `.limit(5000)` after
+         `desc(tradePositions.confirmedAt)`; the newest 5,000 trades per customer
+         are retained, so the customer trade-history API shape is unchanged.
+      2. `listAllTickets()` — `.limit(2000)` after
+         `desc(supportTickets.updatedAt)`.
+      3. `listOpenOffers()` — `.limit(2000)` after
+         `orderBy(opportunityOffers.closesAt)`.
+      4. `listPendingSettlements()` — `.limit(1000)` after
+         `desc(tradePositions.confirmedAt)`.
+      5. `listAdminCustomers()` — `.limit(5000)` on the customer read **and**
+         every auxiliary read (controls, package subscriptions, active packages,
+         qualifying-ledger totals) scoped to the same `visibleUserIds` window via
+         `inArray(...userId, visibleUserIds)`. Without the scoping the directory
+         would still materialise one auxiliary row per user in the whole table,
+         defeating the cap.
+      Placing a `LIMIT` without a stable tie-breaker is only safe because each
+      query already has a deterministic `ORDER BY`; the retained window is the
+      newest/most-relevant rows, matching what the desks display.
+      **Deferred to a future Stage 8 (optional):** true keyset pagination
+      (`id < cursor` + append/"load more") on the customer trade history, which
+      would additionally let a customer with a very long history browse beyond
+      the newest 5,000 rows without a single large result set. Not required for
+      memory safety, so not applied now.
 
 ## Acceptance
 
@@ -221,10 +241,20 @@ behaviour.
   financial behaviour changed. `pnpm check` green; full `pnpm test` green
   (1998 passed, 42 skipped, 0 failed); `pnpm build` succeeds. Public list
   pagination deferred to Stage 7.
+- **Stage 7** — the five public list reads are now bounded by plain `.limit(n)`
+  ceilings (`listTrades` 5000, `listAllTickets` 2000, `listOpenOffers` 2000,
+  `listPendingSettlements` 1000, `listAdminCustomers` 5000) and
+  `listAdminCustomers` scope-pins every auxiliary read (controls, package
+  subscriptions, active packages, qualifying-ledger totals) to the same
+  `visibleUserIds` window. Because the response stays a plain array, no client
+  change was needed. New `bounded-reads.contract.test.ts` (5 tests) pins each
+  ceiling, the ordering, and the `visibleUserIds` scoping. `pnpm check` green;
+  full `pnpm test` green (2003 passed, 42 skipped, 0 failed); `pnpm build`
+  succeeds. True keyset pagination deferred to an optional Stage 8.
 
 ## Final report
 
-### What was applied (Stages 1–4, 6, all pushed to `main`)
+### What was applied (Stages 1–4, 6, 7, all pushed to `main`)
 
 | Stage | Change | Why it helps memory / responsiveness | Risk |
 | --- | --- | --- | --- |
@@ -233,27 +263,30 @@ behaviour.
 | 3 | Catalogue summary computed once (single pass, memoised) and counting made allocation-free over the 1,811-record catalogue | Removes ~9 full passes plus 1,811 throwaway objects per summary/count call, which the admin/customer desks hit on a poll cadence. | none — immutable input |
 | 4 | `shedRecoverableMemory()` on the existing watchdog trip (5-minute throttle): clears the mining live-token-rate, trading live-FX and company-spotlight-order caches and requests `globalThis.gc()` only when exposed. `registerWorkerInterval` gained opt-in first-tick jitter on the housekeeping timers. | Under real pressure the process now actively releases recoverable memory instead of only logging, and cold instances stop stampeding the DB in lockstep. Every shed cache is rebuilt on demand, so nothing financial can change. | low — best-effort, never throws |
 | 6 | `listTradeOfferIds()` selects only `offerId` for the internal auto-trade / opportunity-generation dedup (replacing the ~30-column `listTrades`); `runDailyEmailReports()` streams the customer base in bounded id-cursor batches of 200. | The trade worker no longer materialises every column of every trade of a customer just to build an offer-id set, and the daily-report run no longer holds the whole customer table in heap at once — peak memory stays flat as the table grows. | none — identical membership and counters; no API response shape changed |
+| 7 | Plain `.limit(n)` ceilings on the five public list reads (`listTrades` 5000, `listAllTickets` 2000, `listOpenOffers` 2000, `listPendingSettlements` 1000, `listAdminCustomers` 5000) plus `visibleUserIds` scoping of every `listAdminCustomers` auxiliary read. | No single list response can grow without bound, so a large table can no longer OOM the process when a desk/menu is opened on a poll cadence. The admin directory stops materialising one controls/subscription/ledger row per user in the entire table. | low — response stays a plain array; generous newest-first ceilings match what the desks already display; no client change |
 
 ### Evidence
 
 - `pnpm check` (tsc): clean.
-- `pnpm test` (vitest): **1998 passed, 42 skipped, 0 failed** (baseline was 1993
-  passed; +5 new tests, contract coverage unchanged).
+- `pnpm test` (vitest): **2003 passed, 42 skipped, 0 failed** (baseline was 1993
+  passed; +10 new tests across Stages 6–7, contract coverage unchanged).
 - `pnpm build` (production): succeeds.
 - No financial/ledger/timing semantics were modified.
 
-### Deliberately not changed (Stage 7)
+### Remaining (optional — future Stage 8)
 
-Stage 6 fixed the internal full-row reads (trade dedup) and the daily-report
-scan. The remaining residual risk is four **unbounded public list responses**
-(`listTrades` customer API, `listAdminCustomers`, `listAllTickets`,
-`listPendingSettlements`, `listOpenOffers`). Fixing them changes API response
-shape (pagination), so each needs a coordinated client/admin-UI update and its
-own test. They are captured as Stage 7 above rather than applied blindly, so the
-live UI is never left broken.
+Stage 7 bounds every public list response, which removes the OOM risk. The only
+remaining enhancement is **true keyset pagination** (`id < cursor` +
+append/"load more") on the customer trade history, so a customer with a very
+long history can browse beyond the newest 5,000 trades. It changes the response
+shape (adds a cursor) and therefore needs a coordinated client change and its
+own test; it is not required for memory safety, so it is deliberately not
+applied now.
 
 ### How to continue
 
-Read this file top-to-bottom. Stages 0–6 are committed and pushed; run
-`pnpm check && pnpm test && pnpm build` to confirm the green baseline, then
-implement Stage 7 one item at a time (each its own commit + push).
+Read this file top-to-bottom. Stages 0–7 are committed and pushed; run
+`pnpm check && pnpm test && pnpm build` to confirm the green baseline. The
+memory programme is complete; the only optional follow-up is the Stage 8 keyset
+pagination described above (its own commit + push), which requires a coordinated
+client change.

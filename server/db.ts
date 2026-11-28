@@ -1029,7 +1029,7 @@ export async function createAccountClosureTicket(userId: number, reasons: Accoun
 }
 
 
-export async function listAllTickets() { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select({id:supportTickets.id,ticketNumber:supportTickets.ticketNumber,customerId:supportTickets.customerId,assignedAdminId:supportTickets.assignedAdminId,subject:supportTickets.subject,category:supportTickets.category,priority:supportTickets.priority,status:supportTickets.status,createdAt:supportTickets.createdAt,updatedAt:supportTickets.updatedAt,customerName:users.name,customerEmail:users.email}).from(supportTickets).leftJoin(users,eq(users.id,supportTickets.customerId)).orderBy(desc(supportTickets.updatedAt)); }
+export async function listAllTickets() { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select({id:supportTickets.id,ticketNumber:supportTickets.ticketNumber,customerId:supportTickets.customerId,assignedAdminId:supportTickets.assignedAdminId,subject:supportTickets.subject,category:supportTickets.category,priority:supportTickets.priority,status:supportTickets.status,createdAt:supportTickets.createdAt,updatedAt:supportTickets.updatedAt,customerName:users.name,customerEmail:users.email}).from(supportTickets).leftJoin(users,eq(users.id,supportTickets.customerId)).orderBy(desc(supportTickets.updatedAt)).limit(2000); }
 export async function listSupportAssignees() { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select({id:users.id,name:users.name,email:users.email}).from(users).where(eq(users.role,"admin")).orderBy(users.id); }
 export async function assignSupportTicket(actorId:number,ticketId:number,assignedAdminId:number|null) {
  const db=await getDb(); if(!db) throw new Error("Database is not available");
@@ -2458,21 +2458,27 @@ export async function resolveCustomerPayoutRequest(adminId: number, input: Payou
 export async function ensureCustomerControls(userId:number){const db=await getDb();if(!db)throw new Error("Database is not available");let row=(await db.select().from(customerControls).where(eq(customerControls.userId,userId)).limit(1))[0];if(!row){await db.insert(customerControls).values({userId});row=(await db.select().from(customerControls).where(eq(customerControls.userId,userId)).limit(1))[0];}return row;}
 export async function listAdminCustomers(){
   const db=await getDb(); if(!db) throw new Error("Database is not available");
-  const rows=await db.select({id:users.id,name:users.name,email:users.email,role:users.role,createdAt:users.createdAt}).from(users).orderBy(desc(users.createdAt));
-  const controls=await db.select().from(customerControls); const byUser=new Map(controls.map(row=>[row.userId,row]));
+  const rows=await db.select({id:users.id,name:users.name,email:users.email,role:users.role,createdAt:users.createdAt}).from(users).orderBy(desc(users.createdAt)).limit(5000);
+  // Bound every auxiliary read to the same bounded customer window. Without this
+  // the directory would still materialise one controls/subscription/ledger row per
+  // user in the whole table, defeating the cap above.
+  const visibleUserIds=rows.map(row=>Number(row.id));
+  const controls=visibleUserIds.length?await db.select().from(customerControls).where(inArray(customerControls.userId,visibleUserIds)):[]; const byUser=new Map(controls.map(row=>[row.userId,row]));
   const now=new Date();
-  const activePackages=await db.select({userId:customerPackageSubscriptions.userId,packageName:packages.name})
+  const activePackages=visibleUserIds.length?await db.select({userId:customerPackageSubscriptions.userId,packageName:packages.name})
     .from(customerPackageSubscriptions).innerJoin(packages,eq(customerPackageSubscriptions.packageId,packages.id))
     .where(and(eq(customerPackageSubscriptions.status,"active"),lte(customerPackageSubscriptions.startsAt,now),
       or(isNull(customerPackageSubscriptions.expiresAt),gt(customerPackageSubscriptions.expiresAt,now)),
       eq(packages.enabled,true),or(isNull(packages.startsAt),lte(packages.startsAt,now)),
-      or(isNull(packages.expiresAt),gt(packages.expiresAt,now))));
-  const subscriptionRows=await db.select({userId:customerPackageSubscriptions.userId,packageId:customerPackageSubscriptions.packageId,
+      or(isNull(packages.expiresAt),gt(packages.expiresAt,now)),
+      inArray(customerPackageSubscriptions.userId,visibleUserIds))):[];
+  const subscriptionRows=visibleUserIds.length?await db.select({userId:customerPackageSubscriptions.userId,packageId:customerPackageSubscriptions.packageId,
     packageName:packages.name,status:customerPackageSubscriptions.status,startsAt:customerPackageSubscriptions.startsAt,
     expiresAt:customerPackageSubscriptions.expiresAt,termsVersion:customerPackageSubscriptions.packageTermsVersion,
     qualifyingBalanceUsdMinor:customerPackageSubscriptions.qualifyingBalanceUsdMinor,activationKey:customerPackageSubscriptions.activationKey})
     .from(customerPackageSubscriptions).innerJoin(packages,eq(customerPackageSubscriptions.packageId,packages.id))
-    .orderBy(desc(customerPackageSubscriptions.startsAt));
+    .where(inArray(customerPackageSubscriptions.userId,visibleUserIds))
+    .orderBy(desc(customerPackageSubscriptions.startsAt)):[];
   const assignedTierDetailsByUser=new Map<number,any[]>();
   for(const subscription of subscriptionRows){
     if(!String(subscription.activationKey||"").startsWith("auto-tier:")) continue;
@@ -2487,12 +2493,12 @@ export async function listAdminCustomers(){
   for(const subscription of activePackages){const names=packageByUser.get(subscription.userId)||[];names.push(subscription.packageName);packageByUser.set(subscription.userId,names);}
   // Aggregate in the database so the admin directory materializes at most one
   // qualifying-credit summary row per customer, not every historical ledger entry.
-  const qualifyingLedgerTotals=await db.select({
+  const qualifyingLedgerTotals=visibleUserIds.length?await db.select({
     userId:balanceLedger.userId,
     qualifyingDepositUsdMinor:sql<number>`COALESCE(SUM(${balanceLedger.qualifyingDepositUsdMinor}),0)`,
   }).from(balanceLedger)
-    .where(inArray(balanceLedger.entryType,["admin_manual_deposit_credit","admin_manual_deposit_reversal"]))
-    .groupBy(balanceLedger.userId);
+    .where(and(inArray(balanceLedger.entryType,["admin_manual_deposit_credit","admin_manual_deposit_reversal"]),inArray(balanceLedger.userId,visibleUserIds)))
+    .groupBy(balanceLedger.userId):[];
   const qualifyingUsdMinorByUser=new Map<number,number>();
   for(const entry of qualifyingLedgerTotals){
     const attributed=Number(entry.qualifyingDepositUsdMinor||0);
@@ -2978,7 +2984,7 @@ export async function adjustCustomerBalance(adminId:number,input:{
   return result;
 }
 
-export async function listOpenOffers(){const db=await getDb();if(!db)throw new Error("Database is not available");const now=new Date();return db.select().from(opportunityOffers).where(and(isNotNull(opportunityOffers.assignedUserId),isNotNull(opportunityOffers.generationKey),eq(opportunityOffers.status,"open"),lte(opportunityOffers.opensAt,now),gt(opportunityOffers.closesAt,now))).orderBy(opportunityOffers.closesAt);}
+export async function listOpenOffers(){const db=await getDb();if(!db)throw new Error("Database is not available");const now=new Date();return db.select().from(opportunityOffers).where(and(isNotNull(opportunityOffers.assignedUserId),isNotNull(opportunityOffers.generationKey),eq(opportunityOffers.status,"open"),lte(opportunityOffers.opensAt,now),gt(opportunityOffers.closesAt,now))).orderBy(opportunityOffers.closesAt).limit(2000);}
 /**
  * Use only values explicitly published on the opportunity. These are estimates
  * for reservation and display; they are not evidence of a realized outcome.
@@ -5924,7 +5930,7 @@ export async function listTrades(userId:number){
   }).from(tradePositions)
     .leftJoin(opportunityOffers,eq(opportunityOffers.id,tradePositions.offerId))
     .where(eq(tradePositions.userId,userId))
-    .orderBy(desc(tradePositions.confirmedAt));
+    .orderBy(desc(tradePositions.confirmedAt)).limit(5000);
   return rows.map(row=>{
     const settled=row.status==="settled";
     const pending=row.status==="pending";
@@ -6261,7 +6267,7 @@ export async function listPendingSettlements(){
     .leftJoin(opportunityOffers,eq(opportunityOffers.id,tradePositions.offerId))
     .leftJoin(users,eq(users.id,tradePositions.userId))
     .leftJoin(tradeRewardReservations,eq(tradeRewardReservations.tradeId,tradePositions.id))
-    .where(and(eq(tradePositions.status,"confirmed"),or(eq(tradePositions.settlementStatus,"pending"),eq(tradePositions.settlementStatus,"confirmed_awaiting_credit")))).orderBy(desc(tradePositions.confirmedAt));
+    .where(and(eq(tradePositions.status,"confirmed"),or(eq(tradePositions.settlementStatus,"pending"),eq(tradePositions.settlementStatus,"confirmed_awaiting_credit")))).orderBy(desc(tradePositions.confirmedAt)).limit(1000);
   // Item 64: derive the display package name from the single server source of truth.
   const packageNames=await resolveCustomerPackageNames(rows.map(row=>Number(row.userId)));
   return rows.map((row) => ({
