@@ -106,10 +106,24 @@ behaviour.
       shares one predicate with the paged search and counts in a single
       allocation-free pass. (`getRandomCompanyReference` was reviewed but left
       unchanged: it is admin-preview-only, not a hot path.)
-- [ ] **Stage 4 — Memory-pressure shedding & worker jitter.**
-      On the existing watchdog trip, release recoverable caches and (when
-      exposed) request a GC; add small jitter to periodic worker intervals to
-      avoid synchronised bursts.
+- [x] **Stage 4 — Memory-pressure shedding & worker jitter.**
+      Added `server/_core/memory-pressure.ts` (`shedRecoverableMemory()`), which
+      releases the three recoverable, non-authoritative caches — the mining
+      live-token-rate cache (`invalidateMiningTokenRateCache`), the trading
+      live-FX reuse cache (new `clearTradingFxRateCache`), and the company
+      spotlight rotation order cache (new `clearCompanySpotlightOrderCache`) —
+      and requests `globalThis.gc()` only when the runtime exposes it. Each is a
+      pure performance cache rebuilt on demand, so shedding cannot change a
+      balance, rate actually applied, trade, or ledger entry. Wired into the
+      existing memory watchdog (`server/_core/index.ts`) under a five-minute
+      throttle (shorter than the 30-minute incident record) so pressure is
+      relieved promptly without the shed line or GC becoming a cost.
+      `registerWorkerInterval` gained an optional `{ jitterMs }` that offsets the
+      first tick to decorrelate instances booting together (steady-state cadence
+      unchanged); applied to the non-financial housekeeping timers (memory
+      watchdog, incident retention, mining price feeds, popup retention). The
+      per-run tender `fxCache` is not resident (created fresh each ingestion) so
+      there is nothing to shed there.
 - [ ] **Stage 5 — Validation & report.**
       `pnpm check`, `pnpm test`, production `pnpm build`, and a final tuning
       report committed to this file.
@@ -135,3 +149,9 @@ behaviour.
 - **Stage 3** — catalogue summary computed once (single pass, memoised);
   counting is allocation-free. `pnpm check` green; full `pnpm test` green
   (1993 passed, 42 skipped, 0 failed).
+- **Stage 4** — `shedRecoverableMemory()` releases the three recoverable caches
+  and (when exposed) requests a GC, driven by the existing watchdog under a
+  5-minute throttle; `registerWorkerInterval` gained opt-in first-tick jitter
+  applied to the housekeeping timers. New tests: `memory-pressure.test.ts`
+  (3) and jitter cases in `workerRuntime.test.ts` (2). `pnpm check` green; full
+  `pnpm test` green (1998 passed, 42 skipped, 0 failed); `pnpm build` succeeds.

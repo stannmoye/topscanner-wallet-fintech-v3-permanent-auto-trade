@@ -35,6 +35,7 @@ import { startHeartbeatWorker } from "./heartbeat";
 import { runMonitoredWorkerCycle, sanitizeWorkerErrorMessage, waitForMonitoredWorkerCycles } from "./workerHealth";
 import { registerGracefulShutdown, registerWorkerInterval } from "./workerRuntime";
 import { closeSharedMysqlPool } from "./mysql";
+import { shedRecoverableMemory } from "./memory-pressure";
 import { registerLocalStorageRoutes } from "./localStorageRoutes";
 import { refreshMiningPriceFeeds } from "../mining-admin";
 import { runMiningWorkerCycle } from "../mining";
@@ -567,7 +568,7 @@ async function startServer() {
       void purgeIncidentLog()
         .then(result => { if (result.deleted) console.log("[IncidentLog] auto-cleared expired incidents", { deleted: result.deleted, retentionDays: result.retentionDays }); })
         .catch(error => console.error("[IncidentLog] retention sweep failed", error instanceof Error ? error.message : "UnknownError"));
-    }, 6 * 60 * 60_000);
+    }, 6 * 60 * 60_000, { jitterMs: 5 * 60_000 });
     incidentRetentionTimer.unref();
     // Watch resident and heap memory and persist a resource-exhaustion incident
     // before the process is killed for exceeding its memory limit. V8 heap
@@ -575,7 +576,14 @@ async function startServer() {
     // proactive record is the only in-process way to capture the cause; the
     // supervisor additionally records a resource-exhaustion incident if the
     // process is OOM-killed outright. Rate-limited to one record per 30 minutes.
+    //
+    // Under the same trip it also sheds recoverable memory (Stage 4): pure
+    // performance caches that are rebuilt on demand from the authoritative
+    // source, plus a forced GC when the runtime exposes one. Shedding runs on a
+    // shorter five-minute throttle than the incident record so pressure is
+    // relieved promptly without the shed work or log line becoming a cost.
     let lastMemoryIncidentAt = 0;
+    let lastMemoryShedAt = 0;
     const memoryWatchdogTimer = registerWorkerInterval(() => {
       const usage = process.memoryUsage();
       // Judge pressure against the real budgets, never the committed heap
@@ -594,6 +602,20 @@ async function startServer() {
       const heapCritical = heapLimitUsePercent >= 0.9;
       if (!containerCritical && !heapCritical) return;
       const now = Date.now();
+      // Relieve pressure first, on a short throttle, before deciding whether to
+      // record: shedding recoverable caches (and a forced GC) can only lower
+      // usage, and must not be skipped just because the incident record itself
+      // is still inside its 30-minute quiet window.
+      if (now - lastMemoryShedAt >= 5 * 60_000) {
+        lastMemoryShedAt = now;
+        const shed = shedRecoverableMemory();
+        console.warn("[Memory] released recoverable caches under pressure", {
+          cachesShed: shed.cachesShed,
+          gcRequested: shed.gcRequested,
+          rssBytes: usage.rss,
+          heapUsedBytes: usage.heapUsed,
+        });
+      }
       if (now - lastMemoryIncidentAt < 30 * 60_000) return;
       lastMemoryIncidentAt = now;
       void recordIncident({
@@ -604,7 +626,7 @@ async function startServer() {
         context: { rssBytes: usage.rss, heapUsedBytes: usage.heapUsed, heapTotalBytes: usage.heapTotal, heapLimitBytes: heapLimitBytes > 0 ? heapLimitBytes : null, limitBytes: limitBytes > 0 ? limitBytes : null },
         sourceRevision: APP_SOURCE_REVISION,
       }).catch(() => undefined);
-    }, 60_000);
+    }, 60_000, { jitterMs: 15_000 });
     memoryWatchdogTimer.unref();
     // Publish the six demonstration loan auctions and lender reserves on boot so
     // the customer lending desk always has a working board after a rebuild. The
@@ -681,9 +703,9 @@ async function startServer() {
     const miningWorkerTimer = registerWorkerInterval(() => { void runMiningCycle(); }, 30_000);
     miningWorkerTimer.unref();
     void runMiningCycle();
-    const miningFeedTimer = registerWorkerInterval(() => { void runMonitoredWorkerCycle("mining-price-feeds", () => refreshMiningPriceFeeds()).then(result => console.log("[MiningFeeds] refreshed", result)).catch(error => console.error("[MiningFeeds]", error instanceof Error ? error.message : error)); }, 5 * 60_000);
+    const miningFeedTimer = registerWorkerInterval(() => { void runMonitoredWorkerCycle("mining-price-feeds", () => refreshMiningPriceFeeds()).then(result => console.log("[MiningFeeds] refreshed", result)).catch(error => console.error("[MiningFeeds]", error instanceof Error ? error.message : error)); }, 5 * 60_000, { jitterMs: 30_000 });
     miningFeedTimer.unref();
-    const popupRetentionTimer = registerWorkerInterval(() => { void runMonitoredWorkerCycle("popup-retention", () => runOpportunityRetention()).then(result => { if (result.expiredAssignments || result.deletedEvents || result.deletedDeliveryRows) console.log("[PopupRetention] expired generated assignments and archived old popup rows", result); }).catch(error => console.error("[PopupRetention]", error instanceof Error ? error.message : error)); }, 60 * 60_000);
+    const popupRetentionTimer = registerWorkerInterval(() => { void runMonitoredWorkerCycle("popup-retention", () => runOpportunityRetention()).then(result => { if (result.expiredAssignments || result.deletedEvents || result.deletedDeliveryRows) console.log("[PopupRetention] expired generated assignments and archived old popup rows", result); }).catch(error => console.error("[PopupRetention]", error instanceof Error ? error.message : error)); }, 60 * 60_000, { jitterMs: 60_000 });
     popupRetentionTimer.unref();
     void runMonitoredWorkerCycle("popup-retention", () => runOpportunityRetention()).catch(error => console.error("[PopupRetention]", error instanceof Error ? error.message : error));
     let tradeCycleRunning = false;

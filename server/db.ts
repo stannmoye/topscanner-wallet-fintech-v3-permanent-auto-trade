@@ -57,6 +57,16 @@ const tradingFxRateCache = new Map<string, TradingFxCacheEntry>();
 const LIVE_FX_REUSE_WINDOW_MS = 5_000;
 const TRADING_FX_CACHE_MAX_ENTRIES = 256;
 
+/**
+ * Release the bounded live-FX reuse cache (Stage 4). Every entry is rebuilt on
+ * demand from the provider, so dropping the cache can never change a rate that
+ * is actually applied to a conversion: the next caller simply fetches afresh.
+ * Used by the memory watchdog when the process is under pressure.
+ */
+export function clearTradingFxRateCache() {
+  tradingFxRateCache.clear();
+}
+
 export async function getFreshTradingFxRate(config: TradingFxConfig): Promise<FxRateSnapshot> {
   const code = config.code.trim().toUpperCase();
   const key = code + ":" + config.assetType + ":" + (config.externalCode || "");

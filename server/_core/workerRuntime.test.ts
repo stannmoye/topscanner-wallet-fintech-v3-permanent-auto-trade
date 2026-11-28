@@ -5,6 +5,7 @@ import { runMonitoredWorkerCycle, waitForMonitoredWorkerCycles } from "./workerH
 describe("server worker shutdown", () => {
   afterEach(() => {
     stopWorkerIntervals();
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -14,6 +15,32 @@ describe("server worker shutdown", () => {
     expect(vi.getTimerCount()).toBe(1);
     expect(stopWorkerIntervals()).toBe(1);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("defers the first tick by no more than the requested jitter", () => {
+    vi.useFakeTimers();
+    // Pin the random offset to a known value: floor(0.5 * 200) = 100 ms.
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    const callback = vi.fn();
+    registerWorkerInterval(callback, 1_000, { jitterMs: 200 });
+    // Nothing fires before the offset elapses...
+    vi.advanceTimersByTime(99);
+    expect(callback).not.toHaveBeenCalled();
+    // ...and it fires once the offset has passed, after which the steady-state
+    // interval is armed exactly once.
+    vi.advanceTimersByTime(1);
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(1);
+    expect(stopWorkerIntervals()).toBe(1);
+  });
+
+  it("stops a jittered worker before its first tick ever runs", () => {
+    vi.useFakeTimers();
+    const callback = vi.fn();
+    registerWorkerInterval(callback, 1_000, { jitterMs: 200 });
+    expect(stopWorkerIntervals()).toBe(1);
+    vi.advanceTimersByTime(1_000);
+    expect(callback).not.toHaveBeenCalled();
   });
 
   it("waits for an active monitored worker cycle to finish", async () => {

@@ -2,12 +2,34 @@ import type { Server } from "node:http";
 
 const workerIntervals = new Set<NodeJS.Timeout>();
 
-/** Register a lightweight worker interval so shutdown can stop future ticks. */
-export function registerWorkerInterval(callback: () => void, intervalMs: number): NodeJS.Timeout {
-  const timer = setInterval(callback, intervalMs);
-  timer.unref();
-  workerIntervals.add(timer);
-  return timer;
+/**
+ * Register a lightweight worker interval so shutdown can stop future ticks.
+ *
+ * `options.jitterMs` (optional) delays the *first* tick by a random offset
+ * inside that window. Instances that boot together therefore no longer align
+ * their periodic work and stampede the database at the same instant; the
+ * steady-state cadence is unchanged. The offset is capped at the interval so a
+ * tick can never be later than the next one would be.
+ */
+export function registerWorkerInterval(callback: () => void, intervalMs: number, options?: { jitterMs?: number }): NodeJS.Timeout {
+  const jitterMs = Math.max(0, Math.min(Math.floor(options?.jitterMs ?? 0), intervalMs));
+  if (jitterMs <= 0) {
+    const timer = setInterval(callback, intervalMs);
+    timer.unref();
+    workerIntervals.add(timer);
+    return timer;
+  }
+  let interval: NodeJS.Timeout | undefined;
+  const kickoff = setTimeout(() => {
+    workerIntervals.delete(kickoff);
+    callback();
+    interval = setInterval(callback, intervalMs);
+    interval.unref();
+    workerIntervals.add(interval);
+  }, Math.floor(Math.random() * jitterMs));
+  kickoff.unref();
+  workerIntervals.add(kickoff);
+  return kickoff;
 }
 
 /** Stop all registered worker intervals; in-flight work is drained separately. */

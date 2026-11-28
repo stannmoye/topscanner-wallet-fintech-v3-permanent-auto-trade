@@ -6,6 +6,14 @@ export type CompanySpotlightState = { poolFingerprint:string; repeatPolicy:Compa
 const knownCountryNames = new Set(COMPANY_REFERENCE_CATALOGUE.map(company=>company.countryName).filter(Boolean));
 const orderCache = new Map<string, CompanyReferenceRecord[]>();
 const digest=(value:string)=>crypto.createHash("sha256").update(value).digest("hex");
+/**
+ * Release the bounded deterministic-rotation order cache (Stage 4). The order is
+ * a pure function of the pool fingerprint, so it is recomputed on demand and
+ * dropping it changes nothing except one extra sort on the next request.
+ */
+export function clearCompanySpotlightOrderCache(){
+  orderCache.clear();
+}
 
 export function normalizeCompanyRotationCountryNames(raw:unknown):string {
   const names=(Array.isArray(raw)?raw:String(raw??"").split(",")).map(name=>String(name).trim()).filter(Boolean);
