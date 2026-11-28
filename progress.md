@@ -1,3 +1,34 @@
+## 2026-11-29 (fix / tender commit button unlocked) — Commitment no longer gated on the qualification amount
+
+Owner reported the per-catalogue **Commit** button was locked/unusable: it must be clickable, notify the administrator of
+the customer's interest, confirm to the customer that the bid was placed, and refuse a second commitment on the same bid.
+
+- **Root cause.** Both sides required a configured qualification amount before a commitment was allowed. Client
+  `CommitButton.canCommit` was `(open|closing) && tender.qualificationConfigured`; server `placeTenderBid` threw
+  "The qualification amount for this tender has not been configured yet, so bidding is not open." The qualification
+  amount is admin-owned and is **not** written by ingestion, so nearly every ingested tender rendered a permanently
+  disabled button.
+- **Server (`server/modules/tender/bidding.ts`).** `placeTenderBid` now treats a commitment as moving no money: it
+  checks for an existing bid **first** (idempotent — returns `alreadyPlaced`, never records or re-notifies a duplicate),
+  then rejects only a `closed`/`awarded` tender. When the qualification amount is unset it records a **zero snapshot**
+  and skips the balance gate; when it **is** set it keeps the fail-closed combined-balance check and returns
+  `insufficient_balance` with the required/shortfall amounts (no bid written). Added `qualificationLabel()` so admin
+  notices/tickets read "not yet configured" rather than a misleading "$0.00"; the customer "Tender bid placed"
+  confirmation conditionally includes the amount. Admin fan-out (notification + support ticket) still fires only on a
+  newly-created bid (`if (created) {`).
+- **Customer (`client/src/components/CustomerTenderBid.tsx`).** `CommitButton.canCommit` is now window-only
+  (`open || closing`); the `title`/`aria` copy updated. `BidPanel` reordered so a recorded bid is shown first, then the
+  "bidding is not open" case, then a newly-added "amount not yet configured" panel that still offers **Commit**
+  (explaining the admin applies the charge once the amount is set). The recorded-bid panel shows "Not yet configured"
+  instead of "$0.00". `requestBid` already routes through `placeBid.mutate`, refetches `bidContext` and surfaces the
+  success/`alreadyPlaced`/`insufficient_balance` confirmation via `bidFeedback` + `push()` toast.
+- **Contract test.** `server/modules/tender/tender-stage4.contract.test.ts` updated to the new behaviour: the
+  fail-closed block now pins the zero-snapshot + closed/awarded guard, the admin-notify assertion reflects the new
+  call, and the commit-button block documents the window-only gate (amount still surfaced, never disabling the button).
+- Verification: `pnpm check` exit 0; `pnpm vitest run server/modules/tender` 161 passed; full `pnpm test` — 235 files /
+  **2,011 passed, 42 skipped, 0 failed**; `pnpm build` exit 0. Duplicate prevention, the single classified audited
+  charge path and the fail-closed balance check are unchanged.
+
 ## 2026-11-29 (feat / tender commit button) — Per-catalogue "Commit" button on the customer desk
 
 Owner asked for a "commit" button on **each** tender in the customer catalogue that places the bid and sends it to the

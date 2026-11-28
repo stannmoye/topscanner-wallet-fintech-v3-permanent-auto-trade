@@ -374,10 +374,11 @@ function TenderPagination({ page, pageCount, total, pageSize, onPage }: {
  * recorded bid — never a synthesised browser state. It therefore reaches the
  * administrator desk as a bid-queue row plus a support ticket and a
  * notification. It is rendered on every card: an in-flight state while
- * committing, disabled when the bidding window is not open or the qualification
- * amount is unset, and settled into a non-interactive status pill once a bid
- * exists. The server stays the authority on qualification: a short balance
- * returns a clear, fail-closed message.
+ * committing, disabled only when the bidding window is not open, and settled
+ * into a non-interactive status pill once a bid exists. The server stays the
+ * authority on the qualification amount and balance: a short balance returns a
+ * clear, fail-closed message, and a commitment is only rejected on a
+ * closed/awarded tender or a duplicate.
  */
 function CommitButton({ tender, myBid, bidding, onCommit }: {
   tender: Tender;
@@ -390,7 +391,10 @@ function CommitButton({ tender, myBid, bidding, onCommit }: {
       <Check size={14}/>{BID_STATUS_LABELS[myBid.status] || "Committed"}
     </span>;
   }
-  const canCommit = (tender.status === "open" || tender.status === "closing") && Boolean(tender.qualificationConfigured);
+  // A commitment moves no money, so the only client-side gate is the bidding
+  // window. The qualification amount and any balance requirement are enforced
+  // server-side when an amount is configured; the charge itself fails closed.
+  const canCommit = tender.status === "open" || tender.status === "closing";
   return <button
     type="button"
     className="tb-commit"
@@ -525,13 +529,6 @@ function BidPanel({ tender, myBid, eligibleUsdMinor, valuationAvailable, canBid,
   bidding: boolean;
   onBid: () => void;
 }) {
-  if (!tender.qualificationConfigured) {
-    return <section className="tb-bid-panel tb-bid-idle">
-      <h3>Place a bid</h3>
-      <p className="tb-bid-message"><Info size={14}/>The qualification amount for this tender has not been configured yet, so bidding is not open.</p>
-    </section>;
-  }
-
   if (myBid) {
     return <section className="tb-bid-panel">
       <h3>Place a bid</h3>
@@ -540,7 +537,7 @@ function BidPanel({ tender, myBid, eligibleUsdMinor, valuationAvailable, canBid,
         <small>Your bid is recorded. It moves through Placed → Charge pending → Charged → Won/Lost as the administrator reviews it.</small>
       </div>
       <div className="tb-bid-figures">
-        <div><small>Qualification amount</small><strong>{usd(tender.qualificationAmountUsdMinor)}</strong></div>
+        <div><small>Qualification amount</small><strong>{tender.qualificationConfigured ? usd(tender.qualificationAmountUsdMinor) : "Not yet configured"}</strong></div>
         <div><small>Charge applied</small><strong>{myBid.chargeAmountUsdMinor != null ? usd(myBid.chargeAmountUsdMinor) : "Not yet applied"}</strong></div>
       </div>
       <p className="tb-bid-note"><Info size={14}/>Placing a bid records your interest only. No funds leave your wallet until an administrator applies the charge, and no award is guaranteed.</p>
@@ -551,6 +548,21 @@ function BidPanel({ tender, myBid, eligibleUsdMinor, valuationAvailable, canBid,
     return <section className="tb-bid-panel tb-bid-idle">
       <h3>Place a bid</h3>
       <p className="tb-bid-message"><Info size={14}/>Bidding is not open on this tender.</p>
+    </section>;
+  }
+
+  // The qualification amount governs the charge, not the commitment: when it has
+  // not been configured yet the customer can still commit to record their
+  // interest. The administrator applies the charge once the amount is set.
+  if (!tender.qualificationConfigured) {
+    return <section className="tb-bid-panel">
+      <h3>Place a bid</h3>
+      <div className="tb-bid-figures">
+        <div><small>Qualification amount</small><strong>Not yet configured</strong></div>
+      </div>
+      <p className="tb-bid-message"><Info size={14}/>The qualification amount for this tender has not been configured yet. You can still commit to record your interest; the administrator applies the charge once the amount is set.</p>
+      <button type="button" className="tb-bid-button" onClick={onBid} disabled={bidding} aria-busy={bidding}>{bidding && <span className="tb-spinner" aria-hidden="true"/>}{bidding ? "Committing…" : "Commit"}</button>
+      <p className="tb-bid-note"><Info size={14}/>Placing a bid records your interest only. No funds leave your wallet until an administrator applies the charge, and no award is guaranteed.</p>
     </section>;
   }
 

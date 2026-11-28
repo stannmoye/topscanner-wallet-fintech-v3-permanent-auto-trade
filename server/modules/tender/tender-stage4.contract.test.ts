@@ -33,13 +33,14 @@ const css = readFileSync(new URL("../../../client/src/components/tender-bid.css"
 const migration = readFileSync(new URL("../../../drizzle/0125_tender_bid.sql", import.meta.url), "utf8");
 
 describe("Tender Bid Stage 4 — bidding service is fail-closed", () => {
-  it("requires a database, a configured qualification amount and an open window", () => {
+  it("requires a database and records a commitment on any non-closed tender", () => {
     expect(bidding).toContain('throw new Error("Database is not available")');
-    // No configured amount ⇒ no bid (fail closed).
-    expect(bidding).toContain("qualificationUsdMinor == null");
-    expect(bidding).toContain("has not been configured yet, so bidding is not open.");
-    // Only an open/closing tender can be bid on.
-    expect(bidding).toContain('if (status !== "open" && status !== "closing")');
+    // A commitment moves no money, so a missing qualification amount is recorded
+    // as a zero snapshot rather than blocking the bid; the charge fails closed.
+    expect(bidding).toContain("snapshotUsdMinor");
+    expect(bidding).toContain("qualificationConfigured: requiredMinor > 0");
+    // A closed or awarded tender is final, so nothing more can be committed.
+    expect(bidding).toContain('if (status === "closed" || status === "awarded")');
   });
 
   it("values the combined eligible balance from a fresh FX quote and fails closed on an unknown rate", () => {
@@ -111,7 +112,7 @@ describe("Tender Bid Stage 4 — administrator charge is a classified audited le
     expect(bidding).toContain("createTicket(bid.userId");
     // Only a newly-created bid alerts, so a duplicate replay does not re-notify.
     expect(bidding).toContain("if (created) {");
-    expect(bidding).toContain("await notifyAdminsOfTenderBid(bidRow, tender, valuation.availableUsdMinor)");
+    expect(bidding).toContain("await notifyAdminsOfTenderBid(bidRow, tender, availableUsdMinor)");
   });
 
   it("declines without moving money and only an outcome is recorded on a charged bid", () => {
@@ -181,9 +182,12 @@ describe("Tender Bid Stage 4 — per-catalogue commitment button", () => {
     expect(component).toContain('className="tb-commit"');
     expect(component).toContain("onCommit={requestBid}");
     expect(component).toContain("placeBid.mutate");
-    // Only an open/closing tender with a configured amount can be committed to.
+    // The commit control is gated on the bidding window only; the qualification
+    // amount is still surfaced (as "Not yet configured" until set) but no longer
+    // disables the button, because a commitment moves no money.
     expect(component).toContain('tender.status === "open" || tender.status === "closing"');
     expect(component).toContain("tender.qualificationConfigured");
+    expect(component).toContain("Not yet configured");
   });
 
   it("settles a committed card into a status pill instead of offering a second bid", () => {

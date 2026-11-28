@@ -82,6 +82,15 @@ function fmtUsd(minor: number): string {
 }
 
 /**
+ * Render a qualification amount for an administrator notice. A commitment can be
+ * placed before the amount is configured (a zero snapshot), so the label says so
+ * rather than showing a misleading "$0.00".
+ */
+function qualificationLabel(minor: number): string {
+  return minor > 0 ? fmtUsd(minor) : "not yet configured";
+}
+
+/**
  * An administrator-pinned status wins; otherwise a recorded award survives and
  * every other status is derived from the bidding window.
  */
@@ -193,7 +202,7 @@ async function notifyAdminsOfTenderBid(bid: BidRow, tender: TenderRow, available
     const customer = (await db.select({ name: users.name, email: users.email })
       .from(users).where(eq(users.id, Number(bid.userId))).limit(1))[0];
     const balance = availableUsdMinor == null ? "not valued" : fmtUsd(availableUsdMinor);
-    const body = `Tender bid #${bid.id} from ${customer?.name || "a customer"} (${customer?.email || "no email on file"}, account ${bid.userId}) on “${tender.title}” (${tender.countryCode || "—"}). Qualification amount: ${fmtUsd(Number(bid.qualificationAmountUsdMinor))}. Eligible balance at bid time: ${balance}. Review it in the Tender Bids queue and apply the charge or decline it.`;
+    const body = `Tender bid #${bid.id} from ${customer?.name || "a customer"} (${customer?.email || "no email on file"}, account ${bid.userId}) on “${tender.title}” (${tender.countryCode || "—"}). Qualification amount: ${qualificationLabel(Number(bid.qualificationAmountUsdMinor))}. Eligible balance at bid time: ${balance}. Review it in the Tender Bids queue and apply the charge or decline it.`;
     const admins = await db.select({ id: users.id }).from(users).where(eq(users.role, "admin")).limit(TENDER_BID_ADMIN_FANOUT_MAX_ROWS);
     const results = await Promise.allSettled(admins.map((admin) => createNotification(admin.id, "New tender bid", body, {
       eventKey: `tender-bid:${bid.id}:admin:${admin.id}`,
@@ -218,7 +227,7 @@ async function openTenderBidTicket(bid: BidRow, tender: TenderRow, availableUsdM
       `Bid: #${bid.id}`,
       `Tender: ${tender.title}`,
       `Country: ${tender.countryCode || "—"}`,
-      `Qualification amount: ${fmtUsd(Number(bid.qualificationAmountUsdMinor))}`,
+      `Qualification amount: ${qualificationLabel(Number(bid.qualificationAmountUsdMinor))}`,
       `Eligible balance at bid time: ${balance}`, "",
       "Review it in the administrator Tender Bids queue and apply the charge or decline it.",
     ].join("\n");
@@ -235,11 +244,17 @@ function validateIdempotencyKey(value: string): string {
 }
 
 /**
- * Place a customer's bid on an open tender. Fail-closed and idempotent: the
- * tender must be open with a configured qualification amount, and the customer's
- * combined eligible balance (all wallets, USD, fresh FX) must cover it. On a
- * shortfall the bid is NOT recorded and the required amount is returned so the
- * client can prompt a deposit. A customer may hold at most one bid per tender.
+ * Place a customer's bid — a commitment — on a published, still-open tender and
+ * notify the administrators of the customer's interest.
+ *
+ * A commitment moves no money, so it is not gated on the qualification amount
+ * being configured: when the amount is not set the bid is recorded with a zero
+ * snapshot (the administrator configures the amount before the charge, which
+ * itself still fails closed). When the amount IS configured, the customer's
+ * combined eligible balance (all wallets, USD, fresh FX) must cover it — a
+ * shortfall records no bid and returns the required amount so the client can
+ * prompt a deposit. Idempotent: a customer holds at most one bid per tender, and
+ * a duplicate commit returns the existing bid instead of recording a second one.
  */
 export async function placeTenderBid(userId: number, input: { tenderId: number; idempotencyKey: string }) {
   const db = await getDb();
@@ -251,38 +266,49 @@ export async function placeTenderBid(userId: number, input: { tenderId: number; 
 
   const tender = (await db.select().from(tenders).where(eq(tenders.id, tenderId)).limit(1))[0];
   if (!tender) throw new Error("This tender is no longer available.");
-  const qualificationUsdMinor = tender.qualificationAmountUsdMinor == null ? null : Number(tender.qualificationAmountUsdMinor);
-  if (qualificationUsdMinor == null || !Number.isSafeInteger(qualificationUsdMinor) || qualificationUsdMinor <= 0) {
-    throw new Error("The qualification amount for this tender has not been configured yet, so bidding is not open.");
-  }
-  const status = liveTenderStatus(tender);
-  if (status !== "open" && status !== "closing") throw new Error("Bidding is not open on this tender.");
 
-  // Idempotent: a customer holds at most one bid per tender (unique key).
+  // Idempotent: a customer holds at most one bid per tender (unique key). An
+  // existing commitment is returned as-is, so a second commit never records a
+  // duplicate and never re-notifies the administrators.
   const existing = (await db.select().from(tenderBids)
     .where(and(eq(tenderBids.userId, userId), eq(tenderBids.tenderId, tenderId))).limit(1))[0];
   if (existing) {
     return {
       status: "placed" as const,
       bid: toBidView(existing),
-      requiredUsdMinor: qualificationUsdMinor,
+      requiredUsdMinor: Number(existing.qualificationAmountUsdMinor),
       availableUsdMinor: null,
       alreadyPlaced: true,
     };
   }
 
-  const wallets = await readWalletRows(db, userId);
-  const valuation = await valueEligible(wallets, qualificationUsdMinor);
-  if (!valuation.sufficient) {
-    return {
-      status: "insufficient_balance" as const,
-      requiredUsdMinor: qualificationUsdMinor,
-      availableUsdMinor: valuation.availableUsdMinor,
-      shortfallUsdMinor: valuation.shortfallUsdMinor,
-      message: valuation.availableUsdMinor == null
-        ? "Your eligible balance could not be valued at a current exchange rate. Deposit funds and try again."
-        : "Your eligible balance does not cover the qualification amount. Deposit funds to qualify for this tender.",
-    };
+  // A closed or awarded tender is final, so nothing more can be committed.
+  const status = liveTenderStatus(tender);
+  if (status === "closed" || status === "awarded") throw new Error("Bidding is closed on this tender.");
+
+  // The qualification amount governs the charge, not the commitment. A missing
+  // amount is recorded as a zero snapshot; the charge path fails closed until an
+  // administrator configures the amount.
+  const configuredUsdMinor = tender.qualificationAmountUsdMinor == null ? null : Number(tender.qualificationAmountUsdMinor);
+  const requiredMinor = configuredUsdMinor != null && Number.isSafeInteger(configuredUsdMinor) && configuredUsdMinor > 0 ? configuredUsdMinor : 0;
+  const snapshotUsdMinor = requiredMinor;
+
+  let availableUsdMinor: number | null = null;
+  if (requiredMinor > 0) {
+    const wallets = await readWalletRows(db, userId);
+    const valuation = await valueEligible(wallets, requiredMinor);
+    if (!valuation.sufficient) {
+      return {
+        status: "insufficient_balance" as const,
+        requiredUsdMinor: requiredMinor,
+        availableUsdMinor: valuation.availableUsdMinor,
+        shortfallUsdMinor: valuation.shortfallUsdMinor,
+        message: valuation.availableUsdMinor == null
+          ? "Your eligible balance could not be valued at a current exchange rate. Deposit funds and try again."
+          : "Your eligible balance does not cover the qualification amount. Deposit funds to qualify for this tender.",
+      };
+    }
+    availableUsdMinor = valuation.availableUsdMinor;
   }
 
   let created = true;
@@ -293,7 +319,7 @@ export async function placeTenderBid(userId: number, input: { tenderId: number; 
         tenderId,
         userId,
         status: "placed",
-        qualificationAmountUsdMinor: qualificationUsdMinor,
+        qualificationAmountUsdMinor: snapshotUsdMinor,
         idempotencyKey,
       });
       const bidId = Number(inserted[0].insertId);
@@ -301,15 +327,16 @@ export async function placeTenderBid(userId: number, input: { tenderId: number; 
         bidId,
         type: "placed",
         payloadJson: JSON.stringify({
-          qualificationAmountUsdMinor: qualificationUsdMinor,
-          availableUsdMinor: valuation.availableUsdMinor,
+          qualificationAmountUsdMinor: snapshotUsdMinor,
+          qualificationConfigured: requiredMinor > 0,
+          availableUsdMinor,
           tenderStatus: status,
           placedAt: new Date().toISOString(),
         }),
       });
       return {
         id: bidId, tenderId, userId, status: "placed" as TenderBidStatus,
-        qualificationAmountUsdMinor: qualificationUsdMinor, chargeAmountUsdMinor: null, chargeLedgerId: null,
+        qualificationAmountUsdMinor: snapshotUsdMinor, chargeAmountUsdMinor: null, chargeLedgerId: null,
         idempotencyKey, createdAt: new Date(), updatedAt: new Date(),
       } as BidRow;
     });
@@ -328,10 +355,11 @@ export async function placeTenderBid(userId: number, input: { tenderId: number; 
   }
 
   if (created) {
-    await notifyAdminsOfTenderBid(bidRow, tender, valuation.availableUsdMinor);
-    await openTenderBidTicket(bidRow, tender, valuation.availableUsdMinor);
+    await notifyAdminsOfTenderBid(bidRow, tender, availableUsdMinor);
+    await openTenderBidTicket(bidRow, tender, availableUsdMinor);
     try {
-      await createNotification(userId, "Tender bid placed", `Your bid on “${tender.title}” was recorded with a ${fmtUsd(qualificationUsdMinor)} qualification amount. An administrator will review it and apply the charge or decline it. No funds leave your wallet until the charge is applied, and no award is guaranteed.`, {
+      const amountText = snapshotUsdMinor > 0 ? ` with a ${fmtUsd(snapshotUsdMinor)} qualification amount` : "";
+      await createNotification(userId, "Tender bid placed", `Your bid on “${tender.title}” was recorded${amountText}. An administrator will review it and apply the charge or decline it. No funds leave your wallet until the charge is applied, and no award is guaranteed.`, {
         eventKey: `tender-bid-placed:${bidRow.id}`,
         category: "transaction",
         priority: "normal",
@@ -344,8 +372,8 @@ export async function placeTenderBid(userId: number, input: { tenderId: number; 
   return {
     status: "placed" as const,
     bid: toBidView(bidRow),
-    requiredUsdMinor: qualificationUsdMinor,
-    availableUsdMinor: valuation.availableUsdMinor,
+    requiredUsdMinor: snapshotUsdMinor,
+    availableUsdMinor,
     alreadyPlaced: !created,
   };
 }
