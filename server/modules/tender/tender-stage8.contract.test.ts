@@ -68,8 +68,9 @@ describe("Tender Bid Stage 8 — expanded country catalogue", () => {
 
   it("adds exactly the 27 expanded countries to the 23 original ones", () => {
     const codes = TENDER_COUNTRY_SOURCES.map((source) => source.countryCode);
-    expect(codes).toHaveLength(50);
-    expect(new Set(codes).size).toBe(50);
+    // Stage 9 later adds 10 EU/EEA countries, so the catalogue now holds 60.
+    expect(codes).toHaveLength(60);
+    expect(new Set(codes).size).toBe(60);
     for (const { country } of EXPANDED_SOURCES) {
       expect(codes.filter((code) => code === country)).toHaveLength(1);
     }
@@ -90,7 +91,7 @@ describe("Tender Bid Stage 8 — expanded country catalogue", () => {
       "adapters/mercado-publico.ts": "https://api.mercadopublico.cl/servicios/v1/publico/licitaciones.json",
       "adapters/secop-ii.ts": "https://www.datos.gov.co/resource/p6dx-8zbt.json",
       "adapters/koneps.ts": "https://apis.data.go.kr/1230000/ad/BidPublicInfoService/getBidPblancListInfoThng",
-      "adapters/oece.ts": "https://contratacionesabiertas.oece.gob.pe/api/releases",
+      "adapters/oece.ts": "https://contratacionesabiertas.oece.gob.pe/api/v1/releases",
       "adapters/goszakup.ts": "https://ows.goszakup.gov.kz/v2/ocds",
       "adapters/ekap.ts": "https://ekap.kik.gov.tr/EKAP/Ortak/IhaleArama/index.html",
       "adapters/comprasmx.ts": "https://comprasmx.buengobierno.gob.mx/sitiopublico/",

@@ -652,6 +652,13 @@
       "when": 1794484800010,
       "tag": "0128_tender_weekly_ingest",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1794484800011,
+      "tag": "0129_tender_country_expansion",
+      "breakpoints": true
     }
   ]
 }

@@ -22,6 +22,7 @@ import { zaEtendersProvider, normaliseZaEtendersRelease } from "./adapters/za-et
 import { ghanepsProvider, normaliseGhanepsRow } from "./adapters/ghaneps";
 import { etimadProvider, normaliseEtimadTender } from "./adapters/etimad";
 import { tedProvider, normaliseTedNotice } from "./adapters/ted";
+import { tedCountryProvider } from "./adapters/ted-country";
 import { worldBankProvider, normaliseWorldBankNotice } from "./adapters/world-bank";
 import { ungmProvider, normaliseUngmRow } from "./adapters/ungm";
 import { afdbProvider, normaliseAfdbRow } from "./adapters/afdb";
@@ -69,7 +70,10 @@ import { rsPortalProvider, normaliseRsPortalRow } from "./adapters/rs-portal";
  * catalogue by 27 further countries (Ukraine, Brazil, Chile, Colombia, South
  * Korea, Peru, Kazakhstan, Türkiye, Mexico, China, Japan, Indonesia, the
  * Philippines, Vietnam, Bangladesh, Pakistan, Egypt, Morocco, Tunisia, Uganda,
- * Tanzania, Ethiopia, Sri Lanka, Nepal, Moldova, Georgia and Serbia) so 50
+ * Tanzania, Ethiopia, Sri Lanka, Nepal, Moldova, Georgia and Serbia). Stage 9
+ * adds a further 10 EU/EEA countries served by the shared per-country EU TED
+ * adapter (`ted_country`) and moves the five EU sources whose own portals expose
+ * no usable API (Belgium, Finland, Ireland, Italy, Norway) onto it, so 60
  * country sources now resolve to an adapter. Sources that publish a documented
  * API/OCDS feed are read directly; sources that are HTML-only or bot-protected
  * use the tolerant HTML-listing scraper and fail closed (the source is flagged
@@ -172,6 +176,10 @@ export const TENDER_ADAPTERS: Record<string, TenderAdapter> = {
   },
   ted: {
     provider: tedProvider,
+    normalise: (raw) => normaliseTedNotice(raw as Record<string, unknown>),
+  },
+  ted_country: {
+    provider: tedCountryProvider,
     normalise: (raw) => normaliseTedNotice(raw as Record<string, unknown>),
   },
   world_bank: {

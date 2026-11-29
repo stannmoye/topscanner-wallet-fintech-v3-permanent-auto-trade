@@ -40,17 +40,24 @@ const read = (relative: string) => readFileSync(new URL(relative, import.meta.ur
 /** Strip comments so negative substring assertions test code, not prose. */
 const stripComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 
-/** Every adapter key the catalogue must register (23 original countries + 5 supranational + 27 stage-8 countries). */
+/** Every adapter key the catalogue must register (23 original countries + 5 supranational + 27 stage-8 countries + the shared stage-9 EU TED country adapter). */
 const EXPECTED_ADAPTER_KEYS = [
   "adb", "afdb", "anac", "austender", "boamp", "canada_buys", "cppp", "doffin", "enotification",
   "etenders", "etimad", "ezamowienia", "find_a_tender", "ghaneps", "hilma", "nocopo",
-  "oeffentlichevergabe", "placsp", "ppip", "sam_gov", "simap", "ted", "tenderned", "udbud",
+  "oeffentlichevergabe", "placsp", "ppip", "sam_gov", "simap", "ted", "ted_country", "tenderned", "udbud",
   "ungm", "world_bank", "za_etenders",
   "bolpatra", "ccgp", "comprasmx", "egp_ethiopia", "egypt_etenders", "ekap", "eprocure_bd",
   "georgia_procurement", "goszakup", "gpp_uganda", "kkj", "koneps", "marchespublics",
   "mercado_publico", "mtender", "muasamcong", "nest", "oece", "pakistan_epms", "philgeps",
   "pncp", "prozorro", "rs_portal", "secop_ii", "spse", "treasury_lk", "tuneps",
 ] as const;
+
+/**
+ * Adapters intentionally shared by more than one source row (and so with an
+ * empty provider country, resolved per source): the Etimad rows, and the shared
+ * per-country EU TED adapter used by every EU/EEA source it serves.
+ */
+const SHARED_ADAPTERS = new Set(["etimad", "ted_country"]);
 
 /** The shared factories plus the per-source modules in the adapters directory. */
 const ADAPTER_FACTORY_FILES = new Set(["ocds.ts", "opendatasoft.ts", "html-listing.ts"]);
@@ -86,9 +93,10 @@ describe("Tender Bid Stage 6 — full adapter catalogue", () => {
     for (const source of TENDER_SOURCES) {
       const adapter = TENDER_ADAPTERS[source.adapter];
       expect(adapter, source.adapter).toBeDefined();
-      // The Etimad adapter is shared by the AE and SA rows and resolves the
-      // country per row, so its provider country is intentionally empty.
-      if (source.adapter !== "etimad") {
+      // The Etimad adapter is shared by the AE and SA rows, and the EU TED
+      // country adapter is shared by every EU/EEA row it serves; both resolve the
+      // country per row, so their provider country is intentionally empty.
+      if (!SHARED_ADAPTERS.has(source.adapter)) {
         expect(adapter.provider.countryCode, source.key).toBe(source.countryCode);
       } else {
         expect(adapter.provider.countryCode).toBe("");
@@ -98,10 +106,10 @@ describe("Tender Bid Stage 6 — full adapter catalogue", () => {
     }
   });
 
-  it("covers all 50 countries", () => {
-    expect(listTenderCountryCodes()).toHaveLength(50);
-    expect(new Set(listTenderCountryCodes()).size).toBe(50);
-    expect(TENDER_COUNTRY_SOURCES).toHaveLength(50);
+  it("covers all 60 countries", () => {
+    expect(listTenderCountryCodes()).toHaveLength(60);
+    expect(new Set(listTenderCountryCodes()).size).toBe(60);
+    expect(TENDER_COUNTRY_SOURCES).toHaveLength(60);
   });
 
   it("grounds every adapter in a real, documented endpoint (nothing fabricated)", () => {

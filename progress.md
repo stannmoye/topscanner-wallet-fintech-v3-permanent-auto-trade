@@ -1,3 +1,36 @@
+## 2026-11-29 (feat / tender country coverage) — Stage 9: replace unfixable national portals with per-country EU TED; 60 countries
+
+Owner: "If you can not fix the rest sources find another sources from their various countries that will work and
+replace them we are trying to cover at least 55 countries." The unfixable national sources fall into two camps:
+portals that need a paid subscription/anti-bot bypass (Belgium, Finland, Ireland, Italy, Norway) and portals whose
+only API is client-rendered HTML. For every EU/EEA country the **official EU TED feed** is a working, key-free
+replacement, so the five unfixable national rows are re-pointed at TED filtered to that buyer country, and ten new
+EU/EEA countries are added from the same feed — taking the catalogue from 50 to **60 country sources**.
+
+- **Per-country TED adapter (new).** `server/modules/tender/adapters/ted-country.ts` resolves the source's country to
+  ISO alpha-3 and queries `TED_DEFAULT_QUERY AND buyer-country = <alpha3>`. `fetchTedPage` (in `ted.ts`) now takes an
+  optional query; `TED_DEFAULT_QUERY` is exported. `ted_country` is registered in `registry.ts` (shared adapter, like
+  `etimad`).
+- **Country-code bug fixed.** TED's `buyer-country` field takes/returns **ISO alpha-3 as an array** (`["AUT"]`); the
+  old `resolveTedCountry` dropped any 3-letter value to `""`. `server/modules/tender/countries.ts` now carries an
+  alpha-3↔alpha-2 table with `toIsoAlpha2` / `toIsoAlpha3`, so TED notices resolve their country correctly.
+- **Five national rows re-pointed to `ted_country`** (key/country/kind unchanged, so admin enable/health is preserved):
+  `be_enotification`, `it_anac`, `fi_hilma`, `ie_etenders`, `no_doffin`.
+- **Ten new EU/EEA countries added:** Austria, Sweden, Portugal, Greece, Czechia, Slovakia, Hungary, Romania,
+  Bulgaria, Croatia (keys `at_ted`, `se_ted`, `pt_ted`, `gr_ted`, `cz_ted`, `sk_ted`, `hu_ted`, `ro_ted`, `bg_ted`,
+  `hr_ted`). Verified with live probes that `buyer-country` returns HTTP 200 for each alpha-3.
+- **Peru OECE (fixed).** The endpoint was wrong (`/api/releases` → 403); the served path is
+  `https://contratacionesabiertas.oece.gob.pe/api/v1/releases`, paginating through `links.next`. `oece.ts` updated and
+  the stage-8 contract test baseline follows.
+- **Seed migration.** `drizzle/0129_tender_country_expansion.sql` (journal idx 93) upserts the 15 rows idempotently
+  (`ON DUPLICATE KEY UPDATE label/countryCode/kind/adapter`, never touching `enabled`/health).
+- **Contract tests updated:** stage 1 (60 approved countries, exact code list + combined seed SQL), stage 6 (adds
+  `ted_country` to the shared-adapter set, 60 countries), stage 8 (60 codes; new OECE endpoint).
+- Verification: `pnpm check` exit 0; full `pnpm test` — **238 files / 2,027 passed, 42 skipped, 0 failed**;
+  `pnpm build` exit 0 (existing large-chunk advisory only).
+- Next: once the live host redeploys past its current stale build, confirm the 15 rows report healthy and the newly
+  covered countries appear at the customer tender desk.
+
 ## 2026-11-29 (feat / tender credentials) — Goszakup key entry, and an honest audit of which sources need a key
 
 Owner asked "there are about 36 more that need me to manually enter the key but you did not implement where I can do

@@ -10,9 +10,12 @@ import type { TenderSourceKind } from "./provider";
  * they match.
  *
  * The country entries are the primary national source per country: the original
- * 23, plus 27 added in stage 8 — 50 in total. The supranational entries are
- * additional private/development-bank feeds that cover many of the same
- * countries and act as a resilient fallback.
+ * 23, plus 27 added in stage 8, plus 10 EU/EEA countries added in stage 9 — 60 in
+ * total. Where a country's own portal exposes no usable API (Belgium, Finland,
+ * Ireland, Italy, Norway), the row is served by the shared per-country EU TED
+ * adapter, which reads the same official EU feed filtered to that buyer country.
+ * The supranational entries are additional private/development-bank feeds that
+ * cover many of the same countries and act as a resilient fallback.
  */
 export type TenderSourceDefinition = {
   /** Stable registry key, unique across the catalogue. */
@@ -33,14 +36,14 @@ export const TENDER_COUNTRY_SOURCES: readonly TenderSourceDefinition[] = [
   { key: "de_oeffentlichevergabe", label: "oeffentlichevergabe.de (Germany)", countryCode: "DE", kind: "government", adapter: "oeffentlichevergabe" },
   { key: "fr_boamp", label: "BOAMP / PLACE (France)", countryCode: "FR", kind: "government", adapter: "boamp" },
   { key: "nl_tenderned", label: "TenderNed (Netherlands)", countryCode: "NL", kind: "government", adapter: "tenderned" },
-  { key: "be_enotification", label: "e-Notification (Belgium)", countryCode: "BE", kind: "government", adapter: "enotification" },
+  { key: "be_enotification", label: "EU TED (Belgium)", countryCode: "BE", kind: "government", adapter: "ted_country" },
   { key: "es_placsp", label: "Plataforma de Contratacion del Sector Publico (Spain)", countryCode: "ES", kind: "government", adapter: "placsp" },
-  { key: "it_anac", label: "ANAC / contratti pubblici (Italy)", countryCode: "IT", kind: "government", adapter: "anac" },
+  { key: "it_anac", label: "EU TED (Italy)", countryCode: "IT", kind: "government", adapter: "ted_country" },
   { key: "pl_ezamowienia", label: "e-Zamowienia (Poland)", countryCode: "PL", kind: "government", adapter: "ezamowienia" },
   { key: "dk_udbud", label: "udbud.dk (Denmark)", countryCode: "DK", kind: "government", adapter: "udbud" },
-  { key: "fi_hilma", label: "HILMA (Finland)", countryCode: "FI", kind: "government", adapter: "hilma" },
-  { key: "ie_etenders", label: "eTenders (Ireland)", countryCode: "IE", kind: "government", adapter: "etenders" },
-  { key: "no_doffin", label: "Doffin (Norway)", countryCode: "NO", kind: "government", adapter: "doffin" },
+  { key: "fi_hilma", label: "EU TED (Finland)", countryCode: "FI", kind: "government", adapter: "ted_country" },
+  { key: "ie_etenders", label: "EU TED (Ireland)", countryCode: "IE", kind: "government", adapter: "ted_country" },
+  { key: "no_doffin", label: "EU TED (Norway)", countryCode: "NO", kind: "government", adapter: "ted_country" },
   { key: "ch_simap", label: "simap.ch (Switzerland)", countryCode: "CH", kind: "government", adapter: "simap" },
   { key: "au_austender", label: "AusTender (Australia)", countryCode: "AU", kind: "government", adapter: "austender" },
   { key: "in_cppp", label: "CPPP / eProcure (India)", countryCode: "IN", kind: "government", adapter: "cppp" },
@@ -77,6 +80,16 @@ export const TENDER_COUNTRY_SOURCES: readonly TenderSourceDefinition[] = [
   { key: "md_mtender", label: "MTender (Moldova)", countryCode: "MD", kind: "government", adapter: "mtender" },
   { key: "ge_procurement", label: "State Procurement Agency (Georgia)", countryCode: "GE", kind: "government", adapter: "georgia_procurement" },
   { key: "rs_portal", label: "Public Procurement Portal (Serbia)", countryCode: "RS", kind: "government", adapter: "rs_portal" },
+  { key: "at_ted", label: "EU TED (Austria)", countryCode: "AT", kind: "government", adapter: "ted_country" },
+  { key: "se_ted", label: "EU TED (Sweden)", countryCode: "SE", kind: "government", adapter: "ted_country" },
+  { key: "pt_ted", label: "EU TED (Portugal)", countryCode: "PT", kind: "government", adapter: "ted_country" },
+  { key: "gr_ted", label: "EU TED (Greece)", countryCode: "GR", kind: "government", adapter: "ted_country" },
+  { key: "cz_ted", label: "EU TED (Czechia)", countryCode: "CZ", kind: "government", adapter: "ted_country" },
+  { key: "sk_ted", label: "EU TED (Slovakia)", countryCode: "SK", kind: "government", adapter: "ted_country" },
+  { key: "hu_ted", label: "EU TED (Hungary)", countryCode: "HU", kind: "government", adapter: "ted_country" },
+  { key: "ro_ted", label: "EU TED (Romania)", countryCode: "RO", kind: "government", adapter: "ted_country" },
+  { key: "bg_ted", label: "EU TED (Bulgaria)", countryCode: "BG", kind: "government", adapter: "ted_country" },
+  { key: "hr_ted", label: "EU TED (Croatia)", countryCode: "HR", kind: "government", adapter: "ted_country" },
 ];
 
 /** Additional supranational/private feeds used as resilient fallbacks. */

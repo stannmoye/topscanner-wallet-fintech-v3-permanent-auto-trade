@@ -1,6 +1,6 @@
 import type { NormalizedTender, RawTenderPage, TenderFetchParams, TenderProvider } from "../provider";
 import { fetchJson } from "../http";
-import { toIsoCountryCode } from "../countries";
+import { toIsoAlpha2 } from "../countries";
 import {
   TENDER_COLUMN_LIMITS,
   canonicalIndustry,
@@ -27,7 +27,7 @@ import {
 const TED_SEARCH_URL = "https://api.ted.europa.eu/v3/notices/search";
 const TED_NOTICE_URL = "https://ted.europa.eu/en/notice/-/detail";
 const TED_PAGE_SIZE = 100;
-const TED_DEFAULT_QUERY = "TD = (0 OR 3 OR 7 OR I OR M OR P OR A)";
+export const TED_DEFAULT_QUERY = "TD = (0 OR 3 OR 7 OR I OR M OR P OR A)";
 const TED_FIELDS = [
   "publication-number",
   "notice-title",
@@ -48,12 +48,9 @@ type TedResponse = {
   timedOut?: boolean;
 };
 
-/** Resolve a buyer country that may be a two-letter code or a country name. */
+/** Resolve a buyer country that may be an alpha-2 code, an alpha-3 code or a name. */
 function resolveTedCountry(value: unknown): string {
-  const raw = pickString(value);
-  if (!raw) return "";
-  if (/^[A-Za-z]{2}$/.test(raw)) return raw.toUpperCase();
-  return toIsoCountryCode(raw);
+  return toIsoAlpha2(pickString(value));
 }
 
 /** Read a repeatable TED field that may be a scalar or an array. */
@@ -62,9 +59,12 @@ function firstOf(value: unknown): unknown {
   return value;
 }
 
-export async function fetchTedPage(params: TenderFetchParams): Promise<RawTenderPage> {
+export async function fetchTedPage(
+  params: TenderFetchParams,
+  query: string = TED_DEFAULT_QUERY,
+): Promise<RawTenderPage> {
   const body: Record<string, unknown> = {
-    query: TED_DEFAULT_QUERY,
+    query,
     fields: TED_FIELDS,
     limit: TED_PAGE_SIZE,
     scope: "ACTIVE",
