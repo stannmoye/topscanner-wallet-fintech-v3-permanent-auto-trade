@@ -1,4 +1,4 @@
-import { desc, eq, getTableColumns } from "drizzle-orm";
+import { desc, eq, getTableColumns, inArray, lte, sql } from "drizzle-orm";
 import { getDb } from "../../db";
 import { tenderSources, tenders } from "../../../drizzle/schema";
 import { deriveTenderStatus } from "./normalise";
@@ -21,8 +21,18 @@ import { TENDER_STATUSES, type TenderSourceKind, type TenderStatus } from "./pro
  * outcome), so a tender's status is correct even between ingestion cycles.
  */
 
-/** Upper bound on the rows read per request, so one busy desk cannot stall the portal. */
-export const TENDER_DESK_MAX_ROWS = 500;
+/** Upper bound on the rows returned per request, so one busy desk cannot stall the portal. */
+export const TENDER_DESK_MAX_ROWS = 3000;
+
+/**
+ * Per-country floor for the desk: the newest this-many tenders from **every**
+ * country are always considered, before the remaining budget is filled with the
+ * newest tenders overall. A handful of high-volume portals publish far more
+ * recent notices than the rest, so without this floor a small country whose
+ * notices all sit below the global cut-off (South Africa, Kenya, Chile…) would
+ * be crowded off the desk entirely even though its tenders are stored.
+ */
+export const TENDER_DESK_PER_COUNTRY_ROWS = 50;
 
 export type TenderDeskSourceRef = {
   key: string | null;
@@ -252,24 +262,88 @@ function buildFacets(tenders: CustomerTender[]): TenderDeskOverview["facets"] {
 }
 
 /**
+ * Order rows newest-first by publication instant, then by id — matching the
+ * `orderBy(desc(publishedAt), desc(id))` the desk reads with, so the in-memory
+ * merge of the coverage and volume passes preserves that order (a missing
+ * publication instant sorts last, as `desc` places a SQL NULL).
+ */
+function compareByPublishedDesc(a: TenderRowShape, b: TenderRowShape): number {
+  const aTime = a.publishedAt ? new Date(a.publishedAt).getTime() : Number.NEGATIVE_INFINITY;
+  const bTime = b.publishedAt ? new Date(b.publishedAt).getTime() : Number.NEGATIVE_INFINITY;
+  if (aTime !== bTime) return bTime - aTime;
+  return b.id - a.id;
+}
+
+/**
  * Read the customer-facing tender catalogue. Returns only real ingested tenders
  * grouped by dedupe group, most recently published first.
+ *
+ * The selection is per-country-fair: a coverage pass takes the newest
+ * {@link TENDER_DESK_PER_COUNTRY_ROWS} tenders from every country so no country
+ * is crowded off the desk by a few high-volume portals, then a volume pass fills
+ * the remaining budget (up to {@link TENDER_DESK_MAX_ROWS}) with the newest
+ * tenders overall, without repeating a tender already chosen by the coverage
+ * pass.
  */
 export async function getTenderDeskOverview(): Promise<TenderDeskOverview> {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
 
-  const rows = await db
+  const joinedSelection = {
+    tender: listTenderColumns,
+    sourceKey: tenderSources.key,
+    sourceLabel: tenderSources.label,
+    sourceKind: tenderSources.kind,
+  };
+
+  // Coverage pass: rank tenders within each country and keep the newest
+  // TENDER_DESK_PER_COUNTRY_ROWS of them, so every country is represented.
+  const ranked = db
     .select({
-      tender: listTenderColumns,
-      sourceKey: tenderSources.key,
-      sourceLabel: tenderSources.label,
-      sourceKind: tenderSources.kind,
+      id: tenders.id,
+      rowNumber: sql<number>`row_number() over (partition by ${tenders.countryCode} order by ${tenders.publishedAt} desc, ${tenders.id} desc)`.as(
+        "rowNumber",
+      ),
     })
+    .from(tenders)
+    .as("ranked");
+
+  const coverageIds = (
+    await db.select({ id: ranked.id }).from(ranked).where(lte(ranked.rowNumber, TENDER_DESK_PER_COUNTRY_ROWS))
+  ).map((row) => row.id);
+
+  const coverageRows: JoinedRow[] = coverageIds.length
+    ? await db
+        .select(joinedSelection)
+        .from(tenders)
+        .innerJoin(tenderSources, eq(tenders.sourceId, tenderSources.id))
+        .where(inArray(tenders.id, coverageIds))
+    : [];
+
+  // Volume pass: the newest tenders overall, filling the rest of the budget.
+  const volumeRows: JoinedRow[] = await db
+    .select(joinedSelection)
     .from(tenders)
     .innerJoin(tenderSources, eq(tenders.sourceId, tenderSources.id))
     .orderBy(desc(tenders.publishedAt), desc(tenders.id))
     .limit(TENDER_DESK_MAX_ROWS);
+
+  // Coverage rows are taken first (so every country survives), then the newest
+  // overall up to the cap, never repeating a tender the coverage pass chose.
+  const seen = new Set<number>();
+  const rows: JoinedRow[] = [];
+  for (const row of coverageRows) {
+    if (seen.has(row.tender.id)) continue;
+    seen.add(row.tender.id);
+    rows.push(row);
+  }
+  for (const row of volumeRows) {
+    if (rows.length >= TENDER_DESK_MAX_ROWS) break;
+    if (seen.has(row.tender.id)) continue;
+    seen.add(row.tender.id);
+    rows.push(row);
+  }
+  rows.sort((a, b) => compareByPublishedDesc(a.tender, b.tender));
 
   const deskTenders = groupTenders(rows);
   return {

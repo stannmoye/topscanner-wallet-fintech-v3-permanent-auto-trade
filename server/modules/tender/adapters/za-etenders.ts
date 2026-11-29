@@ -16,8 +16,8 @@ import { pickString } from "../normalise";
 export const ZA_ETENDERS_OCDS_URL = "https://ocds-api.etenders.gov.za/api/OCDSReleases";
 const ZA_ETENDERS_PORTAL_URL = "https://www.etenders.gov.za/";
 const ZA_PAGE_SIZE = 100;
-const ZA_MAX_PAGES = 20;
-const ZA_WINDOW_DAYS = 30;
+const ZA_MAX_PAGES = 40;
+const ZA_WINDOW_DAYS = 180;
 
 /** Format an instant as the date-only `YYYY-MM-DD` the eTenders API requires. */
 function zaDay(date: Date): string {

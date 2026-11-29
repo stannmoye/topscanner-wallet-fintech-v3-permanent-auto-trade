@@ -262,6 +262,10 @@ On the **Tender Bid** desk (`tender-bid`):
 - A filterable list (country, industry, tender type, status, closing soon, contract-value band) with
   cards showing: contract amount (USD), qualification amount, bidding opens, bidding expires, expected
   payout date, status, source badge (government/private).
+- The list is drawn **per-country-fair**: the newest tenders from **every** country are considered
+  first (up to a per-country floor), then the remaining budget is filled with the newest tenders
+  overall (up to 3,000 rows). A small country whose notices are older than the global cut-off stays
+  visible rather than being crowded off the desk by a few high-volume portals.
 - A per-tender detail view/pop-up for the full record: description (long text scrolls in the pop-up),
   buyer, industry, procedure, all dates, documents/source links, attribution, and the bid panel.
 - The **bid panel** shows the qualification amount and the customer's eligible balance for context, and

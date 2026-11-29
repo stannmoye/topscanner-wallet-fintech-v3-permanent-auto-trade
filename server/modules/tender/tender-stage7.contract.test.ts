@@ -9,7 +9,7 @@ import {
   computeQualificationAmountUsdMinor,
   isContractValueInInclusionRange,
 } from "./economics";
-import { TENDER_DESK_MAX_ROWS } from "./customerDesk";
+import { TENDER_DESK_MAX_ROWS, TENDER_DESK_PER_COUNTRY_ROWS } from "./customerDesk";
 import { TENDER_BID_QUEUE_MAX_ROWS } from "./bidding";
 import {
   TENDER_INGEST_MAX_FETCH_ATTEMPTS,
@@ -214,11 +214,21 @@ describe("Tender Bid Stage 7 — guardrail: monitored worker and bounded loading
   });
 
   it("bounds every read and every ingestion cycle", () => {
-    expect(TENDER_DESK_MAX_ROWS).toBe(500);
+    expect(TENDER_DESK_MAX_ROWS).toBe(3000);
     expect(TENDER_BID_QUEUE_MAX_ROWS).toBe(500);
     expect(TENDER_INGEST_MAX_PAGES_PER_SOURCE).toBeGreaterThan(0);
     expect(TENDER_INGEST_MAX_FETCH_ATTEMPTS).toBe(3);
     expect(TENDER_INGEST_RETRY_BASE_DELAY_MS).toBe(500);
+  });
+
+  it("selects the desk per-country-fair, so a low-volume country is never crowded off", () => {
+    // Every country contributes its newest N before the newest-overall budget
+    // fills the rest, so a small country (South Africa, Kenya, Chile…) stays
+    // visible even when a few high-volume portals publish far more recent notices.
+    expect(TENDER_DESK_PER_COUNTRY_ROWS).toBeGreaterThan(0);
+    expect(TENDER_DESK_PER_COUNTRY_ROWS).toBeLessThanOrEqual(TENDER_DESK_MAX_ROWS);
+    expect(customerDesk).toContain("row_number() over (partition by");
+    expect(customerDesk).toContain("lte(ranked.rowNumber, TENDER_DESK_PER_COUNTRY_ROWS)");
   });
 });
 

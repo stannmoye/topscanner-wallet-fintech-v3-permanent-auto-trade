@@ -1,3 +1,28 @@
+## 2026-11-30 (feat / tender desk coverage) — per-country-fair desk up to 3,000 + wider ZA ingest
+
+Owner: "Let's add more south Africa API because South Africa data is just two only or can you make that API
+fetch more data", then chose **"increase to upto 3000 and fetch more ZA data and other countries also"**.
+
+- **Root cause (verified live):** South Africa looked empty not because of missing data but because the desk
+  returned only the **newest 500** tenders across *all* countries (`publishedAt DESC`), so a few high-volume
+  portals crowded ZA off. Live customer `tender.overview` (as `info@wisebond.org`) read `total 486,
+  truncated:true` with countries `{FR:266, US:78, NL:66, DK:34, BR:34, KE:3, GB:3, PL:2}` and **ZA:0**,
+  while ZA stores 207 tenders. A plain cap raise alone could still bury ZA under ~60k high-volume rows.
+- **Change 1 — `customerDesk.ts`:** `TENDER_DESK_MAX_ROWS` 500 → **3000**, plus a new
+  `TENDER_DESK_PER_COUNTRY_ROWS = 50`. The overview now runs a **coverage pass** (a `row_number() over
+  (partition by countryCode …)` derived-table ranks tenders within each country and keeps the newest 50) and a
+  **volume pass** (newest overall, `orderBy(desc(publishedAt), desc(id)).limit(TENDER_DESK_MAX_ROWS)`), merged
+  coverage-first so every country is represented before the budget is topped up. Reads stay bounded and the
+  desk stays read-only. Verified the generated SQL is valid MySQL 8 via a throwaway `.toSQL()` probe (removed).
+- **Change 2 — `adapters/za-etenders.ts`:** widened the National Treasury OCDS fetch for more ZA data —
+  `ZA_WINDOW_DAYS` 30 → **180**, `ZA_MAX_PAGES` 20 → **40** (≤ 4,000 releases/window, ≤ ingest's 100-page cap).
+- Docs: spec §8 now states the desk is drawn per-country-fair up to 3,000 rows. Stage-7 contract test pins
+  `TENDER_DESK_MAX_ROWS = 3000` and adds a per-country-fairness case; stage-3 unchanged (still `.limit(TENDER_DESK_MAX_ROWS)`,
+  `.orderBy(desc(publishedAt), desc(id))`, read-only).
+- Verification: `tsc --noEmit` exit 0; `vitest run server/modules/tender` → **9 files, 174 tests passed**.
+- Next: commit + push to `main`; host rebuilds on the next wake, then the desk shows ZA/Kenya/Chile etc. within
+  the 3,000-row budget.
+
 ## 2026-11-29 (fix / tender source health, cont. 4) — any throttle outlasting the retries = partial
 
 Owner: "Mercado Publico (Chile)\n\nPPIP / e-GP (Kenya)ke_ppip\n\nHow about this one." Re-logged into the live
