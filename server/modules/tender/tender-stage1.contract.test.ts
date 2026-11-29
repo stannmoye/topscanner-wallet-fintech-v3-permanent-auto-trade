@@ -21,18 +21,18 @@ const journal = JSON.parse(read("../../../drizzle/meta/_journal.json"));
 const NEW_TABLES = ["tender_sources", "tenders", "tender_field_history", "tender_bids", "tender_bid_events"] as const;
 
 describe("Tender Bid Stage 1 — source registry", () => {
-  it("covers exactly the 60 approved countries", () => {
-    expect(TENDER_COUNTRY_SOURCES).toHaveLength(60);
+  it("covers exactly the 35 working countries", () => {
+    // 14 retained originals + 11 retained stage-8 countries + 10 stage-9 EU/EEA
+    // counties. The 25 national portals that never produced a tender were removed
+    // by `drizzle/0130_tender_source_cleanup.sql`.
+    expect(TENDER_COUNTRY_SOURCES).toHaveLength(35);
     expect(listTenderCountryCodes()).toEqual([
-      "US", "GB", "CA", "DE", "FR", "NL", "BE", "ES", "IT", "PL",
-      "DK", "FI", "IE", "NO", "CH", "AU", "IN", "NG", "KE", "ZA",
-      "GH", "AE", "SA",
-      "UA", "BR", "CL", "CO", "KR", "PE", "KZ", "TR", "MX", "CN",
-      "JP", "ID", "PH", "VN", "BD", "PK", "EG", "MA", "TN", "UG",
-      "TZ", "ET", "LK", "NP", "MD", "GE", "RS",
+      "US", "GB", "CA", "DE", "FR", "NL", "ES", "PL", "DK", "CH",
+      "AU", "KE", "ZA", "GH",
+      "UA", "BR", "CL", "CO", "KR", "KZ", "JP", "PH", "VN", "BD", "PK",
       "AT", "SE", "PT", "GR", "CZ", "SK", "HU", "RO", "BG", "HR",
     ]);
-    expect(new Set(listTenderCountryCodes()).size).toBe(60);
+    expect(new Set(listTenderCountryCodes()).size).toBe(35);
   });
 
   it("keeps registry keys unique and every definition well-formed", () => {
@@ -108,6 +108,27 @@ describe("Tender Bid Stage 1 — migration and journal", () => {
     for (const source of TENDER_SOURCES) {
       expect(seedSql).toContain(`('${source.key}', '${source.label}', '${source.countryCode}', '${source.kind}', '${source.adapter}')`);
     }
+  });
+
+  it("removes the sources that never delivered a tender", () => {
+    // The 28 sources verified never to produce a tender were dropped from the
+    // registry and deleted by the cleanup migration, so they cannot reappear in
+    // the admin health view. They are still present in the historical seeds, which
+    // is why the cleanup exists.
+    const cleanup = read("../../../drizzle/0130_tender_source_cleanup.sql");
+    const REMOVED_KEYS = [
+      "be_enotification", "it_anac", "fi_hilma", "ie_etenders", "no_doffin",
+      "in_cppp", "ng_nocopo", "ae_etimad", "sa_etimad", "cn_ccgp", "id_spse",
+      "eg_etenders", "et_egp", "ge_procurement", "lk_treasury", "ma_marchespublics",
+      "md_mtender", "mx_comprasmx", "np_bolpatra", "pe_oece", "rs_portal",
+      "tn_tuneps", "tr_ekap", "tz_nest", "ug_gpp", "ungm", "afdb", "adb",
+    ];
+    const registryKeys = TENDER_SOURCES.map((source) => source.key);
+    for (const key of REMOVED_KEYS) {
+      expect(registryKeys).not.toContain(key);
+      expect(cleanup).toContain(`'${key}'`);
+    }
+    expect(cleanup).toContain("DELETE FROM `tender_sources`");
   });
 
   it("appends a strictly-increasing forward journal entry", () => {

@@ -1,3 +1,34 @@
+## 2026-11-29 (fix / tender source cleanup) — remove the tender sources that never delivered a tender
+
+Owner: "I do not want to see any tender sources API that are not working on the admin portal." A live pull of
+`adminOperations.tenderSources.list` showed the Tender Sources health table carried 35 red rows; 30 of them had
+**zero tenders** (their portals expose no usable API/feed, are JavaScript-only, or bot-block every request, so every
+sync failed closed). Two of those 30 — South Korea KONEPS and Kazakhstan Goszakup — were red **only** because no API
+key had been entered, so the owner chose to keep those two (they are key-gated) and remove the other 28.
+
+- **Catalogue trimmed** in `server/modules/tender/source-registry.ts`: `TENDER_COUNTRY_SOURCES` 60 → **35**, and
+  `TENDER_SUPRANATIONAL_SOURCES` 5 → **2** (`eu_ted`, `world_bank`); `TENDER_SOURCES` 65 → **37**. Removed the 25
+  national portals that never produced a tender and the 3 unusable supranational feeds (`ungm`, `afdb`, `adb`).
+  Kept `kr_koneps` and `kz_goszakup`.
+- **Dead adapters deleted.** 27 adapter modules used only by removed sources were deleted
+  (`adb, afdb, anac, bolpatra, ccgp, comprasmx, cppp, doffin, egp-ethiopia, egypt-etenders, ekap, enotification,
+  etenders, etimad, georgia-procurement, gpp-uganda, hilma, marchespublics, mtender, nest, nocopo, oece, rs-portal,
+  spse, treasury-lk, tuneps, ungm`) and their entries/imports removed from
+  `server/modules/tender/registry.ts` (55 → **28** adapter keys). `ted_country`, `ted`, and `world_bank` remain.
+- **Forward-only cleanup migration.** `drizzle/0130_tender_source_cleanup.sql` (journal idx 94) deletes the 28
+  removed sources' `tender_sources` rows and any `tenders` pointing at them (all empty). Idempotent — it only ever
+  deletes those 28 keys, so replay is a no-op and later sources are untouched.
+- **Contract tests updated:** stage 1 (35 countries, exact code list, plus a new guard that every removed key is gone
+  from the registry and present in the cleanup SQL), stage 6 (28 adapter keys, `ted_country`-only shared set, 35
+  countries, trimmed endpoint map, HTML-listing tests re-pointed at GHANEPS), stage 8 (11 retained stage-8 sources,
+  35 codes, trimmed endpoint map).
+- **Spec updated:** `docs/TENDER_BID_SPECIFICATION.md` §4 now documents **35 country sources — 33 active out of the
+  box + 2 key-gated** (instead of 60), with the supranational list reduced to EU TED + World Bank.
+- Verification: `pnpm check` exit 0; full `pnpm test` — **238 files / 2,026 passed, 42 skipped, 0 failed**;
+  `pnpm build` exit 0 (existing large-chunk advisory only).
+- Next: after the host redeploys past the cleanup migration, confirm the admin Tender Sources table no longer lists
+  any of the 28 removed rows (only the 37 retained sources remain, with KONEPS/Goszakup green once a key is saved).
+
 ## 2026-11-29 (feat / tender country coverage) — Stage 9: replace unfixable national portals with per-country EU TED; 60 countries
 
 Owner: "If you can not fix the rest sources find another sources from their various countries that will work and

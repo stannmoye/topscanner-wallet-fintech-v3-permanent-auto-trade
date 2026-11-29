@@ -1,7 +1,8 @@
 # Tender Bid — Build Specification
 
 Status: **Draft for owner approval (Stage 0)**
-Owner decisions locked: official open APIs + portal scraping; 60 countries (list below; 23 original + 27 added in Stage 8 + 10 added in Stage 9); bid/qualification
+Owner decisions locked: official open APIs + portal scraping; 33 active countries (list below; 33 working out of
+the box plus 2 key-gated — South Korea and Kazakhstan — for 35 country sources in total); bid/qualification
 amount = an administrator-configured **percentage of the contract value**, clamped to **$1,000–$600,000**,
 overridable per tender; the administrative charge is the same configured amount.
 
@@ -16,7 +17,8 @@ snapshot; when a source or rate is missing or invalid the feature fails closed.
 ## 1. Purpose
 
 Give customers a real, verifiable **Tender Bid** desk. The platform ingests public and private-sector
-tenders from national government procurement portals and commercial tender sources across 60 countries,
+tenders from national government procurement portals and commercial tender sources across 33 countries
+(plus 2 key-gated sources),
 normalises them into one schema, and displays each tender with the information needed to decide whether
 to bid. A customer can place a bid; the administrator is notified, reviews it, and may deduct the
 administrative charge from the customer's wallet. A commitment moves no money, so any customer can bid
@@ -40,7 +42,7 @@ The desk replaces the placeholder customer section currently keyed `tender-bid` 
 | Decision | Value |
 | --- | --- |
 | Source strategy | Official open APIs/OCDS where they exist; scrape national portals that have none |
-| Country coverage | The 60 countries in §4 (23 original + 27 Stage 8 + 10 Stage 9) |
+| Country coverage | The 35 country sources in §4 (33 active out of the box + 2 key-gated) |
 | Contract value inclusion range | $100,000 – $250,000,000 (USD equivalent) |
 | Qualification / bid amount | Administrator-configured **percent of contract value**, clamped to **$1,000 – $600,000** |
 | Administrative charge | The same configured amount as the qualification amount |
@@ -56,8 +58,8 @@ Two classes of source:
 
 - **Government** — national/official procurement portals. Some publish a documented API/OCDS feed;
   the rest are HTML/PDF portals that must be scraped.
-- **Private** — commercial tender aggregators and development-bank portals (World Bank, UNGM, AfDB,
-  ADB) that already consolidate many countries and expose APIs or structured feeds.
+- **Private** — commercial tender aggregators and development-bank portals (EU TED, World Bank) that
+  already consolidate many countries and expose APIs or structured feeds.
 
 Adapters live behind one interface (§6), so a source can be an API, an open-data file, or a scraper
 without changing the rest of the system. Scrapers are treated as inherently fragile: they carry a
@@ -83,13 +85,14 @@ data; it simply stops refreshing and is flagged).
 
 ---
 
-## 4. Country coverage (60)
+## 4. Country coverage (35 country sources; 33 active + 2 key-gated)
 
-The first 23 countries are the original coverage; the 27 below them were added in Stage 8, and the final
-10 in Stage 9, all under the same guardrails (real documented endpoint, fail closed, no fabricated tender).
-In Stage 9 the five national portals that expose no usable machine-readable API (Belgium, Finland, Ireland,
-Italy, Norway) were re-pointed at the shared per-country EU TED adapter, which reads the same official EU
-feed filtered to that buyer country.
+Every listed country has a primary source that publishes a documented API/OCDS feed or a portal that can be
+read, and each is verified to deliver tenders. The catalogue holds **35 country sources**: **33** deliver
+tenders out of the box, and **2** — South Korea (KONEPS/data.go.kr) and Kazakhstan (Goszakup) — are
+**key-gated** and activate as soon as an administrator saves the provider key in **Admin Portal → Tender Bid
+→ Tender API Keys**. Sources that exposed no usable API/feed (JavaScript-only or bot-protected portals that
+never produced a tender) are not listed; their rows are removed by `drizzle/0130_tender_source_cleanup.sql`.
 
 | # | Country | Primary source | Access method |
 | --- | --- | --- | --- |
@@ -99,80 +102,45 @@ feed filtered to that buyer country.
 | 4 | Germany | oeffentlichevergabe.de | Official API |
 | 5 | France | BOAMP / PLACE | Open data |
 | 6 | Netherlands | TenderNed | Open data / OCDS |
-| 7 | Belgium | EU TED (per-country) | Official EU API (`buyer-country=BEL`) |
-| 8 | Spain | Plataforma de Contratación del Sector Público | Open data |
-| 9 | Italy | EU TED (per-country) | Official EU API (`buyer-country=ITA`) |
-| 10 | Poland | e-Zamówienia | Open data |
-| 11 | Denmark | udbud.dk | Official |
-| 12 | Finland | EU TED (per-country) | Official EU API (`buyer-country=FIN`) |
-| 13 | Ireland | EU TED (per-country) | Official EU API (`buyer-country=IRL`) |
-| 14 | Norway | EU TED (per-country) | Official EU API (`buyer-country=NOR`) |
-| 15 | Switzerland | simap.ch | Portal feed |
-| 16 | Australia | AusTender | Official open data |
-| 17 | India | CPPP / eProcure | Scrape |
-| 18 | Nigeria | NOCOPO / BPP | Scrape |
-| 19 | Kenya | PPIP / e-GP | Scrape (structured) |
-| 20 | South Africa | eTenders (National Treasury) | Scrape (structured) |
-| 21 | Ghana | GHANEPS | Scrape |
-| 22 | United Arab Emirates | Etimad / aggregator | Scrape / aggregator API |
-| 23 | Saudi Arabia | Etimad / aggregator | Scrape / aggregator API |
+| 7 | Spain | Plataforma de Contratación del Sector Público | Open data |
+| 8 | Poland | e-Zamówienia | Open data |
+| 9 | Denmark | udbud.dk | Official |
+| 10 | Switzerland | simap.ch | Portal feed |
+| 11 | Australia | AusTender | Official open data |
+| 12 | Kenya | PPIP / e-GP | Structured feed |
+| 13 | South Africa | eTenders (National Treasury) | Structured feed |
+| 14 | Ghana | GHANEPS | HTML listing (fail-closed) |
+| 15 | Ukraine | Prozorro | Official OCDS-style JSON API (`/api/2.5/tenders`) |
+| 16 | Brazil | PNCP — Portal Nacional de Contratações Públicas | Official JSON API (`/api/consulta/v1/contratacoes/publicacao`) |
+| 17 | Chile | Mercado Público | Official JSON API (`/licitaciones.json`, key) |
+| 18 | Colombia | SECOP II | Official open-data API (Socrata `p6dx-8zbt`) |
+| 19 | South Korea | KONEPS / nara-jangteo | Official data.go.kr API (**key-gated**) |
+| 20 | Kazakhstan | Goszakup | Official OCDS API (`ows.goszakup.gov.kz/v2/ocds`, **key-gated**) |
+| 21 | Japan | Kokusai Chotatsu Joho (KKJ) | HTML listing (fail-closed) |
+| 22 | Philippines | PhilGEPS | HTML listing (fail-closed) |
+| 23 | Vietnam | MuaSamCong | HTML listing (fail-closed) |
+| 24 | Bangladesh | e-Procurement (e-GP) | HTML listing (fail-closed) |
+| 25 | Pakistan | EPMS / PPRA | HTML listing (fail-closed) |
+| 26 | Austria | EU TED (per-country) | Official EU API (`buyer-country=AUT`) |
+| 27 | Sweden | EU TED (per-country) | Official EU API (`buyer-country=SWE`) |
+| 28 | Portugal | EU TED (per-country) | Official EU API (`buyer-country=PRT`) |
+| 29 | Greece | EU TED (per-country) | Official EU API (`buyer-country=GRC`) |
+| 30 | Czechia | EU TED (per-country) | Official EU API (`buyer-country=CZE`) |
+| 31 | Slovakia | EU TED (per-country) | Official EU API (`buyer-country=SVK`) |
+| 32 | Hungary | EU TED (per-country) | Official EU API (`buyer-country=HUN`) |
+| 33 | Romania | EU TED (per-country) | Official EU API (`buyer-country=ROU`) |
+| 34 | Bulgaria | EU TED (per-country) | Official EU API (`buyer-country=BGR`) |
+| 35 | Croatia | EU TED (per-country) | Official EU API (`buyer-country=HRV`) |
 
-### 4a. Stage 8 expansion (27 more countries)
+The final 10 rows are served by the shared per-country EU TED adapter (`ted_country`), which reads the same
+official EU feed filtered to that buyer country, so coverage is verified per country by a live
+`buyer-country` query. Portal sources that expose no static notice feed use the tolerant HTML-listing scraper
+and fail closed until their markup or an API path becomes available, in line with §12 — a source never
+produces a fabricated tender.
 
-| # | Country | Primary source | Access method |
-| --- | --- | --- | --- |
-| 24 | Ukraine | Prozorro | Official OCDS-style JSON API (`/api/2.5/tenders`) |
-| 25 | Brazil | PNCP — Portal Nacional de Contratações Públicas | Official JSON API (`/api/consulta/v1/contratacoes/publicacao`) |
-| 26 | Chile | Mercado Público | Official JSON API (`/licitaciones.json`) |
-| 27 | Colombia | SECOP II | Official open-data API (Socrata `p6dx-8zbt`) |
-| 28 | South Korea | KONEPS / nara-jangteo | Official data.go.kr API (key) |
-| 29 | Peru | OECE Contrataciones Abiertas | Official OCDS API (`/api/v1/releases`) |
-| 30 | Kazakhstan | Goszakup | Official OCDS API (`ows.goszakup.gov.kz/v2/ocds`) |
-| 31 | Türkiye | EKAP | Portal scrape |
-| 32 | Mexico | ComprasMX | Portal scrape |
-| 33 | China | China Government Procurement (CCGP) | Portal scrape |
-| 34 | Japan | Kokusai Chotatsu Joho (KKJ) | Portal scrape |
-| 35 | Indonesia | SPSE / LPSE | Portal scrape |
-| 36 | Philippines | PhilGEPS | Portal scrape |
-| 37 | Vietnam | MuaSamCong | Portal scrape |
-| 38 | Bangladesh | e-Procurement (e-GP) | Portal scrape |
-| 39 | Pakistan | EPMS / PPRA | Portal scrape |
-| 40 | Egypt | Government e-Tenders Portal | Portal scrape |
-| 41 | Morocco | MarchésPublics | Portal scrape |
-| 42 | Tunisia | TUNEPS | Portal scrape |
-| 43 | Uganda | Government Procurement Portal (GPP) | Portal scrape |
-| 44 | Tanzania | NeST (National e-Procurement System) | Portal scrape |
-| 45 | Ethiopia | Electronic Government Procurement (eGP) | Portal scrape |
-| 46 | Sri Lanka | Treasury Procurement Notices | Portal scrape |
-| 47 | Nepal | Bolpatra e-GP | Portal scrape |
-| 48 | Moldova | MTender | Portal scrape |
-| 49 | Georgia | State Procurement Agency | Portal scrape |
-| 50 | Serbia | Public Procurement Portal (UJN) | Portal scrape |
-
-### 4b. Stage 9 expansion (10 more countries)
-
-Each row is served by the shared per-country EU TED adapter (`buyer-country=<alpha-3>`), the same official
-EU feed used for the Stage 8 EU/EEA rows. Coverage is verified per country by a live `buyer-country` query.
-
-| # | Country | Primary source | Access method |
-| --- | --- | --- | --- |
-| 51 | Austria | EU TED (per-country) | Official EU API (`buyer-country=AUT`) |
-| 52 | Sweden | EU TED (per-country) | Official EU API (`buyer-country=SWE`) |
-| 53 | Portugal | EU TED (per-country) | Official EU API (`buyer-country=PRT`) |
-| 54 | Greece | EU TED (per-country) | Official EU API (`buyer-country=GRC`) |
-| 55 | Czechia | EU TED (per-country) | Official EU API (`buyer-country=CZE`) |
-| 56 | Slovakia | EU TED (per-country) | Official EU API (`buyer-country=SVK`) |
-| 57 | Hungary | EU TED (per-country) | Official EU API (`buyer-country=HUN`) |
-| 58 | Romania | EU TED (per-country) | Official EU API (`buyer-country=ROU`) |
-| 59 | Bulgaria | EU TED (per-country) | Official EU API (`buyer-country=BGR`) |
-| 60 | Croatia | EU TED (per-country) | Official EU API (`buyer-country=HRV`) |
-
-JS-rendered portal sources that expose no static notice feed are health-flagged and fail closed until an
-API/token path is configured, in line with §12 — a source never produces a fabricated tender.
-
-Supranational feeds (**EU TED, World Bank, UNGM, AfDB, ADB**) are used as additional sources: they
-cover many of these countries and provide a resilient fallback for above-threshold and development
-contracts. The exact adapter build order is set in §11 (Stage 2 and Stage 6).
+Supranational feeds (**EU TED**, **World Bank**) are used as additional sources: they cover many of these
+countries and provide a resilient fallback for above-threshold and development contracts. The exact adapter
+build order is set in §11 (Stage 2 and Stage 6).
 
 ---
 
@@ -371,9 +339,9 @@ Every stage: `pnpm run check`, targeted contract tests, full `pnpm test`, `pnpm 
 
 ## 13. Open items
 
-- The exact per-country source for UAE/Saudi Arabia (native Etimad scrape vs. an aggregator API) is
-  confirmed in Stage 2/6.
-- Whether India/Nigeria/Kenya/South Africa/Ghana scraping is run in-process or via an isolated
-  scraper service is decided in Stage 2 once the first scraper is built.
+- The exact per-country source for the remaining HTML-listing portals (Ghana, Japan, the Philippines,
+  Vietnam, Bangladesh, Pakistan) is revisited if a documented API/OCDS feed becomes available.
+- Whether the remaining HTML-listing scrapes are run in-process or via an isolated scraper service is
+  decided once the first scraper is load-tested.
 - Administrator-charge ledger classification string to be finalised with the existing manual-adjustment
   taxonomy in Stage 4.

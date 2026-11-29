@@ -13,15 +13,12 @@ import {
   extractListingLinks,
   normaliseHtmlListingRow,
 } from "./adapters/html-listing";
-import { doffinProvider } from "./adapters/doffin";
-import { etendersProvider, normaliseEtendersRow } from "./adapters/etenders";
+import { ghanepsProvider, normaliseGhanepsRow } from "./adapters/ghaneps";
 import { normaliseSimapProject } from "./adapters/simap";
 import { normalisePpipTender } from "./adapters/ppip";
-import { normaliseEtimadTender } from "./adapters/etimad";
 import { normaliseEzamowieniaNotice } from "./adapters/ezamowienia";
 import { normaliseAustenderRelease } from "./adapters/austender";
 import { normaliseZaEtendersRelease } from "./adapters/za-etenders";
-import { normaliseAnacRelease } from "./adapters/anac";
 import { normaliseBoampRecord } from "./adapters/boamp";
 import { normaliseTenderNedPublication } from "./adapters/tenderned";
 import { normaliseUdbudNotice } from "./adapters/udbud";
@@ -40,24 +37,26 @@ const read = (relative: string) => readFileSync(new URL(relative, import.meta.ur
 /** Strip comments so negative substring assertions test code, not prose. */
 const stripComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 
-/** Every adapter key the catalogue must register (23 original countries + 5 supranational + 27 stage-8 countries + the shared stage-9 EU TED country adapter). */
+/**
+ * Every adapter key the catalogue must register after the source cleanup: one
+ * adapter per surviving source row, plus the shared per-country EU TED adapter
+ * (`ted_country`) reused by the 10 EU/EEA rows. The adapters that were only used
+ * by the 28 removed sources were deleted along with them.
+ */
 const EXPECTED_ADAPTER_KEYS = [
-  "adb", "afdb", "anac", "austender", "boamp", "canada_buys", "cppp", "doffin", "enotification",
-  "etenders", "etimad", "ezamowienia", "find_a_tender", "ghaneps", "hilma", "nocopo",
-  "oeffentlichevergabe", "placsp", "ppip", "sam_gov", "simap", "ted", "ted_country", "tenderned", "udbud",
-  "ungm", "world_bank", "za_etenders",
-  "bolpatra", "ccgp", "comprasmx", "egp_ethiopia", "egypt_etenders", "ekap", "eprocure_bd",
-  "georgia_procurement", "goszakup", "gpp_uganda", "kkj", "koneps", "marchespublics",
-  "mercado_publico", "mtender", "muasamcong", "nest", "oece", "pakistan_epms", "philgeps",
-  "pncp", "prozorro", "rs_portal", "secop_ii", "spse", "treasury_lk", "tuneps",
+  "austender", "boamp", "canada_buys", "eprocure_bd", "ezamowienia", "find_a_tender",
+  "ghaneps", "goszakup", "kkj", "koneps", "mercado_publico", "muasamcong",
+  "oeffentlichevergabe", "pakistan_epms", "philgeps", "placsp", "pncp", "ppip",
+  "prozorro", "sam_gov", "secop_ii", "simap", "ted", "ted_country", "tenderned",
+  "udbud", "world_bank", "za_etenders",
 ] as const;
 
 /**
  * Adapters intentionally shared by more than one source row (and so with an
- * empty provider country, resolved per source): the Etimad rows, and the shared
- * per-country EU TED adapter used by every EU/EEA source it serves.
+ * empty provider country, resolved per source): the shared per-country EU TED
+ * adapter used by every EU/EEA source it serves.
  */
-const SHARED_ADAPTERS = new Set(["etimad", "ted_country"]);
+const SHARED_ADAPTERS = new Set(["ted_country"]);
 
 /** The shared factories plus the per-source modules in the adapters directory. */
 const ADAPTER_FACTORY_FILES = new Set(["ocds.ts", "opendatasoft.ts", "html-listing.ts"]);
@@ -93,9 +92,8 @@ describe("Tender Bid Stage 6 — full adapter catalogue", () => {
     for (const source of TENDER_SOURCES) {
       const adapter = TENDER_ADAPTERS[source.adapter];
       expect(adapter, source.adapter).toBeDefined();
-      // The Etimad adapter is shared by the AE and SA rows, and the EU TED
-      // country adapter is shared by every EU/EEA row it serves; both resolve the
-      // country per row, so their provider country is intentionally empty.
+      // The EU TED country adapter is shared by every EU/EEA row it serves and
+      // resolves the country per row, so its provider country is intentionally empty.
       if (!SHARED_ADAPTERS.has(source.adapter)) {
         expect(adapter.provider.countryCode, source.key).toBe(source.countryCode);
       } else {
@@ -106,10 +104,10 @@ describe("Tender Bid Stage 6 — full adapter catalogue", () => {
     }
   });
 
-  it("covers all 60 countries", () => {
-    expect(listTenderCountryCodes()).toHaveLength(60);
-    expect(new Set(listTenderCountryCodes()).size).toBe(60);
-    expect(TENDER_COUNTRY_SOURCES).toHaveLength(60);
+  it("covers all 35 countries", () => {
+    expect(listTenderCountryCodes()).toHaveLength(35);
+    expect(new Set(listTenderCountryCodes()).size).toBe(35);
+    expect(TENDER_COUNTRY_SOURCES).toHaveLength(35);
   });
 
   it("grounds every adapter in a real, documented endpoint (nothing fabricated)", () => {
@@ -120,27 +118,16 @@ describe("Tender Bid Stage 6 — full adapter catalogue", () => {
       "adapters/oeffentlichevergabe.ts": "https://oeffentlichevergabe.de/api/notice-exports",
       "adapters/boamp.ts": "https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records",
       "adapters/tenderned.ts": "https://www.tenderned.nl/papi/tenderned-rs-tns/v2/publicaties",
-      "adapters/enotification.ts": "https://www.publicprocurement.be/",
       "adapters/placsp.ts": "https://contrataciondelsectorpublico.gob.es/sindicacion/sindicacion_643/licitacionesPerfilesContratanteCompleto3.atom",
-      "adapters/anac.ts": "https://dati.anticorruzione.it/opendata/api/ocds/releases",
       "adapters/ezamowienia.ts": "https://ezamowienia.gov.pl/mo-board/api/v1/notice",
       "adapters/udbud.ts": "https://udbud.dk/soegning/public/soegeresultat",
-      "adapters/hilma.ts": "https://www.hankintailmoitukset.fi/en/tender-notices",
-      "adapters/etenders.ts": "https://www.etenders.gov.ie/epps/cft/prepareCurrentOpportunities.do",
-      "adapters/doffin.ts": "https://doffin.no/notices",
       "adapters/simap.ts": "https://www.simap.ch/api/publications/v2/project/project-search",
       "adapters/austender.ts": "https://api.tenders.gov.au/ocds/findByDates/contractPublished",
-      "adapters/cppp.ts": "https://eprocure.gov.in/cppp/latestactivetenders",
-      "adapters/nocopo.ts": "https://nocopo.bpp.gov.ng/",
       "adapters/ppip.ts": "https://tenders.go.ke/api/active-tenders",
       "adapters/za-etenders.ts": "https://ocds-api.etenders.gov.za/api/OCDSReleases",
       "adapters/ghaneps.ts": "https://ghaneps.gov.gh/epps/quickSearchAction.do",
-      "adapters/etimad.ts": "https://tenders.etimad.sa/Tender/AllSupplierTendersForVisitorAsync",
       "adapters/ted.ts": "https://api.ted.europa.eu/v3/notices/search",
       "adapters/world-bank.ts": "https://search.worldbank.org/api/v2/procnotices",
-      "adapters/ungm.ts": "https://www.ungm.org/Public/Notice",
-      "adapters/afdb.ts": "https://www.afdb.org/en/documents/project-related-procurement/procurement-notices",
-      "adapters/adb.ts": "https://data.adb.org/dataset/operational-procurement-database",
     };
     for (const [file, url] of Object.entries(endpoints)) {
       expect(read(file), file).toContain(url);
@@ -151,29 +138,32 @@ describe("Tender Bid Stage 6 — full adapter catalogue", () => {
 describe("Tender Bid Stage 6 — HTML-listing scraper fails closed", () => {
   it("throws on a first page with no notice links so the source is flagged unhealthy", async () => {
     vi.stubGlobal("fetch", () => Promise.resolve(new Response("<html><body>no links here</body></html>", { status: 200 })));
-    await expect(doffinProvider.fetch({})).rejects.toThrow(/No notice links/);
+    await expect(ghanepsProvider.fetch({})).rejects.toThrow(/No notice links/);
   });
 
-  it("extracts server-rendered notice links and derives ids from query parameters", async () => {
+  it("extracts server-rendered notice links from the listing", async () => {
     const html =
       '<a href="/epps/cft/prepareViewCfTWS.do?resourceId=12345">Supply of office equipment for the department</a>';
     vi.stubGlobal("fetch", () => Promise.resolve(new Response(html, { status: 200 })));
-    const page = await etendersProvider.fetch({});
+    const page = await ghanepsProvider.fetch({});
     expect(page.items).toHaveLength(1);
     expect((page.items[0] as { url: string }).url).toContain("resourceId=12345");
   });
 
-  it("honours the declared href filter and derives an external id", () => {
-    const pageUrl = "https://www.etenders.gov.ie/epps/cft/prepareCurrentOpportunities.do?currentType=cft";
+  it("honours the declared href filter and derives an external id from the notice path", () => {
+    const pageUrl = "https://ghaneps.gov.gh/epps/quickSearchAction.do?searchSelect=6";
     const html =
-      '<a href="/epps/cft/prepareViewCfTWS.do?resourceId=777">Framework for maintenance services</a>' +
+      '<a href="/epps/notice/777">Framework for maintenance services</a>' +
       '<a href="/epps/viewInfo.do?id=1">Navigation chrome</a>';
-    const rows = extractListingLinks(html, { hrefIncludes: ["prepareViewCfTWS.do"], pageUrl });
+    const rows = extractListingLinks(html, { hrefIncludes: ["/epps/notice/"], pageUrl });
     expect(rows).toHaveLength(1);
-    expect(externalIdFromQueryParam(rows[0].url, "resourceId")).toBe("777");
-    const tender = normaliseEtendersRow(rows[0]);
+    const tender = normaliseGhanepsRow(rows[0]);
     expect(tender!.externalId).toBe("777");
-    expect(tender!.countryCode).toBe("IE");
+    expect(tender!.countryCode).toBe("GH");
+  });
+
+  it("can derive an external id from a notice URL query parameter", () => {
+    expect(externalIdFromQueryParam("https://ghaneps.gov.gh/epps/notice.do?resourceId=777", "resourceId")).toBe("777");
   });
 
   it("never invents fields for a scraped notice", () => {
@@ -247,25 +237,6 @@ describe("Tender Bid Stage 6 — country adapter normalisers", () => {
     expect(tender!.documents[0]?.url).toBe("https://tenders.go.ke/storage/Documents/spec.pdf");
   });
 
-  it("normalises an Etimad tender and defers the country to the source row", () => {
-    const tender = normaliseEtimadTender({
-      tenderId: 123,
-      tenderIdString: "abc-123",
-      referenceNumber: "REF-1",
-      tenderName: "Road maintenance",
-      agencyName: "Ministry of Transport",
-      tenderTypeName: "Competition",
-      submissionDate: "2026-11-01",
-      lastOfferPresentationDate: "2026-12-01",
-    });
-    expect(tender).not.toBeNull();
-    expect(tender!.externalId).toBe("abc-123");
-    expect(tender!.countryCode).toBe("");
-    expect(tender!.buyer).toBe("Ministry of Transport");
-    expect(tender!.sourceUrl).toBe("https://tenders.etimad.sa/Tender/DetailsForVisitor?STenderId=abc-123");
-    expect(tender!.bidCloseAt).not.toBeNull();
-  });
-
   it("normalises an e-Zamówienia notice and builds its notice page", () => {
     const tender = normaliseEzamowieniaNotice({
       noticeNumber: "2026/BZP 00001/01",
@@ -316,19 +287,6 @@ describe("Tender Bid Stage 6 — country adapter normalisers", () => {
     expect(tender!.countryCode).toBe("ZA");
     expect(tender!.buyer).toBe("National Treasury");
     expect(tender!.sourceUrl).toBe("https://www.etenders.gov.za/home/Download?blobName=abc");
-  });
-
-  it("normalises an ANAC (Italy) release", () => {
-    const tender = normaliseAnacRelease({
-      id: "ANAC-1",
-      ocid: "ocds-anac-1",
-      date: "2026-11-02T00:00:00Z",
-      tender: { title: "Fornitura di servizi", documents: [{ url: "https://dati.anticorruzione.it/doc/1" }] },
-      buyer: { name: "Comune di Muster" },
-    });
-    expect(tender).not.toBeNull();
-    expect(tender!.countryCode).toBe("IT");
-    expect(tender!.sourceUrl).toBe("https://dati.anticorruzione.it/doc/1");
   });
 
   it("normalises a BOAMP record and a TenderNed publication", () => {

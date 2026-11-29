@@ -659,6 +659,13 @@
       "when": 1794484800011,
       "tag": "0129_tender_country_expansion",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1794484800012,
+      "tag": "0130_tender_source_cleanup",
+      "breakpoints": true
     }
   ]
 }
