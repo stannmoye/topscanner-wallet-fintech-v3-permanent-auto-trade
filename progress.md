@@ -18,10 +18,16 @@ Follow-up to the entry below after re-checking the live portal.
   statuses, check-runs or repo webhooks for the commit, and the repo's only workflows are the manual
   `full-production-release.yml` and a one-off `apply-last2-replacement.yml`. So the host (Blitz Cloud) builds on
   demand, not on push: the live app must be rebuilt/restarted from `main` externally before any of these fixes appear.
-- Verification: `pnpm check` exit 0; tender tests **168 passed** (9 files).
-- Next: rebuild/redeploy the app from `main`, then trigger `adminOperations.tenderSources.fetchNow` (repeat runs as
-  needed — the cycle handles at most 25 sources) and confirm `au_austender`, `br_pncp`, `uk_find_a_tender` and
-  `za_etenders` all show `ok` on the admin portal.
+- Verification: `pnpm check` exit 0; tender tests **168 passed** (9 files). Live drain of the fixed adapters from
+  the sandbox: FTS 6 pages / 600 items (cursor window == request window, no 400), ZA 3 pages / 200 items then a clean
+  `nextCursor=null` end, PNCP 8 pages / 288 items across modalities with the empty modality#2 (`code 2`) returning
+  `items=0, nextCursor=2:1` instead of failing.
+- Deploy blocker observed live: the app answers `503 {"status":"asleep", … "A program cannot wake it. Opening it in a
+  browser does."}` from `dashboard.blitz.cloud`. Only a browser visit can wake it, and the running build predates the
+  fixes, so the corrected code cannot be exercised on the portal from an automated session.
+- Next: open `https://stan.prod.page` in a browser to wake the Blitz app (rebuilding `main` if the host requires a
+  deploy), then trigger `adminOperations.tenderSources.fetchNow` (repeat runs as needed — the cycle handles at most
+  25 sources) and confirm `au_austender`, `br_pncp`, `uk_find_a_tender` and `za_etenders` all show `ok`.
 
 ## 2026-11-29 (fix / tender source health) — make AusTender, PNCP, Find a Tender and ZA eTenders work
 
