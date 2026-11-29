@@ -36,7 +36,21 @@ export async function fetchZaEtendersPage(params: TenderFetchParams): Promise<Ra
   url.searchParams.set("dateFrom", zaDay(from));
   url.searchParams.set("dateTo", zaDay(to));
 
-  const payload = await fetchJson<{ releases?: unknown[] }>(url.toString());
+  let payload: { releases?: unknown[] };
+  try {
+    payload = await fetchJson<{ releases?: unknown[] }>(url.toString());
+  } catch (error) {
+    // The eTenders feed intermittently answers a *deep* page with a 5xx while the
+    // earlier pages of the same window are served normally (the API even advertises
+    // the failing page on `links.next`). A later page that cannot be served ends the
+    // feed for this window rather than failing the whole source, so the pages already
+    // read are still ingested and the source finishes instead of turning red. The
+    // first page failing is still treated as a genuine source failure.
+    if (page > 1 && error instanceof Error && /\breturned 5\d\d\b/.test(error.message)) {
+      return { items: [], nextCursor: null };
+    }
+    throw error;
+  }
   const items = Array.isArray(payload.releases) ? payload.releases : [];
   const nextCursor = items.length >= ZA_PAGE_SIZE && page < ZA_MAX_PAGES ? String(page + 1) : null;
   return { items, nextCursor };

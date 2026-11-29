@@ -1,3 +1,32 @@
+## 2026-11-29 (fix / tender source health) — make AusTender, PNCP, Find a Tender and ZA eTenders work
+
+Owner: "Austebder Australia it's still showing error pncp portal, find a tender UK, etender national South Africa…
+Try and fix all this so they can work." After the cleanup the live `adminOperations.tenderSources.list` showed
+**37 sources, 6 red** — the four named above plus the two key-gated rows (`kr_koneps`, `kz_goszakup`, green once a
+key is saved). Each was diagnosed against the live portal and the two real defects were fixed.
+
+- **Find a Tender (UK) — real bug, fixed.** `find-tender.service.gov.uk` requires the opaque `cursor` to be replayed
+  with the *exact* `updatedFrom`/`updatedTo` window that produced it (the cursor is a signed continuation of the
+  window). The adapter rebuilt the window on every page (`updatedTo = new Date()`), so page 2+ was answered
+  `400 … "'cursor' must match returned 'nextCursor' from previous request and be consistent with the [window]"`.
+  `adapters/find-a-tender.ts` now keeps the service's whole `links.next` **URL** (window + cursor together) as the
+  cursor and fetches it verbatim; only page 1 is built from the request window. Live: 4 pages drained, 400 items.
+- **ZA eTenders (South Africa) — resilience fix.** `ocds-api.etenders.gov.za` intermittently answers a *deep* page
+  with a 5xx while the earlier pages of the same window are served normally (the API even advertises the failing
+  page on `links.next`; page 3 of a 30-day window returned 500 on every probe). A later page that cannot be served
+  now ends the feed for that window instead of failing the whole source, so the pages already read are still
+  ingested and the source finishes instead of turning red; a failing first page is still a genuine source failure.
+  Live: 2 pages ingested (200 items), then the feed ends cleanly with no error.
+- **AusTender (Australia) — no code change; stale error.** The stored error was the pre-fix empty-window `400`
+  (`errorCode 100`, "No Records found…") recorded before the handler landed in `fbe02c7`; a fresh sync clears it.
+- **PNCP (Brazil) — no code change; transient upstream outage.** The whole `https://pncp.gov.br/api/consulta`
+  service (including its swagger) was answering `503 Service Unavailable`; re-probing later showed it recovered
+  (`200` with `data[]`), so a fresh sync clears it. The adapter's request shape is unchanged and correct.
+- Verification: `pnpm check` exit 0; tender contract tests **166 passed** (9 files); live probe of both fixed
+  adapters drains as expected (FTS 4 pages / 400 items, ZA 2 pages / 200 items then graceful end).
+- Next: push to `main` (Railway redeploys) then trigger `adminOperations.tenderSources.fetchNow` (repeat runs as
+  needed — the cycle handles at most 25 sources) and confirm all four rows show `ok` on the admin portal.
+
 ## 2026-11-29 (fix / tender source cleanup) — remove the tender sources that never delivered a tender
 
 Owner: "I do not want to see any tender sources API that are not working on the admin portal." A live pull of

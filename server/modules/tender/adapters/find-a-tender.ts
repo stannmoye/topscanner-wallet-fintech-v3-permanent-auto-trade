@@ -17,8 +17,16 @@ import {
  * `GET https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages` with
  * `updatedFrom`, `updatedTo`, `limit` and `cursor`. The response is an OCDS
  * release package: `{ releases: [ { ocid, id, date, tender, buyer, ... } ] }`,
- * with the next page advertised on `links.next`. Pagination follows the cursor
- * chain until it is exhausted.
+ * with the next page advertised on `links.next`.
+ *
+ * The service requires the opaque `cursor` to be replayed with the *exact*
+ * `updatedFrom`/`updatedTo` window that produced it — the cursor is a signed
+ * continuation of that window, so recomputing the window on the next request
+ * makes it inconsistent and the service answers `400` ("'cursor' must match
+ * returned 'nextCursor' from previous request and be consistent with the
+ * [window]"). Its `links.next`, therefore, is a *complete* URL carrying both
+ * the window and the cursor, and pagination follows that URL verbatim until it
+ * is exhausted.
  */
 const FTS_RELEASE_PACKAGES_URL = "https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages";
 const FTS_NOTICE_URL = "https://www.find-tender.service.gov.uk/Notice";
@@ -29,27 +37,39 @@ type FtsReleasePackage = {
   links?: { next?: string };
 };
 
-/** Extract the `cursor` query parameter from the package's `links.next` URL. */
+/**
+ * The next-page cursor: the service's own `links.next` URL, kept whole so the
+ * window and cursor travel together and the next request replays both exactly.
+ * Returns null when there is no further page.
+ */
 export function extractFtsNextCursor(links: { next?: string } | undefined): string | null {
   const next = pickString(links?.next);
   if (!next) return null;
   try {
-    const value = new URL(next).searchParams.get("cursor");
-    return value && value.trim() ? value : null;
+    return new URL(next, FTS_RELEASE_PACKAGES_URL).toString();
   } catch {
     return null;
   }
 }
 
-export async function fetchFindATenderPage(params: TenderFetchParams): Promise<RawTenderPage> {
+/** Build the first-page URL from the request window (the only page we construct ourselves). */
+function buildFirstFindATenderUrl(params: TenderFetchParams): string {
   const url = new URL(FTS_RELEASE_PACKAGES_URL);
   const from = params.since ?? new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   url.searchParams.set("updatedFrom", from.toISOString());
   url.searchParams.set("updatedTo", new Date().toISOString());
   url.searchParams.set("limit", String(FTS_PAGE_SIZE));
-  if (params.cursor) url.searchParams.set("cursor", params.cursor);
+  return url.toString();
+}
 
-  const payload = await fetchJson<FtsReleasePackage>(url.toString());
+export async function fetchFindATenderPage(params: TenderFetchParams): Promise<RawTenderPage> {
+  // A cursor is the service's own `links.next` URL (window + cursor together) and
+  // is requested verbatim; only the first page is built from the request window.
+  const requestUrl = params.cursor && /^https?:\/\//i.test(params.cursor)
+    ? params.cursor
+    : buildFirstFindATenderUrl(params);
+
+  const payload = await fetchJson<FtsReleasePackage>(requestUrl);
   const items = Array.isArray(payload.releases) ? payload.releases : [];
   return { items, nextCursor: extractFtsNextCursor(payload.links) };
 }
