@@ -13,10 +13,12 @@ own `links.next` URL), so the four remaining failures are no longer 400s — the
   (~240 req/min). Provider budgets are a per-IP, per-minute quota shared with the host's egress IP, so a burst
   spends it at once and the source turns red. `http.ts` now throws `TenderHttpError` carrying the status and parsed
   `Retry-After` (`parseRetryAfterMs` handles both the delta-seconds and HTTP-date forms); `ingest.ts` honours that
-  hint for a throttled status (`429`/`503`), waits whichever is longer between it and the exponential base, capped
-  at `TENDER_INGEST_MAX_RETRY_AFTER_MS` (120 s), and paces consecutive pages at `TENDER_INGEST_PAGE_DELAY_MS`
-  250 → **1200 ms** (~50 req/min, inside Kenya's published `X-RateLimit-Limit: 60`). The page loop re-fetches the
-  *same* cursor on retry, so a throttle hit mid-drain (e.g. Find a Tender's "try again in 2 minutes") self-heals
+  hint for a throttled status (`429`/`503`) and — when the source sends **no** `Retry-After` (Find a Tender's "try
+  again in 2 minutes", PNCP's "Aguarde alguns instantes") — waits a full cooldown (`TENDER_INGEST_THROTTLE_MIN_DELAY_MS`,
+  120 s) instead of the sub-second base, capped at `TENDER_INGEST_MAX_RETRY_AFTER_MS` (120 s). Consecutive pages are
+  now paced at `TENDER_INGEST_PAGE_DELAY_MS` 250 → **2000 ms** (~30 req/min, inside Kenya's published
+  `X-RateLimit-Limit: 60` even with the host's shared-IP contention — a live probe showed `X-RateLimit-Remaining: 55`
+  after one request). The page loop re-fetches the *same* cursor on retry, so a throttle hit mid-drain self-heals
   after the wait instead of failing the source. Retry-attempt cap (3) and exponential base (500 ms) unchanged.
 - **Japan KKJ — the search site is a client-rendered SPA, so scraping it can never yield a notice.** The adapter now
   reads the portal's documented, key-less XML search API (`GET https://www.kkj.go.jp/api/?Query=入札&Count=300&CFT_Issue_Date=<from>/<to>`)
@@ -24,7 +26,7 @@ own `links.next` URL), so the four remaining failures are no longer 400s — the
   ~20 MiB and trips the shared 16 MiB ceiling; a 7-day window keeps the body near 4 MiB). No identity, buyer, date
   or document is invented — only what the XML states. The portal constant `JAPAN_KKJ_PORTAL_URL` is retained so the
   stage-8 endpoint pin still holds.
-- Verification: `pnpm check` exit 0; tender contract tests **171 passed / 9 files** (was 168; +3 for the new
+- Verification: `pnpm check` exit 0; tender contract tests **172 passed / 9 files** (was 168; +4 for the new
   rate-limit coverage in `tender-stage6.contract.test.ts`). Live KKJ end-to-end via `tsx`: 300 items, 300/300
   normalisable. Sandbox probes of the four throttled endpoints all answer 200 (the sandbox egress IP is not
   rate-limited), confirming the 429s are host-egress-IP quota, not request shape.

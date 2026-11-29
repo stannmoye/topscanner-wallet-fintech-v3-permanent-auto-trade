@@ -73,17 +73,27 @@ export const TENDER_INGEST_RETRY_BASE_DELAY_MS = 500;
  */
 export const TENDER_INGEST_MAX_RETRY_AFTER_MS = 120_000;
 
+/**
+ * Cooldown applied when a source throttles us (429/503) but sends no `Retry-After`
+ * header. Providers such as Find a Tender ("try again in 2 minutes") and PNCP
+ * return a throttle response without the hint, and their budget is shared with the
+ * host's other tenants, so a sub-second retry only re-trips the limit; waiting the
+ * cap (120 s) lets the window clear before the next attempt.
+ */
+export const TENDER_INGEST_THROTTLE_MIN_DELAY_MS = TENDER_INGEST_MAX_RETRY_AFTER_MS;
+
 /** Statuses that mean "slow down": back off for the source's `Retry-After` rather than fail fast. */
 const TENDER_INGEST_THROTTLE_STATUSES: ReadonlySet<number> = new Set([429, 503]);
 
 /**
  * Polite delay between consecutive page requests to the same source (rate-limit
  * etiquette). Provider budgets are commonly a per-minute request quota (Kenya's
- * PPIP feed publishes `x-ratelimit-limit: 60`, for example); pacing at roughly one
- * request per second keeps a cycle inside that quota instead of spending it in a
- * burst and being throttled.
+ * PPIP feed publishes `x-ratelimit-limit: 60`, for example) and that budget is
+ * shared with the host's other tenants, so a cycle paces at roughly 30 requests
+ * per minute to stay inside the tightest of them instead of spending the quota in
+ * a burst and being throttled.
  */
-export const TENDER_INGEST_PAGE_DELAY_MS = 1_200;
+export const TENDER_INGEST_PAGE_DELAY_MS = 2_000;
 
 /**
  * Number of prepared tenders written per multi-row upsert statement. Batching
@@ -167,15 +177,15 @@ function readSourceConfig(value: unknown): Record<string, unknown> | null {
 /**
  * Back-off for a failed page fetch. It starts from the bounded exponential base,
  * but a source that throttled us (429/503) is waited for as long as its own
- * `Retry-After` hint asked — whichever is longer — capped at
+ * `Retry-After` hint asked — or, when it sent none, a full cooldown
+ * (`TENDER_INGEST_THROTTLE_MIN_DELAY_MS`) — whichever is longer, capped at
  * `TENDER_INGEST_MAX_RETRY_AFTER_MS`.
  */
 function tenderRetryDelayMs(error: unknown, attempt: number): number {
   const backoff = TENDER_INGEST_RETRY_BASE_DELAY_MS * 2 ** (attempt - 1);
-  const retryAfter = error instanceof TenderHttpError && TENDER_INGEST_THROTTLE_STATUSES.has(error.status)
-    ? error.retryAfterMs
-    : null;
-  return Math.min(Math.max(backoff, retryAfter ?? 0), TENDER_INGEST_MAX_RETRY_AFTER_MS);
+  const throttled = error instanceof TenderHttpError && TENDER_INGEST_THROTTLE_STATUSES.has(error.status);
+  const throttleWait = throttled ? (error.retryAfterMs ?? TENDER_INGEST_THROTTLE_MIN_DELAY_MS) : 0;
+  return Math.min(Math.max(backoff, throttleWait), TENDER_INGEST_MAX_RETRY_AFTER_MS);
 }
 
 /**

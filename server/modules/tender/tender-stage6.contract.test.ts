@@ -30,6 +30,7 @@ import {
   TENDER_INGEST_MAX_RETRY_AFTER_MS,
   TENDER_INGEST_PAGE_DELAY_MS,
   TENDER_INGEST_RETRY_BASE_DELAY_MS,
+  TENDER_INGEST_THROTTLE_MIN_DELAY_MS,
 } from "./ingest";
 import { readZipEntries } from "./zip";
 import { fetchJson, fetchText, parseRetryAfterMs, TenderHttpError, TENDER_HTTP_MAX_RESPONSE_BYTES } from "./http";
@@ -501,6 +502,15 @@ describe("Tender Bid Stage 6 — rate-limit (Retry-After) handling", () => {
     expect(code).toContain("TENDER_INGEST_MAX_RETRY_AFTER_MS");
     expect(TENDER_INGEST_MAX_RETRY_AFTER_MS).toBeGreaterThan(0);
     expect(TENDER_INGEST_MAX_RETRY_AFTER_MS).toBeLessThanOrEqual(300_000);
+  });
+
+  it("backs off a full cooldown when a throttle response carries no Retry-After", () => {
+    const code = stripComments(read("./ingest.ts"));
+    // A source that throttles without the hint (Find a Tender, PNCP) must still wait a
+    // real cooldown rather than the sub-second exponential base, which only re-trips it.
+    expect(code).toContain("TENDER_INGEST_THROTTLE_MIN_DELAY_MS");
+    expect(TENDER_INGEST_THROTTLE_MIN_DELAY_MS).toBeGreaterThanOrEqual(TENDER_INGEST_RETRY_BASE_DELAY_MS);
+    expect(TENDER_INGEST_THROTTLE_MIN_DELAY_MS).toBeLessThanOrEqual(TENDER_INGEST_MAX_RETRY_AFTER_MS);
   });
 });
 
