@@ -223,7 +223,11 @@ polling continuously, so the portal never depends on constant API traffic and th
 memory footprint. Each enabled source carries its own `expectedIntervalMs` (default 7 days) and is
 fetched only when it is due. An administrator may also trigger one immediate, audited cycle from the
 Sources console ("Fetch now"), which forces every enabled source to run regardless of its due time.
-1. For each enabled source that is due, call the adapter (paginated, rate-limited, retrying).
+1. For each enabled source that is due, call the adapter (paginated, rate-limited, retrying). A page
+   that fails after its bounded retries marks only that source (`error`), never the cycle; a rate-limit
+   (429/503) that interrupts a source only *after* it has already read a page is transient back-pressure
+   on a shared egress IP, so the pages already read are kept and the source is left `partial` (resuming
+   next cycle) rather than flagged `error`.
 2. Normalise (CPV/NAICS/category → canonical industry; currency kept with its code).
 3. Convert contract value to USD using a **fresh FX snapshot**; if the rate is missing/stale, keep the
    tender but mark the USD value unavailable (never guess) and exclude it from range filtering.

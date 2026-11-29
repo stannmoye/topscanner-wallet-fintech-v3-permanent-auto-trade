@@ -512,6 +512,17 @@ describe("Tender Bid Stage 6 — rate-limit (Retry-After) handling", () => {
     expect(TENDER_INGEST_THROTTLE_MIN_DELAY_MS).toBeGreaterThanOrEqual(TENDER_INGEST_RETRY_BASE_DELAY_MS);
     expect(TENDER_INGEST_THROTTLE_MIN_DELAY_MS).toBeLessThanOrEqual(TENDER_INGEST_MAX_RETRY_AFTER_MS);
   });
+
+  it("keeps a throttle that interrupts a drain in progress as partial, not error", () => {
+    const code = stripComments(read("./ingest.ts"));
+    // A 429/503 that stops us only after a page was already read is transient back-pressure
+    // (a shared egress IP), so the source ends as `partial` and resumes next cycle instead of
+    // being flagged `error`. A first-page throttle still fails the source.
+    expect(code).toContain("isThrottledMidDrain");
+    expect(code).toContain("isThrottledMidDrain(error, pages)");
+    expect(code).toMatch(/drained: false, highWater/);
+    expect(code).toContain('kind: "failed"');
+  });
 });
 
 describe("Tender Bid Stage 6 — PNCP empty-modality page", () => {

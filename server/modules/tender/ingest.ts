@@ -21,7 +21,9 @@ import type { FxRateSnapshot } from "../trading-wallet-fx";
  *
  * - a source with no implemented adapter is recorded as `no_adapter`, never guessed;
  * - a page that fails to fetch fails only that source (recorded as `error`), never the cycle,
- *   after a bounded number of retries with exponential back-off;
+ *   after a bounded number of retries with exponential back-off; a rate-limit (429/503)
+ *   that interrupts a source only after it has already read a page is instead kept as
+ *   `partial` (the pages read are retained) and resumed next cycle;
  * - consecutive page requests to one source are paced (rate-limit etiquette);
  * - one unreadable tender fails only that row (counted), never the page;
  * - a tender's USD value is only set when a fresh FX rate resolves; otherwise the
@@ -186,6 +188,18 @@ function tenderRetryDelayMs(error: unknown, attempt: number): number {
   const throttled = error instanceof TenderHttpError && TENDER_INGEST_THROTTLE_STATUSES.has(error.status);
   const throttleWait = throttled ? (error.retryAfterMs ?? TENDER_INGEST_THROTTLE_MIN_DELAY_MS) : 0;
   return Math.min(Math.max(backoff, throttleWait), TENDER_INGEST_MAX_RETRY_AFTER_MS);
+}
+
+/**
+ * Whether a failed page fetch is a rate-limit that interrupted a drain already in
+ * progress. When the source's own throttle (429/503) stops us only *after* we have
+ * already read at least one page, that is transient back-pressure on a shared egress
+ * IP — not a fault — so the pages already read are kept and the source ends the
+ * cycle as `partial` (resuming next cycle) rather than being flagged `error`. A
+ * throttle on the very first page (nothing read yet) still fails the source.
+ */
+function isThrottledMidDrain(error: unknown, pagesRead: number): boolean {
+  return pagesRead > 0 && error instanceof TenderHttpError && TENDER_INGEST_THROTTLE_STATUSES.has(error.status);
 }
 
 /**
@@ -508,8 +522,14 @@ async function ingestSource(
     try {
       page = await fetchPageWithRetry(adapter, { since, cursor, sourceKey: source.key, config });
     } catch (error) {
-      // Persist what earlier pages read before recording the source as failed.
+      // Persist what earlier pages read before deciding the source's outcome.
       await flush();
+      // A rate-limit that interrupts a drain already in progress is transient
+      // back-pressure, not a source fault: keep the pages read and end the drain as
+      // `partial` so the source is not flagged `error` and resumes on the next cycle.
+      if (isThrottledMidDrain(error, pages)) {
+        return { kind: "ok", pages, upserted, rowsFailed, drained: false, highWater };
+      }
       return { kind: "failed", error: sanitizeWorkerErrorMessage(error) };
     }
     const items = Array.isArray(page.items) ? page.items : [];

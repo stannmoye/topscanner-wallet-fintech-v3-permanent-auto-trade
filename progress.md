@@ -1,3 +1,31 @@
+## 2026-11-29 (fix / tender source health, cont. 3) — live verification + throttle-mid-drain = partial
+
+Owner: "It's online now please check it." Re-logged into the live admin portal (app awake, health `200`;
+login `200`) and verified the current build is the new code: the `systemDiagnostics` source inventory reports the
+**exact** byte sizes of the changed files (`adapters/kkj.ts` 6753, `ingest.ts` 27082, `http.ts` 8202,
+`adapters/ppip.ts` 4550) matching the local working tree, so the process is running the fixed `main`.
+
+- **Result:** live `adminOperations.tenderSources.list` = 37 sources, tally improved `{error:6}` → `{partial:17, ok:17, error:3}`.
+  All **five** sources the owner reported now read non-red: `au_austender` ok (100), `uk_find_a_tender` ok (9435),
+  `za_etenders` ok (207), `jp_kkj` ok (15, synced 2026-11-29T14:09:33Z — the new XML-API adapter works from the
+  host; the earlier `fetch failed` was a transient host-network blip), `br_pncp` partial (blue, 4884).
+- **One remaining non-key red:** `ke_ppip` (Kenya) `429 Too Many Attempts` on page 6. Confirmed provider behaviour:
+  `X-RateLimit-Limit: 60` per IP, and a live probe from the sandbox showed the budget already partly spent
+  (`Remaining: 31/60`) — the host shares its egress IP, so co-tenant traffic spends the per-minute quota even though
+  our own 2 s pacing stays ~30 req/min. Not a request-shape or code defect.
+- **Change (this increment):** a rate-limit that interrupts a source only *after* it has already read a page is now
+  treated as transient back-pressure, not a source fault. `ingest.ts` adds `isThrottledMidDrain(error, pagesRead)`;
+  on a throttled page fetch with `pages > 0` it keeps the pages already read and returns
+  `{ kind: "ok", drained: false }` → the source is recorded **`partial`** (blue) and resumes next cycle, instead of
+  **`error`** (red). A throttle on the very first page (nothing read) still fails the source. Spec §6 step 1 and the
+  module doc updated; new contract test added.
+- Verification: `pnpm check` exit 0 (tsc clean); `tender-stage6.contract.test.ts` **38 passed** (was 37; +1 for the
+  throttle-mid-drain rule).
+- Still red by design: `kr_koneps` / `kz_goszakup` (key-gated; owner previously chose to keep them). They need the
+  data.go.kr service key / Goszakup API token to go green.
+- Next: commit + push to `main`; on the next host wake the rebuild picks this up, then `fetchNow` cycles until
+  `ke_ppip` shows `partial` (blue). This increment does not add code paths that could green the two key-gated rows.
+
 ## 2026-11-29 (fix / tender source health, cont. 2) — 429 retry/Retry-After etiquette + Japan KKJ XML API
 
 Owner: "It's even 5 login to our portal and check again, still the 5 is not fixed." Re-logged into the live admin
