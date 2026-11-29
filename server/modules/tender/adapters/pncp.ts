@@ -76,9 +76,22 @@ export async function fetchPncpPage(params: TenderFetchParams): Promise<RawTende
   url.searchParams.set("pagina", String(page));
   url.searchParams.set("tamanhoPagina", String(PNCP_PAGE_SIZE));
 
-  const payload = await fetchJson<PncpResponse>(url.toString());
-  const items = readPncpContratacoes(payload);
-  const remaining = Number(payload.paginasRestantes ?? 0);
+  let payload: PncpResponse | null = null;
+  try {
+    payload = await fetchJson<PncpResponse>(url.toString());
+  } catch (error) {
+    // PNCP answers `204 No Content` with an empty body when a modality has no
+    // records in the window. That is "no rows for this modality", not a source
+    // failure, so it is treated as an empty page and the walk advances to the
+    // next modality. Any other unreadable body still fails the source.
+    if (error instanceof Error && /response begins with an empty body/.test(error.message)) {
+      payload = null;
+    } else {
+      throw error;
+    }
+  }
+  const items = payload ? readPncpContratacoes(payload) : [];
+  const remaining = payload ? Number(payload.paginasRestantes ?? 0) : 0;
   let nextCursor: string | null = null;
   if (remaining > 0) nextCursor = `${modalityIndex}:${page + 1}`;
   else if (modalityIndex + 1 < PNCP_MODALITY_CODES.length) nextCursor = `${modalityIndex + 1}:1`;

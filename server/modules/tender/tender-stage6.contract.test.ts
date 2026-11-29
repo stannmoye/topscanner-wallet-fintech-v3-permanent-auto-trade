@@ -19,6 +19,7 @@ import { normalisePpipTender } from "./adapters/ppip";
 import { normaliseEzamowieniaNotice } from "./adapters/ezamowienia";
 import { normaliseAustenderRelease } from "./adapters/austender";
 import { normaliseZaEtendersRelease } from "./adapters/za-etenders";
+import { pncpProvider } from "./adapters/pncp";
 import { normaliseBoampRecord } from "./adapters/boamp";
 import { normaliseTenderNedPublication } from "./adapters/tenderned";
 import { normaliseUdbudNotice } from "./adapters/udbud";
@@ -462,5 +463,22 @@ describe("Tender Bid Stage 6 — bounded memory on source responses", () => {
     const zip = Buffer.concat([localBuf, centralBuf, end]);
 
     expect(() => readZipEntries(zip)).toThrow(/over the .*byte limit/);
+  });
+});
+
+describe("Tender Bid Stage 6 — PNCP empty-modality page", () => {
+  it("treats a 204 no-content modality as an empty page and advances to the next modality", async () => {
+    // PNCP answers `204 No Content` (empty body) for a modality with no records;
+    // that must not fail the source — the walk moves to the next modality.
+    vi.stubGlobal("fetch", () => Promise.resolve(new Response(null, { status: 204 })));
+    await expect(pncpProvider.fetch({})).resolves.toEqual({ items: [], nextCursor: "1:1" });
+  });
+
+  it("still fails the source on a non-empty but unreadable body", async () => {
+    vi.stubGlobal("fetch", () => Promise.resolve(new Response("<html>maintenance</html>", {
+      status: 200,
+      headers: { "content-type": "text/html" },
+    })));
+    await expect(pncpProvider.fetch({})).rejects.toThrow(/Expected JSON/);
   });
 });

@@ -1,3 +1,28 @@
+## 2026-11-29 (fix / tender source health, cont.) — PNCP empty-modality page + deploy finding
+
+Follow-up to the entry below after re-checking the live portal.
+
+- **PNCP (Brazil) — real bug found and fixed.** A live probe of every modality over the 30-day window showed
+  `codigoModalidadeContratacao=2` answers `204 No Content` (empty body) while all other modalities answer `200`.
+  `fetchJson` threw `Expected JSON … response begins with an empty body` on that 204, so the whole source failed on a
+  modality that simply had no records. `adapters/pncp.ts` now treats an empty body as an empty page and advances to
+  the next modality; any non-empty unreadable body still fails the source. Added two focused tests
+  (`tender-stage6.contract.test.ts`). This supersedes the "no code change" note below: PNCP did need a code fix.
+- **Find a Tender (UK) / ZA eTenders — fixes confirmed correct, still not live.** Decoding the stored FTS error's
+  cursor proves it was produced by the *old* code: the request window (`…T08:05:40.705Z`) does not match the window
+  encoded in the cursor (`…T08:05:37.272Z`). The fixed adapter can only replay the service's own `links.next` URL
+  (window == cursor), so that error predates the fix.
+- **Deploy finding — pushing to `main` does not deploy.** `adminOperations.systemDiagnostics` reports
+  `application.sourceRevision: null` (the host sets neither `GIT_COMMIT_SHA` nor `SOURCE_VERSION`) and the running
+  process started ~07:47 UTC, *before* commit `a1d7169` was authored (08:06:53 UTC). GitHub shows no deployments,
+  statuses, check-runs or repo webhooks for the commit, and the repo's only workflows are the manual
+  `full-production-release.yml` and a one-off `apply-last2-replacement.yml`. So the host (Blitz Cloud) builds on
+  demand, not on push: the live app must be rebuilt/restarted from `main` externally before any of these fixes appear.
+- Verification: `pnpm check` exit 0; tender tests **168 passed** (9 files).
+- Next: rebuild/redeploy the app from `main`, then trigger `adminOperations.tenderSources.fetchNow` (repeat runs as
+  needed — the cycle handles at most 25 sources) and confirm `au_austender`, `br_pncp`, `uk_find_a_tender` and
+  `za_etenders` all show `ok` on the admin portal.
+
 ## 2026-11-29 (fix / tender source health) — make AusTender, PNCP, Find a Tender and ZA eTenders work
 
 Owner: "Austebder Australia it's still showing error pncp portal, find a tender UK, etender national South Africa…
