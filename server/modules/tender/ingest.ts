@@ -22,8 +22,9 @@ import type { FxRateSnapshot } from "../trading-wallet-fx";
  * - a source with no implemented adapter is recorded as `no_adapter`, never guessed;
  * - a page that fails to fetch fails only that source (recorded as `error`), never the cycle,
  *   after a bounded number of retries with exponential back-off; a rate-limit (429/503)
- *   that interrupts a source only after it has already read a page is instead kept as
- *   `partial` (the pages read are retained) and resumed next cycle;
+ *   that outlasts those retries is instead treated as transient back-pressure — whatever
+ *   pages were already read are kept and the source ends the cycle as `partial` (resuming
+ *   next cycle) rather than being flagged `error`;
  * - consecutive page requests to one source are paced (rate-limit etiquette);
  * - one unreadable tender fails only that row (counted), never the page;
  * - a tender's USD value is only set when a fresh FX rate resolves; otherwise the
@@ -191,15 +192,16 @@ function tenderRetryDelayMs(error: unknown, attempt: number): number {
 }
 
 /**
- * Whether a failed page fetch is a rate-limit that interrupted a drain already in
- * progress. When the source's own throttle (429/503) stops us only *after* we have
- * already read at least one page, that is transient back-pressure on a shared egress
- * IP — not a fault — so the pages already read are kept and the source ends the
- * cycle as `partial` (resuming next cycle) rather than being flagged `error`. A
- * throttle on the very first page (nothing read yet) still fails the source.
+ * Whether a failed page fetch is the source throttling us (429/503). A throttle is
+ * transient back-pressure on a shared egress IP — the provider answered and is asking
+ * us to slow down, not reporting a fault — so a throttle that outlasts the bounded
+ * retries ends the source as `partial` (keeping whatever pages were already read and
+ * resuming next cycle) rather than being flagged `error`, on the first page as much as
+ * mid-drain. A throttle that we could wait out through its own `Retry-After` never
+ * reaches here, so reaching here means the limit outlasted the retry window.
  */
-function isThrottledMidDrain(error: unknown, pagesRead: number): boolean {
-  return pagesRead > 0 && error instanceof TenderHttpError && TENDER_INGEST_THROTTLE_STATUSES.has(error.status);
+function isSourceThrottle(error: unknown): boolean {
+  return error instanceof TenderHttpError && TENDER_INGEST_THROTTLE_STATUSES.has(error.status);
 }
 
 /**
@@ -524,10 +526,10 @@ async function ingestSource(
     } catch (error) {
       // Persist what earlier pages read before deciding the source's outcome.
       await flush();
-      // A rate-limit that interrupts a drain already in progress is transient
+      // A rate-limit (429/503) that outlasts the bounded retries is transient
       // back-pressure, not a source fault: keep the pages read and end the drain as
       // `partial` so the source is not flagged `error` and resumes on the next cycle.
-      if (isThrottledMidDrain(error, pages)) {
+      if (isSourceThrottle(error)) {
         return { kind: "ok", pages, upserted, rowsFailed, drained: false, highWater };
       }
       return { kind: "failed", error: sanitizeWorkerErrorMessage(error) };

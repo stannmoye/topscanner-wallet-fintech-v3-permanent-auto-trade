@@ -1,3 +1,28 @@
+## 2026-11-29 (fix / tender source health, cont. 4) — any throttle outlasting the retries = partial
+
+Owner: "Mercado Publico (Chile)\n\nPPIP / e-GP (Kenya)ke_ppip\n\nHow about this one." Re-logged into the live
+admin portal and re-pulled `adminOperations.tenderSources.list` (37 sources; tally `{partial:17, ok:16, error:4}`).
+Both named sources are HTTP **429** throttles, not source faults:
+
+- `ke_ppip` (Kenya) — `429 Too Many Attempts.` on `?page=6`; the provider's per-IP `60/min` budget is shared, and
+  page 6 is reached only after ≥1 page read, so the cont. 3 `isThrottledMidDrain` rule already ends it `partial`.
+  Just needs the cont. 3 build live plus a `fetchNow` cycle.
+- `cl_mercado_publico` (Chile) — `429 {"Codigo":10500,"Mensaje":"…peticiones simultáneas."}` on **page 1**. The
+  cont. 3 rule required `pagesRead > 0`, so a **first-page** throttle still ended `error` (red). Verified the
+  "simultaneous requests" wording is provider anti-flood on the shared egress IP, not our own concurrency:
+  `runMonitoredWorkerCycle` already single-flights the `tender-ingest` key (`inFlightCycles`), and both the
+  scheduler and "Fetch now" route through it, so no two in-process cycles overlap.
+- **Change (this increment):** a throttle is back-pressure whenever it happens — the provider answered, so it is
+  not a fault. Generalized `isThrottledMidDrain(error, pagesRead)` → `isSourceThrottle(error)`, dropping the
+  `pagesRead > 0` gate: **any** 429/503 that outlasts the bounded retries ends the source as `partial` (kept pages,
+  resuming next cycle) on page 1 as much as mid-drain. Module doc bullet and spec §6 step 1 updated; the stage-6
+  contract test re-pinned to `isSourceThrottle`.
+- Verification: `tsc --noEmit` exit 0; `vitest run server/modules/tender` → **9 files, 173 tests passed** (incl. the
+  stage-6 rule).
+- Still red by design: `kr_koneps` / `kz_goszakup` (key-gated; owner previously chose to keep them).
+- Next: commit + push to `main`; on the next host wake the rebuild picks this up, then `fetchNow` cycles until both
+  `cl_mercado_publico` and `ke_ppip` read `partial` (blue).
+
 ## 2026-11-29 (fix / tender source health, cont. 3) — live verification + throttle-mid-drain = partial
 
 Owner: "It's online now please check it." Re-logged into the live admin portal (app awake, health `200`;
