@@ -25,6 +25,10 @@ Follow-up to the entry below after re-checking the live portal.
 - Deploy blocker observed live: the app answers `503 {"status":"asleep", … "A program cannot wake it. Opening it in a
   browser does."}` from `dashboard.blitz.cloud`. Only a browser visit can wake it, and the running build predates the
   fixes, so the corrected code cannot be exercised on the portal from an automated session.
+- Re-checked 2026-11-29 08:47 UTC: `GET https://stan.prod.page/` still returns the Blitz sleep gate
+  (`calculator is asleep · blitz.cloud`, HTTP 503) for both browser-UA and plain requests, so no program can wake it.
+  Tender suite re-run green: **168 passed / 9 files** at `5c4e5a7`. All four fixes remain committed and pushed; the
+  only outstanding item is the external wake/redeploy.
 - Next: open `https://stan.prod.page` in a browser to wake the Blitz app (rebuilding `main` if the host requires a
   deploy), then trigger `adminOperations.tenderSources.fetchNow` (repeat runs as needed — the cycle handles at most
   25 sources) and confirm `au_austender`, `br_pncp`, `uk_find_a_tender` and `za_etenders` all show `ok`.
