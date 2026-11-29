@@ -27,11 +27,12 @@ import { normalisePlacspEntry } from "./adapters/placsp";
 import {
   TENDER_INGEST_MAX_FETCH_ATTEMPTS,
   TENDER_INGEST_MAX_PAGES_PER_SOURCE,
+  TENDER_INGEST_MAX_RETRY_AFTER_MS,
   TENDER_INGEST_PAGE_DELAY_MS,
   TENDER_INGEST_RETRY_BASE_DELAY_MS,
 } from "./ingest";
 import { readZipEntries } from "./zip";
-import { fetchJson, fetchText, TENDER_HTTP_MAX_RESPONSE_BYTES } from "./http";
+import { fetchJson, fetchText, parseRetryAfterMs, TenderHttpError, TENDER_HTTP_MAX_RESPONSE_BYTES } from "./http";
 import { WORKER_HEALTH_REGISTRY } from "../../_core/workerHealth";
 
 const read = (relative: string) => readFileSync(new URL(relative, import.meta.url), "utf8");
@@ -463,6 +464,43 @@ describe("Tender Bid Stage 6 — bounded memory on source responses", () => {
     const zip = Buffer.concat([localBuf, centralBuf, end]);
 
     expect(() => readZipEntries(zip)).toThrow(/over the .*byte limit/);
+  });
+});
+
+describe("Tender Bid Stage 6 — rate-limit (Retry-After) handling", () => {
+  it("surfaces the HTTP status and the Retry-After hint on a rejected fetch", async () => {
+    vi.stubGlobal("fetch", () => Promise.resolve(new Response("slow down", {
+      status: 429,
+      headers: { "content-type": "text/plain", "retry-after": "31" },
+    })));
+    let error: unknown;
+    try {
+      await fetchText("https://example.org/feed");
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeInstanceOf(TenderHttpError);
+    expect((error as TenderHttpError).status).toBe(429);
+    expect((error as TenderHttpError).retryAfterMs).toBe(31_000);
+  });
+
+  it("parses both the delta-seconds and HTTP-date forms of Retry-After", () => {
+    expect(parseRetryAfterMs("31")).toBe(31_000);
+    expect(parseRetryAfterMs(null)).toBeNull();
+    expect(parseRetryAfterMs("")).toBeNull();
+    const parsed = parseRetryAfterMs(new Date(Date.now() + 5_000).toUTCString());
+    expect(parsed).not.toBeNull();
+    expect(parsed!).toBeGreaterThan(0);
+    expect(parsed!).toBeLessThanOrEqual(5_000);
+  });
+
+  it("honours the source's Retry-After within a bounded window in the ingestion worker", () => {
+    const code = stripComments(read("./ingest.ts"));
+    expect(code).toContain("TenderHttpError");
+    expect(code).toContain("retryAfterMs");
+    expect(code).toContain("TENDER_INGEST_MAX_RETRY_AFTER_MS");
+    expect(TENDER_INGEST_MAX_RETRY_AFTER_MS).toBeGreaterThan(0);
+    expect(TENDER_INGEST_MAX_RETRY_AFTER_MS).toBeLessThanOrEqual(300_000);
   });
 });
 

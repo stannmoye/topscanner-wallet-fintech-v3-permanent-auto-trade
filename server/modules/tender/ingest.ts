@@ -7,6 +7,7 @@ import { computeTenderDedupeGroup } from "./dedupe";
 import { deriveTenderStatus } from "./normalise";
 import { resolveTenderAdapter, type TenderAdapter } from "./registry";
 import { TENDER_SOURCE_DERIVED_FIELDS, readTenderOverrides, type TenderOverrides } from "./corrections";
+import { TenderHttpError } from "./http";
 import type { NormalizedTender } from "./provider";
 import type { FxRateSnapshot } from "../trading-wallet-fx";
 
@@ -63,8 +64,26 @@ export const TENDER_INGEST_MAX_FETCH_ATTEMPTS = 3;
 /** Base delay for the exponential back-off between page-fetch retries. */
 export const TENDER_INGEST_RETRY_BASE_DELAY_MS = 500;
 
-/** Polite delay between consecutive page requests to the same source (rate-limit etiquette). */
-export const TENDER_INGEST_PAGE_DELAY_MS = 250;
+/**
+ * Upper bound on how long one page-fetch retry waits after a source asked us to
+ * back off (`Retry-After` on a 429/503). Cloud hosts share an egress IP, so a
+ * provider's per-IP budget is often already partly spent by other tenants; a
+ * throttle is honoured for as long as it requested, capped here so one hostile
+ * portal cannot stall the whole cycle indefinitely.
+ */
+export const TENDER_INGEST_MAX_RETRY_AFTER_MS = 120_000;
+
+/** Statuses that mean "slow down": back off for the source's `Retry-After` rather than fail fast. */
+const TENDER_INGEST_THROTTLE_STATUSES: ReadonlySet<number> = new Set([429, 503]);
+
+/**
+ * Polite delay between consecutive page requests to the same source (rate-limit
+ * etiquette). Provider budgets are commonly a per-minute request quota (Kenya's
+ * PPIP feed publishes `x-ratelimit-limit: 60`, for example); pacing at roughly one
+ * request per second keeps a cycle inside that quota instead of spending it in a
+ * burst and being throttled.
+ */
+export const TENDER_INGEST_PAGE_DELAY_MS = 1_200;
 
 /**
  * Number of prepared tenders written per multi-row upsert statement. Batching
@@ -146,11 +165,27 @@ function readSourceConfig(value: unknown): Record<string, unknown> | null {
 }
 
 /**
+ * Back-off for a failed page fetch. It starts from the bounded exponential base,
+ * but a source that throttled us (429/503) is waited for as long as its own
+ * `Retry-After` hint asked — whichever is longer — capped at
+ * `TENDER_INGEST_MAX_RETRY_AFTER_MS`.
+ */
+function tenderRetryDelayMs(error: unknown, attempt: number): number {
+  const backoff = TENDER_INGEST_RETRY_BASE_DELAY_MS * 2 ** (attempt - 1);
+  const retryAfter = error instanceof TenderHttpError && TENDER_INGEST_THROTTLE_STATUSES.has(error.status)
+    ? error.retryAfterMs
+    : null;
+  return Math.min(Math.max(backoff, retryAfter ?? 0), TENDER_INGEST_MAX_RETRY_AFTER_MS);
+}
+
+/**
  * Fetch one page through the adapter with bounded retries and exponential
- * back-off. A transient failure (network blip, momentary 5xx) is retried; once
- * the attempt cap is reached the error propagates so the source is marked failed.
- * The caller passes the source's registry key and config so an adapter shared by
- * several sources (or driven by configuration) can route the request correctly.
+ * back-off. A transient failure (network blip, momentary 5xx) is retried; a
+ * rate-limit (`Retry-After`) is honoured for as long as the source asked before
+ * the next attempt; once the attempt cap is reached the error propagates so the
+ * source is marked failed. The caller passes the source's registry key and config
+ * so an adapter shared by several sources (or driven by configuration) can route
+ * the request correctly.
  */
 async function fetchPageWithRetry(
   adapter: TenderAdapter,
@@ -163,7 +198,7 @@ async function fetchPageWithRetry(
     } catch (error) {
       lastError = error;
       if (attempt < TENDER_INGEST_MAX_FETCH_ATTEMPTS) {
-        await sleep(TENDER_INGEST_RETRY_BASE_DELAY_MS * 2 ** (attempt - 1));
+        await sleep(tenderRetryDelayMs(error, attempt));
       }
     }
   }

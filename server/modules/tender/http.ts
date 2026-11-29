@@ -7,7 +7,9 @@
  * stall the ingestion cycle, and bounds each response body by size so one
  * oversized or hostile portal response cannot exhaust the process heap. Nothing
  * here retries: retry/back-off is the ingestion worker's responsibility so
- * policy lives in one place.
+ * policy lives in one place. It does surface each rejection's HTTP status and any
+ * `Retry-After` hint (see `TenderHttpError`) so that worker can honour a source's
+ * own throttle window instead of hammering it.
  */
 
 export const TENDER_USER_AGENT = "Arbitrade-tender-ingest/1.0 (+https://arbitrade.example; platform tender ingestion)";
@@ -87,13 +89,46 @@ async function readErrorExcerpt(response: Response, requestUrl: string): Promise
   }
 }
 
+/**
+ * A tender source answered with a non-2xx status. Carries the HTTP status and any
+ * `Retry-After` hint so the ingestion worker can tell a rate-limit/temporary
+ * throttle (back off and retry) apart from a hard rejection (fail the source).
+ */
+export class TenderHttpError extends Error {
+  readonly status: number;
+  readonly retryAfterMs: number | null;
+  constructor(message: string, details: { status: number; retryAfterMs?: number | null }) {
+    super(message);
+    this.name = "TenderHttpError";
+    this.status = details.status;
+    this.retryAfterMs = details.retryAfterMs ?? null;
+  }
+}
+
+/**
+ * Parse a `Retry-After` header into milliseconds from now. Both the delta-seconds
+ * form (`Retry-After: 31`) and the HTTP-date form are accepted; anything absent or
+ * unparseable yields null so the caller falls back to its own back-off.
+ */
+export function parseRetryAfterMs(value: string | null, nowMs: number = Date.now()): number | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/^\d+$/.test(trimmed)) return Math.max(0, Number(trimmed) * 1000);
+  const at = Date.parse(trimmed);
+  return Number.isFinite(at) ? Math.max(0, at - nowMs) : null;
+}
+
 /** Fetch a response, throwing a redaction-safe error when the source rejects the request. */
 export async function fetchResponse(url: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(url, withDefaults(init));
   if (!response.ok) {
     const contentType = response.headers.get("content-type")?.split(";")[0]?.slice(0, 80);
     const excerpt = await readErrorExcerpt(response, url);
-    throw new Error(`${safeRequestUrl(url)} returned ${response.status}${contentType ? ` (${contentType})` : ""}${excerpt}`);
+    throw new TenderHttpError(
+      `${safeRequestUrl(url)} returned ${response.status}${contentType ? ` (${contentType})` : ""}${excerpt}`,
+      { status: response.status, retryAfterMs: parseRetryAfterMs(response.headers.get("retry-after")) },
+    );
   }
   return response;
 }

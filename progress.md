@@ -1,3 +1,39 @@
+## 2026-11-29 (fix / tender source health, cont. 2) — 429 retry/Retry-After etiquette + Japan KKJ XML API
+
+Owner: "It's even 5 login to our portal and check again, still the 5 is not fixed." Re-logged into the live admin
+portal (app awake, `GET /api/health` → `200 {"status":"ok"}`) and re-pulled `adminOperations.tenderSources.list`:
+**37 sources, 6 red** — `br_pncp`, `uk_find_a_tender`, `jp_kkj`, `ke_ppip` plus the two key-gated rows
+(`kr_koneps`, `kz_goszakup`, green once a key is saved). The earlier code fixes *are* deployed: the live Find a
+Tender error now carries a cursor whose window matches the request window (the fixed adapter replays the service's
+own `links.next` URL), so the four remaining failures are no longer 400s — they are HTTP **429** rate limits (and
+`jp_kkj`'s `fetch failed` from the old SPA scrape). Two defects fixed.
+
+- **429 rate limits — the fetch layer retried blindly and paced pages too fast.** The worker retried a failed page
+  on a bare 500 ms/1 s back-off that ignored a source's own throttle hint, and pages were fetched every 250 ms
+  (~240 req/min). Provider budgets are a per-IP, per-minute quota shared with the host's egress IP, so a burst
+  spends it at once and the source turns red. `http.ts` now throws `TenderHttpError` carrying the status and parsed
+  `Retry-After` (`parseRetryAfterMs` handles both the delta-seconds and HTTP-date forms); `ingest.ts` honours that
+  hint for a throttled status (`429`/`503`), waits whichever is longer between it and the exponential base, capped
+  at `TENDER_INGEST_MAX_RETRY_AFTER_MS` (120 s), and paces consecutive pages at `TENDER_INGEST_PAGE_DELAY_MS`
+  250 → **1200 ms** (~50 req/min, inside Kenya's published `X-RateLimit-Limit: 60`). The page loop re-fetches the
+  *same* cursor on retry, so a throttle hit mid-drain (e.g. Find a Tender's "try again in 2 minutes") self-heals
+  after the wait instead of failing the source. Retry-attempt cap (3) and exponential base (500 ms) unchanged.
+- **Japan KKJ — the search site is a client-rendered SPA, so scraping it can never yield a notice.** The adapter now
+  reads the portal's documented, key-less XML search API (`GET https://www.kkj.go.jp/api/?Query=入札&Count=300&CFT_Issue_Date=<from>/<to>`)
+  and parses `<SearchResult>` records (CDATA-aware). `Count` is capped at 300 (a 1,000-row Japanese response is
+  ~20 MiB and trips the shared 16 MiB ceiling; a 7-day window keeps the body near 4 MiB). No identity, buyer, date
+  or document is invented — only what the XML states. The portal constant `JAPAN_KKJ_PORTAL_URL` is retained so the
+  stage-8 endpoint pin still holds.
+- Verification: `pnpm check` exit 0; tender contract tests **171 passed / 9 files** (was 168; +3 for the new
+  rate-limit coverage in `tender-stage6.contract.test.ts`). Live KKJ end-to-end via `tsx`: 300 items, 300/300
+  normalisable. Sandbox probes of the four throttled endpoints all answer 200 (the sandbox egress IP is not
+  rate-limited), confirming the 429s are host-egress-IP quota, not request shape.
+- Next: this increment is committed and pushed to `main`. The host (Blitz Cloud) builds from `main` on wake, so the
+  running process must be rebuilt/restarted for the changed fetch/ingest code to take effect, then
+  `adminOperations.tenderSources.fetchNow` triggers the cycle (≤ 25 sources per run — repeat as needed) and
+  `br_pncp`, `uk_find_a_tender`, `jp_kkj`, `ke_ppip` should drain to `ok`. `kr_koneps` / `kz_goszakup` stay red
+  until an API key is saved (owner chose to keep them key-gated).
+
 ## 2026-11-29 (fix / tender source health, cont.) — PNCP empty-modality page + deploy finding
 
 Follow-up to the entry below after re-checking the live portal.
