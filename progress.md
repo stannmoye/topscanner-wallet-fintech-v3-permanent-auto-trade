@@ -1,3 +1,34 @@
+## 2026-11-30 (feat / tender) — instant index-backed catalogues + desk cap 18,000 → 76,000
+
+Owner: "we want customers to be able to see instant catalogs when they click the menu, like while fetching the
+18k records if it fetches 50 first display the 50 while it's still fetching others … also do the same in the
+admin side for large fetch like that, we will now increase the tender cap from 18000 now to 76000 cap so we
+will have more and more and cover all the countries in the world if possible add more APIs."
+
+- **Instant head read — `server/modules/tender/customerDesk.ts`.** New `TENDER_DESK_HEAD_ROWS = 60` and
+  `getTenderDeskHead(limit)`: one index-backed `ORDER BY publishedAt DESC, id DESC LIMIT n` join to
+  `tender_sources`, grouped exactly like the full read (new `TenderDeskHead` type). It is a strict prefix of the
+  full read's ordering, so the full catalogue replaces it seamlessly. Exposed as `customer.tender.overviewHead`.
+- **Desk cap raised 18,000 → 76,000 — same file.** `TENDER_DESK_MAX_ROWS = 76000`.
+- **Customer desk paints the head immediately — `client/src/components/CustomerTenderBid.tsx`.** Queries
+  `overviewHead` alongside `overview`; `tenders = overview.data?.tenders || head.data?.tenders || []`, so rows
+  show the moment the menu opens, with a `tb-loading-more` notice while the full catalogue is still loading.
+  Refresh refetches both. New `tb-loading-more` style in `tender-bid.css`.
+- **Admin desk head — `server/modules/tender/admin.ts`.** New `TENDER_ADMIN_HEAD_ROWS = 60` and
+  `listTendersForAdminHead(limit)` (`ORDER BY lastSyncedAt DESC, id DESC LIMIT n`), exposed as
+  `tenderCorrections.listHead`. `AdminTenderBid.tsx` uses it only when no filter is set (`noFilters`), so the
+  painted rows always match what the filtered list would show.
+- **Index-backed reads — `drizzle/schema.ts` + `drizzle/0135_tender_desk_performance.sql`.** Three covering
+  indexes: `tenders_published_id_idx (publishedAt,id)`, `tenders_country_published_id_idx (countryCode,publishedAt,id)`,
+  `tenders_last_synced_id_idx (lastSyncedAt,id)`; journal entry `0135_tender_desk_performance` (idx 99).
+- **Tests.** New `tender-stage13.contract.test.ts` (cap raise; customer + admin head readers, tRPC and client
+  wiring; schema indexes; migration + journal). Updated pins: `tender-stage3` (customerDesk import),
+  `tender-stage5` (admin import), `tender-stage7` / `tender-stage11` (cap 18,000 → 76,000).
+- **Docs.** `docs/TENDER_BID_SPECIFICATION.md` §8 gains the instant-head bullet and the 76,000 cap; §11 gains Stage 13.
+- Verification: `pnpm check` (tsc) exit 0; tender suite **256 passed**; full `vitest run` **2,116 passed / 42 skipped**;
+  `pnpm build` exit 0.
+- Commit `ce6fa05` pushed to `main`.
+
 ## 2026-11-30 (fix / tender fee model) — qualification amount auto-assigned inside the owner-locked 0.067%–0.26% band
 
 Owner: "In the tender bid … we are automatically assigning the qualification amount using a range automatically.
