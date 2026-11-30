@@ -1,3 +1,38 @@
+## 2026-11-30 (fix + feat / tender) — Chile Mercado Público keyless OCDS; UNDP world-wide feed
+
+Owner: "Let's fix the tender sources mercado publico Chile, it's showing error login into the live portal …
+You can add more APIs from more countries but … test that this APIs are working in real time before deciding to add it."
+Chosen path (owner picked "Add more multi-country feeds"): add supranational feeds that each cover many countries
+at once, each live-verified before adding.
+
+- **Chile fixed — `server/modules/tender/adapters/mercado-publico.ts`.** The source failed closed because the
+  old `/servicios/v1/publico/licitaciones.json` feed required a per-account `ticket` and the live portal answered
+  `{"Codigo":203,"Mensaje":"Ticket no válido."}`. It now reads ChileCompra's **keyless OCDS** API —
+  `…/APISOCDS/OCDS/listaOCDSAgnoMes/{year}/{month}/{offset}/{count}` for the monthly index and
+  `…/APISOCDS/OCDS/tender/{code}` for each release package, with bounded detail concurrency (6) and a per-cycle
+  record ceiling (150). Amounts are CLP (scale 0). The obsolete `chilecompra` credential spec
+  (`server/modules/tender/credentials.ts`) and the `CHILECOMPRA_TICKET` env var (`.env.example`) are removed;
+  the health/diagnostic entry in `server/_core/apiHealth.ts` is dropped with them.
+- **UNDP world-wide feed added — `server/modules/tender/adapters/undp.ts`.** A single keyless, server-rendered
+  listing (`https://procurement-notices.undp.org/search.cfm`) that surfaces ~1,000 current notices across
+  **134 countries**. Rows are read from the `vacanciesTable` anchors (`view_notice.cfm`/`view_negotiation.cfm`),
+  de-duplicated by URL; the office cell (`UNDP-FJI/FIJI`) resolves to an ISO alpha-2 code, and the deadline
+  (`DD-Mon-YY HH:MM AM/PM`, stated in New York time) is converted to UTC with a DST-safe two-pass offset lookup.
+  Fails closed: an unreadable/empty listing yields no notices and flags the source unhealthy. Nothing is
+  invented — documents/industry/type/amount are left null.
+- **Registry + catalogue + seed — `registry.ts`, `source-registry.ts`, `drizzle/0134_tender_supranational_expansion.sql`.**
+  UNDP registered as `kind: "private"` / `countryCode: ""`, appended to `TENDER_SUPRANATIONAL_SOURCES` (now
+  **EU TED, World Bank, UNDP**), and seeded idempotently (`ON DUPLICATE KEY UPDATE` refreshes only
+  `label`/`countryCode`/`kind`/`adapter`). Journal entry idx 98. Two `countries.ts` aliases added
+  (`UNCDF/CONGO, DEM. REPUBLIC`, `UNDP-PAL/PALESTINIAN TERRITORIES`).
+- **Tests.** New `server/modules/tender/tender-stage12.contract.test.ts` (9 cases) pins the extractor,
+  normaliser, DST conversions, country resolution and fail-closed behaviour. Updated the pinning counts in
+  `tender-stage1`/`6`/`11`. Updated `docs/TENDER_BID_SPECIFICATION.md` ("3 world-wide feeds" + Stage 12 row).
+- Verification (live): UNDP homepage/list HTTP 200; in-process `undpProvider.fetch({})` returned 1,000 items,
+  nextCursor null; **1000/1000 rows normalised, 134 distinct countries**. `pnpm check` (tsc) exit 0; tender
+  tests **241 passed**; full `vitest run` **2,101 passed / 42 skipped**; `pnpm build` exit 0.
+- Commit `a3ea6fb` (17 files, +635/−85), pushed to `main`.
+
 ## 2026-11-30 (feat / tender coverage expansion) — ~18,000-tender desk across ~170 countries
 
 Owner: "make it be able to get up to like 18000 tenders, so we are expanding the API to be able to get more
