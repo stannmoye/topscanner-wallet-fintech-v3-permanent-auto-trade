@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import {
-  Activity, AlertTriangle, ArrowUpRight, BarChart3, Building2, CalendarClock, Check,
+  Activity, AlertTriangle, ArrowUpRight, Banknote, BarChart3, Building2, CalendarClock, Check,
   ChevronRight, Coins, Gauge, Gavel, HandCoins, HeartPulse, Info, Landmark, Layers3, Leaf,
   LayoutGrid, Music, Percent, PieChart, RefreshCw, Scale, ShieldCheck, Sparkles, Sprout,
   TrendingUp, Zap, type LucideIcon,
@@ -10,7 +10,7 @@ import { formatCompactCurrency, formatPercent, projectCompoundGrowth } from "@/l
 import "./customer-portfolio-intelligence.css";
 
 type Push = (message: string) => void;
-type ViewId = "overview" | "allocation" | "desks" | "yield" | "currencies" | "signals" | "timeline" | "health" | "projection";
+type ViewId = "overview" | "allocation" | "rebalance" | "desks" | "compare" | "yield" | "distributions" | "currencies" | "signals" | "timeline" | "activity" | "health" | "risk" | "projection";
 
 type DeskMeta = { id: string; label: string; section: string; icon: LucideIcon };
 type Tone = "mint" | "blue" | "amber" | "coral" | "violet";
@@ -33,12 +33,17 @@ const DESKS: DeskMeta[] = [
 const VIEWS: Array<{ id: ViewId; label: string; blurb: string; icon: LucideIcon }> = [
   { id: "overview", label: "Overview", blurb: "Whole portfolio in one view", icon: Gauge },
   { id: "allocation", label: "Allocation", blurb: "Capital split across the desks", icon: PieChart },
+  { id: "rebalance", label: "Rebalance", blurb: "Target vs actual across desks", icon: Scale },
   { id: "desks", label: "Desk board", blurb: "Every main menu desk", icon: LayoutGrid },
+  { id: "compare", label: "Compare", blurb: "Desks ranked side by side", icon: BarChart3 },
   { id: "yield", label: "Returns", blurb: "Return on deployed capital", icon: Percent },
+  { id: "distributions", label: "Income", blurb: "Realised & expected income", icon: Banknote },
   { id: "currencies", label: "Currencies", blurb: "Currency exposure in USD", icon: Coins },
   { id: "signals", label: "Signals", blurb: "Opportunity quality & capture", icon: Activity },
   { id: "timeline", label: "Timeline", blurb: "Maturities and settlements", icon: CalendarClock },
+  { id: "activity", label: "Activity", blurb: "Recent wallet ledger movements", icon: RefreshCw },
   { id: "health", label: "Health", blurb: "Diversification score", icon: HeartPulse },
+  { id: "risk", label: "Risk radar", blurb: "Desk feed & loss signals", icon: AlertTriangle },
   { id: "projection", label: "Projection", blurb: "Blended-yield growth", icon: TrendingUp },
 ];
 
@@ -48,9 +53,19 @@ const nav = (id: string) => { window.dispatchEvent(new CustomEvent("arbitrade:cu
 const asArray = (value: unknown): any[] => (Array.isArray(value) ? value : []);
 const dateMs = (value: unknown): number => { if (!value) return 0; const t = new Date(value as string).getTime(); return Number.isFinite(t) ? t : 0; };
 
+function usePersistentState<T>(key: string, initial: T): [T, (value: T) => void] {
+  const [state, setState] = useState<T>(() => {
+    if (typeof window === "undefined") return initial;
+    try { const stored = window.localStorage.getItem(key); return stored ? (JSON.parse(stored) as T) : initial; } catch { return initial; }
+  });
+  const update = (value: T) => { setState(value); try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable — keep in-memory value only */ } };
+  return [state, update];
+}
+
 type DeskView = {
   meta: DeskMeta; committedUsd: number; activeCount: number; returnUsd: number;
   returnKind: "realised" | "expected" | "none"; positions: any[]; isLoading: boolean; isError: boolean;
+  writtenOff: number; degraded: boolean; warning: string;
 };
 
 /* --------------------------------- Shell helpers --------------------------------- */
@@ -173,13 +188,16 @@ function usePortfolio() {
   const desks: DeskView[] = useMemo(() => {
     const summaryOf = (query: any) => (query?.data?.summary ?? {}) as any;
     const positionsOf = (query: any) => asArray(query?.data?.positions);
-    const simple = (meta: DeskMeta, query: any, opts: { committedKeys: string[]; returnKey?: string; returnKind: "realised" | "expected" | "none"; activeKeys: string[] }): DeskView => {
+    const simple = (meta: DeskMeta, query: any, opts: { committedKeys: string[]; returnKey?: string; returnKind: "realised" | "expected" | "none"; activeKeys: string[]; writtenOffKey?: string }): DeskView => {
       const summary = summaryOf(query);
+      const data: any = query?.data;
       const committedMinor = opts.committedKeys.reduce((found, key) => found || num(summary[key]), 0);
       return {
         meta, committedUsd: committedMinor / 100, activeCount: opts.activeKeys.reduce((found, key) => found || num(summary[key]), 0),
         returnUsd: opts.returnKey ? num(summary[opts.returnKey]) / 100 : 0, returnKind: opts.returnKind,
         positions: positionsOf(query), isLoading: Boolean(query?.isLoading), isError: Boolean(query?.isError),
+        writtenOff: opts.writtenOffKey ? num(summary[opts.writtenOffKey]) : 0,
+        degraded: Boolean(data?.degraded), warning: String(data?.storeWarning || ""),
       };
     };
 
@@ -197,16 +215,16 @@ function usePortfolio() {
     return [
       simple(DESKS[0], treasuryQ, { committedKeys: ["investedMinor"], returnKey: "expectedProfitMinor", returnKind: "expected", activeKeys: ["activePositions"] }),
       simple(DESKS[1], cooperateQ, { committedKeys: ["purchasedMinor"], returnKind: "none", activeKeys: ["activePurchases"] }),
-      simple(DESKS[2], litigationQ, { committedKeys: ["committedMinor"], returnKey: "realisedMinor", returnKind: "realised", activeKeys: ["activePositions"] }),
-      simple(DESKS[3], ipQ, { committedKeys: ["committedMinor"], returnKey: "realisedMinor", returnKind: "realised", activeKeys: ["activePositions"] }),
-      simple(DESKS[4], musicQ, { committedKeys: ["committedMinor"], returnKey: "realisedMinor", returnKind: "realised", activeKeys: ["activePositions"] }),
-      simple(DESKS[5], agroQ, { committedKeys: ["committedMinor"], returnKey: "realisedMinor", returnKind: "realised", activeKeys: ["activePositions"] }),
-      simple(DESKS[6], carbonQ, { committedKeys: ["committedMinor"], returnKey: "realisedMinor", returnKind: "realised", activeKeys: ["activePositions"] }),
-      simple(DESKS[7], greenQ, { committedKeys: ["committedMinor"], returnKey: "realisedMinor", returnKind: "realised", activeKeys: ["activePositions"] }),
+      simple(DESKS[2], litigationQ, { committedKeys: ["committedMinor"], returnKey: "realisedMinor", returnKind: "realised", activeKeys: ["activePositions"], writtenOffKey: "writtenOffPositions" }),
+      simple(DESKS[3], ipQ, { committedKeys: ["committedMinor"], returnKey: "realisedMinor", returnKind: "realised", activeKeys: ["activePositions"], writtenOffKey: "writtenOffPositions" }),
+      simple(DESKS[4], musicQ, { committedKeys: ["committedMinor"], returnKey: "realisedMinor", returnKind: "realised", activeKeys: ["activePositions"], writtenOffKey: "writtenOffPositions" }),
+      simple(DESKS[5], agroQ, { committedKeys: ["committedMinor"], returnKey: "realisedMinor", returnKind: "realised", activeKeys: ["activePositions"], writtenOffKey: "writtenOffPositions" }),
+      simple(DESKS[6], carbonQ, { committedKeys: ["committedMinor"], returnKey: "realisedMinor", returnKind: "realised", activeKeys: ["activePositions"], writtenOffKey: "writtenOffPositions" }),
+      simple(DESKS[7], greenQ, { committedKeys: ["committedMinor"], returnKey: "realisedMinor", returnKind: "realised", activeKeys: ["activePositions"], writtenOffKey: "writtenOffPositions" }),
       simple(DESKS[8], lendingQ, { committedKeys: ["committedMinor"], returnKey: "realisedMinor", returnKind: "realised", activeKeys: ["activePositions"] }),
-      { meta: DESKS[9], committedUsd: miningValue, activeCount: asArray(miningData?.packages).length, returnUsd: 0, returnKind: "none", positions: [], isLoading: Boolean(miningQ.isLoading), isError: Boolean(miningQ.isError) },
-      { meta: DESKS[10], committedUsd: stakeCommitted, activeCount: num(stakeData?.summary?.activePositions), returnUsd: stakeRewards, returnKind: "realised", positions: stakePositions, isLoading: Boolean(stakeQ.isLoading), isError: Boolean(stakeQ.isError) },
-      { meta: DESKS[11], committedUsd: 0, activeCount: asArray(tenderData?.bids).length, returnUsd: 0, returnKind: "none", positions: [], isLoading: Boolean(tenderQ.isLoading), isError: Boolean(tenderQ.isError) },
+      { meta: DESKS[9], committedUsd: miningValue, activeCount: asArray(miningData?.packages).length, returnUsd: 0, returnKind: "none", positions: [], isLoading: Boolean(miningQ.isLoading), isError: Boolean(miningQ.isError), writtenOff: 0, degraded: false, warning: "" },
+      { meta: DESKS[10], committedUsd: stakeCommitted, activeCount: num(stakeData?.summary?.activePositions), returnUsd: stakeRewards, returnKind: "realised", positions: stakePositions, isLoading: Boolean(stakeQ.isLoading), isError: Boolean(stakeQ.isError), writtenOff: 0, degraded: false, warning: "" },
+      { meta: DESKS[11], committedUsd: 0, activeCount: asArray(tenderData?.bids).length, returnUsd: 0, returnKind: "none", positions: [], isLoading: Boolean(tenderQ.isLoading), isError: Boolean(tenderQ.isError), writtenOff: 0, degraded: false, warning: "" },
     ];
   }, [treasuryQ, cooperateQ, litigationQ, ipQ, musicQ, agroQ, carbonQ, greenQ, lendingQ, miningQ, stakeQ, tenderQ, toUsd]);
 
@@ -241,11 +259,16 @@ function Overview({ data, onOpen }: { data: Portfolio; onOpen: (id: ViewId) => v
     <div className="pi-card-grid">
       {[
         { id: "allocation" as ViewId, icon: PieChart, title: "Allocation map", copy: "See how capital is split across the desks." },
+        { id: "rebalance" as ViewId, icon: Scale, title: "Rebalance", copy: "Target vs actual allocation across your desks." },
         { id: "desks" as ViewId, icon: LayoutGrid, title: "Desk board", copy: "Every main menu desk, measured and one tap away." },
+        { id: "compare" as ViewId, icon: BarChart3, title: "Compare desks", copy: "Rank every desk by capital, positions or return." },
         { id: "yield" as ViewId, icon: Percent, title: "Return on capital", copy: "Realised and expected return per desk." },
+        { id: "distributions" as ViewId, icon: Banknote, title: "Income", copy: "Realised and expected income by desk." },
         { id: "currencies" as ViewId, icon: Coins, title: "Currency exposure", copy: "Your value in USD by currency." },
         { id: "signals" as ViewId, icon: Activity, title: "Signal quality", copy: "Live opportunity quality and capture." },
+        { id: "activity" as ViewId, icon: RefreshCw, title: "Activity", copy: "Recent wallet ledger movements." },
         { id: "health" as ViewId, icon: HeartPulse, title: "Health score", copy: "Diversification and concentration read-out." },
+        { id: "risk" as ViewId, icon: AlertTriangle, title: "Risk radar", copy: "Feed health and written-off positions." },
       ].map((item) => { const Icon = item.icon; return <button type="button" className="pi-card" key={item.id} onClick={() => onOpen(item.id)}><span className="pi-card-icon"><Icon size={18} /></span><span className="pi-card-copy"><strong>{item.title}</strong><small>{item.copy}</small></span><ChevronRight size={16} className="pi-card-arrow" /></button>; })}
     </div>
     {top.length > 0 && <Panel icon={TrendingUp} kicker="Largest exposures" title="Where your capital sits" description="The desks carrying the most weight right now.">
@@ -468,6 +491,193 @@ function Projection({ data }: { data: Portfolio }) {
   </div>;
 }
 
+/* -------- Distributions (income) -------- */
+function Distributions({ data }: { data: Portfolio }) {
+  const rows = data.desks
+    .filter((desk) => desk.returnKind !== "none" && desk.returnUsd > 0)
+    .map((desk) => ({
+      label: desk.meta.label,
+      value: desk.returnUsd,
+      display: usd(desk.returnUsd),
+      sub: desk.returnKind === "expected" ? "Expected" : "Recorded",
+      tone: (desk.returnKind === "expected" ? "amber" : "mint") as Tone,
+    }))
+    .sort((a, b) => b.value - a.value);
+  const realised = data.realisedUsd;
+  const expected = data.expectedUsd;
+  const income = realised + expected;
+  const payers = data.desks.filter((desk) => desk.returnKind === "realised" && desk.returnUsd > 0).length;
+  const realisedShare = income > 0 ? (realised / income) * 100 : 0;
+  return <div className="pi-grid-stack">
+    <div className="pi-stat-row">
+      <Stat label="Recorded income" value={usd(realised)} tone="mint" detail="Realised across desks" />
+      <Stat label="Expected income" value={usd(expected)} tone="amber" detail="Not yet settled" />
+      <Stat label="Income desks" value={String(payers)} tone="blue" detail={`of ${data.investmentDesks.length}`} />
+      <Stat label="Total pipeline" value={usd(income)} tone="violet" />
+    </div>
+    <Panel icon={Banknote} kicker="Income" title="Income by desk" description="The profit each main-menu desk has recorded against the capital you committed.">
+      {rows.length ? <Bars rows={rows} /> : <div className="pi-empty"><Banknote size={22} /><strong>No income recorded yet</strong><span>Desk income appears as soon as a position reports realised or expected profit.</span></div>}
+    </Panel>
+    <Panel icon={PieChart} kicker="Quality" title="Recorded vs expected" description="How much of your desk income is already realised rather than still expected.">
+      <div className="pi-split">
+        <Ring value={realisedShare} label={`${Math.round(realisedShare)}%`} sublabel="realised" tone={realisedShare >= 60 ? "mint" : realisedShare >= 30 ? "amber" : "coral"} />
+        <div className="pi-grid-stack">
+          <Stat label="Realised income" value={usd(realised)} tone="mint" />
+          <Stat label="Expected income" value={usd(expected)} tone="amber" />
+          <div className="pi-note"><Info size={13} /> Income reflects the profit each desk itself records. Expected amounts are not guaranteed and may change before settlement.</div>
+        </div>
+      </div>
+    </Panel>
+  </div>;
+}
+
+/* -------- Compare -------- */
+type CompareMetric = "capital" | "positions" | "return" | "income";
+function Compare({ data }: { data: Portfolio }) {
+  const [metric, setMetric] = useState<CompareMetric>("capital");
+  const options: Array<{ id: CompareMetric; label: string }> = [
+    { id: "capital", label: "Capital" },
+    { id: "positions", label: "Positions" },
+    { id: "return", label: "Return %" },
+    { id: "income", label: "Income" },
+  ];
+  const rows = data.desks.map((desk) => {
+    const value = metric === "capital" ? desk.committedUsd
+      : metric === "positions" ? desk.activeCount
+        : metric === "return" ? (desk.committedUsd > 0 ? (desk.returnUsd / desk.committedUsd) * 100 : 0)
+          : desk.returnUsd;
+    const display = metric === "positions" ? String(Math.round(value))
+      : metric === "return" ? formatPercent(value, 1)
+        : usd(value);
+    const sub = metric === "return"
+      ? (desk.returnKind === "expected" ? "expected" : desk.returnKind === "realised" ? "realised" : "no return")
+      : `${desk.activeCount} active`;
+    return { label: desk.meta.label, value, display, sub };
+  }).sort((a, b) => b.value - a.value);
+  const tone: Tone = metric === "return" ? "mint" : metric === "positions" ? "violet" : "blue";
+  return <div className="pi-grid-stack">
+    <Panel icon={BarChart3} kicker="Compare" title="Desks side by side" description="Rank every main-menu desk by the measure you care about."
+      actions={<div className="pi-segmented">{options.map((option) => <button type="button" key={option.id} className={metric === option.id ? "is-active" : ""} onClick={() => setMetric(option.id)}>{option.label}</button>)}</div>}>
+      {rows.some((row) => row.value > 0) ? <Bars rows={rows.map((row) => ({ ...row, tone }))} /> : <div className="pi-empty"><BarChart3 size={22} /><strong>No desk activity yet</strong><span>Fund a desk and it will appear in the comparison.</span></div>}
+      <div className="pi-note"><Info size={13} /> Bars are scaled relative to the largest desk for the selected measure, so the longest bar is the leader in this view.</div>
+    </Panel>
+  </div>;
+}
+
+/* -------- Rebalance -------- */
+function Rebalance({ data }: { data: Portfolio }) {
+  const desks = data.investmentDesks;
+  const [targets, setTargets] = usePersistentState<Record<string, number>>("pi:rebalance:targets", {});
+  const equal = desks.length ? Math.round(100 / desks.length) : 0;
+  const targetOf = (id: string) => { const value = targets[id]; return Number.isFinite(value) ? value : equal; };
+  const targetSum = desks.reduce((sum, desk) => sum + targetOf(desk.meta.id), 0);
+  const rows = desks.map((desk) => {
+    const current = data.deployedUsd > 0 ? (desk.committedUsd / data.deployedUsd) * 100 : 0;
+    const target = targetOf(desk.meta.id);
+    return { desk, current, target, drift: current - target };
+  }).sort((a, b) => Math.abs(b.drift) - Math.abs(a.drift));
+  const setTarget = (id: string, value: number) => setTargets({ ...targets, [id]: Math.max(0, Math.min(100, Math.round(Number.isFinite(value) ? value : 0))) });
+  const onTarget = rows.filter((row) => Math.abs(row.drift) <= 5).length;
+  return <div className="pi-grid-stack">
+    <div className="pi-stat-row">
+      <Stat label="Planned target" value={`${Math.round(targetSum)}%`} tone={Math.abs(targetSum - 100) <= 2 ? "mint" : "amber"} detail={Math.abs(targetSum - 100) <= 2 ? "Balanced" : "Aim for 100%"} />
+      <Stat label="On target" value={`${onTarget}/${rows.length}`} tone="blue" detail="Within ±5%" />
+      <Stat label="Largest drift" value={rows.length ? `${Math.round(Math.abs(rows[0].drift))}%` : "0%"} tone="violet" detail={rows[0]?.desk.meta.label ?? "—"} />
+    </div>
+    <Panel icon={Scale} kicker="Rebalance" title="Target vs actual" description="Set a target weight per main-menu desk and see how far your live allocation has drifted."
+      actions={<button type="button" className="pi-ghost" onClick={() => setTargets({})}><RefreshCw size={14} /> Reset to equal</button>}>
+      <div className="pi-rebalance-grid">
+        {rows.map((row) => {
+          const Icon = row.desk.meta.icon;
+          const action = row.drift > 5 ? { label: `Trim ~${Math.round(row.drift)}%`, tone: "coral" as const }
+            : row.drift < -5 ? { label: `Add ~${Math.round(-row.drift)}%`, tone: "mint" as const }
+              : { label: "On target", tone: "muted" as const };
+          return <div className="pi-rebalance-row" key={row.desk.meta.id}>
+            <span className="pi-desk-cell"><i><Icon size={15} /></i><strong>{row.desk.meta.label}</strong></span>
+            <span className="pi-rebalance-actual"><b>{formatPercent(row.current, 1)}</b><small>current</small></span>
+            <label className="pi-field"><span>Target</span><span className="pi-input"><input type="number" min={0} max={100} step={1} value={Math.round(row.target)} onChange={(event) => setTarget(row.desk.meta.id, Number(event.target.value))} /><i>%</i></span></label>
+            <span className={action.tone === "muted" ? "pi-badge" : `pi-badge pi-badge--${action.tone}`}>{action.label}</span>
+          </div>;
+        })}
+      </div>
+      <div className="pi-note"><Info size={13} /> Rebalance figures are guidance based on your own live allocation — they never move funds. Adjust a desk directly from the desk board.</div>
+    </Panel>
+  </div>;
+}
+
+/* -------- Risk radar -------- */
+function Risk({ data }: { data: Portfolio }) {
+  const flagged = data.desks.map((desk) => {
+    const flags: Array<{ label: string; tone: "coral" | "amber" }> = [];
+    if (desk.isError) flags.push({ label: "Feed unavailable", tone: "coral" });
+    if (!desk.isError && desk.degraded) flags.push({ label: "Feed degraded", tone: "amber" });
+    if (desk.warning) flags.push({ label: desk.warning, tone: "amber" });
+    if (desk.writtenOff > 0) flags.push({ label: `${desk.writtenOff} written off`, tone: "coral" });
+    return { desk, flags };
+  });
+  const withFlags = flagged.filter((item) => item.flags.length > 0);
+  const clean = flagged.filter((item) => item.flags.length === 0);
+  const score = flagged.length ? Math.round((clean.length / flagged.length) * 100) : 100;
+  return <div className="pi-grid-stack">
+    <Panel icon={AlertTriangle} kicker="Risk radar" title="Desk risk signals" description="Feed health and written-off positions reported by each of your main-menu desks.">
+      <div className="pi-split">
+        <Ring value={score} label={String(score)} sublabel="clean desks" tone={score >= 80 ? "mint" : score >= 50 ? "amber" : "coral"} />
+        <div className="pi-grid-stack">
+          <Stat label="Desks clear" value={String(clean.length)} tone="mint" detail={`of ${flagged.length}`} />
+          <Stat label="Desks flagged" value={String(withFlags.length)} tone={withFlags.length ? "coral" : "mint"} />
+          <div className="pi-note"><Info size={13} /> Flags describe the desk's own reported state — a written-off position is a loss already recorded, not a prediction.</div>
+        </div>
+      </div>
+    </Panel>
+    <Panel icon={AlertTriangle} kicker="Watchlist" title="Flagged desks" description="Desks reporting a feed problem or a written-off position.">
+      {withFlags.length ? <ul className="pi-list">{withFlags.map((item) => { const Icon = item.desk.meta.icon; return <li key={item.desk.meta.id}><Icon size={14} /><span className="pi-flag-list"><b>{item.desk.meta.label}</b>{item.flags.map((flag) => <em key={flag.label} className={`pi-badge pi-badge--${flag.tone}`}>{flag.label}</em>)}</span></li>; })}</ul>
+        : <div className="pi-empty"><ShieldCheck size={22} /><strong>No risk flags</strong><span>Every desk you invest in is reporting a clean feed with no written-off positions.</span></div>}
+    </Panel>
+  </div>;
+}
+
+/* -------- Activity -------- */
+function ActivityFeed({ data }: { data: Portfolio }) {
+  const entries = useMemo(() => {
+    const rows = asArray(data.ledgerQ.data).map((entry) => ({
+      id: String(entry.id ?? `${entry.createdAt}-${entry.entryType}-${entry.amountMinor}`),
+      at: dateMs(entry.createdAt),
+      label: String(entry.entryType || "Ledger entry").replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()),
+      currency: String(entry.currency || "USD").toUpperCase(),
+      amountMinor: num(entry.amountMinor),
+    }));
+    return rows.sort((a, b) => b.at - a.at).slice(0, 30);
+  }, [data.ledgerQ.data]);
+  const credits = entries.filter((entry) => entry.amountMinor > 0).length;
+  const debits = entries.filter((entry) => entry.amountMinor < 0).length;
+  const fmt = (entry: { amountMinor: number; currency: string }) => {
+    const scale = data.fxMap.get(entry.currency)?.scale ?? 2;
+    const amount = entry.amountMinor / Math.pow(10, scale);
+    const sign = amount > 0 ? "+" : amount < 0 ? "-" : "";
+    return `${sign}${Math.abs(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: scale })} ${entry.currency}`;
+  };
+  return <div className="pi-grid-stack">
+    <div className="pi-stat-row">
+      <Stat label="Ledger entries" value={String(entries.length)} tone="blue" detail="Most recent 30" />
+      <Stat label="Credits" value={String(credits)} tone="mint" />
+      <Stat label="Debits" value={String(debits)} tone="coral" />
+      <Stat label="Settled trades" value={String(asArray(data.tradesQ.data).filter((trade) => String(trade.status) === "settled").length)} tone="violet" />
+    </div>
+    <Panel icon={Activity} kicker="Activity" title="Recent ledger activity" description="Your most recent wallet ledger movements across every currency you hold.">
+      {entries.length ? <div className="pi-timeline">
+        <div className="pi-timeline-group">
+          {entries.map((entry) => <div className="pi-timeline-item" key={entry.id}>
+            <span className={`pi-timeline-dot pi-timeline-dot--${entry.amountMinor >= 0 ? "mint" : "coral"}`} />
+            <div className="pi-timeline-body"><strong>{entry.label}</strong><small>{entry.currency}</small></div>
+            <div className="pi-timeline-meta"><b className={entry.amountMinor >= 0 ? "pi-tone-mint" : "pi-tone-coral"}>{fmt(entry)}</b><em>{entry.at ? new Date(entry.at).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" }) : "—"}</em></div>
+          </div>)}
+        </div>
+      </div> : <div className="pi-empty"><Activity size={22} /><strong>No ledger activity</strong><span>Wallet movements appear here as soon as your account records its first entry.</span></div>}
+      <div className="pi-note"><Info size={13} /> Amounts are shown in their native wallet currency, exactly as recorded in the ledger.</div>
+    </Panel>
+  </div>;
+}
+
 /* --------------------------------- Shell --------------------------------- */
 export function CustomerPortfolioIntelligence({ push }: { push: Push }) {
   const [view, setView] = useState<ViewId>("overview");
@@ -476,12 +686,17 @@ export function CustomerPortfolioIntelligence({ push }: { push: Push }) {
   const renderView = () => {
     switch (view) {
       case "allocation": return <Allocation data={data} />;
+      case "rebalance": return <Rebalance data={data} />;
       case "desks": return <DeskBoard data={data} push={push} />;
+      case "compare": return <Compare data={data} />;
       case "yield": return <Returns data={data} />;
+      case "distributions": return <Distributions data={data} />;
       case "currencies": return <Currencies data={data} />;
       case "signals": return <Signals data={data} />;
       case "timeline": return <Timeline data={data} />;
+      case "activity": return <ActivityFeed data={data} />;
       case "health": return <Health data={data} />;
+      case "risk": return <Risk data={data} />;
       case "projection": return <Projection data={data} />;
       default: return <Overview data={data} onOpen={setView} />;
     }

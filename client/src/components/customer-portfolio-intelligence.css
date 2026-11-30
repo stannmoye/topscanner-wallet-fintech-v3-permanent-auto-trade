@@ -228,6 +228,33 @@
 .pi-footnote { display: flex; align-items: center; gap: 9px; padding: 12px 14px; border: 1px solid var(--pi-line-soft); border-radius: 12px; background: color-mix(in srgb, var(--pi-bg) 44%, transparent); color: var(--pi-muted); font-size: 10px; line-height: 1.5; }
 .pi-footnote svg { flex: 0 0 auto; color: var(--pi-mint); }
 
+/* --------------------------- Segmented, fields, rebalance, badges --------------------------- */
+.pi-segmented { display: inline-flex; flex-wrap: wrap; padding: 3px; border: 1px solid var(--pi-line-soft); border-radius: 10px; background: color-mix(in srgb, var(--pi-bg) 58%, transparent); }
+.pi-segmented button { padding: 6px 12px; border: 0; border-radius: 7px; background: transparent; color: var(--pi-muted); font-size: 10px; font-weight: 700; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.pi-segmented button:hover { color: var(--pi-text); }
+.pi-segmented button.is-active { background: color-mix(in srgb, var(--pi-mint) 22%, transparent); color: #ffffff; }
+
+.pi-rebalance-grid { display: grid; gap: 10px; }
+.pi-rebalance-row { display: grid; grid-template-columns: minmax(150px, 1.5fr) auto minmax(120px, 1fr) auto; align-items: center; gap: 12px; padding: 11px 13px; border: 1px solid var(--pi-line-soft); border-radius: 11px; background: color-mix(in srgb, var(--pi-bg) 40%, transparent); }
+.pi-rebalance-actual { display: grid; justify-items: end; gap: 1px; text-align: right; }
+.pi-rebalance-actual b { font-size: 12px; font-variant-numeric: tabular-nums; }
+.pi-rebalance-actual small { color: var(--pi-muted); font-size: 9px; }
+
+.pi-field { display: grid; gap: 4px; font-size: 10px; }
+.pi-field > span:first-child { color: var(--pi-muted); font-weight: 600; }
+.pi-input { display: flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 9px; border: 1px solid var(--pi-line-soft); border-radius: 9px; background: color-mix(in srgb, var(--pi-bg) 66%, transparent); transition: border-color 0.15s, box-shadow 0.15s; }
+.pi-input:focus-within { border-color: color-mix(in srgb, var(--pi-mint) 55%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pi-mint) 16%, transparent); }
+.pi-input input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--pi-text); font: inherit; font-size: 12px; font-weight: 700; outline: none; font-variant-numeric: tabular-nums; }
+.pi-input i { color: var(--pi-muted); font-style: normal; font-size: 10px; }
+.pi-input input[type="number"]::-webkit-outer-spin-button, .pi-input input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.pi-input input[type="number"] { -moz-appearance: textfield; }
+
+.pi-badge--mint { background: color-mix(in srgb, var(--pi-mint) 16%, transparent); color: #b9ffe8; }
+.pi-badge--coral { background: color-mix(in srgb, var(--pi-coral) 18%, transparent); color: #ffc9c6; }
+.pi-tone-coral { color: var(--pi-coral); font-style: normal; }
+.pi-flag-list { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pi-flag-list em { font-style: normal; }
+
 /* --------------------------- Responsive --------------------------- */
 @media (max-width: 860px) {
   .pi-hero { flex-direction: column; align-items: flex-start; }
@@ -237,6 +264,9 @@
   .pi-table-head { display: none; }
   .pi-table-row { grid-template-columns: 1fr 1fr; gap: 8px 10px; }
   .pi-table-row .pi-desk-cell { grid-column: 1 / -1; }
+  .pi-rebalance-row { grid-template-columns: 1fr 1fr; row-gap: 10px; }
+  .pi-rebalance-row .pi-desk-cell { grid-column: 1 / -1; }
+  .pi-rebalance-actual { justify-items: start; text-align: left; }
 }
 @media (max-width: 560px) {
   .pi-rail button { padding: 8px 10px; }
