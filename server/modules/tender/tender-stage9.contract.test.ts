@@ -221,6 +221,23 @@ describe("Tender Bid Stage 9 — admin console UI", () => {
     expect(component).toContain("window.prompt");
     expect(component).toContain("Enter an administrator reason of at least 3 characters.");
   });
+
+  it("lets the admin edit the four ranges and applies them on Run wizard, filling the missing only", () => {
+    // Four editable bounds, saved explicitly or as part of a run.
+    for (const label of [
+      "Contract value — minimum (USD)",
+      "Contract value — maximum (USD)",
+      "Qualification amount — minimum (USD)",
+      "Qualification amount — maximum (USD)",
+    ]) {
+      expect(component).toContain(label);
+    }
+    expect(component).toContain("onClick={saveRanges}");
+    // Run wizard persists any still-unsaved edit first, then runs.
+    expect(component).toContain("await saveSettings.mutateAsync(parsed.value);");
+    expect(component).toContain("if (draftTouched.current) {");
+    expect(component).toContain("const parsed = parseDrafts();");
+  });
 });
 
 describe("Tender Bid Stage 9 — navigation, render wiring and styles", () => {

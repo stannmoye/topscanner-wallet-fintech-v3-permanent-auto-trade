@@ -847,36 +847,44 @@ export function AdminTenderAutoWizard() {
     setDrafts((current) => ({ ...current, [key]: value }));
   };
 
-  const saveRanges = () => {
+  // Reads the four on-screen bounds, failing closed when any is not a whole/valid USD amount.
+  const parseDrafts = (): { ok: true; value: WizardSettings } | { ok: false; error: string } => {
     const contractMin = minorFromDollars(drafts.contractMin);
     const contractMax = minorFromDollars(drafts.contractMax);
     const qualMin = minorFromDollars(drafts.qualMin);
     const qualMax = minorFromDollars(drafts.qualMax);
     if (![contractMin, contractMax, qualMin, qualMax].every((value) => Number.isSafeInteger(value))) {
-      setMessageKind("error");
-      setMessage("Enter a valid USD amount for all four bounds.");
-      return;
+      return { ok: false, error: "Enter a valid USD amount for all four bounds." };
     }
     if (contractMin > contractMax) {
-      setMessageKind("error");
-      setMessage("The contract value minimum cannot be greater than its maximum.");
-      return;
+      return { ok: false, error: "The contract value minimum cannot be greater than its maximum." };
     }
     if (qualMin > qualMax) {
-      setMessageKind("error");
-      setMessage("The qualification amount minimum cannot be greater than its maximum.");
-      return;
+      return { ok: false, error: "The qualification amount minimum cannot be greater than its maximum." };
     }
-    saveSettings.mutate({
-      contractValueMinUsdMinor: contractMin,
-      contractValueMaxUsdMinor: contractMax,
-      qualificationMinUsdMinor: qualMin,
-      qualificationMaxUsdMinor: qualMax,
-    });
+    return {
+      ok: true,
+      value: {
+        contractValueMinUsdMinor: contractMin,
+        contractValueMaxUsdMinor: contractMax,
+        qualificationMinUsdMinor: qualMin,
+        qualificationMaxUsdMinor: qualMax,
+      },
+    };
   };
 
-  const runWizard = () => {
-    if (run.isPending) return;
+  const saveRanges = () => {
+    const parsed = parseDrafts();
+    if (!parsed.ok) {
+      setMessageKind("error");
+      setMessage(parsed.error);
+      return;
+    }
+    saveSettings.mutate(parsed.value);
+  };
+
+  const runWizard = async () => {
+    if (run.isPending || saveSettings.isPending) return;
     const reason = window.prompt(
       "Run the Auto Wizard? It fills every blank contract value, qualification amount, expected payout, procedure, tender type and industry that has not been assigned yet. Enter the administrator reason (3–500 characters).",
       "",
@@ -886,6 +894,22 @@ export function AdminTenderAutoWizard() {
       setMessageKind("error");
       setMessage("Enter an administrator reason of at least 3 characters.");
       return;
+    }
+    // Persist any range edits still on screen before running, so "change the range,
+    // then run" is one action and the run uses exactly the bounds the admin sees.
+    // The run still touches only the tenders that are missing a value.
+    if (draftTouched.current) {
+      const parsed = parseDrafts();
+      if (!parsed.ok) {
+        setMessageKind("error");
+        setMessage(parsed.error);
+        return;
+      }
+      try {
+        await saveSettings.mutateAsync(parsed.value);
+      } catch {
+        return; // saveSettings.onError already surfaced the message
+      }
     }
     run.mutate({ reason: reason.trim() });
   };
@@ -902,8 +926,8 @@ export function AdminTenderAutoWizard() {
           <button className="secondary-button" type="button" onClick={() => void reportQuery.refetch()} disabled={reportQuery.isFetching} aria-busy={reportQuery.isFetching}>
             {reportQuery.isFetching ? <span className="tb-admin-spinner" aria-hidden="true" /> : <RefreshCw size={14} />} Refresh
           </button>
-          <button className="primary-button" type="button" onClick={runWizard} disabled={run.isPending} aria-busy={run.isPending}>
-            {run.isPending ? <span className="tb-admin-spinner" aria-hidden="true" /> : <Sparkles size={14} />} Run wizard
+          <button className="primary-button" type="button" onClick={() => void runWizard()} disabled={run.isPending || saveSettings.isPending} aria-busy={run.isPending || saveSettings.isPending}>
+            {run.isPending || saveSettings.isPending ? <span className="tb-admin-spinner" aria-hidden="true" /> : <Sparkles size={14} />} Run wizard
           </button>
         </div>
       </header>
@@ -964,7 +988,7 @@ export function AdminTenderAutoWizard() {
             {saveSettings.isPending ? <span className="tb-admin-spinner" aria-hidden="true" /> : <Check size={14} />} Save ranges
           </button>
         </div>
-        <p className="admin-ops-note" role="note"><ShieldCheck size={14} /> Each missing contract value draws a different figure from the contract-value range; each missing qualification amount draws from the qualification range. Expected payout, procedure, tender type and industry are drawn at random from the configured vocabularies; an industry is taken from the industries already present. Every run is audited.</p>
+        <p className="admin-ops-note" role="note"><ShieldCheck size={14} /> Each missing contract value draws a different figure from the contract-value range; each missing qualification amount draws from the qualification range. Expected payout, procedure, tender type and industry are drawn at random from the configured vocabularies; an industry is taken from the industries already present. Edited a bound? Just press Run wizard — the new range is saved and applied to the tenders still missing a value only; anything already assigned keeps its figure. Every change and run is audited.</p>
       </section>
     </div>
   );

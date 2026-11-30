@@ -25,11 +25,15 @@ manual editing, and never re-assign a value already assigned.
   (`admin-navigation.ts`), lazy import + `ADMIN_SECTIONS` whitelist + render block in `App.tsx`, themed styles
   (`.tb-wizard-ranges`, `.tb-wizard-field`) in `admin-tender.css`. The page shows total-not-yet-assigned, per-field
   counts, the four range inputs, Save ranges and Run wizard (audited reason).
-- **Tests.** New `server/modules/tender/tender-stage9.contract.test.ts` (21 cases) pins the vocabularies, the six
+- **Manual range editing (follow-up).** The admin can edit all four bounds on the Auto Wizard page and either
+  press **Save ranges** or just press **Run wizard** — a run first persists any still-unsaved edit (audited as a
+  settings change) and then fills the tenders that are still missing a value only, so previously assigned figures
+  are never changed when the range is adjusted.
+- **Tests.** New `server/modules/tender/tender-stage9.contract.test.ts` (22 cases) pins the vocabularies, the six
   fields, the ranges, the blank-and-not-overridden guard, override-marker recording, report math, audit actions,
   schema/migration/journal, customer-desk exposure and the full UI/nav/App wiring.
-- Verification: `pnpm check` (tsc) exit 0; `vitest run server/modules/tender` **10 files, 195 tests** (all
-  tender contract tests pass); full `vitest run` **2,055 passed / 42 skipped**; `pnpm build` exit 0.
+- Verification: `pnpm check` (tsc) exit 0; `vitest run server/modules/tender` **10 files, 196 tests** (all
+  tender contract tests pass); full `vitest run` **2,056 passed / 42 skipped**; `pnpm build` exit 0.
 - Next: commit + push to `main`; host applies migration `0131` on the next wake, then the administrator opens
   Tender Bid → Auto Wizard, sets the ranges and runs the wizard.
 
