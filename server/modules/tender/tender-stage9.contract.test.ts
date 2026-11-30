@@ -124,6 +124,15 @@ describe("Tender Bid Stage 9 — admin-configured ranges and strong, varied valu
     expect(wizard).toContain("TENDER_WIZARD_BATCH_SIZE = 200;");
     expect(wizard).toContain(".limit(TENDER_WIZARD_BATCH_SIZE)");
   });
+
+  it("derives the qualification amount from the contract value inside the owner-locked percentage band", () => {
+    // The qualification amount is no longer drawn independently of the contract:
+    // it is derived from it (economics applies the 0.067%–0.26% band + ramp).
+    expect(wizard).toContain('import { tenderQualificationAutoWindowUsdMinor } from "./economics";');
+    expect(wizard).toContain("value = drawQualificationAmount(contractForQualification, settings);");
+    // The contract field precedes the qualification one, so its drawn value feeds the derivation.
+    expect(wizard).toContain("contractForQualification = value;");
+  });
 });
 
 describe("Tender Bid Stage 9 — only blanks are filled and nothing is ever re-assigned", () => {

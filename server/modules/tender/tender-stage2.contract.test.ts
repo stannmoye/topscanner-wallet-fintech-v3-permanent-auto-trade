@@ -10,8 +10,11 @@ import { computeTenderDedupeGroup } from "./dedupe";
 import {
   TENDER_QUALIFICATION_CEILING_USD_MINOR,
   TENDER_QUALIFICATION_FLOOR_USD_MINOR,
+  TENDER_QUALIFICATION_PCT_MAX_PPM,
+  TENDER_QUALIFICATION_PCT_MIN_PPM,
   computeQualificationAmountUsdMinor,
   isContractValueInInclusionRange,
+  tenderQualificationAutoWindowUsdMinor,
 } from "./economics";
 import { deriveTenderStatus } from "./normalise";
 import { parseCsv, csvRowsToObjects, findCsvValue } from "./csv";
@@ -128,6 +131,60 @@ describe("Tender Bid Stage 2 — economics bounds", () => {
     expect(isContractValueInInclusionRange(50_000 * 100)).toBe(false);
     expect(isContractValueInInclusionRange(150_000 * 100)).toBe(true);
     expect(isContractValueInInclusionRange(300_000_000 * 100)).toBe(false);
+  });
+});
+
+describe("Tender Bid Stage 2 — the auto-assignment percentage band", () => {
+  // The Auto Wizard derives a missing qualification amount from the contract
+  // value. It must never fall below 0.067% or rise above 0.26% of the contract
+  // (except where the $1,000 floor wins), must keep respecting the configured
+  // range, and must rise low-to-high as the contract grows.
+  const FLOOR = TENDER_QUALIFICATION_FLOOR_USD_MINOR; // $1,000
+  const QUAL_MIN = 100_000; // $1,000, the wizard's default floor
+  const QUAL_MAX = 60_000_000; // $600,000, the wizard's default ceiling
+  const RAMP_TOP = 10_000_000_000; // $100,000,000, the wizard's default contract maximum
+
+  it("locks the band at exactly 0.067%–0.26% (670–2,600 parts per million)", () => {
+    expect(TENDER_QUALIFICATION_PCT_MIN_PPM).toBe(670);
+    expect(TENDER_QUALIFICATION_PCT_MAX_PPM).toBe(2600);
+  });
+
+  it("keeps an auto-assigned amount inside the owner-locked 0.067%–0.26% band", () => {
+    for (const contract of [1_000_000, 10_000_000, 50_000_000, 100_000_000, 250_000_000]) {
+      const contractMinor = contract * 100;
+      const window = tenderQualificationAutoWindowUsdMinor(contractMinor, QUAL_MIN, QUAL_MAX, RAMP_TOP);
+      expect(window, String(contract)).not.toBeNull();
+      expect(window!.minUsdMinor * 1_000_000).toBeGreaterThanOrEqual(contractMinor * TENDER_QUALIFICATION_PCT_MIN_PPM);
+      expect(window!.maxUsdMinor * 1_000_000).toBeLessThanOrEqual(contractMinor * TENDER_QUALIFICATION_PCT_MAX_PPM);
+      expect(window!.minUsdMinor).toBeGreaterThanOrEqual(FLOOR);
+    }
+  });
+
+  it("rests at the $1,000 floor when the band's ceiling falls below it (the floor wins)", () => {
+    // $300,000: 0.26% is $780, below the $1,000 floor — no conflict is allowed to
+    // leave the amount under the floor, so the window collapses to the floor.
+    const window = tenderQualificationAutoWindowUsdMinor(300_000 * 100, QUAL_MIN, QUAL_MAX, RAMP_TOP);
+    expect(window).toEqual({ minUsdMinor: FLOOR, maxUsdMinor: FLOOR });
+  });
+
+  it("ramps the auto-assigned amount low-to-high as the contract grows", () => {
+    const low = tenderQualificationAutoWindowUsdMinor(1_000_000 * 100, QUAL_MIN, QUAL_MAX, RAMP_TOP)!;
+    const high = tenderQualificationAutoWindowUsdMinor(100_000_000 * 100, QUAL_MIN, QUAL_MAX, RAMP_TOP)!;
+    // A larger contract yields a strictly higher band, never the same flat figure.
+    expect(high.minUsdMinor).toBeGreaterThan(low.maxUsdMinor);
+  });
+
+  it("intersects the band with the administrator's configured qualification range", () => {
+    const window = tenderQualificationAutoWindowUsdMinor(50_000_000 * 100, 5_000_000, 6_000_000, RAMP_TOP)!;
+    expect(window.minUsdMinor).toBeGreaterThanOrEqual(5_000_000); // configured minimum
+    expect(window.maxUsdMinor).toBeLessThanOrEqual(6_000_000); // configured maximum
+  });
+
+  it("returns no window when the contract value is unknown, so the caller falls back rather than guesses", () => {
+    expect(tenderQualificationAutoWindowUsdMinor(null, QUAL_MIN, QUAL_MAX, RAMP_TOP)).toBeNull();
+    expect(tenderQualificationAutoWindowUsdMinor(undefined, QUAL_MIN, QUAL_MAX, RAMP_TOP)).toBeNull();
+    expect(tenderQualificationAutoWindowUsdMinor(0, QUAL_MIN, QUAL_MAX, RAMP_TOP)).toBeNull();
+    expect(tenderQualificationAutoWindowUsdMinor(1.5, QUAL_MIN, QUAL_MAX, RAMP_TOP)).toBeNull();
   });
 });
 

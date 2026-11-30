@@ -3,6 +3,7 @@ import { and, asc, eq, gt, isNotNull, isNull, or } from "drizzle-orm";
 import { getAppSetting, getDb, setAppSetting } from "../../db";
 import { tenders, v5AuditEvents } from "../../../drizzle/schema";
 import { readTenderOverrides } from "./corrections";
+import { tenderQualificationAutoWindowUsdMinor } from "./economics";
 import { listCanonicalIndustries } from "./normalise";
 
 /**
@@ -23,10 +24,13 @@ import { listCanonicalIndustries } from "./normalise";
  *   again and again assigns nothing twice. It also makes every wizard value
  *   survive the next ingestion cycle, because ingestion leaves overridden
  *   source-derived fields untouched.
- * - **Varied, never uniform.** Contract values and qualification amounts are
- *   drawn from the administrator's configured USD range with a cryptographically
- *   strong generator, so thousands of tenders do not all receive the same
- *   figure. Procedures, tender types, payout terms and industries are drawn at
+ * - **Varied, never uniform.** Contract values are drawn from the administrator's
+ *   configured USD range with a cryptographically strong generator, so thousands
+ *   of tenders do not all receive the same figure. A missing **qualification
+ *   amount is derived from that tender's contract value** — a percentage inside
+ *   the owner-locked 0.067%–0.26% band, further clamped to the configured
+ *   qualification range — so it can never be an arbitrary fraction of the
+ *   contract. Procedures, tender types, payout terms and industries are drawn at
  *   random from the configured vocabularies.
  * - **Audited.** The range change and each run are written to the shared audit
  *   trail; nothing is hard-coded except the domain vocabularies.
@@ -208,6 +212,30 @@ function randomMinorInRange(min: number, max: number): number {
 /** A cryptographically-strong pick from a non-empty list. */
 function pickRandom<T>(values: readonly T[]): T {
   return values[randomInt(0, values.length)];
+}
+
+/** Read a positive safe integer off a row value, or null when it is absent, blank or malformed. */
+function readPositiveInteger(value: unknown): number | null {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+/**
+ * Draw an auto-assigned qualification amount for a tender. When the contract
+ * value is known it is a percentage of it inside the owner-locked 0.067%–0.26%
+ * band, clamped to the configured qualification range (see
+ * `tenderQualificationAutoWindowUsdMinor`). When the contract value is unknown
+ * the amount falls back to the plain configured range, exactly as before, rather
+ * than guessing a contract value to derive from.
+ */
+function drawQualificationAmount(contractUsdMinor: number | null, settings: TenderWizardSettings): number {
+  const window = tenderQualificationAutoWindowUsdMinor(
+    contractUsdMinor,
+    settings.qualificationMinUsdMinor,
+    settings.qualificationMaxUsdMinor,
+    settings.contractValueMaxUsdMinor,
+  );
+  if (!window) return randomMinorInRange(settings.qualificationMinUsdMinor, settings.qualificationMaxUsdMinor);
+  return randomMinorInRange(window.minUsdMinor, window.maxUsdMinor);
 }
 
 /** True when a stored value is blank (null, or an empty/whitespace string). */
@@ -399,17 +427,17 @@ export async function getTenderWizardReport(): Promise<TenderWizardReport> {
   return { totalTenders, truncated, fields, settings, generatedAt: new Date().toISOString() };
 }
 
-/** Pick the value to write for one field from its vocabulary/range. */
+/**
+ * Pick the value to write for one field. The only `money` field here is the
+ * contract value (the qualification amount is instead derived from it, in
+ * `drawQualificationAmount`), so a money field is drawn from the contract range.
+ */
 function valueForField(
   spec: TenderWizardFieldSpec,
   settings: TenderWizardSettings,
   industries: readonly string[],
 ): number | string {
-  if (spec.kind === "money") {
-    const min = spec.qualification ? settings.qualificationMinUsdMinor : settings.contractValueMinUsdMinor;
-    const max = spec.qualification ? settings.qualificationMaxUsdMinor : settings.contractValueMaxUsdMinor;
-    return randomMinorInRange(min, max);
-  }
+  if (spec.kind === "money") return randomMinorInRange(settings.contractValueMinUsdMinor, settings.contractValueMaxUsdMinor);
   if (spec.kind === "industry") return pickRandom(industries);
   return pickRandom(spec.values ?? []);
 }
@@ -464,10 +492,22 @@ export async function runTenderWizard(
         const nextOverrides = { ...overrides };
         let touched = false;
 
+        // The qualification amount is derived from the contract value, so track
+        // it as the loop runs; the contract field precedes the qualification one.
+        let contractForQualification = readPositiveInteger(rowValue(record, "contractAmountUsdMinor"));
         for (const spec of TENDER_WIZARD_FIELDS) {
           if (Object.prototype.hasOwnProperty.call(overrides, spec.field)) continue;
           if (!isBlank(rowValue(record, spec.field))) continue;
-          set[spec.field] = valueForField(spec, settings, industries);
+          let value: number | string;
+          if (spec.qualification) {
+            value = drawQualificationAmount(contractForQualification, settings);
+          } else {
+            value = valueForField(spec, settings, industries);
+            if (spec.field === "contractAmountUsdMinor" && typeof value === "number") {
+              contractForQualification = value;
+            }
+          }
+          set[spec.field] = value;
           // Capture the (blank) source value so ingestion leaves the field alone
           // and a later run sees the override and never re-assigns it.
           nextOverrides[spec.field] = null;

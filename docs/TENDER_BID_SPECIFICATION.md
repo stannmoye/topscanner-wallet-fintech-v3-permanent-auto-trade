@@ -4,7 +4,8 @@ Status: **Draft for owner approval (Stage 0)**
 Owner decisions locked: official open APIs + portal scraping; **51 country sources** (25 national portals/APIs +
 26 served by the shared per-country EU TED adapter) plus **3 world-wide feeds** (EU TED, World Bank, UNDP), together
 presenting tenders from **~170 countries**; bid/qualification amount = an administrator-configured **percentage
-of the contract value**, clamped to **$1,000–$600,000**, overridable per tender; the administrative charge is the
+of the contract value**, clamped to **$1,000–$600,000** (the Auto Wizard auto-assigns a missing amount inside
+the owner-locked **0.067%–0.26%** band), overridable per tender; the administrative charge is the
 same configured amount.
 
 This document is the build plan. Each stage below is delivered and pushed to `main` independently.
@@ -266,10 +267,23 @@ two sources (e.g. a UK notice also on TED) is kept as two source records but gro
 
 ## 7. Fee model
 
-- Each tender in range ($100k–$250M USD) gets a **qualification amount** =
-  `contractValueUsd × admin_configured_pct`, **clamped to $1,000–$600,000**.
+- Each tender in range ($100k–$250M USD) gets a **qualification amount** = a **percentage of the USD
+  contract value**, **clamped to $1,000–$600,000**.
 - The percentage is an administrator setting (e.g. per-package or global), stored with the tender once
   computed (`qualificationPctBps`) and overridable per tender.
+- **Auto-assignment band (0.067%–0.26%).** When the **Auto Wizard** fills a missing qualification amount
+  it derives it from that tender's contract value and keeps it inside the owner-locked band
+  **0.067% (670 ppm) – 0.26% (2,600 ppm)**:
+  - **At or below $1,000,000**, the auto-assigned percentage rests at the band **minimum** — a lower
+    auto-assigned amount that the contract can support.
+  - **Above $1,000,000**, the band centre **ramps from low to high** across the administrator's
+    configured contract range (0.067% at the range bottom, toward 0.26% at the configured contract
+    maximum), so the amount rises with the contract.
+  - The band is intersected with the administrator's configured qualification range (itself clamped to the
+    owner-locked $1,000–$600,000). Where the band's ceiling and the $1,000 floor cannot both hold — a
+    contract below ~$385,000, whose 0.26% is under $1,000 — the **floor wins**, so the amount is never
+    below $1,000 (and symmetrically a contract so large that 0.067% exceeds $600,000 collapses to the
+    ceiling). There is no second, conflicting rule: the wizard draws only from this single window.
 - The **administrative charge** equals the qualification amount. It is deducted **manually** by the
   administrator; the ledger entry is classified and audited, and reversible with a compensating entry.
 - A commitment moves no money, so no balance is required to bid: the customer's **available balance
@@ -348,7 +362,8 @@ On the **Tender Bid** desk (`tender-bid`):
   the source value.
 - **Auto Wizard** — fill the blanks a source leaves (contract value, qualification amount, expected
   payout terms, procedure, tender type, industry) from admin-set USD ranges, filling only what is missing
-  and never re-assigning a value.
+  and never re-assigning a value. A missing qualification amount is derived from the tender's contract
+  value inside the owner-locked **0.067%–0.26%** band (§7).
 - **Tender Deadlines** — extend the bidding-expiry date of every tender closing within an admin-set window
   by an admin-set number of days, in one audited action. Only the bidding-expiry date shown to customers
   is moved; the original source date is captured as an override so ingestion never reverts it and the
