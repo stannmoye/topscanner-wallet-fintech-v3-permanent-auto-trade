@@ -1,3 +1,33 @@
+## 2026-11-30 (feat / tender) — Paraguay DNCP country feed (catalogue 51 → 52)
+
+Owner: "… cover all the countries in the world if possible add more APIs … make sure you test that this APIs are
+working in real time before deciding to add it."
+
+- **Live probe first.** Probed dozens of candidate feeds through the sandbox proxy with the adapter User-Agent.
+  Most were blocked (UNGM/ADB/AfDB/ReliefWeb/etc. 403/410), portal-only (no static listing/API), or returned a
+  page with no parseable tender listing. The one feed verified live as viable is **Paraguay DNCP**.
+- **New adapter — `server/modules/tender/adapters/paraguay-dncp.ts`.** Reads the keyless OCDS search API
+  `https://www.contrataciones.gov.py/datos/api/v3/doc/search/processes` (documented Swagger at
+  `/datos/api/v3/doc/swagger.json`) over a bounded publication window (`tipo_fecha=publicacion_llamado` +
+  `fecha_desde`/`fecha_hasta`, default last 30 days) with `items_per_page=50`/`page` paging (cursor = page
+  number; `nextCursor` until `current_page = total_pages`). The narrow window keeps every response small, well
+  inside the shared 16 MB cap / 30 s timeout. `normaliseParaguayDncpRecord` keys on `tender.id`, builds the
+  notice page `…/licitaciones/convocatoria/<tender.id>.html`, and leaves the amount null when the compiled
+  release carries no `tender.value` (the search feed's compiled release omits it) — fail closed, never guessed.
+  Verified live: HTTP 200, paged record set returned.
+- **Registry — `registry.ts` + `source-registry.ts`.** New adapter key `paraguay_dncp`; new country row
+  `{ key: "py_dncp", label: "Contrataciones Abiertas DNCP (Paraguay)", countryCode: "PY", kind: "government",
+  adapter: "paraguay_dncp" }`. Country-source catalogue 51 → **52**; full catalogue 54 → **55**.
+- **Seed — `drizzle/0136_tender_paraguay_expansion.sql`** (idempotent `INSERT … ON DUPLICATE KEY UPDATE`);
+  journal entry `0136_tender_paraguay_expansion` (idx 100).
+- **Tests.** New `tender-stage14.contract.test.ts` (adapter read/normalise/paging + registry + migration/journal
+  + endpoint grounding). Updated pins: `tender-stage1` (52 countries + expected code list + seed SQL),
+  `tender-stage6` (adapter keys 29 → 30, country count 52, endpoints map), `tender-stage8` (52), `tender-stage11`
+  (52 / `TENDER_SOURCES` 55).
+- **Docs.** `docs/TENDER_BID_SPECIFICATION.md` §4 (52 sources, row 52 Paraguay), §2 header, §13 open items; §11 gains Stage 14.
+- Verification: `pnpm check` (tsc) exit 0; tender suite **264 passed**.
+- Commit pushed to `main`.
+
 ## 2026-11-30 (feat / tender) — instant index-backed catalogues + desk cap 18,000 → 76,000
 
 Owner: "we want customers to be able to see instant catalogs when they click the menu, like while fetching the

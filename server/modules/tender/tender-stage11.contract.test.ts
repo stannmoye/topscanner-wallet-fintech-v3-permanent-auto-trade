@@ -62,12 +62,12 @@ const NEW_TED_SERVED: ReadonlyArray<{ key: string; country: string }> = [
   { key: "md_ted", country: "MD" },
 ];
 
-describe("Tender Bid Stage 11 — the country-source catalogue is completed to 51", () => {
+describe("Tender Bid Stage 11 — the country-source catalogue is completed (52 countries)", () => {
   it("holds one primary source per covered country, all unique", () => {
     const codes = listTenderCountryCodes();
-    expect(codes).toHaveLength(51);
-    expect(new Set(codes).size).toBe(51);
-    expect(TENDER_COUNTRY_SOURCES).toHaveLength(51);
+    expect(codes).toHaveLength(52);
+    expect(new Set(codes).size).toBe(52);
+    expect(TENDER_COUNTRY_SOURCES).toHaveLength(52);
   });
 
   it("adds the 16 EU/EEA + partner rows on the shared EU TED adapter", () => {
@@ -93,7 +93,7 @@ describe("Tender Bid Stage 11 — the country-source catalogue is completed to 5
   it("keeps the world-wide feeds as the broad net", () => {
     const keys = TENDER_SUPRANATIONAL_SOURCES.map((source) => source.key);
     expect(keys).toEqual(["eu_ted", "world_bank", "undp"]);
-    expect(TENDER_SOURCES).toHaveLength(54);
+    expect(TENDER_SOURCES).toHaveLength(55);
   });
 });
 

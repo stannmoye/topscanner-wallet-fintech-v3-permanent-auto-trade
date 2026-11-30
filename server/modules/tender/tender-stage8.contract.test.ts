@@ -53,9 +53,9 @@ describe("Tender Bid Stage 8 — expanded country catalogue", () => {
 
   it("keeps every retained stage-8 country and the 10 stage-9 EU/EEA countries in the catalogue", () => {
     const codes = TENDER_COUNTRY_SOURCES.map((source) => source.countryCode);
-    // Stage 11 completed EU/EEA coverage, taking the catalogue to 51 countries.
-    expect(codes).toHaveLength(51);
-    expect(new Set(codes).size).toBe(51);
+    // Stage 11 completed EU/EEA coverage (to 51) and Stage 14 added Paraguay (to 52).
+    expect(codes).toHaveLength(52);
+    expect(new Set(codes).size).toBe(52);
     for (const { country } of EXPANDED_SOURCES) {
       expect(codes.filter((code) => code === country)).toHaveLength(1);
     }

@@ -49,7 +49,7 @@ const stripComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, ""
 const EXPECTED_ADAPTER_KEYS = [
   "austender", "boamp", "canada_buys", "eprocure_bd", "ezamowienia", "find_a_tender",
   "ghaneps", "goszakup", "kkj", "koneps", "mercado_publico", "muasamcong",
-  "oeffentlichevergabe", "pakistan_epms", "philgeps", "placsp", "pncp", "ppip",
+  "oeffentlichevergabe", "pakistan_epms", "paraguay_dncp", "philgeps", "placsp", "pncp", "ppip",
   "prozorro", "sam_gov", "secop_ii", "simap", "ted", "ted_country", "tenderned",
   "udbud", "undp", "world_bank", "za_etenders",
 ] as const;
@@ -107,10 +107,10 @@ describe("Tender Bid Stage 6 — full adapter catalogue", () => {
     }
   });
 
-  it("covers all 51 countries", () => {
-    expect(listTenderCountryCodes()).toHaveLength(51);
-    expect(new Set(listTenderCountryCodes()).size).toBe(51);
-    expect(TENDER_COUNTRY_SOURCES).toHaveLength(51);
+  it("covers all 52 countries", () => {
+    expect(listTenderCountryCodes()).toHaveLength(52);
+    expect(new Set(listTenderCountryCodes()).size).toBe(52);
+    expect(TENDER_COUNTRY_SOURCES).toHaveLength(52);
   });
 
   it("grounds every adapter in a real, documented endpoint (nothing fabricated)", () => {
@@ -132,6 +132,7 @@ describe("Tender Bid Stage 6 — full adapter catalogue", () => {
       "adapters/ted.ts": "https://api.ted.europa.eu/v3/notices/search",
       "adapters/world-bank.ts": "https://search.worldbank.org/api/v2/procnotices",
       "adapters/undp.ts": "https://procurement-notices.undp.org/search.cfm",
+      "adapters/paraguay-dncp.ts": "https://www.contrataciones.gov.py/datos/api/v3/doc/search/processes",
     };
     for (const [file, url] of Object.entries(endpoints)) {
       expect(read(file), file).toContain(url);

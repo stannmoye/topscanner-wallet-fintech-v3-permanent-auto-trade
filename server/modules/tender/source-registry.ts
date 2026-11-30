@@ -9,16 +9,17 @@ import type { TenderSourceKind } from "./provider";
  * seed in the migration in lockstep — `tender-stage1.contract.test.ts` asserts
  * they match.
  *
- * The country entries are the primary national source per country: 25 that read
+ * The country entries are the primary national source per country: 26 that read
  * a national portal or API directly, plus 26 that are served by the shared
- * per-country EU TED adapter (`ted_country`) — 51 in total. The TED-served rows
+ * per-country EU TED adapter (`ted_country`) — 52 in total. The TED-served rows
  * cover every EU member state, the EEA (Norway, Iceland, Liechtenstein) and the
  * neighbouring accession partners (North Macedonia, Moldova), reading the same
  * official EU feed filtered to that buyer country; each is verified to deliver
- * via a live `buyer-country` query. The 25 national portals that exposed no
- * usable API/feed and never produced a tender were removed (their rows are
- * deleted by `drizzle/0130_tender_source_cleanup.sql`), so the catalogue only
- * lists sources that can actually deliver tenders.
+ * via a live `buyer-country` query. Paraguay (DNCP) was added in Stage 14 reading
+ * its live OCDS search API. The national portals that exposed no usable API/feed
+ * and never produced a tender were removed (their rows are deleted by
+ * `drizzle/0130_tender_source_cleanup.sql`), so the catalogue only lists sources
+ * that can actually deliver tenders.
  *
  * The two supranational entries (EU TED, World Bank) are world-wide feeds. They
  * do not carry a single country, but together with the full ISO country map in
@@ -37,7 +38,7 @@ export type TenderSourceDefinition = {
   adapter: string;
 };
 
-/** The country sources — one primary source per covered country (51 total). */
+/** The country sources — one primary source per covered country (52 total). */
 export const TENDER_COUNTRY_SOURCES: readonly TenderSourceDefinition[] = [
   { key: "sam_gov", label: "SAM.gov Get Opportunities (United States)", countryCode: "US", kind: "government", adapter: "sam_gov" },
   { key: "uk_find_a_tender", label: "Find a Tender (United Kingdom)", countryCode: "GB", kind: "government", adapter: "find_a_tender" },
@@ -93,6 +94,9 @@ export const TENDER_COUNTRY_SOURCES: readonly TenderSourceDefinition[] = [
   { key: "li_ted", label: "EU TED (Liechtenstein)", countryCode: "LI", kind: "government", adapter: "ted_country" },
   { key: "mk_ted", label: "EU TED (North Macedonia)", countryCode: "MK", kind: "government", adapter: "ted_country" },
   { key: "md_ted", label: "EU TED (Moldova)", countryCode: "MD", kind: "government", adapter: "ted_country" },
+  // Stage 14 — Paraguay, reading the DNCP OCDS search API directly. Verified
+  // live: the endpoint answers HTTP 200 and returns a paged OCDS record set.
+  { key: "py_dncp", label: "Contrataciones Abiertas DNCP (Paraguay)", countryCode: "PY", kind: "government", adapter: "paraguay_dncp" },
 ];
 
 /** Additional supranational/private feeds used as resilient fallbacks. */

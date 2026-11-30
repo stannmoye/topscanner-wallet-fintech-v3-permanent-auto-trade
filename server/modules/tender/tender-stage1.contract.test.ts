@@ -18,16 +18,18 @@ const expansionMigration = read("../../../drizzle/0127_tender_expansion.sql");
 const countryExpansionMigration = read("../../../drizzle/0129_tender_country_expansion.sql");
 const coverageExpansionMigration = read("../../../drizzle/0133_tender_coverage_expansion.sql");
 const supranationalExpansionMigration = read("../../../drizzle/0134_tender_supranational_expansion.sql");
+const paraguayExpansionMigration = read("../../../drizzle/0136_tender_paraguay_expansion.sql");
 const journal = JSON.parse(read("../../../drizzle/meta/_journal.json"));
 
 const NEW_TABLES = ["tender_sources", "tenders", "tender_field_history", "tender_bids", "tender_bid_events"] as const;
 
 describe("Tender Bid Stage 1 — source registry", () => {
-  it("covers exactly the 51 working countries", () => {
-    // 25 national sources (14 originals + 11 stage-8) + 26 EU TED-served sources
-    // (10 stage-9 + 16 stage-11 EU/EEA + partners). The 25 national portals that
-    // never produced a tender were removed by `drizzle/0130_tender_source_cleanup.sql`.
-    expect(TENDER_COUNTRY_SOURCES).toHaveLength(51);
+  it("covers exactly the 52 working countries", () => {
+    // 26 national sources (14 originals + 11 stage-8 + Paraguay in stage 14) + 26
+    // EU TED-served sources (10 stage-9 + 16 stage-11 EU/EEA + partners). The 25
+    // national portals that never produced a tender were removed by
+    // `drizzle/0130_tender_source_cleanup.sql`.
+    expect(TENDER_COUNTRY_SOURCES).toHaveLength(52);
     expect(listTenderCountryCodes()).toEqual([
       "US", "GB", "CA", "DE", "FR", "NL", "ES", "PL", "DK", "CH",
       "AU", "KE", "ZA", "GH",
@@ -35,8 +37,9 @@ describe("Tender Bid Stage 1 — source registry", () => {
       "AT", "SE", "PT", "GR", "CZ", "SK", "HU", "RO", "BG", "HR",
       "BE", "IT", "FI", "IE", "EE", "LV", "LT", "LU", "MT", "SI", "CY",
       "NO", "IS", "LI", "MK", "MD",
+      "PY",
     ]);
-    expect(new Set(listTenderCountryCodes()).size).toBe(51);
+    expect(new Set(listTenderCountryCodes()).size).toBe(52);
   });
 
   it("keeps registry keys unique and every definition well-formed", () => {
@@ -108,8 +111,8 @@ describe("Tender Bid Stage 1 — migration and journal", () => {
     // New sources are added by their own forward-only migration, never by editing
     // an applied one, so the seed spans 0125 (stage 1) plus 0127 (stage 8) plus
     // 0129 (stage 9 EU/EEA expansion) plus 0133 (stage 11 EU/EEA + partners) plus
-    // 0134 (the UNDP supranational feed).
-    const seedSql = `${migration}\n${expansionMigration}\n${countryExpansionMigration}\n${coverageExpansionMigration}\n${supranationalExpansionMigration}`;
+    // 0134 (the UNDP supranational feed) plus 0136 (stage 14 Paraguay).
+    const seedSql = `${migration}\n${expansionMigration}\n${countryExpansionMigration}\n${coverageExpansionMigration}\n${supranationalExpansionMigration}\n${paraguayExpansionMigration}`;
     for (const source of TENDER_SOURCES) {
       expect(seedSql).toContain(`('${source.key}', '${source.label}', '${source.countryCode}', '${source.kind}', '${source.adapter}')`);
     }

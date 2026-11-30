@@ -1,7 +1,7 @@
 # Tender Bid — Build Specification
 
 Status: **Draft for owner approval (Stage 0)**
-Owner decisions locked: official open APIs + portal scraping; **51 country sources** (25 national portals/APIs +
+Owner decisions locked: official open APIs + portal scraping; **52 country sources** (26 national portals/APIs +
 26 served by the shared per-country EU TED adapter) plus **3 world-wide feeds** (EU TED, World Bank, UNDP), together
 presenting tenders from **~170 countries**; bid/qualification amount = an administrator-configured **percentage
 of the contract value**, clamped to **$1,000–$600,000** (the Auto Wizard auto-assigns a missing amount inside
@@ -19,7 +19,7 @@ snapshot; when a source or rate is missing or invalid the feature fails closed.
 ## 1. Purpose
 
 Give customers a real, verifiable **Tender Bid** desk. The platform ingests public and private-sector
-tenders from national government procurement portals and commercial tender sources across **51 country
+tenders from national government procurement portals and commercial tender sources across **52 country
 sources** plus the three world-wide feeds (EU TED, the World Bank and UNDP), presenting tenders from **~170
 countries**,
 normalises them into one schema, and displays each tender with the information needed to decide whether
@@ -45,7 +45,7 @@ The desk replaces the placeholder customer section currently keyed `tender-bid` 
 | Decision | Value |
 | --- | --- |
 | Source strategy | Official open APIs/OCDS where they exist; scrape national portals that have none |
-| Country coverage | The 51 country sources in §4 (25 national + 26 EU TED-served), plus the 3 world-wide feeds; **~170 countries** presentable |
+| Country coverage | The 52 country sources in §4 (26 national + 26 EU TED-served), plus the 3 world-wide feeds; **~170 countries** presentable |
 | Contract value inclusion range | $100,000 – $250,000,000 (USD equivalent) |
 | Qualification / bid amount | Administrator-configured **percent of contract value**, clamped to **$1,000 – $600,000** |
 | Administrative charge | The same configured amount as the qualification amount |
@@ -88,10 +88,10 @@ data; it simply stops refreshing and is flagged).
 
 ---
 
-## 4. Country coverage (51 country sources; 25 national + 26 EU TED-served)
+## 4. Country coverage (52 country sources; 26 national + 26 EU TED-served)
 
 Every listed country has a primary source that publishes a documented API/OCDS feed or a portal that can be
-read, and each is verified to deliver tenders. The catalogue holds **51 country sources**: **25** read a
+read, and each is verified to deliver tenders. The catalogue holds **52 country sources**: **26** read a
 national portal/API directly (South Korea (KONEPS/data.go.kr) and Kazakhstan (Goszakup) activate as soon as an
 administrator saves the provider key in **Admin Portal → Tender Bid → Tender API Keys**), and **26** are
 served by the shared per-country EU TED adapter (every EU member state, the EEA, and the neighbouring
@@ -154,10 +154,12 @@ Together with the three world-wide feeds (EU TED, World Bank, UNDP) and the full
 | 49 | Liechtenstein | EU TED (per-country) | Official EU API (`buyer-country=LIE`) |
 | 50 | North Macedonia | EU TED (per-country) | Official EU API (`buyer-country=MKD`) |
 | 51 | Moldova | EU TED (per-country) | Official EU API (`buyer-country=MDA`) |
+| 52 | Paraguay | Contrataciones Abiertas (DNCP) | Official OCDS API (`/datos/api/v3/doc/search/processes`, keyless) |
 
 Rows 26–51 (the 26 EU TED-served rows) are served by the shared per-country EU TED adapter
 (`ted_country`), which reads the same official EU feed filtered to that buyer country, so coverage is verified
-per country by a live `buyer-country` query. Portal sources that expose no static notice feed use the tolerant
+per country by a live `buyer-country` query. Row 52 (Paraguay, added in Stage 14) reads the DNCP OCDS search
+API directly. Portal sources that expose no static notice feed use the tolerant
 HTML-listing scraper and fail closed until their markup or an API path becomes available, in line with §12 — a
 source never produces a fabricated tender.
 
@@ -396,6 +398,7 @@ On the **Tender Bid** desk (`tender-bid`):
 | **11** | Coverage expansion to **~170 countries**: complete the EU/EEA via the shared per-country EU TED adapter (catalogue 35 → **51** country sources) and raise the desk cap to **18,000** rows (later raised to **76,000**; see Stage 13). | Registry and seed migration in lockstep; full ISO country map; desk cap pinned. |
 | **12** | Supranational feed expansion: add the keyless, world-wide **UNDP Procurement Notices** feed (a third world-wide feed alongside EU TED and the World Bank), scraped live from `procurement-notices.undp.org` and verified to yield ~1,000 current notices across 130+ countries. | Registry and seed migration in lockstep; adapter fails closed; live-verified before adding. |
 | **13** | **Instant catalogues + 76,000 cap**: an index-backed **instant head** read on both the customer desk and the administrator corrections desk paints the newest rows while the full catalogue loads; the desk cap is raised **18,000 → 76,000** and every read path is index-backed (`tenders_published_id_idx`, `tenders_country_published_id_idx`, `tenders_last_synced_id_idx`). | Head rows are a strict prefix of the full ordering; nothing is fabricated; `pnpm check`/`test`/`build` green. |
+| **14** | Country expansion: add **Paraguay** (Contrataciones Abiertas, DNCP) as a national source reading its keyless OCDS search API (`/datos/api/v3/doc/search/processes`) over a bounded publication window, taking the catalogue 51 → **52** country sources. | Registry and seed migration in lockstep; adapter pages and fails closed; live-verified before adding. |
 
 Every stage: `pnpm run check`, targeted contract tests, full `pnpm test`, `pnpm build`, then update
 `progress.md` and push to `main`.
@@ -421,7 +424,7 @@ Every stage: `pnpm run check`, targeted contract tests, full `pnpm test`, `pnpm 
   Vietnam, Bangladesh, Pakistan) is revisited if a documented API/OCDS feed becomes available.
 - Whether the remaining HTML-listing scrapes are run in-process or via an isolated scraper service is
   decided once the first scraper is load-tested.
-- Coverage beyond the 51 country sources (Africa, Asia, the Middle East, Latin America) leans on the two
+- Coverage beyond the 52 country sources (Africa, Asia, the Middle East, Latin America) leans on the three
   world-wide feeds and the full ISO country map today. Additional national sources are added only when a
   source can be verified to deliver tenders, in line with the cleanup principle of §4 (no source is listed
   merely to inflate the country count).
