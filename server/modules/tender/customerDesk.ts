@@ -59,6 +59,8 @@ export type CustomerTender = {
   bidOpenAt: string | null;
   bidCloseAt: string | null;
   payoutAt: string | null;
+  /** Expected payout terms, e.g. "Upon Mobilization" (often set by the admin Auto Wizard). */
+  payoutTerms: string | null;
   publishedAt: string | null;
   summary: string | null;
   descriptionText: string | null;
@@ -205,6 +207,7 @@ function toCustomerTender(canonical: JoinedRow, members: JoinedRow[]): CustomerT
     bidOpenAt: iso(row.bidOpenAt),
     bidCloseAt: iso(row.bidCloseAt),
     payoutAt: iso(row.payoutAt),
+    payoutTerms: row.payoutTerms ?? null,
     publishedAt: iso(row.publishedAt),
     summary: row.summary ?? null,
     descriptionText: row.descriptionText ?? null,

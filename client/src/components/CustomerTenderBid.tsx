@@ -305,7 +305,7 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
           <div className="tb-card-dates">
             <span><Calendar size={13}/>Opens {dateText(tender.bidOpenAt)}</span>
             <span><Clock size={13}/>Expires {dateText(tender.bidCloseAt)}</span>
-            <span><Banknote size={13}/>Expected payout {dateText(tender.payoutAt)}</span>
+            <span><Banknote size={13}/>Expected payout {tender.payoutTerms || dateText(tender.payoutAt)}</span>
           </div>
           <footer className="tb-card-foot">
             <div className="tb-card-foot-tags">
@@ -470,7 +470,7 @@ function TenderDetailModal({ tenderId, myBid, eligibleUsdMinor, valuationAvailab
               <div><dt>Procedure</dt><dd>{tender.procedure || "Not stated"}</dd></div>
               <div><dt>Bidding opens</dt><dd>{dateText(tender.bidOpenAt)}</dd></div>
               <div><dt>Bidding expires</dt><dd>{dateText(tender.bidCloseAt)}</dd></div>
-              <div><dt>Expected payout</dt><dd>{dateText(tender.payoutAt)}</dd></div>
+              <div><dt>Expected payout</dt><dd>{tender.payoutTerms || dateText(tender.payoutAt)}</dd></div>
               <div><dt>Published</dt><dd>{dateText(tender.publishedAt)}</dd></div>
               <div><dt>Last synced</dt><dd>{dateText(tender.lastSyncedAt)}</dd></div>
             </dl>

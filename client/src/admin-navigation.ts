@@ -31,6 +31,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Sprout,
   TicketCheck,
   Users,
@@ -178,6 +179,11 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Find a Tender", detail: "Search by title, buyer or external id and narrow by source and country" },
       { label: "Edit Fields", detail: "Change any field; each change is audited old → new with a note" },
       { label: "Correcting History", detail: "Review the append-only correction history and revert to source" },
+    ]},
+    { id: "tender-auto-wizard", target: "tenderAutoWizard", label: "Auto Wizard", detail: "Fill the blanks thousands of tenders arrive with: set the contract-value and qualification-amount ranges, read what is still unassigned, and run the wizard", icon: Sparkles, children: [
+      { label: "Assignment Report", detail: "How many tenders are still unassigned versus already assigned" },
+      { label: "Ranges", detail: "Set the contract-value and qualification-amount USD ranges" },
+      { label: "Run Wizard", detail: "Fill every blank once; assigned values are never re-assigned" },
     ]},
     { id: "tender-api-keys", target: "apis", label: "Tender API Keys", detail: "Save, rotate and live-test the tender providers that require an API key", icon: KeyRound },
     { id: "tender-sources", target: "tenderSources", label: "Tender Sources", detail: "Enable or disable each source and read its sync health and per-source tender count", icon: Activity, children: [

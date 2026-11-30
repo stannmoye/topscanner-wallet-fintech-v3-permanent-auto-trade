@@ -1726,6 +1726,12 @@ export const tenders = mysqlTable("tenders", {
   bidCloseAt: timestamp("bidCloseAt"),
   /** Expected payment date. */
   payoutAt: timestamp("payoutAt"),
+  /**
+   * Expected payout terms — when the contract is expected to be paid to the
+   * contractor (e.g. "Upon Mobilization"). Sources rarely state this, so the
+   * administrator Auto Wizard fills it for tenders that arrive without one.
+   */
+  payoutTerms: varchar("payoutTerms", { length: 120 }),
   publishedAt: timestamp("publishedAt"),
   summary: varchar("summary", { length: 1000 }),
   /** Long-form description; shown in the per-tender pop-up. */

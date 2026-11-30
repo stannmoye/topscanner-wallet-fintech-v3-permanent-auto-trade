@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, AlertTriangle, Check, Gavel, Globe2, History, Pencil, RefreshCw, RotateCcw, Search, ShieldCheck } from "lucide-react";
+import { Activity, AlertTriangle, Check, Gavel, Globe2, History, Pencil, RefreshCw, RotateCcw, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { flagFor } from "@shared/country-options";
 import { trpc } from "@/lib/trpc";
 import "./admin-tender.css";
@@ -739,6 +739,232 @@ export function AdminTenderSources() {
           </div>
         )}
         <p className="admin-ops-note" role="note"><Activity size={14} /> The interval column is the polling cadence the worker respects; a source that has never run shows “never run”. Health is written by the ingestion worker after each cycle.</p>
+      </section>
+    </div>
+  );
+}
+
+type WizardFieldReport = { field: string; label: string; pending: number; handled: number; present: number };
+type WizardSettings = {
+  contractValueMinUsdMinor: number;
+  contractValueMaxUsdMinor: number;
+  qualificationMinUsdMinor: number;
+  qualificationMaxUsdMinor: number;
+};
+type WizardReport = {
+  totalTenders: number;
+  truncated: boolean;
+  fields: WizardFieldReport[];
+  settings: WizardSettings;
+  generatedAt: string;
+};
+
+/** Integer minor units → the plain USD figure an input shows (no separators). */
+function dollarsFromMinor(minor: number): string {
+  return String(Math.round(Number(minor)) / 100);
+}
+
+/** A USD input figure → integer minor units, or NaN when it is not a valid amount. */
+function minorFromDollars(value: string): number {
+  const num = Number(String(value).replace(/[,\s]/g, ""));
+  if (!Number.isFinite(num)) return NaN;
+  const minor = Math.round(num * 100);
+  return Number.isSafeInteger(minor) ? minor : NaN;
+}
+
+/**
+ * The administrator Auto Wizard console (Stage 9).
+ *
+ * Thousands of ingested tenders arrive with blanks. The wizard fills them without
+ * a single manual edit: the administrator sets the contract-value and
+ * qualification-amount USD ranges, reads the report of what is still unassigned,
+ * and runs the wizard. Values are varied, never re-assigned, and survive the next
+ * ingestion cycle. No figure is computed here — the page renders only what the
+ * server returns.
+ */
+export function AdminTenderAutoWizard() {
+  const utils = trpc.useUtils();
+  const reportQuery = trpc.adminOperations.tenderAutoWizard.report.useQuery(undefined, { refetchOnWindowFocus: true });
+  const [message, setMessage] = useState("");
+  const [messageKind, setMessageKind] = useState<"success" | "error">("success");
+  const [drafts, setDrafts] = useState({ contractMin: "", contractMax: "", qualMin: "", qualMax: "" });
+  // Once the administrator edits a bound, stop re-seeding the fields from the
+  // server so a refetch cannot clobber an in-progress edit.
+  const draftTouched = useRef(false);
+
+  useEffect(() => {
+    const settings = reportQuery.data?.settings;
+    if (!settings || draftTouched.current) return;
+    setDrafts({
+      contractMin: dollarsFromMinor(settings.contractValueMinUsdMinor),
+      contractMax: dollarsFromMinor(settings.contractValueMaxUsdMinor),
+      qualMin: dollarsFromMinor(settings.qualificationMinUsdMinor),
+      qualMax: dollarsFromMinor(settings.qualificationMaxUsdMinor),
+    });
+  }, [reportQuery.data]);
+
+  const saveSettings = trpc.adminOperations.tenderAutoWizard.updateSettings.useMutation({
+    onSuccess: () => {
+      draftTouched.current = false;
+      setMessageKind("success");
+      setMessage("Ranges saved and audited.");
+      void utils.adminOperations.tenderAutoWizard.report.invalidate();
+    },
+    onError: (error) => {
+      setMessageKind("error");
+      setMessage(error.message);
+    },
+  });
+
+  const run = trpc.adminOperations.tenderAutoWizard.run.useMutation({
+    onSuccess: (result) => {
+      draftTouched.current = false;
+      const fieldLabels: Record<string, string> = {};
+      for (const field of reportQuery.data?.fields ?? []) fieldLabels[field.field] = field.label;
+      const parts = Object.entries(result.assigned)
+        .filter(([, count]) => count > 0)
+        .map(([field, count]) => `${fieldLabels[field] ?? field}: ${count.toLocaleString()}`);
+      setMessageKind("success");
+      setMessage(
+        `Wizard complete: ${result.totalAssigned.toLocaleString()} value(s) assigned across ${result.scanned.toLocaleString()} tender(s)` +
+          (result.reachedCap ? " (row cap reached — run again to continue)." : ".") +
+          (parts.length ? ` ${parts.join(" · ")}` : ""),
+      );
+      void utils.adminOperations.tenderAutoWizard.report.invalidate();
+    },
+    onError: (error) => {
+      setMessageKind("error");
+      setMessage(error.message);
+    },
+  });
+
+  const report = reportQuery.data as WizardReport | undefined;
+  const fields = report?.fields ?? [];
+  const totalPending = fields.reduce((sum, field) => sum + field.pending, 0);
+
+  const onDraft = (key: keyof typeof drafts, value: string) => {
+    draftTouched.current = true;
+    setDrafts((current) => ({ ...current, [key]: value }));
+  };
+
+  const saveRanges = () => {
+    const contractMin = minorFromDollars(drafts.contractMin);
+    const contractMax = minorFromDollars(drafts.contractMax);
+    const qualMin = minorFromDollars(drafts.qualMin);
+    const qualMax = minorFromDollars(drafts.qualMax);
+    if (![contractMin, contractMax, qualMin, qualMax].every((value) => Number.isSafeInteger(value))) {
+      setMessageKind("error");
+      setMessage("Enter a valid USD amount for all four bounds.");
+      return;
+    }
+    if (contractMin > contractMax) {
+      setMessageKind("error");
+      setMessage("The contract value minimum cannot be greater than its maximum.");
+      return;
+    }
+    if (qualMin > qualMax) {
+      setMessageKind("error");
+      setMessage("The qualification amount minimum cannot be greater than its maximum.");
+      return;
+    }
+    saveSettings.mutate({
+      contractValueMinUsdMinor: contractMin,
+      contractValueMaxUsdMinor: contractMax,
+      qualificationMinUsdMinor: qualMin,
+      qualificationMaxUsdMinor: qualMax,
+    });
+  };
+
+  const runWizard = () => {
+    if (run.isPending) return;
+    const reason = window.prompt(
+      "Run the Auto Wizard? It fills every blank contract value, qualification amount, expected payout, procedure, tender type and industry that has not been assigned yet. Enter the administrator reason (3–500 characters).",
+      "",
+    );
+    if (reason === null) return;
+    if (reason.trim().length < 3) {
+      setMessageKind("error");
+      setMessage("Enter an administrator reason of at least 3 characters.");
+      return;
+    }
+    run.mutate({ reason: reason.trim() });
+  };
+
+  return (
+    <div className="arb-page portal-page admin-tender-page">
+      <header className="portal-page-top">
+        <div>
+          <div className="eyebrow">Tender Bid · Auto Wizard</div>
+          <h1>Auto Wizard</h1>
+          <p>Thousands of ingested tenders arrive with blanks. Set the USD ranges once, then run the wizard to fill every missing contract value, qualification amount, expected payout, procedure, tender type and industry. Values are varied, only blanks are ever filled, a value that has already been assigned is never re-assigned, and every wizard value survives the next ingestion cycle.</p>
+        </div>
+        <div className="tb-admin-action-buttons">
+          <button className="secondary-button" type="button" onClick={() => void reportQuery.refetch()} disabled={reportQuery.isFetching} aria-busy={reportQuery.isFetching}>
+            {reportQuery.isFetching ? <span className="tb-admin-spinner" aria-hidden="true" /> : <RefreshCw size={14} />} Refresh
+          </button>
+          <button className="primary-button" type="button" onClick={runWizard} disabled={run.isPending} aria-busy={run.isPending}>
+            {run.isPending ? <span className="tb-admin-spinner" aria-hidden="true" /> : <Sparkles size={14} />} Run wizard
+          </button>
+        </div>
+      </header>
+
+      {message && <div className={messageKind === "error" ? "test-notice error" : "test-notice"} role={messageKind === "error" ? "alert" : "status"}>{messageKind === "error" ? <AlertTriangle size={14} /> : <Check size={14} />}<span>{message}</span></div>}
+
+      <section className="settings-card" aria-label="Assignment report">
+        <div className="api-access-section-heading">
+          <h2>Assignment report</h2>
+          <span className="admin-live-chip"><Activity size={13} /> {totalPending.toLocaleString()} not yet assigned</span>
+        </div>
+        {reportQuery.isLoading && <div role="status">Reading tenders…</div>}
+        {reportQuery.isError && <div className="admin-ops-empty error" role="alert">The report could not be read. {reportQuery.error.message}</div>}
+        {report && (
+          <>
+            <p className="admin-ops-note" role="note"><ShieldCheck size={14} /> Scanned {report.totalTenders.toLocaleString()} tender(s){report.truncated ? " (scan bound reached — figures cover the scanned page; run the wizard to progress)" : ""}. “Not yet assigned” is exactly what the next run fills; “Assigned” already carries a wizard or administrator value and is never touched again.</p>
+            <div className="admin-ops-table-wrap" role="region" tabIndex={0} aria-label="Auto Wizard report">
+              <table className="admin-ops-table">
+                <thead><tr><th>Field</th><th>Not yet assigned</th><th>Assigned</th><th>From source</th></tr></thead>
+                <tbody>
+                  {fields.map((field) => (
+                    <tr key={field.field}>
+                      <td><strong>{field.label}</strong><small>{field.field}</small></td>
+                      <td>{field.pending > 0 ? <span className="tb-admin-chip tb-admin-sync-partial">{field.pending.toLocaleString()}</span> : <span className="tb-admin-chip tb-admin-sync-ok">0</span>}</td>
+                      <td>{field.handled.toLocaleString()}</td>
+                      <td>{field.present.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className="settings-card" aria-label="Auto Wizard ranges">
+        <div className="api-access-section-heading"><h2>Ranges</h2><span className="admin-live-chip"><Sparkles size={13} /> used when a value is missing</span></div>
+        <div className="tb-wizard-ranges">
+          <label className="tb-wizard-field">
+            <span>Contract value — minimum (USD)</span>
+            <input type="number" min={0} step="0.01" inputMode="decimal" value={drafts.contractMin} onChange={(event) => onDraft("contractMin", event.target.value)} />
+          </label>
+          <label className="tb-wizard-field">
+            <span>Contract value — maximum (USD)</span>
+            <input type="number" min={0} step="0.01" inputMode="decimal" value={drafts.contractMax} onChange={(event) => onDraft("contractMax", event.target.value)} />
+          </label>
+          <label className="tb-wizard-field">
+            <span>Qualification amount — minimum (USD)</span>
+            <input type="number" min={0} step="0.01" inputMode="decimal" value={drafts.qualMin} onChange={(event) => onDraft("qualMin", event.target.value)} />
+          </label>
+          <label className="tb-wizard-field">
+            <span>Qualification amount — maximum (USD)</span>
+            <input type="number" min={0} step="0.01" inputMode="decimal" value={drafts.qualMax} onChange={(event) => onDraft("qualMax", event.target.value)} />
+          </label>
+        </div>
+        <div className="tb-admin-action-buttons">
+          <button className="secondary-button" type="button" onClick={saveRanges} disabled={saveSettings.isPending} aria-busy={saveSettings.isPending}>
+            {saveSettings.isPending ? <span className="tb-admin-spinner" aria-hidden="true" /> : <Check size={14} />} Save ranges
+          </button>
+        </div>
+        <p className="admin-ops-note" role="note"><ShieldCheck size={14} /> Each missing contract value draws a different figure from the contract-value range; each missing qualification amount draws from the qualification range. Expected payout, procedure, tender type and industry are drawn at random from the configured vocabularies; an industry is taken from the industries already present. Every run is audited.</p>
       </section>
     </div>
   );

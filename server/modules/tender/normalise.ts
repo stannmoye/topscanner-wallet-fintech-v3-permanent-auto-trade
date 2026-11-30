@@ -266,6 +266,15 @@ export function naicsToIndustry(code: unknown): string | null {
 }
 
 /**
+ * Every canonical industry label the normaliser can derive, deduped and sorted.
+ * Used as the fallback vocabulary when the administrator Auto Wizard has to fill
+ * a missing industry and no real industry exists on any stored tender yet.
+ */
+export function listCanonicalIndustries(): string[] {
+  return [...new Set([...Object.values(CPV_DIVISIONS), ...Object.values(NAICS_SECTORS)])].sort((a, b) => a.localeCompare(b));
+}
+
+/**
  * Resolve a canonical industry from whatever the source provides, in priority
  * order. Falls back to a trimmed free-text hint (a portal's own category name)
  * and finally null, so the field is never empty-but-fake.

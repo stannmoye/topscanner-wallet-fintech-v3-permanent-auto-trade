@@ -1,3 +1,38 @@
+## 2026-11-30 (feat / tender admin Auto Wizard) — auto-fill blanks in thousands of tenders
+
+Owner: "I want to be able to fill up spaces that has not been filled up in each of the catalogs … Create an
+auto wizard sub menu in the admin portal" — fill **contract value**, **qualification amount**, **expected
+payout terms**, **procedure**, **tender type** and **industry** where a fetched tender left them blank, with no
+manual editing, and never re-assign a value already assigned.
+
+- **New server module `server/modules/tender/autoWizard.ts`.** One authoritative vocabulary set (payout terms 9,
+  procedures 14, tender types 16 — the owner's exact strings), admin-configurable USD ranges persisted in
+  `app_settings` (default contract $1,000,000–$100,000,000; qualification $1,000–$600,000), and four functions:
+  `getTenderWizardSettings`, `updateTenderWizardSettings` (validated, audited), `getTenderWizardReport`
+  (per-field **pending / handled / present** counts = "how many are not yet assigned"), and `runTenderWizard`.
+- **Idempotent by construction.** A field is only ever written when it is blank **and** carries no override. On
+  assignment the wizard records `overridesJson[field] = null` — the same marker the corrections menu uses — so a
+  later run skips it and ingestion leaves it alone. Repeated runs assign nothing twice and every wizard value
+  survives the next fetch. Values come from `node:crypto` `randomInt`, so thousands of tenders are varied.
+  Per-tender math is integer minor units throughout.
+- **New column + migration.** Added `tenders.payoutTerms varchar(120)` (the existing `payoutAt` is a datetime, so
+  text payout terms needed a new column). `drizzle/0131_tender_payout_terms.sql` (guarded, additive) + journal
+  idx 95 (`when` strictly increasing, tag matches the preflight pattern). `payoutTerms` added to
+  `TENDER_CORRECTION_FIELDS` as `sourceDerived: false` and surfaced on the customer desk
+  (`CustomerTender.payoutTerms`, rendered beside "Expected payout").
+- **Admin portal sub menu.** New `tenderAutoWizard` tRPC router (`report`/`updateSettings`/`run`, all
+  `adminProcedure`), `AdminTenderAutoWizard` in `AdminTenderBid.tsx`, nav item **Tender Bid → Auto Wizard**
+  (`admin-navigation.ts`), lazy import + `ADMIN_SECTIONS` whitelist + render block in `App.tsx`, themed styles
+  (`.tb-wizard-ranges`, `.tb-wizard-field`) in `admin-tender.css`. The page shows total-not-yet-assigned, per-field
+  counts, the four range inputs, Save ranges and Run wizard (audited reason).
+- **Tests.** New `server/modules/tender/tender-stage9.contract.test.ts` (21 cases) pins the vocabularies, the six
+  fields, the ranges, the blank-and-not-overridden guard, override-marker recording, report math, audit actions,
+  schema/migration/journal, customer-desk exposure and the full UI/nav/App wiring.
+- Verification: `pnpm check` (tsc) exit 0; `vitest run server/modules/tender` **10 files, 195 tests** (all
+  tender contract tests pass); full `vitest run` **2,055 passed / 42 skipped**; `pnpm build` exit 0.
+- Next: commit + push to `main`; host applies migration `0131` on the next wake, then the administrator opens
+  Tender Bid → Auto Wizard, sets the ranges and runs the wizard.
+
 ## 2026-11-30 (feat / tender desk coverage) — per-country-fair desk up to 3,000 + wider ZA ingest
 
 Owner: "Let's add more south Africa API because South Africa data is just two only or can you make that API

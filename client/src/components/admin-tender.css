@@ -430,6 +430,37 @@
   }
 }
 
+/* --------------------------- Auto Wizard --------------------------- */
+/* The four USD range bounds, laid out as a responsive grid of labelled inputs. */
+.tb-wizard-ranges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.tb-wizard-field {
+  display: grid;
+  gap: 6px;
+}
+.tb-wizard-field > span {
+  font-size: 0.76rem;
+  color: var(--tb-admin-muted);
+}
+.tb-wizard-field input {
+  width: 100%;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--tb-admin-white);
+  background: var(--tb-admin-surface-2);
+  border: 1px solid var(--tb-admin-line);
+  border-radius: 10px;
+  padding: 9px 11px;
+}
+.tb-wizard-field input:focus {
+  outline: 2px solid color-mix(in srgb, var(--arb-color-accent) 55%, transparent);
+  outline-offset: 1px;
+}
+
 /* Touch devices: no hover, so give a clear tap response and a comfortable hit area. */
 @media (hover: none) {
   .admin-tender-page button {

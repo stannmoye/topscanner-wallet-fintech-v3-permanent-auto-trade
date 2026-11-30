@@ -59,6 +59,7 @@ export const TENDER_CORRECTION_FIELDS: readonly TenderCorrectionField[] = [
   { field: "bidOpenAt", label: "Bidding opens", kind: "datetime", required: false, sourceDerived: true, hint: "Blank clears it; the customer status then derives from the window." },
   { field: "bidCloseAt", label: "Bidding closes", kind: "datetime", required: false, sourceDerived: true, hint: "Bidding expires." },
   { field: "payoutAt", label: "Expected payout", kind: "datetime", required: false, sourceDerived: true, hint: "Expected payment date." },
+  { field: "payoutTerms", label: "Expected payout terms", kind: "text", required: false, sourceDerived: false, maxLength: 120, hint: "When the contract is expected to be paid, e.g. Upon Mobilization. Administrator/wizard-owned: ingestion never writes it." },
   { field: "publishedAt", label: "Published", kind: "datetime", required: false, sourceDerived: true, hint: "Publication date." },
   { field: "contractAmountMinor", label: "Contract amount (native minor units)", kind: "integer", required: false, sourceDerived: true, hint: "Native amount in minor units (e.g. cents). Blank clears it." },
   { field: "contractCurrency", label: "Contract currency", kind: "text", required: false, sourceDerived: true, maxLength: 12, hint: "ISO 4217 code, e.g. GBP." },

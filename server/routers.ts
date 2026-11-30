@@ -36,6 +36,7 @@ import { getCustomerTender, getTenderDeskOverview } from "./modules/tender/custo
 import { applyTenderBidCharge, declineTenderBid, getTenderBidContext, listTenderBidsForAdmin, placeTenderBid, recordTenderBidOutcome } from "./modules/tender/bidding";
 import { correctTenderField, getTenderForAdmin, listTenderCorrectionFields, listTenderSourcesForAdmin, listTendersForAdmin, revertTenderField, runTenderIngestNow, setTenderSourceEnabled } from "./modules/tender/admin";
 import { clearTenderApiCredential, listTenderApiCredentialsForAdmin, saveTenderApiCredential, testTenderApiCredential } from "./modules/tender/credentials";
+import { getTenderWizardReport, runTenderWizard, updateTenderWizardSettings } from "./modules/tender/autoWizard";
 import { clearProviderApiKey, listProviderApiKeysForAdmin, saveProviderApiKey } from "./_core/providerApiKeys";
 import { createAdminLenderReserve, createAdminLendingLoan, deleteAdminLenderReserve, deleteAdminLendingLoan, listAdminLenderReserves, listAdminLendingLoans, meetAdminLendingCondition, seedExampleLendingDesk, setAdminLenderReserveEnabled, setAdminLendingConditions, setAdminLendingLoanEnabled, setAdminLendingLoanSchedule, setAdminLendingLoanStage, updateAdminLenderReserve, updateAdminLendingLoan } from "./lendingDossiers";
 import {
@@ -1652,6 +1653,22 @@ export const appRouter = router({
       fetchNow: adminProcedure.input(z.object({
         reason: z.string().trim().min(3).max(500),
       })).mutation(({ ctx, input }) => runTenderIngestNow(ctx.user.id, input)),
+    }),
+    // Tender Auto Wizard: fill the blanks thousands of ingested tenders arrive with.
+    // The administrator sets the contract-value and qualification-amount USD ranges,
+    // reads a report of what is still unassigned, and runs the wizard. Values are
+    // varied, never re-assigned, and survive the next ingestion cycle.
+    tenderAutoWizard: router({
+      report: adminProcedure.query(() => getTenderWizardReport()),
+      updateSettings: adminProcedure.input(z.object({
+        contractValueMinUsdMinor: z.number().int().min(0),
+        contractValueMaxUsdMinor: z.number().int().min(0),
+        qualificationMinUsdMinor: z.number().int().min(0),
+        qualificationMaxUsdMinor: z.number().int().min(0),
+      })).mutation(({ ctx, input }) => updateTenderWizardSettings(ctx.user.id, input)),
+      run: adminProcedure.input(z.object({
+        reason: z.string().trim().min(3).max(500),
+      })).mutation(({ ctx, input }) => runTenderWizard(ctx.user.id, input)),
     }),
     // Tender API keys: enter, save, clear and live-test the provider credentials
     // the tender adapters use. A saved key is encrypted at rest and takes effect
