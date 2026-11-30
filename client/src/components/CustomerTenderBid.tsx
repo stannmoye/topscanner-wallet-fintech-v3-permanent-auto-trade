@@ -525,6 +525,7 @@ function BidPanel({ tender, myBid, eligibleUsdMinor, valuationAvailable, canBid,
         <div><small>Qualification amount</small><strong>{tender.qualificationConfigured ? usd(tender.qualificationAmountUsdMinor) : "Not yet configured"}</strong></div>
         <div><small>Charge applied</small><strong>{myBid.chargeAmountUsdMinor != null ? usd(myBid.chargeAmountUsdMinor) : "Not yet applied"}</strong></div>
       </div>
+      <BidDocumentsPanel bidId={Number(myBid.id)}/>
       <p className="tb-bid-note"><Info size={14}/>Placing a bid records your interest only. No funds leave your wallet until an administrator applies the charge, and no award is guaranteed.</p>
     </section>;
   }
@@ -547,5 +548,85 @@ function BidPanel({ tender, myBid, eligibleUsdMinor, valuationAvailable, canBid,
     </div>
     <button type="button" className="tb-bid-button" onClick={onBid} disabled={bidding} aria-busy={bidding}>{bidding && <span className="tb-spinner" aria-hidden="true"/>}{bidding ? "Committing…" : "Commit"}</button>
     <p className="tb-bid-note"><Info size={14}/>Placing a bid records your interest only. No funds leave your wallet until an administrator applies the charge, and no award is guaranteed.</p>
+  </section>;
+}
+
+/**
+ * Optional PDF supporting documents for a placed bid.
+ *
+ * The customer may attach a proposal report, company licence, company bank
+ * statement or any other document. Nothing here is required: a customer who does
+ * not yet have a document commits anyway and adds it later whenever it becomes
+ * available — attaching never blocks or changes the bid. Only PDFs are accepted
+ * (the server re-validates the bytes) and every document the customer uploads is
+ * stored server-side and shown to the administrator, who can download it.
+ */
+type TenderBidDocumentType = "proposal" | "company_license" | "bank_statement" | "other";
+
+function BidDocumentsPanel({ bidId }: { bidId: number }) {
+  const documents = trpc.customer.tender.documents.useQuery();
+  const catalogue = trpc.customer.tender.documentTypes.useQuery();
+  const addDocument = trpc.customer.tender.addDocument.useMutation();
+  const [busyType, setBusyType] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+
+  const mine = (documents.data || []).filter((document: MyBid) => Number(document.bidId) === Number(bidId));
+
+  const upload = async (documentType: TenderBidDocumentType, file: File) => {
+    if (busyType) return;
+    setFeedback(null);
+    // Fail closed on anything that is not clearly a PDF before spending a round trip.
+    if (file.type && file.type !== "application/pdf") {
+      setFeedback({ kind: "error", text: "Only PDF files are accepted." });
+      return;
+    }
+    setBusyType(documentType);
+    try {
+      const metaResponse = await fetch("/api/tender/bid-documents/prepare-upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bidId, fileName: file.name, mimeType: "application/pdf", sizeBytes: file.size }),
+      });
+      if (!metaResponse.ok) throw new Error("The upload could not be prepared.");
+      const meta = await metaResponse.json();
+      if (!meta.uploadUrl || !meta.storageKey) throw new Error("The upload details were incomplete.");
+      const uploadResponse = await fetch(meta.uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: file });
+      if (!uploadResponse.ok) throw new Error("The document could not be uploaded.");
+      await addDocument.mutateAsync({ bidId, documentType, storageKey: meta.storageKey, fileName: file.name });
+      await documents.refetch();
+      setFeedback({ kind: "success", text: `${file.name} was attached to your bid. The administrator can now download it.` });
+    } catch (error: any) {
+      setFeedback({ kind: "error", text: error?.message || "The document could not be attached. Only PDF files are accepted." });
+    } finally {
+      setBusyType(null);
+    }
+  };
+
+  return <section className="tb-bid-docs">
+    <div className="tb-bid-docs-head">
+      <h4>Supporting documents</h4>
+      <span className="tb-bid-docs-optional">Optional</span>
+    </div>
+    <p className="tb-bid-docs-help">Attach your proposal report, company licence, company bank statement or any other document. PDF files only. These are not required — attach them now or whenever they become available; your bid is already recorded either way.</p>
+    <div className="tb-bid-docs-grid">
+      {(catalogue.data || []).map((entry: { value: TenderBidDocumentType; label: string }) => {
+        const existing = mine.filter((document: MyBid) => document.documentType === entry.value);
+        const inputId = `tb-bid-doc-${bidId}-${entry.value}`;
+        return <div className="tb-bid-doc-row" key={entry.value}>
+          <div className="tb-bid-doc-label"><FileText size={14}/><span>{entry.label}</span></div>
+          <div className="tb-bid-doc-actions">
+            {existing.map((document: MyBid) => <a className="tb-bid-doc-link" key={document.id} href={document.storageUrl} target="_blank" rel="noopener noreferrer" title="Open your uploaded document">{document.fileName}<ExternalLink size={12}/></a>)}
+            <label className={`tb-bid-doc-add${busyType === entry.value ? " is-busy" : ""}`} htmlFor={inputId}>
+              {busyType === entry.value ? <span className="tb-spinner" aria-hidden="true"/> : <FileText size={13}/>}
+              {busyType === entry.value ? "Uploading…" : existing.length ? "Add another PDF" : "Attach PDF"}
+              <input id={inputId} type="file" accept="application/pdf,.pdf" disabled={Boolean(busyType)} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void upload(entry.value, file); }}/>
+            </label>
+          </div>
+        </div>;
+      })}
+    </div>
+    {feedback && <p className={`tb-bid-feedback tb-bid-feedback-${feedback.kind}`} role={feedback.kind === "error" ? "alert" : "status"}>
+      <span className="tb-bid-feedback-dot" aria-hidden="true"/>{feedback.text}
+    </p>}
   </section>;
 }

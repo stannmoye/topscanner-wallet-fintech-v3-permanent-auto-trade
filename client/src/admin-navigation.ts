@@ -185,6 +185,11 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Ranges", detail: "Set the contract-value and qualification-amount USD ranges" },
       { label: "Run Wizard", detail: "Fill every blank once; assigned values are never re-assigned" },
     ]},
+    { id: "tender-deadlines", target: "tenderDeadlines", label: "Tender Deadlines", detail: "Extend the bidding-expiry date of every tender closing soon: set the window and the days to add, preview, and run the extension", icon: FileClock, children: [
+      { label: "Closing Soon", detail: "How many tenders close within the configured window" },
+      { label: "Window & Extension", detail: "Set the expiring-soon window and how many days to add" },
+      { label: "Run Extension", detail: "Extend every tender in the window; the source date is kept as an override" },
+    ]},
     { id: "tender-api-keys", target: "apis", label: "Tender API Keys", detail: "Save, rotate and live-test the tender providers that require an API key", icon: KeyRound },
     { id: "tender-sources", target: "tenderSources", label: "Tender Sources", detail: "Enable or disable each source and read its sync health and per-source tender count", icon: Activity, children: [
       { label: "Sources", detail: "Each configured country and supranational source with its health" },

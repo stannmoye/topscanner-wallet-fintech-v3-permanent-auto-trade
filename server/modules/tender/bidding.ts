@@ -4,6 +4,7 @@ import { adjustCustomerBalance, createNotification, createTicket, getDb, getFres
 import { customerBalances, currencyRegistry, tenderBidEvents, tenderBids, tenders, users } from "../../../drizzle/schema";
 import { deriveTenderStatus } from "./normalise";
 import { hasTenderFieldOverride } from "./corrections";
+import { mapTenderBidDocuments, type TenderBidDocumentView } from "./bidDocuments";
 import { calculateCombinedBalanceSnapshot, type FxRateSnapshot } from "../trading-wallet-fx";
 import type { TenderBidStatus } from "./provider";
 
@@ -70,6 +71,8 @@ export type TenderBidQueueRow = TenderBidView & {
   customerEmail: string | null;
   /** Eligible balance the customer held when they bid, or null when it was not valued. */
   balanceAtBidUsdMinor: number | null;
+  /** Optional PDFs the customer attached to this bid, newest first. */
+  documents: TenderBidDocumentView[];
 };
 
 function iso(value: Date | string | null | undefined): string | null {
@@ -425,6 +428,7 @@ export async function listTenderBidsForAdmin(): Promise<{ bids: TenderBidQueueRo
     : [];
   const balanceByBid = new Map<number, number | null>();
   for (const event of placedEvents) balanceByBid.set(Number(event.bidId), parseBalanceFromEvent(event.payloadJson));
+  const documentsByBid = await mapTenderBidDocuments(ids);
 
   return {
     bids: rows.map((row) => ({
@@ -435,6 +439,7 @@ export async function listTenderBidsForAdmin(): Promise<{ bids: TenderBidQueueRo
       customerName: row.customerName ?? null,
       customerEmail: row.customerEmail ?? null,
       balanceAtBidUsdMinor: balanceByBid.get(Number(row.bid.id)) ?? null,
+      documents: documentsByBid.get(Number(row.bid.id)) ?? [],
     })),
     total: rows.length,
   };

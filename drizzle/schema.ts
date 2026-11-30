@@ -1831,3 +1831,36 @@ export const tenderBidEvents = mysqlTable("tender_bid_events", {
 }));
 
 export type TenderBidEvent = typeof tenderBidEvents.$inferSelect;
+
+/**
+ * Tender Bid — documents a customer attaches to their own bid.
+ *
+ * A customer may attach supporting documents (a proposal report, company
+ * licence, company bank statement or anything else) to a bid they have placed.
+ * The documents are optional and may be uploaded at any time — before or after
+ * the bid is reviewed — so a customer who does not have one to hand can still
+ * commit and add it later. Only PDF files are accepted (enforced by magic bytes,
+ * not just the declared type), stored in the private `tender-bid-documents`
+ * namespace and readable only by the owning customer and administrators.
+ */
+export const tenderBidDocuments = mysqlTable("tender_bid_documents", {
+  id: int("id").autoincrement().primaryKey(),
+  bidId: int("bidId").notNull(),
+  tenderId: int("tenderId").notNull(),
+  userId: int("userId").notNull(),
+  /** proposal | company_license | bank_statement | other */
+  documentType: varchar("documentType", { length: 40 }).notNull(),
+  fileName: varchar("fileName", { length: 255 }).notNull(),
+  mimeType: varchar("mimeType", { length: 160 }).notNull(),
+  sizeBytes: int("sizeBytes").notNull(),
+  storageKey: varchar("storageKey", { length: 512 }).notNull(),
+  /** SHA-256 of the stored bytes, computed server-side at registration time. */
+  sha256: varchar("sha256", { length: 64 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  bidCreatedIdx: index("tender_bid_documents_bid_created_idx").on(table.bidId, table.createdAt),
+  storageKeyUnique: uniqueIndex("tender_bid_documents_storage_uq").on(table.storageKey),
+}));
+
+export type TenderBidDocument = typeof tenderBidDocuments.$inferSelect;
+export type InsertTenderBidDocument = typeof tenderBidDocuments.$inferInsert;

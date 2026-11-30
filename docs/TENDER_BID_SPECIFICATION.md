@@ -273,6 +273,12 @@ On the **Tender Bid** desk (`tender-bid`):
   no money, so no balance is required).
 - After a bid: a status chip (`Placed → Charge pending → Charged → Won/Lost`), driven by
   `tender_bids.status`, plus notifications.
+- **Optional supporting documents** (follow-up): once they have bid, a customer may attach **PDF-only**
+  documents to their own bid — a proposal report, company licence, company bank statement or any other
+  document. Nothing is required: they can commit without a document and add one whenever it becomes
+  available; attaching never blocks or changes the bid. Only real PDFs are accepted (validated from the
+  bytes) and each file is stored server-side in a private namespace, readable only by the owning customer
+  and by administrators.
 - Every figure is labelled as a **configured/contractual** value; nothing implies an external-market
   execution or a guaranteed award.
 - Freshness: the desk loads when it is opened and refreshes on demand via its Refresh button. It does
@@ -300,18 +306,31 @@ On the **Tender Bid** desk (`tender-bid`):
    - **Declines** — sets bid `cancelled` with a reason (no ledger movement).
 5. A bid that is charged but whose tender closes without award is marked `lost`; an administrator can
    record `won`. Any reversal is a compensating ledger entry; historical entries are never edited.
+6. **Attachments (optional).** The customer may attach PDF documents to their own bid at any time via a
+   two-phase flow (prepare → upload bytes → register metadata). The row is written to
+   `tender_bid_documents` only after the bid is confirmed to belong to the customer and the stored bytes
+   are re-validated as a real PDF; the administrators are notified and the documents appear in the queue.
+   Attachments are never required and never gate the bid.
 
 ---
 
 ## 10. Admin experience
 
 - **Tender Bids queue** — every bid with customer, tender, qualification amount, balance at bid time,
-  status, and the **Apply charge** / **Decline** / **Record outcome** actions (all audited).
+  status, the **documents** the customer attached (type, file, size, uploaded-at) each with a
+  **Download** link, and the **Apply charge** / **Decline** / **Record outcome** actions (all audited).
 - **Tender corrections menu** — a dedicated administrator menu to edit any tender field (title, buyer,
   industry, type, amounts, dates, description, status, links) and submit. Each change writes a
   `tender_field_history` row (old → new, admin, note) and takes effect on the customer side
   immediately; administrator overrides survive re-ingestion. Source-derived fields can be reverted to
   the source value.
+- **Auto Wizard** — fill the blanks a source leaves (contract value, qualification amount, expected
+  payout terms, procedure, tender type, industry) from admin-set USD ranges, filling only what is missing
+  and never re-assigning a value.
+- **Tender Deadlines** — extend the bidding-expiry date of every tender closing within an admin-set window
+  by an admin-set number of days, in one audited action. Only the bidding-expiry date shown to customers
+  is moved; the original source date is captured as an override so ingestion never reverts it and the
+  corrections menu can restore it; the page previews exactly which tenders will move.
 - **Sources health** — enable/disable each source, see `lastSyncAt`/`lastStatus`/`lastError`, and a
   per-source tender count.
 

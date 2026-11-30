@@ -461,6 +461,72 @@
   outline-offset: 1px;
 }
 
+/* --------------------------- Bid documents ------------------------- */
+/* The documents a customer attached to their bid, listed inside the queue row. */
+.tb-admin-doc-none {
+  font-size: 0.78rem;
+  color: var(--tb-admin-muted);
+}
+.tb-admin-doc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-width: 260px;
+}
+.tb-admin-doc-list > li {
+  display: grid;
+  gap: 1px;
+}
+.tb-admin-doc-type {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--tb-admin-muted);
+}
+.tb-admin-doc-link {
+  font-size: 0.8rem;
+  color: var(--arb-color-accent);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.tb-admin-doc-link:hover {
+  text-decoration: underline;
+}
+.tb-admin-doc-list small {
+  font-size: 0.7rem;
+  color: var(--tb-admin-muted);
+}
+
+/* --------------------------- Tender Deadlines ---------------------- */
+/* The three headline counts above the closing-soon preview. */
+.tb-deadline-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.tb-deadline-stat {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--tb-admin-radius);
+  border: 1px solid var(--tb-admin-line);
+  background: var(--tb-admin-well);
+}
+.tb-deadline-stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--tb-admin-white);
+  font-variant-numeric: tabular-nums;
+}
+.tb-deadline-stat-label {
+  font-size: 0.74rem;
+  color: var(--tb-admin-muted);
+}
+
 /* Touch devices: no hover, so give a clear tap response and a comfortable hit area. */
 @media (hover: none) {
   .admin-tender-page button {

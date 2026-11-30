@@ -1,3 +1,52 @@
+## 2026-11-30 (feat / tender deadlines + bid documents) — extend expiring deadlines, accept optional PDFs
+
+Owner: "update the deadline date and the bidding expire date … extend deadlines for all those tenders that
+are expiring soon whenever I want it extended", and "when customer submit bid or commit to bid before it get
+sent to admin let the customer submit some documents … must be in PDF file only … they should not be required
+… admin side will also receive the document every customers send stored in the database and shown in the admin
+side and able to be downloaded by admin."
+
+- **Deadline extension — new module `server/modules/tender/deadlines.ts`.** The administrator sets how far
+  ahead counts as "expiring soon" (`tender.deadline.windowDays`, default 14) and how many days to add
+  (`tender.deadline.extendDays`, default 30), persisted in `app_settings` and validated (window 1–365,
+  extension 1–3650). `getTenderDeadlineReport` previews the expiring-soon tenders; `extendTenderDeadlines`
+  moves **only** each tender's bidding-expiry date (`bidCloseAt` — the date customers see as "Bidding
+  expires") forward, in bounded batches with `.for("update")` row locks, skipping awarded/closed tenders.
+  **Override-safe:** the first extension captures the original source date into `tenders.overridesJson.bidCloseAt`
+  (exactly like a correction), so ingestion never reverts it and the corrections menu can restore it; re-running
+  extends further and keeps the captured source date. Each extension writes a `tender_field_history` row and the
+  run/settings change is audited (`tender_deadline_extension_run` / `tender_deadline_settings`).
+- **Bid documents — new module `server/modules/tender/bidDocuments.ts` + table `tender_bid_documents`.** A
+  customer may attach **PDF-only** supporting documents (proposal report, company licence, company bank
+  statement, other) to their **own** bid — now or later; nothing is required and attaching never blocks the bid.
+  Bytes are validated from the magic-byte `%PDF-` prefix (never the declared type), bounded to 25 MB, SHA-256'd
+  server-side, and stored in the private `tender-bid-documents/<bidId>/<nonce>-<name>` namespace (readable only
+  by the owning customer and administrators). Two-phase upload: `POST /api/tender/bid-documents/prepare-upload`
+  (auth + ownership + mime/size) then `PUT …/upload` (raw bytes, strong validator, rate-limited), then a
+  protected tRPC `addDocument` re-reads and re-validates the stored bytes before writing the row, records a
+  `document_added` bid event, and notifies the administrators.
+- **Admin side.** The Tender Bids queue now lists each bid's documents (type, file, size, uploaded-at) with a
+  **Download** link; a new **Tender Bid → Tender Deadlines** console shows the expiring-soon / already-extended /
+  open counts, a preview table, the window & extension inputs and a **Run extension** action (audited reason).
+- **Wiring.** `tenderDeadlines` admin router (`report`/`updateSettings`/`run`, all `adminProcedure`); customer
+  `tender.documentTypes` / `documents` / `addDocument` (`protectedProcedure`); `/storage` namespace authorization
+  for `tender-bid-documents/`; migration `drizzle/0132_tender_bid_documents.sql` (guarded, additive) + journal
+  idx 96; `AdminTenderDeadlines` in `AdminTenderBid.tsx`; nav item + `ADMIN_SECTIONS` whitelist + lazy import +
+  render block in `App.tsx`; `BidDocumentsPanel` in `CustomerTenderBid.tsx`; themed styles in
+  `admin-tender.css` (`.tb-admin-doc-list`, `.tb-deadline-stats`) and `tender-bid.css` (`.tb-bid-docs`).
+- **Defaults disclosed (the owner skipped the clarifying prompt):** one date — the existing bidding-expiry
+  (`bidCloseAt`, shown as "Bidding expires"); window = tenders closing within an admin-set N days; extension =
+  add days to the current close date; fixed document categories (proposal, company licence, company bank
+  statement, other).
+- **Tests.** New `server/modules/tender/tender-stage10.contract.test.ts` (26 cases) pins the catalogue, PDF-only
+  validation, the private key scheme, the additive/optional guarantees, the two-phase routes, the deadline
+  settings/report/run and override capture, the schema/migration/journal and the full UI/nav/App wiring. Also
+  updated `docs/TENDER_BID_SPECIFICATION.md` §8/§9/§10.
+- Verification: `pnpm check` (tsc) exit 0; `vitest run server/modules/tender` **11 files, 222 tests** (all tender
+  contract tests pass); full `vitest run` **2,082 passed / 42 skipped**; `pnpm build` exit 0.
+- Next: commit + push to `main`; host applies migration `0132` on the next wake, then the administrator opens
+  Tender Bid → Tender Deadlines, sets the window/extension and runs it; customers attach PDFs from the bid panel.
+
 ## 2026-11-30 (feat / tender admin Auto Wizard) — auto-fill blanks in thousands of tenders
 
 Owner: "I want to be able to fill up spaces that has not been filled up in each of the catalogs … Create an

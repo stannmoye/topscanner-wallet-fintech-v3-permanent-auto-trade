@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, AlertTriangle, Check, Gavel, Globe2, History, Pencil, RefreshCw, RotateCcw, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { Activity, AlertTriangle, CalendarClock, Check, Gavel, Globe2, History, Pencil, RefreshCw, RotateCcw, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { flagFor } from "@shared/country-options";
 import { trpc } from "@/lib/trpc";
 import "./admin-tender.css";
@@ -68,6 +68,16 @@ function closesWithin(bidCloseAt: string | null | undefined, windowMs: number, n
   return Number.isFinite(closeMs) && closeMs > nowMs && closeMs - nowMs <= windowMs;
 }
 
+type TenderBidDocument = {
+  id: number;
+  documentType: string;
+  documentLabel: string;
+  fileName: string;
+  sizeBytes: number;
+  storageUrl: string;
+  uploadedAt: string;
+};
+
 type TenderBidRow = {
   id: number;
   tenderId: number;
@@ -82,7 +92,17 @@ type TenderBidRow = {
   customerName: string | null;
   customerEmail: string | null;
   balanceAtBidUsdMinor: number | null;
+  documents: TenderBidDocument[];
 };
+
+/** Human-readable file size for an attached bid document. */
+function fileSize(bytes: number | null | undefined): string {
+  const value = Number(bytes);
+  if (!Number.isFinite(value) || value <= 0) return "—";
+  if (value < 1024) return `${value} B`;
+  if (value < 1024 * 1024) return `${Math.round(value / 1024).toLocaleString()} KB`;
+  return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 const BID_STATUS_LABELS: Record<string, string> = {
   placed: "Placed",
@@ -197,7 +217,7 @@ export function AdminTenderBids() {
           <div className="admin-ops-table-wrap" role="region" tabIndex={0} aria-label="Tender bids">
             <table className="admin-ops-table">
               <thead>
-                <tr><th>Customer</th><th>Tender</th><th>Qualification</th><th>Balance at bid</th><th>Status</th><th>Placed</th><th>Administrator action</th></tr>
+                <tr><th>Customer</th><th>Tender</th><th>Qualification</th><th>Balance at bid</th><th>Status</th><th>Placed</th><th>Documents</th><th>Administrator action</th></tr>
               </thead>
               <tbody>
                 {rows.map((bid) => {
@@ -217,6 +237,23 @@ export function AdminTenderBids() {
                       <td>{usd(bid.balanceAtBidUsdMinor)}</td>
                       <td><BidStatusChip status={bid.status} /></td>
                       <td>{dateText(bid.createdAt)}</td>
+                      <td>
+                        {bid.documents.length === 0
+                          ? <span className="tb-admin-doc-none">No documents</span>
+                          : (
+                            <ul className="tb-admin-doc-list">
+                              {bid.documents.map((document) => (
+                                <li key={document.id}>
+                                  <span className="tb-admin-doc-type">{document.documentLabel}</span>
+                                  <a className="tb-admin-doc-link" href={document.storageUrl} target="_blank" rel="noreferrer" download={document.fileName} title={`Download ${document.fileName} (${fileSize(document.sizeBytes)})`}>
+                                    {document.fileName}
+                                  </a>
+                                  <small>{fileSize(document.sizeBytes)} · {dateText(document.uploadedAt)}</small>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                      </td>
                       <td>
                         <div className="tb-admin-actions">
                           <label>
@@ -989,6 +1026,228 @@ export function AdminTenderAutoWizard() {
           </button>
         </div>
         <p className="admin-ops-note" role="note"><ShieldCheck size={14} /> Each missing contract value draws a different figure from the contract-value range; each missing qualification amount draws from the qualification range. Expected payout, procedure, tender type and industry are drawn at random from the configured vocabularies; an industry is taken from the industries already present. Edited a bound? Just press Run wizard — the new range is saved and applied to the tenders still missing a value only; anything already assigned keeps its figure. Every change and run is audited.</p>
+      </section>
+    </div>
+  );
+}
+
+type DeadlineSettings = { windowDays: number; extendDays: number };
+type DeadlinePreviewRow = {
+  id: number;
+  title: string;
+  countryCode: string;
+  status: string;
+  bidCloseAt: string;
+  alreadyOverridden: boolean;
+};
+type DeadlineReport = {
+  generatedAt: string;
+  settings: DeadlineSettings;
+  expiringSoon: number;
+  alreadyExtended: number;
+  openForBidding: number;
+  truncated: boolean;
+  preview: DeadlinePreviewRow[];
+};
+
+/** Reads a whole-number day count from an input, or NaN when it is not a valid count. */
+function dayCountFromInput(value: string): number {
+  const num = Number(String(value).replace(/[,\s]/g, ""));
+  return Number.isSafeInteger(num) && num >= 1 ? num : NaN;
+}
+
+/**
+ * The administrator Tender Deadlines console (follow-up).
+ *
+ * Ingestion dates a tender's bidding window from the source, but buyers routinely
+ * extend real notices. Set how many days ahead counts as "expiring soon" and how
+ * many days to add, preview exactly which tenders will move, then extend them all
+ * in one audited action. Only the bidding-expiry date (shown to customers as
+ * "Bidding expires") is moved; the original source date is captured as an
+ * override so ingestion never overwrites the extension and it can be reverted
+ * from the corrections menu. No figure is computed here — the page renders only
+ * what the server returns.
+ */
+export function AdminTenderDeadlines() {
+  const utils = trpc.useUtils();
+  const reportQuery = trpc.adminOperations.tenderDeadlines.report.useQuery(undefined, { refetchOnWindowFocus: true });
+  const [message, setMessage] = useState("");
+  const [messageKind, setMessageKind] = useState<"success" | "error">("success");
+  const [drafts, setDrafts] = useState({ windowDays: "", extendDays: "" });
+  // Once the administrator edits a bound, stop re-seeding the fields from the
+  // server so a refetch cannot clobber an in-progress edit.
+  const draftTouched = useRef(false);
+
+  useEffect(() => {
+    const settings = reportQuery.data?.settings;
+    if (!settings || draftTouched.current) return;
+    setDrafts({ windowDays: String(settings.windowDays), extendDays: String(settings.extendDays) });
+  }, [reportQuery.data]);
+
+  const saveSettings = trpc.adminOperations.tenderDeadlines.updateSettings.useMutation({
+    onSuccess: () => {
+      draftTouched.current = false;
+      setMessageKind("success");
+      setMessage("Window and extension saved and audited.");
+      void utils.adminOperations.tenderDeadlines.report.invalidate();
+    },
+    onError: (error) => {
+      setMessageKind("error");
+      setMessage(error.message);
+    },
+  });
+
+  const run = trpc.adminOperations.tenderDeadlines.run.useMutation({
+    onSuccess: (result) => {
+      draftTouched.current = false;
+      setMessageKind("success");
+      setMessage(
+        `Extension complete: ${result.extended.toLocaleString()} tender(s) moved ${result.extendDays.toLocaleString()} day(s) forward from ${result.windowDays.toLocaleString()}-day window across ${result.scanned.toLocaleString()} scanned` +
+          (result.reachedCap ? " (row cap reached — run again to continue)." : "."),
+      );
+      void utils.adminOperations.tenderDeadlines.report.invalidate();
+    },
+    onError: (error) => {
+      setMessageKind("error");
+      setMessage(error.message);
+    },
+  });
+
+  const report = reportQuery.data as DeadlineReport | undefined;
+  const preview = report?.preview ?? [];
+
+  const onDraft = (key: keyof typeof drafts, value: string) => {
+    draftTouched.current = true;
+    setDrafts((current) => ({ ...current, [key]: value }));
+  };
+
+  // Reads the two on-screen values, failing closed when either is not a whole count of days.
+  const parseDrafts = (): { ok: true; value: DeadlineSettings } | { ok: false; error: string } => {
+    const windowDays = dayCountFromInput(drafts.windowDays);
+    const extendDays = dayCountFromInput(drafts.extendDays);
+    if (!Number.isSafeInteger(windowDays) || !Number.isSafeInteger(extendDays)) {
+      return { ok: false, error: "Enter a whole number of days for both the window and the extension." };
+    }
+    return { ok: true, value: { windowDays, extendDays } };
+  };
+
+  const saveWindow = () => {
+    const parsed = parseDrafts();
+    if (!parsed.ok) {
+      setMessageKind("error");
+      setMessage(parsed.error);
+      return;
+    }
+    saveSettings.mutate(parsed.value);
+  };
+
+  const runExtension = async () => {
+    if (run.isPending || saveSettings.isPending) return;
+    const reason = window.prompt(
+      "Extend the bidding-expiry date of every tender closing within the configured window? Only the bidding-expiry date is moved and the original source date is kept so it can be reverted. Enter the administrator reason (3–500 characters).",
+      "",
+    );
+    if (reason === null) return;
+    if (reason.trim().length < 3) {
+      setMessageKind("error");
+      setMessage("Enter an administrator reason of at least 3 characters.");
+      return;
+    }
+    // Persist any window edits still on screen before running, so "change the
+    // window, then extend" is one action and the run uses exactly the values the
+    // administrator sees.
+    if (draftTouched.current) {
+      const parsed = parseDrafts();
+      if (!parsed.ok) {
+        setMessageKind("error");
+        setMessage(parsed.error);
+        return;
+      }
+      try {
+        await saveSettings.mutateAsync(parsed.value);
+      } catch {
+        return; // saveSettings.onError already surfaced the message
+      }
+    }
+    run.mutate({ reason: reason.trim() });
+  };
+
+  return (
+    <div className="arb-page portal-page admin-tender-page">
+      <header className="portal-page-top">
+        <div>
+          <div className="eyebrow">Tender Bid · Deadlines</div>
+          <h1>Tender Deadlines</h1>
+          <p>Buyers routinely extend real notices. Set how many days ahead counts as “expiring soon” and how many days to add, preview exactly which tenders will move, then extend them all in one audited action. Only each tender's bidding-expiry date — the date customers see as “Bidding expires” — is moved forward; the original source date is kept as an override, so ingestion never overwrites the extension and it can be reverted from the corrections menu.</p>
+        </div>
+        <div className="tb-admin-action-buttons">
+          <button className="secondary-button" type="button" onClick={() => void reportQuery.refetch()} disabled={reportQuery.isFetching} aria-busy={reportQuery.isFetching}>
+            {reportQuery.isFetching ? <span className="tb-admin-spinner" aria-hidden="true" /> : <RefreshCw size={14} />} Refresh
+          </button>
+          <button className="primary-button" type="button" onClick={() => void runExtension()} disabled={run.isPending || saveSettings.isPending} aria-busy={run.isPending || saveSettings.isPending}>
+            {run.isPending || saveSettings.isPending ? <span className="tb-admin-spinner" aria-hidden="true" /> : <CalendarClock size={14} />} Run extension
+          </button>
+        </div>
+      </header>
+
+      {message && <div className={messageKind === "error" ? "test-notice error" : "test-notice"} role={messageKind === "error" ? "alert" : "status"}>{messageKind === "error" ? <AlertTriangle size={14} /> : <Check size={14} />}<span>{message}</span></div>}
+
+      <section className="settings-card" aria-label="Closing soon report">
+        <div className="api-access-section-heading">
+          <h2>Closing soon</h2>
+          <span className="admin-live-chip"><CalendarClock size={13} /> {report ? `${report.expiringSoon.toLocaleString()} expiring within ${report.settings.windowDays.toLocaleString()} day(s)` : "reading…"}</span>
+        </div>
+        {reportQuery.isLoading && <div role="status">Reading tender deadlines…</div>}
+        {reportQuery.isError && <div className="admin-ops-empty error" role="alert">The deadline report could not be read. {reportQuery.error.message}</div>}
+        {report && (
+          <>
+            <div className="tb-deadline-stats">
+              <div className="tb-deadline-stat"><span className="tb-deadline-stat-value">{report.expiringSoon.toLocaleString()}</span><span className="tb-deadline-stat-label">Expiring soon</span></div>
+              <div className="tb-deadline-stat"><span className="tb-deadline-stat-value">{report.alreadyExtended.toLocaleString()}</span><span className="tb-deadline-stat-label">Already extended</span></div>
+              <div className="tb-deadline-stat"><span className="tb-deadline-stat-value">{report.openForBidding.toLocaleString()}</span><span className="tb-deadline-stat-label">Open for bidding</span></div>
+            </div>
+            <p className="admin-ops-note" role="note"><ShieldCheck size={14} /> “Expiring soon” is exactly what the run moves: every tender whose bidding window closes within {report.settings.windowDays.toLocaleString()} day(s) and is not already awarded or closed. The run adds {report.settings.extendDays.toLocaleString()} day(s){report.truncated ? " (scan bound reached — figures cover the scanned page; run the extension to progress)" : ""}.</p>
+            {preview.length === 0 && <div className="empty-records">No tender is closing within the configured window.</div>}
+            {preview.length > 0 && (
+              <div className="admin-ops-table-wrap" role="region" tabIndex={0} aria-label="Expiring soon tenders">
+                <table className="admin-ops-table">
+                  <thead><tr><th>Tender</th><th>Country</th><th>Status</th><th>Bidding expires</th><th>Extended before</th></tr></thead>
+                  <tbody>
+                    {preview.map((row) => (
+                      <tr key={row.id} className="tb-admin-row">
+                        <td><strong>{row.title}</strong><small>#{row.id}</small></td>
+                        <td><span className="tb-admin-flag" aria-hidden="true">{flagFor(row.countryCode)}</span>{row.countryCode || "—"}</td>
+                        <td><span className={`tb-admin-tender-chip tb-admin-tender-${row.status}`}>{row.status}</span></td>
+                        <td>{dateText(row.bidCloseAt)}</td>
+                        <td>{row.alreadyOverridden ? <span className="tb-admin-override-badge">Yes</span> : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className="settings-card" aria-label="Window and extension">
+        <div className="api-access-section-heading"><h2>Window &amp; extension</h2><span className="admin-live-chip"><CalendarClock size={13} /> used when the extension runs</span></div>
+        <div className="tb-wizard-ranges">
+          <label className="tb-wizard-field">
+            <span>Expiring soon — within how many days</span>
+            <input type="number" min={1} step="1" inputMode="numeric" value={drafts.windowDays} onChange={(event) => onDraft("windowDays", event.target.value)} />
+          </label>
+          <label className="tb-wizard-field">
+            <span>Extend by — how many days</span>
+            <input type="number" min={1} step="1" inputMode="numeric" value={drafts.extendDays} onChange={(event) => onDraft("extendDays", event.target.value)} />
+          </label>
+        </div>
+        <div className="tb-admin-action-buttons">
+          <button className="secondary-button" type="button" onClick={saveWindow} disabled={saveSettings.isPending} aria-busy={saveSettings.isPending}>
+            {saveSettings.isPending ? <span className="tb-admin-spinner" aria-hidden="true" /> : <Check size={14} />} Save window
+          </button>
+        </div>
+        <p className="admin-ops-note" role="note"><ShieldCheck size={14} /> A tender is extended only while its bidding window is still open and closes within the window above; awarded and closed tenders are never touched. The first extension captures the original source date, so re-running extends further and the corrections menu can still revert to the real date. Every change and run is audited.</p>
       </section>
     </div>
   );

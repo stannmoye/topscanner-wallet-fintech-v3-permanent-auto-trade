@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { getSettlementEvidenceAccess, getTicketAttachmentAccess, getUserById } from "../db";
+import { getTenderBidDocumentAccess } from "../modules/tender/bidDocuments";
 import { readStorageObject } from "../storage";
 import { getLocalSessionFromRequest } from "./localAuth";
 
@@ -28,6 +29,14 @@ export function registerLocalStorageRoutes(app: Express) {
         if (key.startsWith("settlement-evidence/")) {
           const evidence = await getSettlementEvidenceAccess(key);
           if (user.role !== "admin" || !evidence) {
+            res.status(404).send("File not found");
+            return;
+          }
+        } else if (key.startsWith("tender-bid-documents/")) {
+          // A bid document is readable by the customer who owns the bid and by
+          // administrators; anyone else gets a 404 rather than a leak.
+          const document = await getTenderBidDocumentAccess(key);
+          if (!document || (user.role !== "admin" && Number(document.userId) !== Number(user.id))) {
             res.status(404).send("File not found");
             return;
           }

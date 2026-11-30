@@ -781,6 +781,83 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* ----------------------- Bid supporting documents ----------------------- */
+/* The optional PDF attachments a customer may add to their own placed bid. */
+.tb-bid-docs {
+  display: grid;
+  gap: 9px;
+  padding: 12px 13px;
+  border-radius: var(--tb-radius);
+  border: 1px dashed var(--tb-line);
+  background: var(--tb-well);
+}
+.tb-bid-docs-head { display: flex; align-items: center; gap: 9px; }
+.tb-bid-docs-head h4 {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--tb-white);
+}
+.tb-bid-docs-optional {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tb-muted);
+  border: 1px solid var(--tb-line);
+  background: var(--tb-tint-weak);
+}
+.tb-bid-docs-help { margin: 0; font-size: 0.76rem; line-height: 1.5; color: var(--tb-muted); }
+.tb-bid-docs-grid { display: grid; gap: 8px; }
+.tb-bid-doc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: var(--tb-radius);
+  border: 1px solid var(--tb-line);
+  background: var(--tb-tint-weak);
+}
+.tb-bid-doc-label { display: inline-flex; align-items: center; gap: 7px; font-size: 0.8rem; color: var(--tb-white); }
+.tb-bid-doc-label svg { color: var(--tb-muted); }
+.tb-bid-doc-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.tb-bid-doc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.76rem;
+  color: var(--tb-accent);
+  text-decoration: none;
+}
+.tb-bid-doc-link:hover { text-decoration: underline; }
+.tb-bid-doc-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--tb-accent);
+  border: 1px solid var(--tb-accent-line);
+  background: color-mix(in srgb, var(--arb-color-accent) 10%, transparent);
+  transition: background var(--tb-motion) var(--tb-motion-ease);
+}
+.tb-bid-doc-add:hover { background: color-mix(in srgb, var(--arb-color-accent) 18%, transparent); }
+.tb-bid-doc-add.is-busy { cursor: progress; opacity: 0.85; }
+.tb-bid-doc-add input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
 /* ----------------------------- Country flag ----------------------------- */
 /* The flag is a regional-indicator emoji derived from the ISO alpha-2 code, so
    it can never mismatch the country. It is shown as a crisp chip on the card

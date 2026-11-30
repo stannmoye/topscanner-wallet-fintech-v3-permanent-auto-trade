@@ -673,6 +673,13 @@
       "when": 1794484800013,
       "tag": "0131_tender_payout_terms",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1794484800014,
+      "tag": "0132_tender_bid_documents",
+      "breakpoints": true
     }
   ]
 }

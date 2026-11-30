@@ -37,6 +37,8 @@ import { applyTenderBidCharge, declineTenderBid, getTenderBidContext, listTender
 import { correctTenderField, getTenderForAdmin, listTenderCorrectionFields, listTenderSourcesForAdmin, listTendersForAdmin, revertTenderField, runTenderIngestNow, setTenderSourceEnabled } from "./modules/tender/admin";
 import { clearTenderApiCredential, listTenderApiCredentialsForAdmin, saveTenderApiCredential, testTenderApiCredential } from "./modules/tender/credentials";
 import { getTenderWizardReport, runTenderWizard, updateTenderWizardSettings } from "./modules/tender/autoWizard";
+import { TENDER_BID_DOCUMENT_CATALOGUE, TENDER_BID_DOCUMENT_TYPES, addTenderBidDocument, listTenderBidDocumentsForCustomer } from "./modules/tender/bidDocuments";
+import { extendTenderDeadlines, getTenderDeadlineReport, updateTenderDeadlineSettings } from "./modules/tender/deadlines";
 import { clearProviderApiKey, listProviderApiKeysForAdmin, saveProviderApiKey } from "./_core/providerApiKeys";
 import { createAdminLenderReserve, createAdminLendingLoan, deleteAdminLenderReserve, deleteAdminLendingLoan, listAdminLenderReserves, listAdminLendingLoans, meetAdminLendingCondition, seedExampleLendingDesk, setAdminLenderReserveEnabled, setAdminLendingConditions, setAdminLendingLoanEnabled, setAdminLendingLoanSchedule, setAdminLendingLoanStage, updateAdminLenderReserve, updateAdminLendingLoan } from "./lendingDossiers";
 import {
@@ -1351,6 +1353,17 @@ export const appRouter = router({
         tenderId: z.number().int().positive(),
         idempotencyKey: z.string().min(8).max(160),
       })).mutation(({ ctx, input }) => placeTenderBid(ctx.user.id, input)),
+      // Optional PDF supporting documents for a bid the customer owns. The
+      // document catalogue and the customer's own documents; registration runs
+      // only after the bytes have been uploaded to the private store.
+      documentTypes: protectedProcedure.query(() => TENDER_BID_DOCUMENT_CATALOGUE),
+      documents: protectedProcedure.query(({ ctx }) => listTenderBidDocumentsForCustomer(ctx.user.id)),
+      addDocument: protectedProcedure.input(z.object({
+        bidId: z.number().int().positive(),
+        documentType: z.enum(TENDER_BID_DOCUMENT_TYPES),
+        storageKey: z.string().trim().min(1).max(512),
+        fileName: z.string().trim().min(1).max(255),
+      })).mutation(({ ctx, input }) => addTenderBidDocument(ctx.user.id, input)),
     }),
     mining: router({
       dashboard: protectedProcedure.query(({ ctx }) => mining.getCustomerMiningDashboard(ctx.user.id)),
@@ -1669,6 +1682,21 @@ export const appRouter = router({
       run: adminProcedure.input(z.object({
         reason: z.string().trim().min(3).max(500),
       })).mutation(({ ctx, input }) => runTenderWizard(ctx.user.id, input)),
+    }),
+    // Tender deadlines: extend the bidding-expiry date of every tender whose
+    // window is closing soon. The administrator configures the "expiring soon"
+    // window and the number of days to add, previews the report, and runs the
+    // extension; each extended date is recorded as an override so ingestion
+    // never reverts it and the corrections menu can restore the source date.
+    tenderDeadlines: router({
+      report: adminProcedure.query(() => getTenderDeadlineReport()),
+      updateSettings: adminProcedure.input(z.object({
+        windowDays: z.number().int().min(1).max(365),
+        extendDays: z.number().int().min(1).max(3650),
+      })).mutation(({ ctx, input }) => updateTenderDeadlineSettings(ctx.user.id, input)),
+      run: adminProcedure.input(z.object({
+        reason: z.string().trim().min(3).max(500),
+      })).mutation(({ ctx, input }) => extendTenderDeadlines(ctx.user.id, input)),
     }),
     // Tender API keys: enter, save, clear and live-test the provider credentials
     // the tender adapters use. A saved key is encrypted at rest and takes effect

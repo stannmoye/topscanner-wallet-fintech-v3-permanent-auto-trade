@@ -47,6 +47,7 @@ import { ensureExampleLendingDesk } from "../lendingDossiers";
 import { ensureCustomerApiSchema } from "../customer-api/schema";
 import { registerCustomerApiRoutes } from "../customer-api/gateway";
 import { TENDER_INGEST_INTERVAL_MS, runTenderIngestCycle } from "../modules/tender/ingest";
+import { TENDER_BID_DOCUMENT_MAX_BYTES, TENDER_BID_DOCUMENT_MIME, getCustomerTenderBid, isValidTenderBidDocumentStorageKey, tenderBidDocumentStorageKey, validateTenderBidDocumentUpload } from "../modules/tender/bidDocuments";
 import { parse as parseCookieHeader } from "cookie";
 import { ensureIncidentLogSchema, purgeIncidentLog, recordIncident } from "../incident-log";
 import { ensureApiHealthSchema } from "./apiHealth";
@@ -61,6 +62,8 @@ const customerLoginRateLimit = createAuthRateLimiter({ windowMs: 15 * 60_000, ma
 const adminLoginRateLimit = createAuthRateLimiter({ windowMs: 15 * 60_000, max: 8, message: "Too many administrator login attempts. Try again later.", store: configuredAuthRateLimitStore, scope: "admin-login" });
 const supportAttachmentPrepareUploadRateLimit = createAuthRateLimiter({ windowMs: 60_000, max: 20, message: "Too many support attachment requests. Try again shortly.", store: configuredAuthRateLimitStore, scope: "support-attachment-prepare-upload" });
 const settlementEvidenceUploadRateLimit = createAuthRateLimiter({ windowMs: 60_000, max: 30, message: "Too many settlement evidence upload requests. Try again shortly.", store: configuredAuthRateLimitStore, scope: "settlement-evidence-upload" });
+const tenderBidDocumentPrepareUploadRateLimit = createAuthRateLimiter({ windowMs: 60_000, max: 20, message: "Too many bid document requests. Try again shortly.", store: configuredAuthRateLimitStore, scope: "tender-bid-document-prepare-upload" });
+const tenderBidDocumentUploadRateLimit = createAuthRateLimiter({ windowMs: 60_000, max: 30, message: "Too many bid document upload requests. Try again shortly.", store: configuredAuthRateLimitStore, scope: "tender-bid-document-upload" });
 const passwordResetRequestRateLimit = createAuthRateLimiter({ windowMs: 15 * 60_000, max: 5, message: "Too many password-reset requests. Try again later.", store: configuredAuthRateLimitStore, scope: "password-reset-request" });
 const passwordResetConfirmRateLimit = createAuthRateLimiter({ windowMs: 15 * 60_000, max: 10, message: "Too many password-reset attempts. Try again later.", store: configuredAuthRateLimitStore, scope: "password-reset-confirm" });
 const emailVerificationRequestRateLimit = createAuthRateLimiter({ windowMs: 15 * 60_000, max: 5, message: "Too many email-verification requests. Try again later.", store: configuredAuthRateLimitStore, scope: "email-verification-request" });
@@ -161,6 +164,9 @@ async function startServer() {
   app.use((req, res, next) => {
     if (req.method === "POST" && req.path === "/api/support/attachments/prepare-upload") {
       return supportAttachmentPrepareUploadRateLimit(req, res, next);
+    }
+    if (req.method === "POST" && req.path === "/api/tender/bid-documents/prepare-upload") {
+      return tenderBidDocumentPrepareUploadRateLimit(req, res, next);
     }
     return next();
   });
@@ -475,6 +481,53 @@ async function startServer() {
     } catch (error) {
       console.error("[SettlementEvidenceUpload] Upload failed", error instanceof Error ? error.name : "UnknownError");
       return res.status(400).json({ error: "Settlement evidence upload was rejected" });
+    }
+  });
+  // Customer bid documents (optional PDF supporting files attached to a placed
+  // bid). Two-phase: prepare mints a private key scoped to the customer's own
+  // bid, then the raw-bytes PUT writes it. Only real PDFs are stored (validated
+  // from the bytes, not the declared type) and the metadata is registered via a
+  // separate tRPC call. Nothing here blocks the bid itself.
+  app.post("/api/tender/bid-documents/prepare-upload", async (req, res) => {
+    try {
+      const user = await resolveLocalSupportUser(req, res);
+      if (!user) return;
+      const { bidId, fileName, mimeType, sizeBytes } = req.body ?? {};
+      if (!Number.isSafeInteger(bidId) || bidId < 1 || typeof fileName !== "string" || typeof mimeType !== "string" || !Number.isSafeInteger(sizeBytes) || sizeBytes < 1) {
+        return res.status(400).json({ error: "A valid bid document is required" });
+      }
+      if (String(mimeType).split(";", 1)[0].trim().toLowerCase() !== TENDER_BID_DOCUMENT_MIME) {
+        return res.status(400).json({ error: "Only PDF documents are accepted" });
+      }
+      if (sizeBytes > TENDER_BID_DOCUMENT_MAX_BYTES) {
+        return res.status(400).json({ error: `The document exceeds the ${Math.round(TENDER_BID_DOCUMENT_MAX_BYTES / 1_000_000)} MB maximum` });
+      }
+      if (!(await getCustomerTenderBid(user.id, bidId))) return res.status(404).json({ error: "Bid not found" });
+      const key = tenderBidDocumentStorageKey(bidId, fileName);
+      res.set("Cache-Control", "no-store, private");
+      return res.json({ uploadUrl: `/api/tender/bid-documents/upload?key=${encodeURIComponent(key)}`, storageKey: key, stableUrl: `/storage/${key}` });
+    } catch (error) {
+      console.error("[TenderBidDocumentUpload] Could not prepare upload", error instanceof Error ? error.name : "UnknownError");
+      return res.status(503).json({ error: "Unable to prepare the document upload. Please retry." });
+    }
+  });
+  app.put("/api/tender/bid-documents/upload", tenderBidDocumentUploadRateLimit, express.raw({ type: "*/*", limit: "30mb" }), async (req, res) => {
+    try {
+      const user = await resolveLocalSupportUser(req, res);
+      if (!user) return;
+      const key = typeof req.query.key === "string" ? req.query.key : "";
+      const match = /^tender-bid-documents\/([1-9][0-9]*)\/([a-f0-9]{48})-([A-Za-z0-9._-]{1,120})$/.exec(key);
+      if (!match || !isValidTenderBidDocumentStorageKey(key, Number(match[1]))) return res.status(400).json({ error: "Invalid document storage key" });
+      if (!(await getCustomerTenderBid(user.id, Number(match[1])))) return res.status(404).json({ error: "Bid not found" });
+      if (!Buffer.isBuffer(req.body) || req.body.length < 1) return res.status(400).json({ error: "The uploaded document is empty" });
+      const mimeType = String(req.headers["content-type"] || "application/octet-stream").split(";", 1)[0].trim();
+      const validated = validateTenderBidDocumentUpload({ fileName: match[3], declaredMimeType: mimeType, sizeBytes: req.body.length, content: req.body });
+      await writeStorageObject(key, req.body, validated.mimeType);
+      res.set("Cache-Control", "no-store, private");
+      return res.status(201).json({ success: true, storageKey: key, mimeType: validated.mimeType, sizeBytes: req.body.length, sha256: validated.sha256 });
+    } catch (error) {
+      console.error("[TenderBidDocumentUpload] Upload failed", error instanceof Error ? error.name : "UnknownError");
+      return res.status(400).json({ error: "The document upload was rejected. Only PDF files are accepted." });
     }
   });
   registerProviderOAuthRoutes(app);
