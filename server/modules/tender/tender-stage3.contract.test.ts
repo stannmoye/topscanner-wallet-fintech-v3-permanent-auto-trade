@@ -71,7 +71,7 @@ describe("Tender Bid Stage 3 — customer desk read seam", () => {
 
 describe("Tender Bid Stage 3 — server wiring", () => {
   it("exposes a protected customer.tender router over the read seam", () => {
-    expect(routers).toContain('import { getCustomerTender, getTenderDeskHead, getTenderDeskOverview } from "./modules/tender/customerDesk";');
+    expect(routers).toContain('import { getCustomerTender, getTenderDeskCoverage, getTenderDeskHead, getTenderDeskOverview, getTenderDeskPage, TENDER_DESK_MAX_ROWS, TENDER_DESK_PAGE_ROWS } from "./modules/tender/customerDesk";');
     expect(routers).toContain("tender: router({");
     expect(routers).toContain("overview: protectedProcedure.query(() => getTenderDeskOverview())");
     expect(routers).toContain("detail: protectedProcedure.input(z.object({ tenderId: z.number().int().positive() })).query(({ input }) => getCustomerTender(input.tenderId))");
@@ -96,7 +96,8 @@ describe("Tender Bid Stage 3 — customer desk replaces the placeholder", () => 
   });
 
   it("renders live tenders and opens the long description in the pop-up", () => {
-    expect(component).toContain("trpc.customer.tender.overview.useQuery");
+    expect(component).toContain("utils.customer.tender.deskCoverage.fetch()");
+    expect(component).toContain("utils.customer.tender.deskPage.fetch({ offset })");
     expect(component).toContain("trpc.customer.tender.detail.useQuery");
     expect(component).toContain("descriptionText");
     expect(component).toContain("tb-modal-description");

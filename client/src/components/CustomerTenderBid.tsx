@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import "./tender-bid.css";
 import { flagFor } from "@shared/country-options";
@@ -101,14 +101,38 @@ function closesWithin(tender: Tender, windowMs: number, nowMs: number): boolean 
   return Number.isFinite(closeMs) && closeMs > nowMs && closeMs - nowMs <= windowMs;
 }
 
+/** Distinct, sorted, non-empty values from a nullable string column. */
+function distinctStrings(values: (string | null | undefined)[]): string[] {
+  const set = new Set<string>();
+  for (const value of values) {
+    const trimmed = value?.trim();
+    if (trimmed) set.add(trimmed);
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Newest-first ordering, matching the server's `publishedAt DESC, id DESC`. The
+ * desk merges the coverage rows and every streamed page in this order, so the
+ * grid stays stable as each page arrives (a missing publication instant sorts
+ * last, exactly as the server's `desc` places a SQL NULL).
+ */
+function sortCatalogue(rows: Tender[]): Tender[] {
+  const time = (value: string | null | undefined) => {
+    const ms = value ? Date.parse(value) : Number.NaN;
+    return Number.isFinite(ms) ? ms : Number.NEGATIVE_INFINITY;
+  };
+  return [...rows].sort((a, b) => {
+    const delta = time(b.publishedAt) - time(a.publishedAt);
+    if (delta !== 0) return delta;
+    return Number(b.id) - Number(a.id);
+  });
+}
+
 export function CustomerTenderBid({ push }: { push: (message: string) => void }) {
   // Refreshed on open and via the manual Refresh button only — no background
   // polling, so an idle tab never keeps the server (and its heap) busy.
-  const overview = trpc.customer.tender.overview.useQuery();
-  // The instant head: the newest rows, painted the moment the menu opens while
-  // the full catalogue is still being read. It is a strict prefix of `overview`,
-  // so it is replaced seamlessly when the full read resolves.
-  const head = trpc.customer.tender.overviewHead.useQuery();
+  const utils = trpc.useUtils();
   const bidContext = trpc.customer.tender.bidContext.useQuery();
   const placeBid = trpc.customer.tender.placeBid.useMutation();
   const [search, setSearch] = useState("");
@@ -129,18 +153,72 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
   // Guards a single in-flight bid so a double-click cannot fire two requests.
   const bidLock = useRef(false);
 
-  // Prefer the full catalogue; fall back to the instant head until it arrives,
-  // so the desk shows real tenders immediately instead of a spinner.
-  const tenders: Tender[] = overview.data?.tenders || head.data?.tenders || [];
-  const facets = overview.data?.facets;
+  // The catalogue is read incrementally instead of all at once: the per-country
+  // coverage paints first, then every remaining page is fetched back to back and
+  // merged the moment it arrives — so the grid fills continuously and the summary
+  // counts climb while the rest is still being fetched.
+  const [tenders, setTenders] = useState<Tender[]>([]);
+  const [catalogueLoading, setCatalogueLoading] = useState(true);
+  const [catalogueComplete, setCatalogueComplete] = useState(false);
+  const [catalogueError, setCatalogueError] = useState(false);
+  // Bumped on every (re)load so an in-flight run stops painting the moment a
+  // newer run starts (or the menu unmounts).
+  const catalogueRun = useRef(0);
+
+  const loadCatalogue = useCallback(async () => {
+    const run = ++catalogueRun.current;
+    setCatalogueError(false);
+    setCatalogueLoading(true);
+    setCatalogueComplete(false);
+    setTenders([]);
+    const byGroup = new Map<string, Tender>();
+    const absorb = (rows: Tender[]) => {
+      for (const row of rows) {
+        const key = row.groupId || `t:${row.id}`;
+        if (!byGroup.has(key)) byGroup.set(key, row);
+      }
+      if (run === catalogueRun.current) setTenders(sortCatalogue(Array.from(byGroup.values())));
+    };
+    try {
+      // Every country's newest tenders first, so the desk is populated at once.
+      absorb((await utils.customer.tender.deskCoverage.fetch()).tenders);
+      if (run !== catalogueRun.current) return;
+      // Then walk the catalogue a page at a time, painting as each page lands.
+      let offset: number | null = 0;
+      while (offset != null) {
+        const page = await utils.customer.tender.deskPage.fetch({ offset });
+        if (run !== catalogueRun.current) return;
+        absorb(page.tenders);
+        offset = page.nextOffset;
+      }
+      if (run === catalogueRun.current) setCatalogueComplete(true);
+    } catch {
+      if (run === catalogueRun.current) setCatalogueError(true);
+    } finally {
+      if (run === catalogueRun.current) setCatalogueLoading(false);
+    }
+  }, [utils]);
+
+  useEffect(() => {
+    void loadCatalogue();
+    // Stop an in-flight stream the moment the menu is left.
+    return () => { catalogueRun.current += 1; };
+  }, [loadCatalogue]);
+
+  // Facets grow with the catalogue, so the filter lists fill in as pages arrive.
+  const facets = useMemo(() => ({
+    countries: distinctStrings(tenders.map((tender) => tender.countryCode)),
+    industries: distinctStrings(tenders.map((tender) => tender.industry)),
+    tenderTypes: distinctStrings(tenders.map((tender) => tender.tenderType)),
+  }), [tenders]);
+
   const eligibleUsdMinor = bidContext.data?.eligibleUsdMinor ?? null;
   const valuationAvailable = bidContext.data?.valuationAvailable ?? false;
-  const isRefreshing = overview.isFetching || bidContext.isFetching;
-  // The full catalogue is still on its way but the head has already painted rows.
-  const loadingFullInBackground = overview.isLoading && !overview.data && (head.data?.tenders?.length ?? 0) > 0;
+  const isRefreshing = catalogueLoading || bidContext.isFetching;
+  // Rows have already painted but the rest of the catalogue is still streaming in.
+  const loadingFullInBackground = !catalogueComplete && tenders.length > 0;
   const refreshAll = () => {
-    void overview.refetch();
-    void head.refetch();
+    void loadCatalogue();
     void bidContext.refetch();
   };
 
@@ -263,16 +341,16 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
           onClick={() => setSummaryFilter(segment.key)}
         >
           <span className="tb-summary-icon"><Icon size={17}/></span>
-          <div><small>{segment.label}</small><strong>{overview.isLoading ? "…" : segment.count}</strong></div>
+          <div><small>{segment.label}</small><strong>{catalogueLoading && tenders.length === 0 ? "…" : segment.count}</strong></div>
         </button>;
       })}
     </section>
 
     <section className="tb-filters" aria-label="Filter tenders">
       <label className="tb-search"><Search size={15}/><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by title, buyer or industry…" aria-label="Search tenders"/></label>
-      <label className="tb-field"><span>Country</span><select value={country} onChange={(event) => setCountry(event.target.value)} aria-label="Filter by country"><option value="">All countries</option>{(facets?.countries || []).map((code: string) => <option key={code} value={code}>{countryLabel(code)}</option>)}</select></label>
-      <label className="tb-field"><span>Industry</span><select value={industry} onChange={(event) => setIndustry(event.target.value)} aria-label="Filter by industry"><option value="">All industries</option>{(facets?.industries || []).map((value: string) => <option key={value} value={value}>{value}</option>)}</select></label>
-      <label className="tb-field"><span>Tender type</span><select value={tenderType} onChange={(event) => setTenderType(event.target.value)} aria-label="Filter by tender type"><option value="">All types</option>{(facets?.tenderTypes || []).map((value: string) => <option key={value} value={value}>{value}</option>)}</select></label>
+      <label className="tb-field"><span>Country</span><select value={country} onChange={(event) => setCountry(event.target.value)} aria-label="Filter by country"><option value="">All countries</option>{(facets.countries || []).map((code: string) => <option key={code} value={code}>{countryLabel(code)}</option>)}</select></label>
+      <label className="tb-field"><span>Industry</span><select value={industry} onChange={(event) => setIndustry(event.target.value)} aria-label="Filter by industry"><option value="">All industries</option>{(facets.industries || []).map((value: string) => <option key={value} value={value}>{value}</option>)}</select></label>
+      <label className="tb-field"><span>Tender type</span><select value={tenderType} onChange={(event) => setTenderType(event.target.value)} aria-label="Filter by tender type"><option value="">All types</option>{(facets.tenderTypes || []).map((value: string) => <option key={value} value={value}>{value}</option>)}</select></label>
       <label className="tb-field"><span>Status</span><select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filter by status"><option value="">All statuses</option>{Object.entries(STATUS_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
       <label className="tb-field"><span>Contract value</span><select value={band} onChange={(event) => setBand(event.target.value)} aria-label="Filter by contract value">{CONTRACT_BANDS.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}</select></label>
       <button type="button" className={`tb-toggle${closingSoon ? " is-on" : ""}`} aria-pressed={closingSoon} onClick={() => setClosingSoon((value) => !value)}><Filter size={14}/> Closing soon</button>
@@ -280,17 +358,17 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
       {filtersActive && <button type="button" className="tb-reset" onClick={resetFilters}>Reset filters</button>}
     </section>
 
-    {overview.isError && !overview.data && !head.data && <div className="tb-state" role="status">Tenders could not be loaded right now. Use Refresh to try again.</div>}
-    {overview.isLoading && !overview.data && !head.data && <div className="tb-state" role="status">Loading live tenders…</div>}
-    {loadingFullInBackground && <div className="tb-state tb-loading-more" role="status"><span className="tb-spinner" aria-hidden="true"/>Showing the newest tenders while the full catalogue loads…</div>}
+    {catalogueError && !tenders.length && <div className="tb-state" role="status">Tenders could not be loaded right now. Use Refresh to try again.</div>}
+    {catalogueLoading && !tenders.length && <div className="tb-state" role="status">Loading live tenders…</div>}
+    {loadingFullInBackground && <div className="tb-state tb-loading-more" role="status"><span className="tb-spinner" aria-hidden="true"/>Showing tenders as they arrive while the rest of the catalogue loads…</div>}
 
-    {overview.data && !tenders.length && <div className="tb-state tb-empty">
+    {catalogueComplete && !tenders.length && <div className="tb-state tb-empty">
       <ShieldCheck size={20}/>
       <strong>No tenders to display yet</strong>
       <span>Tenders appear here once the platform has ingested them from the enabled official and private sources. Nothing is shown until a real tender has been collected.</span>
     </div>}
 
-    {overview.data && tenders.length > 0 && !filtered.length && <div className="tb-state" role="status">No tenders match the current filters. <button type="button" className="tb-link" onClick={resetFilters}>Reset filters</button>.</div>}
+    {catalogueComplete && tenders.length > 0 && !filtered.length && <div className="tb-state" role="status">No tenders match the current filters. <button type="button" className="tb-link" onClick={resetFilters}>Reset filters</button>.</div>}
 
     {filtered.length > 0 && <section className="tb-grid" aria-label="Tender results">
       {visible.map((tender) => {

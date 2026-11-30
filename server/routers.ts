@@ -32,7 +32,7 @@ import { createAdminCarbonDossier, deleteAdminCarbonDossier, listAdminCarbonDoss
 import { getGreenEnergyInvestmentDashboard, listGreenEnergyOpenInstruments, purchaseGreenEnergyOpportunity, quoteGreenEnergyPurchase, recordGreenEnergyDistribution, settleGreenEnergyInstrument } from "./greenEnergy";
 import { createAdminGreenEnergyDossier, deleteAdminGreenEnergyDossier, listAdminGreenEnergyDossiers, reachAdminGreenEnergyMilestone, setAdminGreenEnergyDossierEnabled, setAdminGreenEnergyDossierStatus, updateAdminGreenEnergyDossier } from "./greenEnergyDossiers";
 import { disburseLendingLoan, fundLendingLoan, getLendingDesk, getLendingLoanView, listLendingLoanBids, listLendingLoansForSettlement, placeLendingBid, quoteLendingFunding, raiseLendingBid, settleLendingLoan, withdrawLendingBid } from "./lending";
-import { getCustomerTender, getTenderDeskHead, getTenderDeskOverview } from "./modules/tender/customerDesk";
+import { getCustomerTender, getTenderDeskCoverage, getTenderDeskHead, getTenderDeskOverview, getTenderDeskPage, TENDER_DESK_MAX_ROWS, TENDER_DESK_PAGE_ROWS } from "./modules/tender/customerDesk";
 import { applyTenderBidCharge, declineTenderBid, getTenderBidContext, listTenderBidsForAdmin, placeTenderBid, recordTenderBidOutcome } from "./modules/tender/bidding";
 import { correctTenderField, getTenderForAdmin, listTenderCorrectionFields, listTenderSourcesForAdmin, listTendersForAdmin, listTendersForAdminHead, revertTenderField, runTenderIngestNow, setTenderSourceEnabled } from "./modules/tender/admin";
 import { clearTenderApiCredential, listTenderApiCredentialsForAdmin, saveTenderApiCredential, testTenderApiCredential } from "./modules/tender/credentials";
@@ -1348,6 +1348,14 @@ export const appRouter = router({
       // Instant head: the newest rows, painted the moment the menu opens while
       // the full catalogue is still being read. A strict prefix of `overview`.
       overviewHead: protectedProcedure.query(() => getTenderDeskHead()),
+      // Incremental catalogue: the customer desk reads every country's newest
+      // rows first, then streams the rest page by page, painting each page as it
+      // arrives so the grid fills and the summary counts climb live.
+      deskCoverage: protectedProcedure.query(() => getTenderDeskCoverage()),
+      deskPage: protectedProcedure.input(z.object({
+        offset: z.number().int().min(0).max(TENDER_DESK_MAX_ROWS),
+        limit: z.number().int().min(1).max(TENDER_DESK_PAGE_ROWS).optional(),
+      })).query(({ input }) => getTenderDeskPage(input)),
       detail: protectedProcedure.input(z.object({ tenderId: z.number().int().positive() })).query(({ input }) => getCustomerTender(input.tenderId)),
       // The customer's own bids and combined eligible balance, for the bid panel.
       bidContext: protectedProcedure.query(({ ctx }) => getTenderBidContext(ctx.user.id)),

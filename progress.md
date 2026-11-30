@@ -1,3 +1,37 @@
+## 2026-11-30 (feat / tender) — customer catalogue streams continuously as it is fetched
+
+Owner: "when the tender bid menu is opened in customer side … instead of waiting for the entire catalogs to load
+and display all at once … let it contoiusly dislaying any one ir fetches while the customer can see the count
+increasing in published tenders, opened for bidding, closing within 24 hours etc.. … it can start displaying
+anything it fetches like from 4 to whatever number remains while it it's fetching others … fix this and push to
+main."
+
+- **Root cause.** The desk fetched one all-at-once `overview` read (up to 76,000 rows); the small instant head
+  could not paint first because `client/src/main.tsx` uses `httpBatchLink`, which batches `overview` +
+  `overviewHead` + `bidContext` into a single HTTP response, and the summary tiles showed a static "…" until the
+  whole read resolved.
+- **Incremental readers — `server/modules/tender/customerDesk.ts`.** New `TENDER_DESK_PAGE_ROWS = 200` and two
+  readers: `getTenderDeskCoverage()` (the per-country newest-rows coverage pass, one bounded index-backed read,
+  so every country paints at once) and `getTenderDeskPage({ offset, limit })` (one offset-backed
+  `ORDER BY publishedAt DESC, id DESC LIMIT n OFFSET m` slice; returns `nextOffset` = null at the end / at the
+  76,000 cap). `CustomerTender` gains a stable `groupId` (`g:<dedupeGroup>` else `t:<id>`) so the client can merge
+  pages when a dedupe group straddles a page boundary.
+- **tRPC — `server/routers.ts`.** New `customer.tender.deskCoverage` (query) and `customer.tender.deskPage`
+  (query, input `{ offset, limit? }`). `overview` / `overviewHead` stay for other callers.
+- **Customer desk streams — `client/src/components/CustomerTenderBid.tsx`.** `loadCatalogue()` paints the coverage
+  first, then loops `deskPage` pages back to back, merging each page by `groupId` and re-sorting newest-first the
+  moment it arrives — so the grid fills continuously and the summary segments (Published tenders / Open for
+  bidding / Closing within 24 hours / 7 days / 1 month / Your bids) climb live. Facets are derived from the rows
+  already painted; a run token stops an in-flight stream on refresh/unmount. `tb-loading-more` now reads
+  "Showing tenders as they arrive while the rest of the catalogue loads…".
+- **Tests.** New `tender-stage15.contract.test.ts` (page size, coverage/page readers, `groupId`, tRPC wiring,
+  coverage-then-pages loop, group merge, counts from painted rows). Updated pins: `tender-stage3` (customerDesk
+  import + client wiring), `tender-stage13` (client wiring).
+- **Docs.** `docs/TENDER_BID_SPECIFICATION.md` §8 (continuous streaming bullet + freshness) and §11 (Stage 15).
+- Verification: `pnpm check` (tsc) exit 0; tender suite **271 passed**; full `pnpm test` **2,131 passed / 42
+  skipped**; `pnpm build` exit 0.
+- Commit pushed to `main`.
+
 ## 2026-11-30 (feat / tender) — Paraguay DNCP country feed (catalogue 51 → 52)
 
 Owner: "… cover all the countries in the world if possible add more APIs … make sure you test that this APIs are

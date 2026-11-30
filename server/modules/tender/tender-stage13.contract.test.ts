@@ -54,8 +54,8 @@ describe("Tender Bid Stage 13 — the customer desk shows an instant head", () =
   });
 
   it("paints the head rows while the full catalogue is still loading", () => {
-    expect(customerComponent).toContain("trpc.customer.tender.overviewHead.useQuery()");
-    expect(customerComponent).toContain("overview.data?.tenders || head.data?.tenders");
+    expect(customerComponent).toContain("utils.customer.tender.deskCoverage.fetch()");
+    expect(customerComponent).toContain("utils.customer.tender.deskPage.fetch({ offset })");
     expect(customerComponent).toContain("tb-loading-more");
   });
 });

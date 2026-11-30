@@ -50,6 +50,16 @@ export const TENDER_DESK_PER_COUNTRY_ROWS = 50;
  */
 export const TENDER_DESK_HEAD_ROWS = 60;
 
+/**
+ * Rows painted per incremental page. The customer desk no longer waits for the
+ * whole catalogue: it reads this many tenders at a time (in the same
+ * newest-first order) and paints each page the moment it arrives, so the grid
+ * fills continuously and the summary counts climb while the rest is still being
+ * read. Small enough to return quickly, large enough to keep the request count
+ * modest even at the 76,000-row ceiling.
+ */
+export const TENDER_DESK_PAGE_ROWS = 200;
+
 export type TenderDeskSourceRef = {
   key: string | null;
   label: string;
@@ -59,6 +69,13 @@ export type TenderDeskSourceRef = {
 
 export type CustomerTender = {
   id: number;
+  /**
+   * Stable identity of the tender's dedupe group (`g:<dedupeGroup>` when the
+   * tender is seen via more than one source, else `t:<id>`). The desk reads the
+   * catalogue in pages; a dedupe group can straddle a page boundary, so the
+   * client merges pages by this key to keep showing each tender exactly once.
+   */
+  groupId: string;
   title: string;
   countryCode: string;
   buyer: string | null;
@@ -193,7 +210,13 @@ function toSourceRef(row: JoinedRow): TenderDeskSourceRef {
   };
 }
 
-function toCustomerTender(canonical: JoinedRow, members: JoinedRow[]): CustomerTender {
+/** The stable dedupe-group identity used to merge the incremental pages. */
+function groupKeyFor(row: TenderRowShape): string {
+  const dedupe = row.dedupeGroup;
+  return dedupe && dedupe.length ? `g:${dedupe}` : `t:${row.id}`;
+}
+
+function toCustomerTender(canonical: JoinedRow, members: JoinedRow[], groupId: string): CustomerTender {
   const row = canonical.tender;
   const sources: TenderDeskSourceRef[] = [];
   const seen = new Set<string>();
@@ -207,6 +230,7 @@ function toCustomerTender(canonical: JoinedRow, members: JoinedRow[]): CustomerT
   if (!sources.length) sources.push(toSourceRef(canonical));
   return {
     id: row.id,
+    groupId,
     title: row.title,
     countryCode: row.countryCode,
     buyer: row.buyer ?? null,
@@ -242,21 +266,20 @@ function toCustomerTender(canonical: JoinedRow, members: JoinedRow[]): CustomerT
 function groupTenders(rows: JoinedRow[]): CustomerTender[] {
   const groups = new Map<string, JoinedRow[]>();
   for (const row of rows) {
-    const dedupe = row.tender.dedupeGroup;
-    const key = dedupe && dedupe.length ? `g:${dedupe}` : `t:${row.tender.id}`;
+    const key = groupKeyFor(row.tender);
     const bucket = groups.get(key);
     if (bucket) bucket.push(row);
     else groups.set(key, [row]);
   }
   const tenders: CustomerTender[] = [];
-  for (const members of groups.values()) {
+  for (const [key, members] of groups) {
     const canonical = members.reduce((best, candidate) => {
       const delta = completeness(candidate.tender) - completeness(best.tender);
       if (delta > 0) return candidate;
       if (delta === 0 && candidate.tender.id < best.tender.id) return candidate;
       return best;
     }, members[0]);
-    tenders.push(toCustomerTender(canonical, members));
+    tenders.push(toCustomerTender(canonical, members, key));
   }
   return tenders;
 }
@@ -408,6 +431,108 @@ export async function getTenderDeskHead(limit: number = TENDER_DESK_HEAD_ROWS): 
   return { tenders: groupTenders(rows), generatedAt: new Date().toISOString() };
 }
 
+export type TenderDeskCoverage = {
+  tenders: CustomerTender[];
+  generatedAt: string;
+};
+
+/**
+ * The per-country coverage of the desk: the newest
+ * {@link TENDER_DESK_PER_COUNTRY_ROWS} tenders from every country, in one
+ * bounded, index-backed read. The customer desk paints these first — so every
+ * country is represented the moment the menu opens — then streams the rest of
+ * the catalogue in pages. It is exactly the coverage pass
+ * {@link getTenderDeskOverview} runs, so nothing here changes what the customer
+ * ultimately sees; it only lets the desk show it sooner.
+ */
+export async function getTenderDeskCoverage(): Promise<TenderDeskCoverage> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+
+  // Rank tenders within each country, backed by the
+  // `tenders_country_published_id_idx` covering index, and keep the newest
+  // TENDER_DESK_PER_COUNTRY_ROWS of each, so every country is represented
+  // without a full-table sort.
+  const ranked = db
+    .select({
+      id: tenders.id,
+      rowNumber: sql<number>`row_number() over (partition by ${tenders.countryCode} order by ${tenders.publishedAt} desc, ${tenders.id} desc)`.as(
+        "rowNumber",
+      ),
+    })
+    .from(tenders)
+    .as("ranked");
+
+  const coverageIds = (
+    await db.select({ id: ranked.id }).from(ranked).where(lte(ranked.rowNumber, TENDER_DESK_PER_COUNTRY_ROWS))
+  ).map((row) => row.id);
+  if (!coverageIds.length) return { tenders: [], generatedAt: new Date().toISOString() };
+
+  const rows: JoinedRow[] = await db
+    .select({
+      tender: listTenderColumns,
+      sourceKey: tenderSources.key,
+      sourceLabel: tenderSources.label,
+      sourceKind: tenderSources.kind,
+    })
+    .from(tenders)
+    .innerJoin(tenderSources, eq(tenders.sourceId, tenderSources.id))
+    .where(inArray(tenders.id, coverageIds))
+    .orderBy(desc(tenders.publishedAt), desc(tenders.id))
+    .limit(TENDER_DESK_MAX_ROWS);
+
+  return { tenders: groupTenders(rows), generatedAt: new Date().toISOString() };
+}
+
+export type TenderDeskPage = {
+  tenders: CustomerTender[];
+  /** The next offset to request, or null once the catalogue is exhausted. */
+  nextOffset: number | null;
+  generatedAt: string;
+};
+
+/**
+ * One incremental page of the customer catalogue, in the same newest-first
+ * order the full read uses. The client requests the pages back to back, painting
+ * each one as it arrives, so rows appear continuously and the summary counts
+ * climb instead of waiting for the whole catalogue. `nextOffset` is null once
+ * the end is reached (or the {@link TENDER_DESK_MAX_ROWS} ceiling is hit), which
+ * is how the client knows to stop.
+ *
+ * The page is bounded by {@link TENDER_DESK_PAGE_ROWS} and read with a single
+ * index-backed `ORDER BY publishedAt DESC, id DESC LIMIT n OFFSET m` (backed by
+ * `tenders_published_id_idx`), so each request is cheap regardless of the
+ * catalogue size.
+ */
+export async function getTenderDeskPage(input: { offset: number; limit?: number }): Promise<TenderDeskPage> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+
+  const offset = Math.max(0, Math.min(TENDER_DESK_MAX_ROWS, Math.floor(Number(input.offset) || 0)));
+  const limit = Math.max(
+    1,
+    Math.min(TENDER_DESK_PAGE_ROWS, Math.floor(Number(input.limit) || TENDER_DESK_PAGE_ROWS)),
+  );
+
+  const rows: JoinedRow[] = await db
+    .select({
+      tender: listTenderColumns,
+      sourceKey: tenderSources.key,
+      sourceLabel: tenderSources.label,
+      sourceKind: tenderSources.kind,
+    })
+    .from(tenders)
+    .innerJoin(tenderSources, eq(tenders.sourceId, tenderSources.id))
+    .orderBy(desc(tenders.publishedAt), desc(tenders.id))
+    .limit(limit)
+    .offset(offset);
+
+  const consumed = offset + rows.length;
+  const nextOffset = rows.length < limit || consumed >= TENDER_DESK_MAX_ROWS ? null : consumed;
+
+  return { tenders: groupTenders(rows), nextOffset, generatedAt: new Date().toISOString() };
+}
+
 /**
  * Read one tender with its full record (long description, documents, every
  * source link in its dedupe group). Returns null when the tender does not exist.
@@ -450,5 +575,6 @@ export async function getCustomerTender(tenderId: number): Promise<CustomerTende
   }
 
   const grouped = groupTenders(members);
-  return grouped.find((tender) => tender.id === target.tender.id) ?? toCustomerTender(target, members);
+  return grouped.find((tender) => tender.id === target.tender.id)
+    ?? toCustomerTender(target, members, groupKeyFor(target.tender));
 }
