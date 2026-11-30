@@ -116,6 +116,52 @@ async function resolveLiveCurrencyUsdRate(row: any): Promise<FxRateSnapshot> {
   return getFreshTradingFxRate(tradingFxConfigForRow(row));
 }
 
+/**
+ * Live USD-per-unit rates for every enabled currency in the registry, exposed to
+ * the customer Currency Converter power tool. Each rate is fetched from the same
+ * provider path used by wallet conversions; a currency whose provider fetch fails
+ * is reported as unavailable rather than surfaced as a fabricated rate. USD is the
+ * identity base and never depends on a provider.
+ */
+export async function getCustomerFxRates() {
+  const currencies = await listCurrencies();
+  const settled = await Promise.allSettled(currencies.map(async (row: any) => {
+    const code = String(row.code || "").toUpperCase();
+    if (code === "USD") {
+      return {
+        code,
+        name: String(row.name || "US Dollar"),
+        symbol: String(row.symbol || "$"),
+        scale: Number(row.scale) || 2,
+        assetType: String(row.assetType || "fiat"),
+        usdPerUnit: "1",
+        provider: "identity",
+        sourceDate: null as string | null,
+        updatedAt: new Date().toISOString(),
+      };
+    }
+    const snapshot = await resolveLiveCurrencyUsdRate(row);
+    return {
+      code,
+      name: String(row.name || code),
+      symbol: String(row.symbol || ""),
+      scale: Number(row.scale) || 2,
+      assetType: String(row.assetType || "fiat"),
+      usdPerUnit: String(snapshot.rateUsdPerUnit),
+      provider: String(snapshot.provider || ""),
+      sourceDate: (snapshot.sourceDate || null) as string | null,
+      updatedAt: snapshot.fetchedAt ? new Date(snapshot.fetchedAt).toISOString() : null,
+    };
+  }));
+  const rates = settled.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : []));
+  return {
+    base: "USD" as const,
+    asOf: new Date().toISOString(),
+    rates,
+    unavailableCount: currencies.length - rates.length,
+  };
+}
+
 
 
 // Lazily create the drizzle instance so local tooling can run without a DB.
