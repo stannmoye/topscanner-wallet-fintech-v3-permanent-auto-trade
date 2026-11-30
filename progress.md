@@ -1,3 +1,37 @@
+## 2026-11-30 (fix / tender fee model) — qualification amount auto-assigned inside the owner-locked 0.067%–0.26% band
+
+Owner: "In the tender bid … we are automatically assigning the qualification amount using a range automatically.
+Now I want us to also add percentage check — we do not want the qualification amount to be below 0.067% and also
+not above 0.26% … let it also continue to respect the range amount we set already but use a more smarter method …
+for contract values that are below 1 million we will try and make it a lower auto assigned amount but for contract
+values that are above 1 million it should follow from low to high auto assigned amount. There should not be a
+conflict."
+
+- **New window function — `server/modules/tender/economics.ts`.** `tenderQualificationAutoWindowUsdMinor(contractUsdMinor, qualMin, qualMax, rampTopUsdMinor)`
+  returns the inclusive USD-minor window the Auto Wizard draws an auto-assigned qualification amount from: the
+  intersection of the owner-locked band **0.067% (670 ppm) – 0.26% (2,600 ppm)** with the admin-configured
+  qualification range (itself clamped to $1,000–$600,000). The band centre ramps from the minimum (contracts
+  ≤ $1,000,000) to the maximum at `rampTopUsdMinor` (the configured contract maximum), so the amount rises
+  low-to-high with the contract. Where the band ceiling dips below the $1,000 floor (a contract under ~$385,000,
+  whose 0.26% is under $1,000) the **floor wins** (the window collapses to $1,000); symmetrically a contract so
+  large that 0.067% exceeds $600,000 collapses to the ceiling — one window, no conflict. New constants
+  `TENDER_QUALIFICATION_PCT_MIN_PPM = 670`, `TENDER_QUALIFICATION_PCT_MAX_PPM = 2600`,
+  `TENDER_QUALIFICATION_PCT_RAMP_MIN_USD_MINOR = $1,000,000`; exact `mulDivFloor`/`mulDivCeil` via `decimal.js`.
+  `computeQualificationAmountUsdMinor` (the per-tender configured percentage) is unchanged.
+- **Wizard now derives the amount from the contract — `server/modules/tender/autoWizard.ts`.** `drawQualificationAmount`
+  calls the window function (falling back to the plain configured range only when the contract value is unknown),
+  and the run loop tracks `contractForQualification` as it fills the (earlier-ordered) contract field, then draws
+  the qualification amount from it. The now-dead `qualification` branch in `valueForField` is removed.
+- **Tests.** New "auto-assignment percentage band" block in `tender-stage2.contract.test.ts` (7 cases): the band
+  ends are exact (670/2,600 ppm), the window stays inside 0.067%–0.26% across $1M–$250M contracts, the floor wins
+  for a $300k contract, the ramp is strict low-to-high, the configured range is intersected, and an unknown
+  contract yields no window. New `tender-stage9` case pins the wizard's derivation wiring.
+- **Docs.** `docs/TENDER_BID_SPECIFICATION.md` §7 + header + the Auto Wizard bullet now document the band and the
+  low-to-high / floor-wins rule.
+- Verification: `pnpm check` (tsc) exit 0; tender stage2/7/9 contract tests **84 passed**; full `vitest run`
+  **2,108 passed / 42 skipped**; `pnpm build` exit 0.
+- Commit `881083c` pushed to `main`.
+
 ## 2026-11-30 (fix + feat / tender) — Chile Mercado Público keyless OCDS; UNDP world-wide feed
 
 Owner: "Let's fix the tender sources mercado publico Chile, it's showing error login into the live portal …
