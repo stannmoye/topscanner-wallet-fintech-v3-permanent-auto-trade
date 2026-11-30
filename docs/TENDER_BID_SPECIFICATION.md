@@ -335,10 +335,21 @@ On the **Tender Bid** desk (`tender-bid`):
   dedicated **Web Worker** heartbeat (`client/src/lib/tender-live-refresh.ts`) that is not subject to the
   hidden-tab timer throttling a page's main-thread timers suffer; each beat re-reads only the bounded
   per-country coverage and merges it in additively, so newly published tenders appear and the counts climb
-  while the rest of the catalogue is left untouched. Returning to the tab, or regaining connectivity,
-  refreshes immediately. The desk therefore deliberately opts **out** of the shared
-  `visibility-aware-polling` pause used by every other live screen. A manual Refresh restarts the full
-  incremental stream from the coverage read.
+  while the rest of the catalogue is left untouched. The desk therefore deliberately opts **out** of the
+  shared `visibility-aware-polling` pause used by every other live screen.
+- **Resumable, self-healing stream (Stage 16 hardening).** A mobile OS can fully **suspend** a hidden tab
+  mid-fetch, killing its in-flight `deskPage` read and its Worker without any chance to clean up — so a
+  naive "one catalogue read in flight" guard stays stuck `true` forever and the counts freeze until the
+  menu is re-opened. The stream is therefore **resumable**: the walk's next offset lives in a ref
+  (`catalogueOffset`) and the last time a fetch advanced it is stamped (`catalogueProgressAt`). The beat
+  treats a walk that has gone quiet longer than `CATALOGUE_STALL_MS` (30 s) as frozen, supersedes it and
+  resumes it from its saved offset — re-fetching only what is left, never the pages already painted. A
+  **forced** resume runs the instant the tab returns to the foreground (`visibilitychange → visible`),
+  regains `focus`, is restored from the back/forward cache (`pageshow` with `persisted`), or reconnects
+  (`online`), so a returning customer's counts start climbing again immediately rather than waiting out
+  the stall window. The wake handlers are gated on a `wasHidden` ref, so the initial load (which also fires
+  `focus`/`pageshow`) is never interrupted. A manual Refresh restarts the full incremental stream from the
+  coverage read.
 
 ---
 
@@ -413,7 +424,7 @@ On the **Tender Bid** desk (`tender-bid`):
 | **13** | **Instant catalogues + 76,000 cap**: an index-backed **instant head** read on both the customer desk and the administrator corrections desk paints the newest rows while the full catalogue loads; the desk cap is raised **18,000 → 76,000** and every read path is index-backed (`tenders_published_id_idx`, `tenders_country_published_id_idx`, `tenders_last_synced_id_idx`). | Head rows are a strict prefix of the full ordering; nothing is fabricated; `pnpm check`/`test`/`build` green. |
 | **14** | Country expansion: add **Paraguay** (Contrataciones Abiertas, DNCP) as a national source reading its keyless OCDS search API (`/datos/api/v3/doc/search/processes`) over a bounded publication window, taking the catalogue 51 → **52** country sources. | Registry and seed migration in lockstep; adapter pages and fails closed; live-verified before adding. |
 | **15** | **Continuous catalogue streaming**: the customer desk no longer waits for the whole catalogue. A bounded coverage read paints every country's newest tenders immediately, then the rest streams in `TENDER_DESK_PAGE_ROWS`-sized pages (`customer.tender.deskCoverage` / `deskPage`) that are merged and painted as they arrive, so the grid fills and the summary counts climb live. Each tender carries a stable `groupId` so a dedupe group spanning a page boundary is shown once. | Reader is offset-backed and index-driven; pages continue the full read's ordering; counts derive from the rows already painted; `pnpm check`/`test`/`build` green. |
-| **16** | **Background live refresh**: the customer desk keeps updating for as long as the tab is open — even when the customer has switched to another application — through a dedicated Web Worker heartbeat (`client/src/lib/tender-live-refresh.ts`) that is not throttled like a hidden tab's main-thread timers. Each beat re-reads only the bounded per-country coverage and merges it in additively, so the grid and the summary counts keep climbing without re-walking the whole catalogue; tab-return and reconnect refresh immediately. The desk deliberately opts out of the `visibility-aware-polling` pause. | Heartbeat survives a hidden tab; the background refresh is bounded and additive; the counts derive from the rows already painted; `pnpm check`/`test`/`build` green. |
+| **16** | **Background live refresh (resumable)**: the customer desk keeps updating for as long as the tab is open — even when the customer has switched to another application — through a dedicated Web Worker heartbeat (`client/src/lib/tender-live-refresh.ts`) that is not throttled like a hidden tab's main-thread timers. Each beat re-reads only the bounded per-country coverage and merges it in additively, so the grid and the summary counts keep climbing without re-walking the whole catalogue. A mobile OS can **suspend** a hidden tab mid-fetch, killing its in-flight read and Worker, so the stream is **resumable**: the walk's next offset is kept in a ref, a walk quiet longer than `CATALOGUE_STALL_MS` (30 s) is treated as frozen and resumed, and a tab-return / `focus` / `pageshow`-restore / reconnect forces an immediate resume (gated on a `wasHidden` ref so the initial load is unaffected). The desk deliberately opts out of the `visibility-aware-polling` pause. | Heartbeat survives a hidden tab; a suspended-then-resumed walk continues from its saved offset instead of freezing; the background refresh is bounded and additive; the counts derive from the rows already painted; `pnpm check`/`test`/`build` green. |
 
 Every stage: `pnpm run check`, targeted contract tests, full `pnpm test`, `pnpm build`, then update
 `progress.md` and push to `main`.

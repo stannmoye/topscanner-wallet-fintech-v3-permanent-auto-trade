@@ -60,6 +60,14 @@ const countryLabel = (code: string) => COUNTRY_NAMES[code] || code || "—";
 /** Rows painted per page. The catalogue never renders the whole feed at once. */
 const TENDER_PAGE_SIZE = 6;
 
+/**
+ * How long a catalogue walk may go without advancing before it is considered
+ * frozen — a mobile browser that suspends the hidden tab stops its in-flight
+ * fetch mid-flight, so the walk never resolves on its own. Once it has gone
+ * quiet for this long the walk is abandoned and resumed from its last offset.
+ */
+const CATALOGUE_STALL_MS = 30_000;
+
 function usd(minor: number | null | undefined): string {
   if (minor == null || !Number.isFinite(Number(minor))) return "Not available";
   return `$${(Number(minor) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -172,6 +180,14 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
   // True while a catalogue read is in flight, so the background heartbeat and the
   // full stream never overlap.
   const catalogueBusy = useRef(false);
+  // The next page offset still to walk; `null` once the whole catalogue is in.
+  // Held in a ref (not local state) so a walk that a suspended tab froze mid-fetch
+  // can be resumed from exactly where it stopped instead of stalling forever.
+  const catalogueOffset = useRef<number | null>(0);
+  // Wall-clock of the last time a fetch advanced the catalogue. A walk whose
+  // heartbeat has gone quiet for longer than `CATALOGUE_STALL_MS` was frozen (the
+  // browser suspended the hidden tab mid-fetch), so it is abandoned and resumed.
+  const catalogueProgressAt = useRef(0);
 
   // Merge freshly fetched rows into the painted catalogue. First-write wins by
   // default (pages arrive newest-first, so the first row for a dedupe group is the
@@ -186,60 +202,99 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
       map.set(key, row);
       changed = true;
     }
+    // Stamp progress even when every row was already known: a page that came back
+    // proves the walk is alive, which is what the stall watchdog watches.
+    catalogueProgressAt.current = Date.now();
     if (changed) setTenders(sortCatalogue(Array.from(map.values())));
   }, []);
 
-  // The full incremental stream: every country's newest tenders first, then every
-  // remaining page back to back — painting (and climbing the counts) as it goes.
+  // Walk the catalogue a page at a time from the saved offset, painting as each
+  // page lands. Safe to call again after a stall: it resumes from the last offset
+  // rather than re-fetching everything already held.
+  const walkCatalogue = useCallback(async (run: number) => {
+    while (catalogueOffset.current != null) {
+      const page = await utils.customer.tender.deskPage.fetch({ offset: catalogueOffset.current });
+      if (run !== catalogueRun.current) return;
+      mergeRows(page.tenders);
+      catalogueOffset.current = page.nextOffset;
+    }
+    if (run === catalogueRun.current) setCatalogueComplete(true);
+  }, [utils, mergeRows]);
+
+  // The full incremental stream (open / manual Refresh): every country's newest
+  // tenders first, then every remaining page back to back — painting (and
+  // climbing the counts) as it goes. Resets the walk so the grid starts empty and
+  // refills from scratch.
   const streamCatalogue = useCallback(async () => {
     const run = ++catalogueRun.current;
     catalogueBusy.current = true;
     byGroup.current = new Map();
+    catalogueOffset.current = 0;
+    catalogueProgressAt.current = Date.now();
     setTenders([]);
     setCatalogueError(false);
     setCatalogueLoading(true);
     setCatalogueComplete(false);
-    const alive = () => run === catalogueRun.current;
     try {
       // Every country's newest tenders first, so the desk is populated at once.
       mergeRows((await utils.customer.tender.deskCoverage.fetch()).tenders, true);
-      if (!alive()) return;
-      // Then walk the catalogue a page at a time, painting as each page lands.
-      let offset: number | null = 0;
-      while (offset != null) {
-        const page = await utils.customer.tender.deskPage.fetch({ offset });
-        if (!alive()) return;
-        mergeRows(page.tenders);
-        offset = page.nextOffset;
-      }
-      if (alive()) setCatalogueComplete(true);
+      if (run !== catalogueRun.current) return;
+      await walkCatalogue(run);
     } catch {
-      if (alive()) setCatalogueError(true);
+      if (run === catalogueRun.current) setCatalogueError(true);
     } finally {
-      if (alive()) {
+      if (run === catalogueRun.current) {
         setCatalogueLoading(false);
         catalogueBusy.current = false;
       }
     }
-  }, [utils, mergeRows]);
+  }, [utils, mergeRows, walkCatalogue]);
 
-  // A light refresh run by the heartbeat (and on tab-return / reconnect): it
-  // re-reads only the bounded per-country coverage — never the whole catalogue —
-  // so newly published tenders appear and the counts climb without re-walking
-  // every page. Skipped while a full stream is in flight.
-  const refreshCoverage = useCallback(async () => {
-    if (catalogueBusy.current) return;
+  // The background beat, run by the heartbeat and again the moment the tab
+  // returns or connectivity is restored. It reconciles the catalogue in three
+  // ways depending on where the last read got to:
+  //   * a walk is still running — leave it be, unless it has gone quiet so long
+  //     that the tab must have been suspended mid-fetch, in which case it is
+  //     superseded and resumed below;
+  //   * the whole catalogue is in — re-read the bounded per-country coverage so
+  //     newly published tenders surface and the counts climb;
+  //   * the walk never finished — resume it from the saved offset, so a returning
+  //     customer's counts carry on climbing instead of freezing.
+  const keepCatalogueLive = useCallback(async (force = false) => {
+    if (catalogueBusy.current) {
+      const stale = Date.now() - catalogueProgressAt.current >= CATALOGUE_STALL_MS;
+      // `force` is set when the tab has just come back: a suspended tab can leave
+      // an in-flight read hung, so `catalogueBusy` never clears on its own, and
+      // waiting out the staleness window would leave the customer staring at a
+      // frozen count. A forced resume supersedes that stuck read immediately.
+      if (!force && !stale) return;
+      // Supersede the stuck run so it stops painting, then resume from the last
+      // offset it reached.
+      catalogueRun.current += 1;
+      catalogueBusy.current = false;
+    }
     const run = catalogueRun.current;
     catalogueBusy.current = true;
+    catalogueProgressAt.current = Date.now();
     try {
-      const coverage = await utils.customer.tender.deskCoverage.fetch();
-      if (run === catalogueRun.current) mergeRows(coverage.tenders, true);
+      if (catalogueOffset.current == null) {
+        const coverage = await utils.customer.tender.deskCoverage.fetch();
+        if (run === catalogueRun.current) mergeRows(coverage.tenders, true);
+      } else {
+        await walkCatalogue(run);
+      }
     } catch {
-      // A background refresh must never replace a good grid with an error state.
+      // A background refresh must never replace a good grid with an error state;
+      // an incomplete walk keeps its offset and resumes on the next beat.
     } finally {
-      if (run === catalogueRun.current) catalogueBusy.current = false;
+      if (run === catalogueRun.current) {
+        catalogueBusy.current = false;
+        // A resumed walk paints rows without the initial load's loading flag, so
+        // clear it here too — otherwise a frozen-then-resumed desk would spin.
+        if (byGroup.current.size > 0) setCatalogueLoading(false);
+      }
     }
-  }, [utils, mergeRows]);
+  }, [utils, mergeRows, walkCatalogue]);
 
   useEffect(() => {
     void streamCatalogue();
@@ -249,25 +304,43 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
 
   // Keep the desk live for as long as the tab is open — including when the
   // customer has switched to another application — through a Worker heartbeat
-  // that is not throttled the way a hidden tab's main-thread timers are. Also
-  // refresh the moment the tab returns or connectivity is restored, so a
-  // returning customer is already current.
+  // that is not throttled the way a hidden tab's main-thread timers are. The
+  // moment the tab returns, regains focus, is restored from the back/forward
+  // cache, or reconnects, the catalogue is reconciled immediately: a walk the
+  // device suspended mid-stream resumes from where it stopped, so the counts
+  // start climbing again instead of staying frozen until the tab is re-opened.
   const refetchBids = bidContext.refetch;
+  // Whether the page has actually been hidden at some point. A "wake" forces an
+  // immediate resume only when it follows a real disappearance, so the initial
+  // load (which also fires `focus`/`pageshow`) cannot interrupt the first stream.
+  const wasHidden = useRef(false);
   useEffect(() => {
     const stopHeartbeat = startTenderLiveRefresh(() => {
-      void refreshCoverage();
+      void keepCatalogueLive();
       void refetchBids();
     });
-    const onOnline = () => { void refreshCoverage(); };
-    const onVisible = () => { if (document.visibilityState === "visible") void refreshCoverage(); };
+    // A real return / back-forward-cache restore / reconnect forces an immediate
+    // resume of an unfinished walk rather than waiting for the next heartbeat.
+    const resumeNow = () => { wasHidden.current = false; void keepCatalogueLive(true); };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") { if (wasHidden.current) resumeNow(); }
+      else wasHidden.current = true;
+    };
+    const onFocus = () => { if (wasHidden.current) resumeNow(); };
+    const onOnline = () => { void keepCatalogueLive(true); };
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) resumeNow(); };
     window.addEventListener("online", onOnline);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("pageshow", onPageShow);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       stopHeartbeat();
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("pageshow", onPageShow);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [refreshCoverage, refetchBids]);
+  }, [keepCatalogueLive, refetchBids]);
 
   // Facets grow with the catalogue, so the filter lists fill in as pages arrive.
   const facets = useMemo(() => ({

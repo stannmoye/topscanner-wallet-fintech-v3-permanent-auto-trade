@@ -59,9 +59,10 @@ describe("Tender Bid Stage 15 — the catalogue is read one bounded page at a ti
 describe("Tender Bid Stage 15 — the desk paints every page as it arrives", () => {
   it("paints the coverage first, then streams the remaining pages", () => {
     expect(customerComponent).toContain("utils.customer.tender.deskCoverage.fetch()");
-    expect(customerComponent).toContain("utils.customer.tender.deskPage.fetch({ offset })");
-    expect(customerComponent).toContain("while (offset != null)");
-    expect(customerComponent).toContain("offset = page.nextOffset;");
+    expect(customerComponent).toContain("utils.customer.tender.deskPage.fetch({ offset: catalogueOffset.current })");
+    // The walk's position lives in a ref so an interrupted stream can resume.
+    expect(customerComponent).toContain("while (catalogueOffset.current != null)");
+    expect(customerComponent).toContain("catalogueOffset.current = page.nextOffset;");
   });
 
   it("merges pages by group so a straddling dedupe group is shown once", () => {

@@ -55,7 +55,7 @@ describe("Tender Bid Stage 13 — the customer desk shows an instant head", () =
 
   it("paints the head rows while the full catalogue is still loading", () => {
     expect(customerComponent).toContain("utils.customer.tender.deskCoverage.fetch()");
-    expect(customerComponent).toContain("utils.customer.tender.deskPage.fetch({ offset })");
+    expect(customerComponent).toContain("utils.customer.tender.deskPage.fetch({ offset: catalogueOffset.current })");
     expect(customerComponent).toContain("tb-loading-more");
   });
 });

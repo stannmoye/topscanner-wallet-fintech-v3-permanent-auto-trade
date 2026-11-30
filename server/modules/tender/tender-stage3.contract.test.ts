@@ -97,7 +97,7 @@ describe("Tender Bid Stage 3 — customer desk replaces the placeholder", () => 
 
   it("renders live tenders and opens the long description in the pop-up", () => {
     expect(component).toContain("utils.customer.tender.deskCoverage.fetch()");
-    expect(component).toContain("utils.customer.tender.deskPage.fetch({ offset })");
+    expect(component).toContain("utils.customer.tender.deskPage.fetch({ offset: catalogueOffset.current })");
     expect(component).toContain("trpc.customer.tender.detail.useQuery");
     expect(component).toContain("descriptionText");
     expect(component).toContain("tb-modal-description");

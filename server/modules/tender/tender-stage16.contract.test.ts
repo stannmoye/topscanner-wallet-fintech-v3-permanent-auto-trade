@@ -34,14 +34,18 @@ describe("Tender Bid Stage 16 — the desk keeps updating while the tab is open"
 
   it("does not pause the tender desk on tab visibility", () => {
     expect(customerComponent).toContain("startTenderLiveRefresh");
-    expect(customerComponent).toContain("void refreshCoverage()");
+    expect(customerComponent).toContain("void keepCatalogueLive()");
     // Unlike the other live screens, the desk must NOT gate its beat on visibility.
     expect(customerComponent).not.toContain("isPollingDocumentVisible");
   });
 
-  it("refreshes immediately when the tab returns or connectivity is restored", () => {
+  it("reconciles the catalogue immediately when the tab returns, reconnects, or is restored", () => {
     expect(customerComponent).toContain('window.addEventListener("online"');
+    expect(customerComponent).toContain('window.addEventListener("focus"');
+    expect(customerComponent).toContain('window.addEventListener("pageshow"');
     expect(customerComponent).toContain('document.addEventListener("visibilitychange"');
+    // A real return forces an immediate resume rather than waiting for a beat.
+    expect(customerComponent).toContain("keepCatalogueLive(true)");
   });
 
   it("merges the background refresh additively so the counts only climb", () => {
@@ -50,6 +54,16 @@ describe("Tender Bid Stage 16 — the desk keeps updating while the tab is open"
     expect(customerComponent).toContain("byGroup");
     // The light background refresh re-reads the coverage, never the whole catalogue.
     expect(customerComponent).toContain("utils.customer.tender.deskCoverage.fetch()");
+  });
+
+  it("resumes an interrupted walk from its saved offset instead of freezing", () => {
+    // The page-walk offset is kept in a ref, advanced page by page, so a stream a
+    // suspended tab froze mid-fetch can be picked up again rather than restarting.
+    expect(customerComponent).toContain("catalogueOffset");
+    expect(customerComponent).toContain("catalogueOffset.current = page.nextOffset");
+    // A walk that goes quiet is treated as frozen and superseded.
+    expect(customerComponent).toContain("CATALOGUE_STALL_MS");
+    expect(customerComponent).toContain("walkCatalogue");
   });
 
   it("still tears the heartbeat and any in-flight stream down when the menu closes", () => {

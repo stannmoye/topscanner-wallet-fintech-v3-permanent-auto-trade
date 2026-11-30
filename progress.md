@@ -1,3 +1,30 @@
+## 2026-12-01 (fix / tender) — background catalogue stream resumes after a suspended tab
+
+Owner (Android / mobile): "when I move the browser tab to another tab and check back again either it stops and
+never read or it remain on the same number without increasing … am using adroid desktop."
+
+- **Root cause.** The background beat (`refreshCoverage` in the previous entry) early-returned whenever a
+  catalogue read was in flight (`catalogueBusy`). A mobile OS can **fully suspend** a hidden tab mid-fetch,
+  killing its in-flight `deskPage` read and its Worker with no chance to run cleanup — so `catalogueBusy`
+  stayed stuck `true` and the counts froze permanently; the return handler only re-read the bounded coverage
+  and never resumed the interrupted walk.
+- **Customer desk — `client/src/components/CustomerTenderBid.tsx`.** The stream is now **resumable**:
+  `catalogueOffset` holds the walk's next offset and `catalogueProgressAt` stamps the last time a fetch
+  advanced it. `walkCatalogue(run)` walks from the saved offset, painting as each page lands. `keepCatalogueLive(force)`
+  treats a walk quiet ≥ `CATALOGUE_STALL_MS` (30 s) as frozen — superseding it and resuming from the saved
+  offset — and a **forced** resume runs the instant the tab returns (`visibilitychange → visible`), regains
+  `focus`, is restored from the bfcache (`pageshow` with `persisted`), or reconnects (`online`). Wake handlers
+  are gated on a `wasHidden` ref so the initial load (which also fires `focus`/`pageshow`) is not interrupted.
+- **Tests.** `tender-stage16.contract.test.ts` now also pins the resumable walk (`catalogueOffset`,
+  `catalogueOffset.current = page.nextOffset`, `CATALOGUE_STALL_MS`, `walkCatalogue`) and the forced wake
+  (`keepCatalogueLive(true)`). Updated `tender-stage3`/`13`/`15` pins for the new `{ offset: catalogueOffset.current }`
+  page call. `tender-stage16.contract.test.ts` covers worker heartbeat, wake listeners and teardown.
+- **Docs.** `docs/TENDER_BID_SPECIFICATION.md` §8 gains a "Resumable, self-healing stream" bullet and §11 Stage 16
+  is revised.
+- Verification: `pnpm check` (tsc) exit 0; tender suite **277 passed**.
+- **Deploy note.** `stan.prod.page` matches `origin/main` HEAD; the previously-deployed build still lacks this
+  resume fix, which is why the tab-switch freeze persisted there.
+
 ## 2026-12-01 (feat / tender) — customer catalogue stays live in the background
 
 Owner: "even when the customer is not on the browser or the customer switch to another application as long as
