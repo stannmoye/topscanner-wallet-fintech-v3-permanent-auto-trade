@@ -233,6 +233,9 @@
 }
 .tb-empty { flex-direction: column; gap: 6px; }
 .tb-empty strong { color: var(--tb-white); font-size: 0.96rem; }
+
+/* The instant-head notice: shown while the full catalogue is still loading. */
+.tb-state.tb-loading-more { padding: 10px 14px; font-size: 0.78rem; }
 .tb-empty span { max-width: 560px; }
 .tb-link {
   border: none;

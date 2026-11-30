@@ -32,9 +32,9 @@ import { createAdminCarbonDossier, deleteAdminCarbonDossier, listAdminCarbonDoss
 import { getGreenEnergyInvestmentDashboard, listGreenEnergyOpenInstruments, purchaseGreenEnergyOpportunity, quoteGreenEnergyPurchase, recordGreenEnergyDistribution, settleGreenEnergyInstrument } from "./greenEnergy";
 import { createAdminGreenEnergyDossier, deleteAdminGreenEnergyDossier, listAdminGreenEnergyDossiers, reachAdminGreenEnergyMilestone, setAdminGreenEnergyDossierEnabled, setAdminGreenEnergyDossierStatus, updateAdminGreenEnergyDossier } from "./greenEnergyDossiers";
 import { disburseLendingLoan, fundLendingLoan, getLendingDesk, getLendingLoanView, listLendingLoanBids, listLendingLoansForSettlement, placeLendingBid, quoteLendingFunding, raiseLendingBid, settleLendingLoan, withdrawLendingBid } from "./lending";
-import { getCustomerTender, getTenderDeskOverview } from "./modules/tender/customerDesk";
+import { getCustomerTender, getTenderDeskHead, getTenderDeskOverview } from "./modules/tender/customerDesk";
 import { applyTenderBidCharge, declineTenderBid, getTenderBidContext, listTenderBidsForAdmin, placeTenderBid, recordTenderBidOutcome } from "./modules/tender/bidding";
-import { correctTenderField, getTenderForAdmin, listTenderCorrectionFields, listTenderSourcesForAdmin, listTendersForAdmin, revertTenderField, runTenderIngestNow, setTenderSourceEnabled } from "./modules/tender/admin";
+import { correctTenderField, getTenderForAdmin, listTenderCorrectionFields, listTenderSourcesForAdmin, listTendersForAdmin, listTendersForAdminHead, revertTenderField, runTenderIngestNow, setTenderSourceEnabled } from "./modules/tender/admin";
 import { clearTenderApiCredential, listTenderApiCredentialsForAdmin, saveTenderApiCredential, testTenderApiCredential } from "./modules/tender/credentials";
 import { getTenderWizardReport, runTenderWizard, updateTenderWizardSettings } from "./modules/tender/autoWizard";
 import { TENDER_BID_DOCUMENT_CATALOGUE, TENDER_BID_DOCUMENT_TYPES, addTenderBidDocument, listTenderBidDocumentsForCustomer } from "./modules/tender/bidDocuments";
@@ -1345,6 +1345,9 @@ export const appRouter = router({
     tender: router({
       // Customer Tender Bid desk: real ingested tenders only.
       overview: protectedProcedure.query(() => getTenderDeskOverview()),
+      // Instant head: the newest rows, painted the moment the menu opens while
+      // the full catalogue is still being read. A strict prefix of `overview`.
+      overviewHead: protectedProcedure.query(() => getTenderDeskHead()),
       detail: protectedProcedure.input(z.object({ tenderId: z.number().int().positive() })).query(({ input }) => getCustomerTender(input.tenderId)),
       // The customer's own bids and combined eligible balance, for the bid panel.
       bidContext: protectedProcedure.query(({ ctx }) => getTenderBidContext(ctx.user.id)),
@@ -1641,6 +1644,8 @@ export const appRouter = router({
         sourceId: z.number().int().positive().optional(),
         countryCode: z.string().trim().max(8).optional(),
       }).optional()).query(({ input }) => listTendersForAdmin(input)),
+      // Instant head: the newest tenders, painted while a filtered list loads.
+      listHead: adminProcedure.query(() => listTendersForAdminHead()),
       detail: adminProcedure.input(z.object({ tenderId: z.number().int().positive() })).query(({ input }) => getTenderForAdmin(input.tenderId)),
       correct: adminProcedure.input(z.object({
         tenderId: z.number().int().positive(),

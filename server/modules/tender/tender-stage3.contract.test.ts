@@ -71,7 +71,7 @@ describe("Tender Bid Stage 3 — customer desk read seam", () => {
 
 describe("Tender Bid Stage 3 — server wiring", () => {
   it("exposes a protected customer.tender router over the read seam", () => {
-    expect(routers).toContain('import { getCustomerTender, getTenderDeskOverview } from "./modules/tender/customerDesk";');
+    expect(routers).toContain('import { getCustomerTender, getTenderDeskHead, getTenderDeskOverview } from "./modules/tender/customerDesk";');
     expect(routers).toContain("tender: router({");
     expect(routers).toContain("overview: protectedProcedure.query(() => getTenderDeskOverview())");
     expect(routers).toContain("detail: protectedProcedure.input(z.object({ tenderId: z.number().int().positive() })).query(({ input }) => getCustomerTender(input.tenderId))");

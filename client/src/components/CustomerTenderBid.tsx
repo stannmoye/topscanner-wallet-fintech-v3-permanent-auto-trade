@@ -105,6 +105,10 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
   // Refreshed on open and via the manual Refresh button only — no background
   // polling, so an idle tab never keeps the server (and its heap) busy.
   const overview = trpc.customer.tender.overview.useQuery();
+  // The instant head: the newest rows, painted the moment the menu opens while
+  // the full catalogue is still being read. It is a strict prefix of `overview`,
+  // so it is replaced seamlessly when the full read resolves.
+  const head = trpc.customer.tender.overviewHead.useQuery();
   const bidContext = trpc.customer.tender.bidContext.useQuery();
   const placeBid = trpc.customer.tender.placeBid.useMutation();
   const [search, setSearch] = useState("");
@@ -125,13 +129,18 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
   // Guards a single in-flight bid so a double-click cannot fire two requests.
   const bidLock = useRef(false);
 
-  const tenders: Tender[] = overview.data?.tenders || [];
+  // Prefer the full catalogue; fall back to the instant head until it arrives,
+  // so the desk shows real tenders immediately instead of a spinner.
+  const tenders: Tender[] = overview.data?.tenders || head.data?.tenders || [];
   const facets = overview.data?.facets;
   const eligibleUsdMinor = bidContext.data?.eligibleUsdMinor ?? null;
   const valuationAvailable = bidContext.data?.valuationAvailable ?? false;
   const isRefreshing = overview.isFetching || bidContext.isFetching;
+  // The full catalogue is still on its way but the head has already painted rows.
+  const loadingFullInBackground = overview.isLoading && !overview.data && (head.data?.tenders?.length ?? 0) > 0;
   const refreshAll = () => {
     void overview.refetch();
+    void head.refetch();
     void bidContext.refetch();
   };
 
@@ -271,8 +280,9 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
       {filtersActive && <button type="button" className="tb-reset" onClick={resetFilters}>Reset filters</button>}
     </section>
 
-    {overview.isError && !overview.data && <div className="tb-state" role="status">Tenders could not be loaded right now. Use Refresh to try again.</div>}
-    {overview.isLoading && !overview.data && <div className="tb-state" role="status">Loading live tenders…</div>}
+    {overview.isError && !overview.data && !head.data && <div className="tb-state" role="status">Tenders could not be loaded right now. Use Refresh to try again.</div>}
+    {overview.isLoading && !overview.data && !head.data && <div className="tb-state" role="status">Loading live tenders…</div>}
+    {loadingFullInBackground && <div className="tb-state tb-loading-more" role="status"><span className="tb-spinner" aria-hidden="true"/>Showing the newest tenders while the full catalogue loads…</div>}
 
     {overview.data && !tenders.length && <div className="tb-state tb-empty">
       <ShieldCheck size={20}/>

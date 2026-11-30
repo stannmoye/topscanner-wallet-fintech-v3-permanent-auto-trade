@@ -1756,6 +1756,15 @@ export const tenders = mysqlTable("tenders", {
   countryStatusIdx: index("tenders_country_status_idx").on(table.countryCode, table.status),
   statusCloseIdx: index("tenders_status_close_idx").on(table.status, table.bidCloseAt),
   dedupeIdx: index("tenders_dedupe_idx").on(table.dedupeGroup),
+  // Desk read paths. The customer desk orders by `publishedAt DESC, id DESC`
+  // (the full volume pass and the instant head), the per-country coverage pass
+  // partitions on `countryCode` ordered by the same key, and the administrator
+  // correction desk orders by `lastSyncedAt DESC, id DESC`. These covering
+  // indexes turn each of those into an index scan instead of a filesort over the
+  // whole table, so the first rows return immediately even at the 76,000-row cap.
+  publishedIdIdx: index("tenders_published_id_idx").on(table.publishedAt, table.id),
+  countryPublishedIdIdx: index("tenders_country_published_id_idx").on(table.countryCode, table.publishedAt, table.id),
+  lastSyncedIdIdx: index("tenders_last_synced_id_idx").on(table.lastSyncedAt, table.id),
 }));
 
 export type Tender = typeof tenders.$inferSelect;

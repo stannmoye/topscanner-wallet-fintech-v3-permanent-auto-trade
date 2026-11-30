@@ -38,6 +38,13 @@ export const TENDER_CORRECTION_HISTORY_MAX_ROWS = 100;
 /** Upper bound on tender sources returned to the administrator console in one request. */
 export const TENDER_SOURCE_MAX_ROWS = 500;
 
+/**
+ * Upper bound on the instant "head" rows the correction desk paints first. The
+ * desk shows these the moment the menu opens, then swaps in the filtered list
+ * when it arrives — so the table never waits on a full search to show rows.
+ */
+export const TENDER_ADMIN_HEAD_ROWS = 60;
+
 type TenderRow = typeof tenders.$inferSelect;
 type TenderSourceRow = typeof tenderSources.$inferSelect;
 
@@ -289,6 +296,29 @@ export async function listTendersForAdmin(input?: {
     .where(filters.length ? and(...filters) : undefined)
     .orderBy(desc(tenders.lastSyncedAt), desc(tenders.id))
     .limit(TENDER_ADMIN_MAX_ROWS);
+
+  return { tenders: rows.map((row) => toSummary(row.tender, row.sourceLabel, row.sourceKind)), total: rows.length };
+}
+
+/**
+ * The instant head of the correction desk: the newest
+ * {@link TENDER_ADMIN_HEAD_ROWS} tenders, read with a single index-backed
+ * `ORDER BY lastSyncedAt DESC, id DESC LIMIT n` (backed by
+ * `tenders_last_synced_id_idx`) so the table paints immediately while a filtered
+ * list is still being read. It is a strict prefix of the unfiltered ordering
+ * {@link listTendersForAdmin} uses, so the swap is seamless when no filter is set.
+ */
+export async function listTendersForAdminHead(limit: number = TENDER_ADMIN_HEAD_ROWS): Promise<{ tenders: AdminTenderSummary[]; total: number }> {
+  const db = requireDatabase(await getDb());
+  const rows = await db.select({
+    tender: adminTenderColumns,
+    sourceLabel: tenderSources.label,
+    sourceKind: tenderSources.kind,
+  })
+    .from(tenders)
+    .innerJoin(tenderSources, eq(tenders.sourceId, tenderSources.id))
+    .orderBy(desc(tenders.lastSyncedAt), desc(tenders.id))
+    .limit(Math.max(1, Math.min(TENDER_ADMIN_MAX_ROWS, Math.floor(limit))));
 
   return { tenders: rows.map((row) => toSummary(row.tender, row.sourceLabel, row.sourceKind)), total: rows.length };
 }

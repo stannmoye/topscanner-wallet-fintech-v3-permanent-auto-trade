@@ -25,8 +25,9 @@ import { toIsoAlpha2, toIsoAlpha3, toIsoCountryCode } from "./countries";
  *    catalogue from 35 to 51; the two world-wide feeds (EU TED and the World
  *    Bank) remain the broad net, and the country map resolves the full ISO
  *    3166-1 set so a tender naming almost any country still carries its code.
- * 2. **Desk cap** — the read ceiling is raised to 18,000 rows so the fuller
- *    catalogue is presentable in one read.
+ * 2. **Desk cap** — the read ceiling is raised so the fuller catalogue is
+ *    presentable in one read (later taken from 18,000 to 76,000; see the
+ *    Stage 13 contract).
  *
  * It pins the registry, the country map breadth, the raised cap, the seed
  * migration and its journal entry.
@@ -96,9 +97,9 @@ describe("Tender Bid Stage 11 — the country-source catalogue is completed to 5
   });
 });
 
-describe("Tender Bid Stage 11 — the desk cap is raised to 18,000", () => {
-  it("bounds a read at 18,000 rows with a per-country floor beneath it", () => {
-    expect(TENDER_DESK_MAX_ROWS).toBe(18000);
+describe("Tender Bid Stage 11 — the desk cap is raised to 76,000", () => {
+  it("bounds a read at 76,000 rows with a per-country floor beneath it", () => {
+    expect(TENDER_DESK_MAX_ROWS).toBe(76000);
     expect(TENDER_DESK_PER_COUNTRY_ROWS).toBe(50);
     expect(TENDER_DESK_PER_COUNTRY_ROWS).toBeLessThanOrEqual(TENDER_DESK_MAX_ROWS);
   });

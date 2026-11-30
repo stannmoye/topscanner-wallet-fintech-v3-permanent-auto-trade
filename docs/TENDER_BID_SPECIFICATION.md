@@ -300,8 +300,12 @@ On the **Tender Bid** desk (`tender-bid`):
   payout date, status, source badge (government/private).
 - The list is drawn **per-country-fair**: the newest tenders from **every** country are considered
   first (up to a per-country floor), then the remaining budget is filled with the newest tenders
-  overall (up to 18,000 rows). A small country whose notices are older than the global cut-off stays
+  overall (up to 76,000 rows). A small country whose notices are older than the global cut-off stays
   visible rather than being crowded off the desk by a few high-volume portals.
+- The catalogue is **shown instantly**: the desk paints the newest ~60 tenders from an index-backed
+  *head* read the moment the menu opens, then seamlessly swaps in the full (up to 76,000-row)
+  catalogue when it arrives — so the customer sees real tenders immediately instead of waiting on the
+  whole read. The head is a strict prefix of the full read's ordering, so the swap is seamless.
 - A per-tender detail view/pop-up for the full record: description (long text scrolls in the pop-up),
   buyer, industry, procedure, all dates, documents/source links, attribution, and the bid panel.
 - The **bid panel** shows the qualification amount and the customer's eligible balance for context, and
@@ -318,7 +322,8 @@ On the **Tender Bid** desk (`tender-bid`):
 - Every figure is labelled as a **configured/contractual** value; nothing implies an external-market
   execution or a guaranteed award.
 - Freshness: the desk loads when it is opened and refreshes on demand via its Refresh button. It does
-  **not** poll in the background, so an idle tab never keeps the server (and its heap) busy.
+  **not** poll in the background, so an idle tab never keeps the server (and its heap) busy. The
+  instant head and the full catalogue are refreshed together.
 
 ---
 
@@ -388,8 +393,9 @@ On the **Tender Bid** desk (`tender-bid`):
 | **8** | Country expansion cohort + cleanup: retained national sources kept, unusable rows removed (`drizzle/0130_tender_source_cleanup.sql`). | Retained countries represented exactly once; removed rows deleted. |
 | **9** | Admin **Auto Wizard**: fill source blanks (contract value, qualification amount, payout terms, procedure, tender type, industry) from admin-configured USD ranges — idempotent, varied, audited. | Only blanks filled, never re-assigned; report matches the run. |
 | **10** | **Deadline extension** (extend soon-expiring bidding windows, override-safe, audited) + **optional PDF bid documents** (customer upload, admin download). | Extension touches only the window; documents gated to owner/admin and never block a bid. |
-| **11** | Coverage expansion to **~170 countries**: complete the EU/EEA via the shared per-country EU TED adapter (catalogue 35 → **51** country sources) and raise the desk cap to **18,000** rows. | Registry and seed migration in lockstep; full ISO country map; desk cap pinned at 18,000. |
+| **11** | Coverage expansion to **~170 countries**: complete the EU/EEA via the shared per-country EU TED adapter (catalogue 35 → **51** country sources) and raise the desk cap to **18,000** rows (later raised to **76,000**; see Stage 13). | Registry and seed migration in lockstep; full ISO country map; desk cap pinned. |
 | **12** | Supranational feed expansion: add the keyless, world-wide **UNDP Procurement Notices** feed (a third world-wide feed alongside EU TED and the World Bank), scraped live from `procurement-notices.undp.org` and verified to yield ~1,000 current notices across 130+ countries. | Registry and seed migration in lockstep; adapter fails closed; live-verified before adding. |
+| **13** | **Instant catalogues + 76,000 cap**: an index-backed **instant head** read on both the customer desk and the administrator corrections desk paints the newest rows while the full catalogue loads; the desk cap is raised **18,000 → 76,000** and every read path is index-backed (`tenders_published_id_idx`, `tenders_country_published_id_idx`, `tenders_last_synced_id_idx`). | Head rows are a strict prefix of the full ordering; nothing is fabricated; `pnpm check`/`test`/`build` green. |
 
 Every stage: `pnpm run check`, targeted contract tests, full `pnpm test`, `pnpm build`, then update
 `progress.md` and push to `main`.

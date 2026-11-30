@@ -24,12 +24,13 @@ import { TENDER_STATUSES, type TenderSourceKind, type TenderStatus } from "./pro
 /**
  * Upper bound on the rows returned per request, so one busy desk cannot stall
  * the portal. It is set high enough to present the full catalogue the expanded
- * source set can ingest (up to roughly 18,000 tenders across ~170 countries)
- * in one read, while still bounding the request. The list projection drops the
- * long-text columns (`rawJson`, `summary`, `descriptionText`), so this ceiling
- * carries a materially smaller payload than the row count suggests.
+ * source set can ingest (up to roughly 76,000 tenders across every country the
+ * feeds reach) in one read, while still bounding the request. The list
+ * projection drops the long-text columns (`rawJson`, `summary`,
+ * `descriptionText`), so this ceiling carries a materially smaller payload than
+ * the row count suggests.
  */
-export const TENDER_DESK_MAX_ROWS = 18000;
+export const TENDER_DESK_MAX_ROWS = 76000;
 
 /**
  * Per-country floor for the desk: the newest this-many tenders from **every**
@@ -40,6 +41,14 @@ export const TENDER_DESK_MAX_ROWS = 18000;
  * be crowded off the desk entirely even though its tenders are stored.
  */
 export const TENDER_DESK_PER_COUNTRY_ROWS = 50;
+
+/**
+ * How many rows the instant "head" read returns. The desk paints these the
+ * moment the menu opens, then swaps in the full catalogue when
+ * {@link getTenderDeskOverview} resolves — so the first screenful appears
+ * immediately instead of waiting for the whole catalogue to be read.
+ */
+export const TENDER_DESK_HEAD_ROWS = 60;
 
 export type TenderDeskSourceRef = {
   key: string | null;
@@ -363,6 +372,40 @@ export async function getTenderDeskOverview(): Promise<TenderDeskOverview> {
     truncated: rows.length >= TENDER_DESK_MAX_ROWS,
     generatedAt: new Date().toISOString(),
   };
+}
+
+export type TenderDeskHead = {
+  tenders: CustomerTender[];
+  generatedAt: string;
+};
+
+/**
+ * The instant head of the desk: the newest {@link TENDER_DESK_HEAD_ROWS}
+ * tenders, read with a single index-backed
+ * `ORDER BY publishedAt DESC, id DESC LIMIT n` (backed by
+ * `tenders_published_id_idx`) so it returns in milliseconds even while the full
+ * catalogue is still being read. The customer desk paints these rows
+ * immediately and replaces them with {@link getTenderDeskOverview} when it
+ * arrives. It is a strict prefix of the ordering the full read uses, so the
+ * swap is seamless.
+ */
+export async function getTenderDeskHead(limit: number = TENDER_DESK_HEAD_ROWS): Promise<TenderDeskHead> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+
+  const rows = await db
+    .select({
+      tender: listTenderColumns,
+      sourceKey: tenderSources.key,
+      sourceLabel: tenderSources.label,
+      sourceKind: tenderSources.kind,
+    })
+    .from(tenders)
+    .innerJoin(tenderSources, eq(tenders.sourceId, tenderSources.id))
+    .orderBy(desc(tenders.publishedAt), desc(tenders.id))
+    .limit(Math.max(1, Math.min(TENDER_DESK_MAX_ROWS, Math.floor(limit))));
+
+  return { tenders: groupTenders(rows), generatedAt: new Date().toISOString() };
 }
 
 /**

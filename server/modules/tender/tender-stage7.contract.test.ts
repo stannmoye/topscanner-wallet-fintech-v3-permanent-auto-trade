@@ -214,7 +214,7 @@ describe("Tender Bid Stage 7 — guardrail: monitored worker and bounded loading
   });
 
   it("bounds every read and every ingestion cycle", () => {
-    expect(TENDER_DESK_MAX_ROWS).toBe(18000);
+    expect(TENDER_DESK_MAX_ROWS).toBe(76000);
     expect(TENDER_BID_QUEUE_MAX_ROWS).toBe(500);
     expect(TENDER_INGEST_MAX_PAGES_PER_SOURCE).toBeGreaterThan(0);
     expect(TENDER_INGEST_MAX_FETCH_ATTEMPTS).toBe(3);

@@ -370,13 +370,22 @@ export function AdminTenderCorrections() {
     sourceId: sourceId > 0 ? sourceId : undefined,
     countryCode: countryCode.trim() || undefined,
   });
+  // Instant head: the newest tenders, painted the moment the menu opens while a
+  // filtered list is still being read. Only used with no filter set, so the rows
+  // always match what the filtered list would show.
+  const headQuery = trpc.adminOperations.tenderCorrections.listHead.useQuery();
   const detailQuery = trpc.adminOperations.tenderCorrections.detail.useQuery(
     { tenderId: selectedId ?? 0 },
     { enabled: Boolean(selectedId) },
   );
 
   const fields = useMemo(() => (fieldsQuery.data ?? []) as CorrectionField[], [fieldsQuery.data]);
-  const rows = useMemo(() => (listQuery.data?.tenders ?? []) as CorrectionSummary[], [listQuery.data]);
+  const noFilters = !term.trim() && sourceId <= 0 && !countryCode.trim();
+  // Prefer the filtered list; fall back to the instant head until it arrives.
+  const rows = useMemo(
+    () => (listQuery.data?.tenders ?? (noFilters ? headQuery.data?.tenders : undefined) ?? []) as CorrectionSummary[],
+    [listQuery.data, headQuery.data, noFilters],
+  );
 
   // The closing-range segments mirror the customer desk: each carries the count
   // it would show, and the table renders the currently selected range. Counts are
@@ -501,7 +510,7 @@ export function AdminTenderCorrections() {
           <h1>Tender Corrections</h1>
           <p>Edit any field on a real ingested tender. Each change writes an audit row (old → new, administrator, note) and is live on the customer desk immediately. An administrator override survives re-ingestion; a source-derived field can be reverted to the value the source last provided.</p>
         </div>
-        <button className="secondary-button" type="button" onClick={() => void listQuery.refetch()} disabled={listQuery.isFetching} aria-busy={listQuery.isFetching}>
+        <button className="secondary-button" type="button" onClick={() => { void listQuery.refetch(); void headQuery.refetch(); }} disabled={listQuery.isFetching} aria-busy={listQuery.isFetching}>
           {listQuery.isFetching ? <span className="tb-admin-spinner" aria-hidden="true" /> : <RefreshCw size={14} />} Refresh
         </button>
       </header>
@@ -540,7 +549,7 @@ export function AdminTenderCorrections() {
           ))}
         </div>
 
-        {listQuery.isLoading && <div role="status">Loading tenders…</div>}
+        {listQuery.isLoading && !rows.length && <div role="status">Loading tenders…</div>}
         {listQuery.isError && <div className="admin-ops-empty error" role="alert">Tenders could not be read. {listQuery.error.message}</div>}
         {listQuery.data && rows.length === 0 && <div className="empty-records">No ingested tender matches these filters.</div>}
         {listQuery.data && rows.length > 0 && visibleRows.length === 0 && <div className="empty-records">No tender in this range. Select another closing range or reset the filters.</div>}
