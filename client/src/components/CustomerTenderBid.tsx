@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { startTenderLiveRefresh } from "@/lib/tender-live-refresh";
 import "./tender-bid.css";
 import { flagFor } from "@shared/country-options";
 import { getPageCount, paginateItems } from "@/trading-catalogue-pagination";
@@ -130,8 +131,10 @@ function sortCatalogue(rows: Tender[]): Tender[] {
 }
 
 export function CustomerTenderBid({ push }: { push: (message: string) => void }) {
-  // Refreshed on open and via the manual Refresh button only — no background
-  // polling, so an idle tab never keeps the server (and its heap) busy.
+  // The catalogue streams in on open and then keeps refreshing in the background
+  // for as long as the tab stays open — even while the customer has switched to
+  // another application — so the grid and the summary counts stay current without
+  // a manual Refresh.
   const utils = trpc.useUtils();
   const bidContext = trpc.customer.tender.bidContext.useQuery();
   const placeBid = trpc.customer.tender.placeBid.useMutation();
@@ -156,54 +159,115 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
   // The catalogue is read incrementally instead of all at once: the per-country
   // coverage paints first, then every remaining page is fetched back to back and
   // merged the moment it arrives — so the grid fills continuously and the summary
-  // counts climb while the rest is still being fetched.
+  // counts climb while the rest is still being fetched. Rows are held in a ref so
+  // a background refresh can merge new tenders in additively (the counts only
+  // climb) without clearing the grid the customer is reading.
   const [tenders, setTenders] = useState<Tender[]>([]);
   const [catalogueLoading, setCatalogueLoading] = useState(true);
   const [catalogueComplete, setCatalogueComplete] = useState(false);
   const [catalogueError, setCatalogueError] = useState(false);
-  // Bumped on every (re)load so an in-flight run stops painting the moment a
-  // newer run starts (or the menu unmounts).
+  const byGroup = useRef<Map<string, Tender>>(new Map());
+  // Bumped on every full (re)load so a superseded run stops painting.
   const catalogueRun = useRef(0);
+  // True while a catalogue read is in flight, so the background heartbeat and the
+  // full stream never overlap.
+  const catalogueBusy = useRef(false);
 
-  const loadCatalogue = useCallback(async () => {
+  // Merge freshly fetched rows into the painted catalogue. First-write wins by
+  // default (pages arrive newest-first, so the first row for a dedupe group is the
+  // newest); `overwrite` lets a background coverage refresh replace an existing
+  // row so status/sync changes are picked up too.
+  const mergeRows = useCallback((rows: Tender[], overwrite = false) => {
+    const map = byGroup.current;
+    let changed = false;
+    for (const row of rows) {
+      const key = row.groupId || `t:${row.id}`;
+      if (map.has(key) && !overwrite) continue;
+      map.set(key, row);
+      changed = true;
+    }
+    if (changed) setTenders(sortCatalogue(Array.from(map.values())));
+  }, []);
+
+  // The full incremental stream: every country's newest tenders first, then every
+  // remaining page back to back — painting (and climbing the counts) as it goes.
+  const streamCatalogue = useCallback(async () => {
     const run = ++catalogueRun.current;
+    catalogueBusy.current = true;
+    byGroup.current = new Map();
+    setTenders([]);
     setCatalogueError(false);
     setCatalogueLoading(true);
     setCatalogueComplete(false);
-    setTenders([]);
-    const byGroup = new Map<string, Tender>();
-    const absorb = (rows: Tender[]) => {
-      for (const row of rows) {
-        const key = row.groupId || `t:${row.id}`;
-        if (!byGroup.has(key)) byGroup.set(key, row);
-      }
-      if (run === catalogueRun.current) setTenders(sortCatalogue(Array.from(byGroup.values())));
-    };
+    const alive = () => run === catalogueRun.current;
     try {
       // Every country's newest tenders first, so the desk is populated at once.
-      absorb((await utils.customer.tender.deskCoverage.fetch()).tenders);
-      if (run !== catalogueRun.current) return;
+      mergeRows((await utils.customer.tender.deskCoverage.fetch()).tenders, true);
+      if (!alive()) return;
       // Then walk the catalogue a page at a time, painting as each page lands.
       let offset: number | null = 0;
       while (offset != null) {
         const page = await utils.customer.tender.deskPage.fetch({ offset });
-        if (run !== catalogueRun.current) return;
-        absorb(page.tenders);
+        if (!alive()) return;
+        mergeRows(page.tenders);
         offset = page.nextOffset;
       }
-      if (run === catalogueRun.current) setCatalogueComplete(true);
+      if (alive()) setCatalogueComplete(true);
     } catch {
-      if (run === catalogueRun.current) setCatalogueError(true);
+      if (alive()) setCatalogueError(true);
     } finally {
-      if (run === catalogueRun.current) setCatalogueLoading(false);
+      if (alive()) {
+        setCatalogueLoading(false);
+        catalogueBusy.current = false;
+      }
     }
-  }, [utils]);
+  }, [utils, mergeRows]);
+
+  // A light refresh run by the heartbeat (and on tab-return / reconnect): it
+  // re-reads only the bounded per-country coverage — never the whole catalogue —
+  // so newly published tenders appear and the counts climb without re-walking
+  // every page. Skipped while a full stream is in flight.
+  const refreshCoverage = useCallback(async () => {
+    if (catalogueBusy.current) return;
+    const run = catalogueRun.current;
+    catalogueBusy.current = true;
+    try {
+      const coverage = await utils.customer.tender.deskCoverage.fetch();
+      if (run === catalogueRun.current) mergeRows(coverage.tenders, true);
+    } catch {
+      // A background refresh must never replace a good grid with an error state.
+    } finally {
+      if (run === catalogueRun.current) catalogueBusy.current = false;
+    }
+  }, [utils, mergeRows]);
 
   useEffect(() => {
-    void loadCatalogue();
+    void streamCatalogue();
     // Stop an in-flight stream the moment the menu is left.
     return () => { catalogueRun.current += 1; };
-  }, [loadCatalogue]);
+  }, [streamCatalogue]);
+
+  // Keep the desk live for as long as the tab is open — including when the
+  // customer has switched to another application — through a Worker heartbeat
+  // that is not throttled the way a hidden tab's main-thread timers are. Also
+  // refresh the moment the tab returns or connectivity is restored, so a
+  // returning customer is already current.
+  const refetchBids = bidContext.refetch;
+  useEffect(() => {
+    const stopHeartbeat = startTenderLiveRefresh(() => {
+      void refreshCoverage();
+      void refetchBids();
+    });
+    const onOnline = () => { void refreshCoverage(); };
+    const onVisible = () => { if (document.visibilityState === "visible") void refreshCoverage(); };
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stopHeartbeat();
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [refreshCoverage, refetchBids]);
 
   // Facets grow with the catalogue, so the filter lists fill in as pages arrive.
   const facets = useMemo(() => ({
@@ -218,7 +282,7 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
   // Rows have already painted but the rest of the catalogue is still streaming in.
   const loadingFullInBackground = !catalogueComplete && tenders.length > 0;
   const refreshAll = () => {
-    void loadCatalogue();
+    void streamCatalogue();
     void bidContext.refetch();
   };
 

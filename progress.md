@@ -1,3 +1,31 @@
+## 2026-12-01 (feat / tender) — customer catalogue stays live in the background
+
+Owner: "even when the customer is not on the browser or the customer switch to another application as long as
+the customer browser is still opened we want it to constantly be updating without been affected by switch as
+long as they have internet for any device they are using either mobile or desktop … push to main when your
+done."
+
+- **Root cause.** The desk refreshed on open and on the manual Refresh button only. Every other live screen
+  uses the shared `client/src/visibility-aware-polling.ts` policy, which *pauses* polling while the tab is
+  hidden — so the moment a customer switched to another application the tender counts froze.
+- **Heartbeat — `client/src/lib/tender-live-refresh.ts` (new).** `TENDER_LIVE_REFRESH_INTERVAL_MS = 30_000`
+  and `startTenderLiveRefresh(onTick)` run the tick inside a **dedicated Web Worker**, which is not subject
+  to the background-tab timer throttling a hidden page's main-thread timers suffer; it keeps beating while the
+  tab is open and the page has connectivity. Falls back to a main-thread interval when no Worker can be
+  created. The worker only signals the cadence ("tick") — the page performs the fetches, so no app code or
+  credentials run off-thread. CSP already permits it (`worker-src 'self' blob:`).
+- **Customer desk — `client/src/components/CustomerTenderBid.tsx`.** The catalogue now lives in a `byGroup`
+  ref so a background beat can merge rows in **additively** (counts only climb) without clearing the grid.
+  `streamCatalogue()` is the full incremental stream (open / manual Refresh); `refreshCoverage()` is the light
+  background refresh — it re-reads only the bounded per-country coverage, never re-walks the whole catalogue,
+  and is skipped while a full stream is in flight (`catalogueBusy`). `online` and `visibilitychange→visible`
+  refresh immediately. The desk deliberately does **not** gate on `isPollingDocumentVisible`.
+- **Tests.** New `client/src/lib/tender-live-refresh.test.ts` (worker path beats from the worker and stops
+  cleanly; fallback timer path) and new `server/modules/tender/tender-stage16.contract.test.ts` (wiring: worker
+  heartbeat, not visibility-gated, online/visible refresh, additive merge, teardown).
+- **Docs.** `docs/TENDER_BID_SPECIFICATION.md` §8 freshness paragraph rewritten and §11 gains Stage 16.
+- Verification: `pnpm check` (tsc) exit 0; new unit + Stage 15/16 contract tests 15 passed.
+
 ## 2026-11-30 (feat / tender) — customer catalogue streams continuously as it is fetched
 
 Owner: "when the tender bid menu is opened in customer side … instead of waiting for the entire catalogs to load

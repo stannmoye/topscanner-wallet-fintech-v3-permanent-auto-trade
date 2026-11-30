@@ -329,9 +329,16 @@ On the **Tender Bid** desk (`tender-bid`):
   and by administrators.
 - Every figure is labelled as a **configured/contractual** value; nothing implies an external-market
   execution or a guaranteed award.
-- Freshness: the desk loads when it is opened and refreshes on demand via its Refresh button. It does
-  **not** poll in the background, so an idle tab never keeps the server (and its heap) busy. Refresh
-  restarts the incremental stream from the coverage read.
+- Freshness: the desk streams in when it is opened, and then **keeps refreshing for as long as the tab
+  stays open** (Stage 16) — including while the customer has switched to another application or the tab
+  is hidden — so the counts stay current without a manual Refresh. The background beat runs on a
+  dedicated **Web Worker** heartbeat (`client/src/lib/tender-live-refresh.ts`) that is not subject to the
+  hidden-tab timer throttling a page's main-thread timers suffer; each beat re-reads only the bounded
+  per-country coverage and merges it in additively, so newly published tenders appear and the counts climb
+  while the rest of the catalogue is left untouched. Returning to the tab, or regaining connectivity,
+  refreshes immediately. The desk therefore deliberately opts **out** of the shared
+  `visibility-aware-polling` pause used by every other live screen. A manual Refresh restarts the full
+  incremental stream from the coverage read.
 
 ---
 
@@ -406,6 +413,7 @@ On the **Tender Bid** desk (`tender-bid`):
 | **13** | **Instant catalogues + 76,000 cap**: an index-backed **instant head** read on both the customer desk and the administrator corrections desk paints the newest rows while the full catalogue loads; the desk cap is raised **18,000 → 76,000** and every read path is index-backed (`tenders_published_id_idx`, `tenders_country_published_id_idx`, `tenders_last_synced_id_idx`). | Head rows are a strict prefix of the full ordering; nothing is fabricated; `pnpm check`/`test`/`build` green. |
 | **14** | Country expansion: add **Paraguay** (Contrataciones Abiertas, DNCP) as a national source reading its keyless OCDS search API (`/datos/api/v3/doc/search/processes`) over a bounded publication window, taking the catalogue 51 → **52** country sources. | Registry and seed migration in lockstep; adapter pages and fails closed; live-verified before adding. |
 | **15** | **Continuous catalogue streaming**: the customer desk no longer waits for the whole catalogue. A bounded coverage read paints every country's newest tenders immediately, then the rest streams in `TENDER_DESK_PAGE_ROWS`-sized pages (`customer.tender.deskCoverage` / `deskPage`) that are merged and painted as they arrive, so the grid fills and the summary counts climb live. Each tender carries a stable `groupId` so a dedupe group spanning a page boundary is shown once. | Reader is offset-backed and index-driven; pages continue the full read's ordering; counts derive from the rows already painted; `pnpm check`/`test`/`build` green. |
+| **16** | **Background live refresh**: the customer desk keeps updating for as long as the tab is open — even when the customer has switched to another application — through a dedicated Web Worker heartbeat (`client/src/lib/tender-live-refresh.ts`) that is not throttled like a hidden tab's main-thread timers. Each beat re-reads only the bounded per-country coverage and merges it in additively, so the grid and the summary counts keep climbing without re-walking the whole catalogue; tab-return and reconnect refresh immediately. The desk deliberately opts out of the `visibility-aware-polling` pause. | Heartbeat survives a hidden tab; the background refresh is bounded and additive; the counts derive from the rows already painted; `pnpm check`/`test`/`build` green. |
 
 Every stage: `pnpm run check`, targeted contract tests, full `pnpm test`, `pnpm build`, then update
 `progress.md` and push to `main`.
