@@ -1,3 +1,67 @@
+## 2026-12-01 (feat / customer portal) — Portfolio intelligence gains five more views over the main-menu desks
+
+Owner: "Add 5 more features."
+
+- Extended the Portfolio Intelligence cockpit with five further read-only views, all derived from the customer's
+  own records and the 12 main-menu desks:
+  - **Rebalance** — persisted per-desk target weights vs live allocation, with drift and Trim/Add/On-target cues
+    (advisory only; never moves funds).
+  - **Compare** — rank every desk by a selectable measure (capital, positions, return % or income).
+  - **Income** (Distributions) — realised vs expected income across desks with a realised-share quality ring.
+  - **Risk radar** — per-desk feed health (unavailable/degraded/warning) and written-off position flags, with a
+    clean-desk score ring and a flagged-desk watchlist.
+  - **Activity** — recent wallet ledger movements by native currency plus a settled-trades count.
+- **`client/src/components/CustomerPortfolioIntelligence.tsx`.** `DeskView` now carries `writtenOff` / `degraded`
+  / `warning` read from each desk's own summary/response; a `localStorage`-backed `usePersistentState` helper
+  stores the rebalance targets. Rail and Overview now surface **14 features**. `customer-portfolio-intelligence.css`
+  gains the segmented control, target field, rebalance row, badge and flag-list styles.
+- Verification: `pnpm check` (tsc) exit 0; full `pnpm test` **248 files passed / 9 skipped**, **2145 tests
+  passed / 42 skipped / 0 failed**; `pnpm build:static` exit 0. No server changes; still read-only.
+
+## 2026-12-01 (feat / customer portal) — Portfolio intelligence cockpit over every main-menu desk
+
+Owner: "Do the same for portfolio intelligence menu think of features at least 6 features make sure it's related
+directly to our main menus."
+
+- Replaced the simpler `CustomerIntelligence` render at the **Portfolio intelligence → `intelligence`** section
+  with a read-only cockpit. The drawer item and its contract-locked destinations were not touched, and
+  `CustomerIntelligence` stays defined for the source-contract pin.
+- Aggregates the customer's own wallet, trades, opportunities, wallet ledger, stake & earn, mining and tender
+  records plus all **12 main-menu desks** (Treasury Bond, Cooperate Dept, Litigation Funds, IP Royalties, Music
+  Royalties, Agro Investment, Carbon Credit, Green Energy, Lending, Crypto Mining, Stake & Earn, Tender Bid)
+  into **nine views**: Overview, Allocation, Desk board, Returns, Currencies, Signals, Timeline, Health,
+  Projection.
+- **`client/src/components/CustomerPortfolioIntelligence.tsx` + `customer-portfolio-intelligence.css`**,
+  lazy-loaded into the `intelligence` section in `App.tsx`. Inline-SVG charts; reuses the `--ref-*` /
+  `--arb-color-*` tokens. Uses only existing `customer.*` tRPC endpoints — no new server work, no transactional
+  behaviour.
+- Verification: `pnpm check` (tsc) exit 0; full `pnpm test` **2145 tests passed / 42 skipped / 0 failed**;
+  `pnpm build:static` exit 0 (emits the `CustomerPortfolioIntelligence-*.js` chunk). Read-only; not financial
+  advice.
+
+## 2026-12-01 (feat / customer portal) — Power tools cockpit with 11 customer planners
+
+Owner: "Next menu is for the power tools located in the right hand slide menu … sector and industry heatmap,
+live currency exchange convertor, retirement planner, compound interest and DCA calculator, goal tracker …
+Add more features using your idea at least 5 more features … concentrate on the customer side only and try to
+make it look beautiful."
+
+- Replaced the placeholder `advanced` section with a customer planning cockpit reachable from the right-hand
+  slide menu (**Power tools → `advanced`**, already present from the navigation consolidation). Ships the five
+  requested tools — **sector/industry heatmap, live currency converter, retirement planner, compound-interest &
+  DCA calculator, goal tracker** — plus six more built in the same workspace: wallet snapshot, FIRE calculator,
+  loan/mortgage payoff, position sizing, inflation & purchasing power, and an account toolkit hub
+  (**11 features total**).
+- **`client/src/lib/power-tools.ts`.** Pure, unit-testable projection helpers (`projectCompoundGrowth`,
+  `projectRetirement`, `projectLoan`, `projectPositionSize`, `projectInflation`, `projectFire`, `projectGoal`)
+  plus currency/percent formatters and `monthsUntil`.
+- **New endpoint — `customer.fxRates`.** `getCustomerFxRates()` (`server/db.ts`) exposes live USD-per-unit
+  provider rates for the converter and wallet valuation (`protectedProcedure`).
+- **`client/src/components/CustomerPowerTools.tsx` + `customer-power-tools.css`**, lazy-loaded and wired into
+  the `advanced` section in `App.tsx`. Reuses the portal theme tokens; non-transactional.
+- Verification: `pnpm check` (tsc) exit 0; full `pnpm test` **2145 tests passed / 42 skipped / 0 failed**;
+  `pnpm build:static` exit 0. No wallet holds, debits or ledger entries are created.
+
 ## 2026-12-01 (feat / customer portal) — country selections show full names and flags
 
 Owner: "some countries has abbreviated words in the country selection on the customer portal … complete the
