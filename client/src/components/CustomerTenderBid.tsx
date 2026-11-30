@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { startTenderLiveRefresh } from "@/lib/tender-live-refresh";
 import "./tender-bid.css";
-import { flagFor } from "@shared/country-options";
+import { countryName, flagFor } from "@shared/country-options";
 import { getPageCount, paginateItems } from "@/trading-catalogue-pagination";
 import {
   Banknote, Building2, Calendar, Check, ChevronRight, Clock, ExternalLink, FileText,
@@ -29,14 +29,6 @@ import {
  * external-market execution or a guaranteed award.
  */
 
-const COUNTRY_NAMES: Record<string, string> = {
-  US: "United States", GB: "United Kingdom", CA: "Canada", DE: "Germany",
-  FR: "France", NL: "Netherlands", BE: "Belgium", ES: "Spain", IT: "Italy",
-  PL: "Poland", DK: "Denmark", FI: "Finland", IE: "Ireland", NO: "Norway",
-  CH: "Switzerland", AU: "Australia", IN: "India", NG: "Nigeria", KE: "Kenya",
-  ZA: "South Africa", GH: "Ghana", AE: "United Arab Emirates", SA: "Saudi Arabia",
-};
-
 const STATUS_LABELS: Record<string, string> = {
   upcoming: "Upcoming", open: "Open for bidding", closing: "Closing soon",
   closed: "Closed", awarded: "Awarded",
@@ -55,7 +47,12 @@ const CONTRACT_BANDS: { id: string; label: string; min: number; max: number }[] 
   { id: "over-50m", label: "$50M and above", min: 50_000_000 * 100, max: Number.MAX_SAFE_INTEGER },
 ];
 
-const countryLabel = (code: string) => COUNTRY_NAMES[code] || code || "—";
+/**
+ * The country name for a stored ISO alpha-2 code. A code is completed to its
+ * full English name from the shared ISO 3166-1 reference, so a tender never
+ * shows a bare abbreviation (e.g. "PY") in its country label.
+ */
+const countryLabel = (code: string) => countryName(code);
 
 /** Rows painted per page. The catalogue never renders the whole feed at once. */
 const TENDER_PAGE_SIZE = 6;
@@ -485,7 +482,7 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
 
     <section className="tb-filters" aria-label="Filter tenders">
       <label className="tb-search"><Search size={15}/><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by title, buyer or industry…" aria-label="Search tenders"/></label>
-      <label className="tb-field"><span>Country</span><select value={country} onChange={(event) => setCountry(event.target.value)} aria-label="Filter by country"><option value="">All countries</option>{(facets.countries || []).map((code: string) => <option key={code} value={code}>{countryLabel(code)}</option>)}</select></label>
+      <label className="tb-field"><span>Country</span><select value={country} onChange={(event) => setCountry(event.target.value)} aria-label="Filter by country"><option value="">All countries</option>{(facets.countries || []).map((code: string) => <option key={code} value={code}>{`${flagFor(code)} ${countryLabel(code)}`}</option>)}</select></label>
       <label className="tb-field"><span>Industry</span><select value={industry} onChange={(event) => setIndustry(event.target.value)} aria-label="Filter by industry"><option value="">All industries</option>{(facets.industries || []).map((value: string) => <option key={value} value={value}>{value}</option>)}</select></label>
       <label className="tb-field"><span>Tender type</span><select value={tenderType} onChange={(event) => setTenderType(event.target.value)} aria-label="Filter by tender type"><option value="">All types</option>{(facets.tenderTypes || []).map((value: string) => <option key={value} value={value}>{value}</option>)}</select></label>
       <label className="tb-field"><span>Status</span><select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filter by status"><option value="">All statuses</option>{Object.entries(STATUS_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>

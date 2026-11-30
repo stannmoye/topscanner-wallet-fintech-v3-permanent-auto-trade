@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { visibilityAwareRefetchInterval } from "@/visibility-aware-polling";
+import { findCountry, flagFor } from "@shared/country-options";
 import {
   AlertTriangle, ArrowUpRight, CalendarClock, Check, ChevronLeft, ChevronRight, CircleHelp, Clock, Download,
   Gavel, Globe2, Layers, RefreshCw, Scale, ShieldCheck, Sparkles, Star, TrendingUp, Wallet, X,
@@ -459,7 +460,7 @@ export function CustomerLitigationFunds({ push }: { push: (message: string) => v
       <div className="lf-toolbar">
         <div className="lf-filters">
           <div className="lf-filter"><label>Search</label><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Case, party, court or claim" /></div>
-          <div className="lf-filter"><label>Country</label><select value={country} onChange={(e) => setCountry(e.target.value)}><option value="ALL">All countries</option>{countryOptions.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div>
+          <div className="lf-filter"><label>Country</label><select value={country} onChange={(e) => setCountry(e.target.value)}><option value="ALL">All countries</option>{countryOptions.map(([code, name]) => <option key={code} value={code}>{`${flagFor(code)} ${findCountry(code)?.name || name || code}`}</option>)}</select></div>
           <div className="lf-filter"><label>Case class</label><select value={caseClass} onChange={(e) => setCaseClass(e.target.value)}><option value="ALL">All case classes</option>{LITIGATION_CASE_CLASSES.map((value) => <option key={value} value={value}>{caseClassLabel(value)}</option>)}</select></div>
           <div className="lf-filter"><label>Claim type</label><select value={claimType} onChange={(e) => setClaimType(e.target.value)}><option value="ALL">All claim types</option>{claimTypeOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></div>
           <div className="lf-filter"><label>Merit grade</label><select value={merit} onChange={(e) => setMerit(e.target.value)}><option value="ALL">All grades</option>{MERIT_OPTIONS.map((grade) => <option key={grade} value={grade}>Grade {grade}</option>)}</select></div>

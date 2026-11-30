@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { trpc } from "@/lib/trpc";
 import { visibilityAwareRefetchInterval } from "@/visibility-aware-polling";
+import { findCountry, flagFor } from "@shared/country-options";
 import {
   AlertTriangle, ArrowUpRight, BarChart3, BookOpen, Calculator, Check, ChevronDown, ChevronRight,
   CircleHelp, Clock, Coins, Filter, Globe2, Info, Landmark, Percent, PieChart, RefreshCw, Scale,
@@ -531,7 +532,7 @@ export function CustomerTreasuryBond({ push }: { push: (message: string) => void
 
       <div className="tb-toolbar">
         <div className="tb-search"><Search size={15}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search bonds, issuers or countries" aria-label="Search treasury bonds" /></div>
-        <div className="tb-filter"><Filter size={14}/><select value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Filter by country"><option value="ALL">All countries</option>{regions.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div>
+        <div className="tb-filter"><Filter size={14}/><select value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Filter by country"><option value="ALL">All countries</option>{regions.map(([code, name]) => <option key={code} value={code}>{`${flagFor(code)} ${findCountry(code)?.name || name || code}`}</option>)}</select></div>
         <div className="tb-filter"><Landmark size={14}/><select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filter by instrument type">{Object.keys(CATEGORY_LABELS).map((id) => <option key={id} value={id}>{CATEGORY_LABELS[id]}</option>)}</select></div>
         <div className="tb-filter"><Clock size={14}/><select value={tenor} onChange={(e) => setTenor(e.target.value)} aria-label="Filter by tenor">{TENOR_BUCKETS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></div>
         <div className="tb-filter"><TrendingUp size={14}/><select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort instruments">{SORT_OPTIONS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></div>

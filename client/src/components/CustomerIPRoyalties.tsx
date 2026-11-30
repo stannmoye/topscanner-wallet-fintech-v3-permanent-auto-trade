@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { visibilityAwareRefetchInterval } from "@/visibility-aware-polling";
+import { findCountry, flagFor } from "@shared/country-options";
 import {
   AlertTriangle, ArrowUpRight, BadgeCheck, BookOpen, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
   Code2, Copyright, Cpu, Download, FileBadge, Film, Globe2, Landmark, Layers, Layers3, Palette, PenTool, RefreshCw,
@@ -537,7 +538,7 @@ export function CustomerIPRoyalties({ push }: { push: (message: string) => void 
             <span className="ipr-rail-label">Refine</span>
             <div className="ipr-filters">
               <div className="ipr-filter"><label>Search</label><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Right, licensor or asset" /></div>
-              <div className="ipr-filter"><label>Country</label><select value={country} onChange={(e) => setCountry(e.target.value)}><option value="ALL">All countries</option>{countryOptions.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div>
+              <div className="ipr-filter"><label>Country</label><select value={country} onChange={(e) => setCountry(e.target.value)}><option value="ALL">All countries</option>{countryOptions.map(([code, name]) => <option key={code} value={code}>{`${flagFor(code)} ${findCountry(code)?.name || name || code}`}</option>)}</select></div>
               <div className="ipr-filter"><label>Right type</label><select value={rightType} onChange={(e) => setRightType(e.target.value)}><option value="ALL">All right types</option>{IP_RIGHT_TYPES.map((value) => <option key={value} value={value}>{rightTypeLabel(value)}</option>)}</select></div>
               <div className="ipr-filter"><label>Royalty basis</label><select value={basis} onChange={(e) => setBasis(e.target.value)}><option value="ALL">All bases</option>{IP_ROYALTY_BASES.map((value) => <option key={value} value={value}>{basisLabel(value)}</option>)}</select></div>
               <div className="ipr-filter"><label>Cadence</label><select value={cadence} onChange={(e) => setCadence(e.target.value)}><option value="ALL">All cadences</option>{IP_ROYALTY_CADENCES.map((value) => <option key={value} value={value}>{cadenceLabel(value)}</option>)}</select></div>

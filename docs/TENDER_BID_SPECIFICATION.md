@@ -300,6 +300,13 @@ On the **Tender Bid** desk (`tender-bid`):
 - A filterable list (country, industry, tender type, status, closing soon, contract-value band) with
   cards showing: contract amount (USD), qualification amount, bidding opens, bidding expires, expected
   payout date, status, source badge (government/private).
+- The **country filter** lists every country the catalogue currently holds, each option showing the
+  country's **flag** and its **full English name**. A stored value is an ISO 3166-1 alpha-2 code (e.g.
+  `PY`), so the label is resolved through the shared ISO 3166-1 reference (`shared/country-options.ts`,
+  every assigned alpha-2 code plus Kosovo) — an abbreviated code is completed to its full name and is
+  never displayed as a bare code. The same flag + full-name rule is applied everywhere the desk names a
+  country (the card country chip and the detail pop-up), and to the other customer-desk country
+  selections (treasury bonds, IP royalties, litigation funds, cooperate department).
 - The list is drawn **per-country-fair**: the newest tenders from **every** country are considered
   first (up to a per-country floor), then the remaining budget is filled with the newest tenders
   overall (up to 76,000 rows). A small country whose notices are older than the global cut-off stays

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { visibilityAwareRefetchInterval } from "@/visibility-aware-polling";
+import { findCountry, flagFor } from "@shared/country-options";
 import {
   AlertTriangle, ArrowUpRight, Building2, CalendarClock, Check, ChevronLeft, ChevronRight, CircleHelp, Clock, Download,
   Factory, Filter, Globe2, Landmark, Layers, MapPin, RefreshCw, Scale, ShieldCheck, Siren, Sparkles, Star, TrendingUp,
@@ -507,7 +508,7 @@ export function CustomerCooperateDept({ push }: { push: (message: string) => voi
 
       <div className="cd-toolbar">
         <div className="cd-search"><Filter size={15}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search companies, sectors, cities or problems" aria-label="Search companies" /></div>
-        <div className="cd-filter"><Globe2 size={14}/><select value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Filter by country"><option value="ALL">All countries</option>{countryOptions.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div>
+        <div className="cd-filter"><Globe2 size={14}/><select value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Filter by country"><option value="ALL">All countries</option>{countryOptions.map(([code, name]) => <option key={code} value={code}>{`${flagFor(code)} ${findCountry(code)?.name || name || code}`}</option>)}</select></div>
         <div className="cd-filter is-narrow"><Layers size={14}/><select value={sector} onChange={(e) => setSector(e.target.value)} aria-label="Filter by sector"><option value="ALL">All sectors</option>{sectorOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></div>
         <div className="cd-filter is-narrow"><Building2 size={14}/><select value={companyType} onChange={(e) => setCompanyType(e.target.value)} aria-label="Filter by company type"><option value="ALL">All types</option>{typeOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></div>
         <div className="cd-filter"><Siren size={14}/><select value={severity} onChange={(e) => setSeverity(e.target.value)} aria-label="Filter by severity"><option value="ALL">All severities</option>{(["CRITICAL","HIGH","ELEVATED","WATCH"] as DistressSeverity[]).map((id) => <option key={id} value={id}>{SEVERITY_META[id].label}</option>)}</select></div>

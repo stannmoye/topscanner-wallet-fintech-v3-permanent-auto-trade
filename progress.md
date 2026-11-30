@@ -1,3 +1,31 @@
+## 2026-12-01 (feat / customer portal) — country selections show full names and flags
+
+Owner: "some countries has abbreviated words in the country selection on the customer portal … complete the
+country name rather than showing the abbreviated name … Also I want every country flag to be show along with
+the country name in the country selection … about 204 countries … it must cover all of them … push to main."
+
+- **Root cause.** `client/src/components/CustomerTenderBid.tsx` carried its own 23-entry `COUNTRY_NAMES` map
+  and rendered `countryLabel = (code) => COUNTRY_NAMES[code] || code || "—"`. Any ISO alpha-2 code outside
+  those 23 (e.g. `PY`) fell through to the **bare abbreviation**. The other customer desks had no name resolver
+  at all and printed the raw code.
+- **Reference — `shared/country-options.ts`.** Expanded to the **full ISO 3166-1 set — 250 entries** (every
+  officially assigned alpha-2 code plus Kosovo `XK`), so a code from any feed/filter/record always resolves
+  to a full English name. Added `countryName(value)` (completes a code to its full name, passes through an
+  already-written name, `"—"` when empty). `flagFor(code)` keeps deriving the flag from the code.
+- **Customer desk — `CustomerTenderBid.tsx`.** Deleted the local `COUNTRY_NAMES` map; `countryLabel` is now
+  `countryName(code)`. The country filter options render `` `${flagFor(code)} ${countryLabel(code)}` ``; the
+  card country chip and the detail pop-up (sub-title + facts) render the flag + full name too.
+- **Other customer desks.** `CustomerTreasuryBond.tsx`, `CustomerIPRoyalties.tsx`,
+  `CustomerLitigationFunds.tsx`, `CustomerCooperateDept.tsx` now import
+  `{ findCountry, flagFor }` and render `` `${flagFor(code)} ${findCountry(code)?.name || name || code}` ``
+  in their country selections.
+- **Tests.** New `server/country-options.contract.test.ts` (5 tests): full ISO coverage + uniqueness +
+  well-formedness, abbreviation→full-name completion, flag derivation, and pins the flag + full-name option
+  markup in all five customer desks.
+- **Docs.** `docs/TENDER_BID_SPECIFICATION.md` §8 gains the country-filter flag + full-name rule.
+- Verification: `pnpm check` (tsc) exit 0; full `pnpm test` **248 files passed / 9 skipped**, **2145 tests
+  passed / 42 skipped / 0 failed**.
+
 ## 2026-12-01 (fix / tender) — background catalogue stream resumes after a suspended tab
 
 Owner (Android / mobile): "when I move the browser tab to another tab and check back again either it stops and

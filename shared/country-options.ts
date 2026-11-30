@@ -1,10 +1,14 @@
 /**
- * Reference support for administrator-created treasury-bond instruments.
+ * Reference support for administrator-created treasury-bond instruments and for
+ * every place the platform has to name a country.
  *
  * Country data is standard ISO 3166-1 reference information (alpha-2 code,
  * English name and a representative currency), not market or financial data.
- * The administrator picks a country and the flag is derived from the code, so
- * no instrument ever stores a hand-typed emoji.
+ * The full ISO 3166-1 set is listed (every officially assigned alpha-2 code,
+ * plus Kosovo `XK`), so any code a feed, a filter or a record can carry always
+ * resolves to a full English name — a value is never left displayed as a bare
+ * abbreviation. The flag is derived from the code, so nothing ever stores a
+ * hand-typed emoji.
  */
 
 export type CountryOption = {
@@ -15,16 +19,26 @@ export type CountryOption = {
   currency: string;
 };
 
-/** Broad ISO 3166-1 country list. Sorted alphabetically by English name. */
+/**
+ * The full ISO 3166-1 country/territory list — every assigned alpha-2 code plus
+ * Kosovo (`XK`) — sorted alphabetically by English name. Broad enough that a
+ * tender, user or instrument carrying almost any country code resolves to a
+ * name instead of an abbreviation.
+ */
 export const COUNTRY_OPTIONS: CountryOption[] = [
   { code: "AF", name: "Afghanistan", currency: "AFN" },
+  { code: "AX", name: "Åland Islands", currency: "EUR" },
   { code: "AL", name: "Albania", currency: "ALL" },
   { code: "DZ", name: "Algeria", currency: "DZD" },
+  { code: "AS", name: "American Samoa", currency: "USD" },
   { code: "AD", name: "Andorra", currency: "EUR" },
   { code: "AO", name: "Angola", currency: "AOA" },
+  { code: "AI", name: "Anguilla", currency: "XCD" },
+  { code: "AQ", name: "Antarctica", currency: "USD" },
   { code: "AG", name: "Antigua and Barbuda", currency: "XCD" },
   { code: "AR", name: "Argentina", currency: "ARS" },
   { code: "AM", name: "Armenia", currency: "AMD" },
+  { code: "AW", name: "Aruba", currency: "AWG" },
   { code: "AU", name: "Australia", currency: "AUD" },
   { code: "AT", name: "Austria", currency: "EUR" },
   { code: "AZ", name: "Azerbaijan", currency: "AZN" },
@@ -36,11 +50,16 @@ export const COUNTRY_OPTIONS: CountryOption[] = [
   { code: "BE", name: "Belgium", currency: "EUR" },
   { code: "BZ", name: "Belize", currency: "BZD" },
   { code: "BJ", name: "Benin", currency: "XOF" },
+  { code: "BM", name: "Bermuda", currency: "BMD" },
   { code: "BT", name: "Bhutan", currency: "BTN" },
   { code: "BO", name: "Bolivia", currency: "BOB" },
+  { code: "BQ", name: "Bonaire, Sint Eustatius and Saba", currency: "USD" },
   { code: "BA", name: "Bosnia and Herzegovina", currency: "BAM" },
   { code: "BW", name: "Botswana", currency: "BWP" },
+  { code: "BV", name: "Bouvet Island", currency: "NOK" },
   { code: "BR", name: "Brazil", currency: "BRL" },
+  { code: "IO", name: "British Indian Ocean Territory", currency: "USD" },
+  { code: "VG", name: "British Virgin Islands", currency: "USD" },
   { code: "BN", name: "Brunei", currency: "BND" },
   { code: "BG", name: "Bulgaria", currency: "BGN" },
   { code: "BF", name: "Burkina Faso", currency: "XOF" },
@@ -49,18 +68,23 @@ export const COUNTRY_OPTIONS: CountryOption[] = [
   { code: "KH", name: "Cambodia", currency: "KHR" },
   { code: "CM", name: "Cameroon", currency: "XAF" },
   { code: "CA", name: "Canada", currency: "CAD" },
+  { code: "KY", name: "Cayman Islands", currency: "KYD" },
   { code: "CF", name: "Central African Republic", currency: "XAF" },
   { code: "TD", name: "Chad", currency: "XAF" },
   { code: "CL", name: "Chile", currency: "CLP" },
   { code: "CN", name: "China", currency: "CNY" },
+  { code: "CX", name: "Christmas Island", currency: "AUD" },
+  { code: "CC", name: "Cocos (Keeling) Islands", currency: "AUD" },
   { code: "CO", name: "Colombia", currency: "COP" },
   { code: "KM", name: "Comoros", currency: "KMF" },
   { code: "CD", name: "Congo (Democratic Republic)", currency: "CDF" },
   { code: "CG", name: "Congo (Republic)", currency: "XAF" },
+  { code: "CK", name: "Cook Islands", currency: "NZD" },
   { code: "CR", name: "Costa Rica", currency: "CRC" },
   { code: "CI", name: "Côte d'Ivoire", currency: "XOF" },
   { code: "HR", name: "Croatia", currency: "EUR" },
   { code: "CU", name: "Cuba", currency: "CUP" },
+  { code: "CW", name: "Curaçao", currency: "ANG" },
   { code: "CY", name: "Cyprus", currency: "EUR" },
   { code: "CZ", name: "Czechia", currency: "CZK" },
   { code: "DK", name: "Denmark", currency: "DKK" },
@@ -75,21 +99,33 @@ export const COUNTRY_OPTIONS: CountryOption[] = [
   { code: "EE", name: "Estonia", currency: "EUR" },
   { code: "SZ", name: "Eswatini", currency: "SZL" },
   { code: "ET", name: "Ethiopia", currency: "ETB" },
+  { code: "FK", name: "Falkland Islands", currency: "FKP" },
+  { code: "FO", name: "Faroe Islands", currency: "DKK" },
   { code: "FJ", name: "Fiji", currency: "FJD" },
   { code: "FI", name: "Finland", currency: "EUR" },
   { code: "FR", name: "France", currency: "EUR" },
+  { code: "GF", name: "French Guiana", currency: "EUR" },
+  { code: "PF", name: "French Polynesia", currency: "XPF" },
+  { code: "TF", name: "French Southern Territories", currency: "EUR" },
   { code: "GA", name: "Gabon", currency: "XAF" },
   { code: "GM", name: "Gambia", currency: "GMD" },
   { code: "GE", name: "Georgia", currency: "GEL" },
   { code: "DE", name: "Germany", currency: "EUR" },
   { code: "GH", name: "Ghana", currency: "GHS" },
+  { code: "GI", name: "Gibraltar", currency: "GIP" },
   { code: "GR", name: "Greece", currency: "EUR" },
+  { code: "GL", name: "Greenland", currency: "DKK" },
   { code: "GD", name: "Grenada", currency: "XCD" },
+  { code: "GP", name: "Guadeloupe", currency: "EUR" },
+  { code: "GU", name: "Guam", currency: "USD" },
   { code: "GT", name: "Guatemala", currency: "GTQ" },
+  { code: "GG", name: "Guernsey", currency: "GBP" },
   { code: "GN", name: "Guinea", currency: "GNF" },
   { code: "GW", name: "Guinea-Bissau", currency: "XOF" },
   { code: "GY", name: "Guyana", currency: "GYD" },
   { code: "HT", name: "Haiti", currency: "HTG" },
+  { code: "HM", name: "Heard Island and McDonald Islands", currency: "AUD" },
+  { code: "VA", name: "Holy See", currency: "EUR" },
   { code: "HN", name: "Honduras", currency: "HNL" },
   { code: "HK", name: "Hong Kong", currency: "HKD" },
   { code: "HU", name: "Hungary", currency: "HUF" },
@@ -99,14 +135,17 @@ export const COUNTRY_OPTIONS: CountryOption[] = [
   { code: "IR", name: "Iran", currency: "IRR" },
   { code: "IQ", name: "Iraq", currency: "IQD" },
   { code: "IE", name: "Ireland", currency: "EUR" },
+  { code: "IM", name: "Isle of Man", currency: "GBP" },
   { code: "IL", name: "Israel", currency: "ILS" },
   { code: "IT", name: "Italy", currency: "EUR" },
   { code: "JM", name: "Jamaica", currency: "JMD" },
   { code: "JP", name: "Japan", currency: "JPY" },
+  { code: "JE", name: "Jersey", currency: "GBP" },
   { code: "JO", name: "Jordan", currency: "JOD" },
   { code: "KZ", name: "Kazakhstan", currency: "KZT" },
   { code: "KE", name: "Kenya", currency: "KES" },
   { code: "KI", name: "Kiribati", currency: "AUD" },
+  { code: "XK", name: "Kosovo", currency: "EUR" },
   { code: "KW", name: "Kuwait", currency: "KWD" },
   { code: "KG", name: "Kyrgyzstan", currency: "KGS" },
   { code: "LA", name: "Laos", currency: "LAK" },
@@ -126,14 +165,17 @@ export const COUNTRY_OPTIONS: CountryOption[] = [
   { code: "ML", name: "Mali", currency: "XOF" },
   { code: "MT", name: "Malta", currency: "EUR" },
   { code: "MH", name: "Marshall Islands", currency: "USD" },
+  { code: "MQ", name: "Martinique", currency: "EUR" },
   { code: "MR", name: "Mauritania", currency: "MRU" },
   { code: "MU", name: "Mauritius", currency: "MUR" },
+  { code: "YT", name: "Mayotte", currency: "EUR" },
   { code: "MX", name: "Mexico", currency: "MXN" },
   { code: "FM", name: "Micronesia", currency: "USD" },
   { code: "MD", name: "Moldova", currency: "MDL" },
   { code: "MC", name: "Monaco", currency: "EUR" },
   { code: "MN", name: "Mongolia", currency: "MNT" },
   { code: "ME", name: "Montenegro", currency: "EUR" },
+  { code: "MS", name: "Montserrat", currency: "XCD" },
   { code: "MA", name: "Morocco", currency: "MAD" },
   { code: "MZ", name: "Mozambique", currency: "MZN" },
   { code: "MM", name: "Myanmar", currency: "MMK" },
@@ -141,11 +183,16 @@ export const COUNTRY_OPTIONS: CountryOption[] = [
   { code: "NR", name: "Nauru", currency: "AUD" },
   { code: "NP", name: "Nepal", currency: "NPR" },
   { code: "NL", name: "Netherlands", currency: "EUR" },
+  { code: "NC", name: "New Caledonia", currency: "XPF" },
   { code: "NZ", name: "New Zealand", currency: "NZD" },
   { code: "NI", name: "Nicaragua", currency: "NIO" },
   { code: "NE", name: "Niger", currency: "XOF" },
   { code: "NG", name: "Nigeria", currency: "NGN" },
+  { code: "NU", name: "Niue", currency: "NZD" },
+  { code: "NF", name: "Norfolk Island", currency: "AUD" },
+  { code: "KP", name: "North Korea", currency: "KPW" },
   { code: "MK", name: "North Macedonia", currency: "MKD" },
+  { code: "MP", name: "Northern Mariana Islands", currency: "USD" },
   { code: "NO", name: "Norway", currency: "NOK" },
   { code: "OM", name: "Oman", currency: "OMR" },
   { code: "PK", name: "Pakistan", currency: "PKR" },
@@ -156,15 +203,21 @@ export const COUNTRY_OPTIONS: CountryOption[] = [
   { code: "PY", name: "Paraguay", currency: "PYG" },
   { code: "PE", name: "Peru", currency: "PEN" },
   { code: "PH", name: "Philippines", currency: "PHP" },
+  { code: "PN", name: "Pitcairn Islands", currency: "NZD" },
   { code: "PL", name: "Poland", currency: "PLN" },
   { code: "PT", name: "Portugal", currency: "EUR" },
   { code: "PR", name: "Puerto Rico", currency: "USD" },
   { code: "QA", name: "Qatar", currency: "QAR" },
+  { code: "RE", name: "Réunion", currency: "EUR" },
   { code: "RO", name: "Romania", currency: "RON" },
   { code: "RU", name: "Russia", currency: "RUB" },
   { code: "RW", name: "Rwanda", currency: "RWF" },
+  { code: "BL", name: "Saint Barthélemy", currency: "EUR" },
+  { code: "SH", name: "Saint Helena, Ascension and Tristan da Cunha", currency: "SHP" },
   { code: "KN", name: "Saint Kitts and Nevis", currency: "XCD" },
   { code: "LC", name: "Saint Lucia", currency: "XCD" },
+  { code: "MF", name: "Saint Martin", currency: "EUR" },
+  { code: "PM", name: "Saint Pierre and Miquelon", currency: "EUR" },
   { code: "VC", name: "Saint Vincent and the Grenadines", currency: "XCD" },
   { code: "WS", name: "Samoa", currency: "WST" },
   { code: "SM", name: "San Marino", currency: "EUR" },
@@ -175,17 +228,20 @@ export const COUNTRY_OPTIONS: CountryOption[] = [
   { code: "SC", name: "Seychelles", currency: "SCR" },
   { code: "SL", name: "Sierra Leone", currency: "SLL" },
   { code: "SG", name: "Singapore", currency: "SGD" },
+  { code: "SX", name: "Sint Maarten", currency: "ANG" },
   { code: "SK", name: "Slovakia", currency: "EUR" },
   { code: "SI", name: "Slovenia", currency: "EUR" },
   { code: "SB", name: "Solomon Islands", currency: "SBD" },
   { code: "SO", name: "Somalia", currency: "SOS" },
   { code: "ZA", name: "South Africa", currency: "ZAR" },
+  { code: "GS", name: "South Georgia and the South Sandwich Islands", currency: "FKP" },
   { code: "KR", name: "South Korea", currency: "KRW" },
   { code: "SS", name: "South Sudan", currency: "SSP" },
   { code: "ES", name: "Spain", currency: "EUR" },
   { code: "LK", name: "Sri Lanka", currency: "LKR" },
   { code: "SD", name: "Sudan", currency: "SDG" },
   { code: "SR", name: "Suriname", currency: "SRD" },
+  { code: "SJ", name: "Svalbard and Jan Mayen", currency: "NOK" },
   { code: "SE", name: "Sweden", currency: "SEK" },
   { code: "CH", name: "Switzerland", currency: "CHF" },
   { code: "SY", name: "Syria", currency: "SYP" },
@@ -195,22 +251,28 @@ export const COUNTRY_OPTIONS: CountryOption[] = [
   { code: "TH", name: "Thailand", currency: "THB" },
   { code: "TL", name: "Timor-Leste", currency: "USD" },
   { code: "TG", name: "Togo", currency: "XOF" },
+  { code: "TK", name: "Tokelau", currency: "NZD" },
   { code: "TO", name: "Tonga", currency: "TOP" },
   { code: "TT", name: "Trinidad and Tobago", currency: "TTD" },
   { code: "TN", name: "Tunisia", currency: "TND" },
   { code: "TR", name: "Turkey", currency: "TRY" },
   { code: "TM", name: "Turkmenistan", currency: "TMT" },
+  { code: "TC", name: "Turks and Caicos Islands", currency: "USD" },
   { code: "TV", name: "Tuvalu", currency: "AUD" },
   { code: "UG", name: "Uganda", currency: "UGX" },
   { code: "UA", name: "Ukraine", currency: "UAH" },
   { code: "AE", name: "United Arab Emirates", currency: "AED" },
   { code: "GB", name: "United Kingdom", currency: "GBP" },
   { code: "US", name: "United States", currency: "USD" },
+  { code: "UM", name: "United States Minor Outlying Islands", currency: "USD" },
   { code: "UY", name: "Uruguay", currency: "UYU" },
   { code: "UZ", name: "Uzbekistan", currency: "UZS" },
   { code: "VU", name: "Vanuatu", currency: "VUV" },
   { code: "VE", name: "Venezuela", currency: "VES" },
   { code: "VN", name: "Vietnam", currency: "VND" },
+  { code: "VI", name: "Virgin Islands (U.S.)", currency: "USD" },
+  { code: "WF", name: "Wallis and Futuna", currency: "XPF" },
+  { code: "EH", name: "Western Sahara", currency: "MAD" },
   { code: "YE", name: "Yemen", currency: "YER" },
   { code: "ZM", name: "Zambia", currency: "ZMW" },
   { code: "ZW", name: "Zimbabwe", currency: "ZWL" },
@@ -222,6 +284,20 @@ const COUNTRY_BY_CODE = new Map(COUNTRY_OPTIONS.map((option) => [option.code, op
 export function findCountry(code: string | null | undefined): CountryOption | null {
   const normalized = String(code || "").trim().toUpperCase();
   return COUNTRY_BY_CODE.get(normalized) || null;
+}
+
+/**
+ * The full English name for a country value that may be an ISO alpha-2 code or
+ * an already-written name. An abbreviated code is completed to its full name
+ * from {@link COUNTRY_OPTIONS}; anything else is returned unchanged (or "—"
+ * when there is nothing to show), so a selection never displays a bare code.
+ */
+export function countryName(value: string | null | undefined): string {
+  const raw = String(value || "").trim();
+  if (!raw) return "—";
+  const known = findCountry(raw);
+  if (known) return known.name;
+  return raw;
 }
 
 /**
