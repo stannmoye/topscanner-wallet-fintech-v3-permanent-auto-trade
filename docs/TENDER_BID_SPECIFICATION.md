@@ -1,10 +1,11 @@
 # Tender Bid — Build Specification
 
 Status: **Draft for owner approval (Stage 0)**
-Owner decisions locked: official open APIs + portal scraping; 33 active countries (list below; 33 working out of
-the box plus 2 key-gated — South Korea and Kazakhstan — for 35 country sources in total); bid/qualification
-amount = an administrator-configured **percentage of the contract value**, clamped to **$1,000–$600,000**,
-overridable per tender; the administrative charge is the same configured amount.
+Owner decisions locked: official open APIs + portal scraping; **51 country sources** (25 national portals/APIs +
+26 served by the shared per-country EU TED adapter) plus **2 world-wide feeds** (EU TED, World Bank), together
+presenting tenders from **~170 countries**; bid/qualification amount = an administrator-configured **percentage
+of the contract value**, clamped to **$1,000–$600,000**, overridable per tender; the administrative charge is the
+same configured amount.
 
 This document is the build plan. Each stage below is delivered and pushed to `main` independently.
 It is a plan and a requirements record, not a claim that any source is live. All amounts, percentages,
@@ -17,8 +18,9 @@ snapshot; when a source or rate is missing or invalid the feature fails closed.
 ## 1. Purpose
 
 Give customers a real, verifiable **Tender Bid** desk. The platform ingests public and private-sector
-tenders from national government procurement portals and commercial tender sources across 33 countries
-(plus 2 key-gated sources),
+tenders from national government procurement portals and commercial tender sources across **51 country
+sources** plus the two world-wide feeds (EU TED and the World Bank), presenting tenders from **~170
+countries**,
 normalises them into one schema, and displays each tender with the information needed to decide whether
 to bid. A customer can place a bid; the administrator is notified, reviews it, and may deduct the
 administrative charge from the customer's wallet. A commitment moves no money, so any customer can bid
@@ -42,7 +44,7 @@ The desk replaces the placeholder customer section currently keyed `tender-bid` 
 | Decision | Value |
 | --- | --- |
 | Source strategy | Official open APIs/OCDS where they exist; scrape national portals that have none |
-| Country coverage | The 35 country sources in §4 (33 active out of the box + 2 key-gated) |
+| Country coverage | The 51 country sources in §4 (25 national + 26 EU TED-served), plus the 2 world-wide feeds; **~170 countries** presentable |
 | Contract value inclusion range | $100,000 – $250,000,000 (USD equivalent) |
 | Qualification / bid amount | Administrator-configured **percent of contract value**, clamped to **$1,000 – $600,000** |
 | Administrative charge | The same configured amount as the qualification amount |
@@ -85,14 +87,18 @@ data; it simply stops refreshing and is flagged).
 
 ---
 
-## 4. Country coverage (35 country sources; 33 active + 2 key-gated)
+## 4. Country coverage (51 country sources; 25 national + 26 EU TED-served)
 
 Every listed country has a primary source that publishes a documented API/OCDS feed or a portal that can be
-read, and each is verified to deliver tenders. The catalogue holds **35 country sources**: **33** deliver
-tenders out of the box, and **2** — South Korea (KONEPS/data.go.kr) and Kazakhstan (Goszakup) — are
-**key-gated** and activate as soon as an administrator saves the provider key in **Admin Portal → Tender Bid
-→ Tender API Keys**. Sources that exposed no usable API/feed (JavaScript-only or bot-protected portals that
+read, and each is verified to deliver tenders. The catalogue holds **51 country sources**: **25** read a
+national portal/API directly (South Korea (KONEPS/data.go.kr) and Kazakhstan (Goszakup) activate as soon as an
+administrator saves the provider key in **Admin Portal → Tender Bid → Tender API Keys**), and **26** are
+served by the shared per-country EU TED adapter (every EU member state, the EEA, and the neighbouring
+accession partners). Sources that exposed no usable API/feed (JavaScript-only or bot-protected portals that
 never produced a tender) are not listed; their rows are removed by `drizzle/0130_tender_source_cleanup.sql`.
+
+Together with the two world-wide feeds (EU TED, World Bank) and the full ISO 3166-1 country map in
+`server/modules/tender/countries.ts`, the desk surfaces tenders from **~170 countries**.
 
 | # | Country | Primary source | Access method |
 | --- | --- | --- | --- |
@@ -131,12 +137,28 @@ never produced a tender) are not listed; their rows are removed by `drizzle/0130
 | 33 | Romania | EU TED (per-country) | Official EU API (`buyer-country=ROU`) |
 | 34 | Bulgaria | EU TED (per-country) | Official EU API (`buyer-country=BGR`) |
 | 35 | Croatia | EU TED (per-country) | Official EU API (`buyer-country=HRV`) |
+| 36 | Belgium | EU TED (per-country) | Official EU API (`buyer-country=BEL`) |
+| 37 | Italy | EU TED (per-country) | Official EU API (`buyer-country=ITA`) |
+| 38 | Finland | EU TED (per-country) | Official EU API (`buyer-country=FIN`) |
+| 39 | Ireland | EU TED (per-country) | Official EU API (`buyer-country=IRL`) |
+| 40 | Estonia | EU TED (per-country) | Official EU API (`buyer-country=EST`) |
+| 41 | Latvia | EU TED (per-country) | Official EU API (`buyer-country=LVA`) |
+| 42 | Lithuania | EU TED (per-country) | Official EU API (`buyer-country=LTU`) |
+| 43 | Luxembourg | EU TED (per-country) | Official EU API (`buyer-country=LUX`) |
+| 44 | Malta | EU TED (per-country) | Official EU API (`buyer-country=MLT`) |
+| 45 | Slovenia | EU TED (per-country) | Official EU API (`buyer-country=SVN`) |
+| 46 | Cyprus | EU TED (per-country) | Official EU API (`buyer-country=CYP`) |
+| 47 | Norway | EU TED (per-country) | Official EU API (`buyer-country=NOR`) |
+| 48 | Iceland | EU TED (per-country) | Official EU API (`buyer-country=ISL`) |
+| 49 | Liechtenstein | EU TED (per-country) | Official EU API (`buyer-country=LIE`) |
+| 50 | North Macedonia | EU TED (per-country) | Official EU API (`buyer-country=MKD`) |
+| 51 | Moldova | EU TED (per-country) | Official EU API (`buyer-country=MDA`) |
 
-The final 10 rows are served by the shared per-country EU TED adapter (`ted_country`), which reads the same
-official EU feed filtered to that buyer country, so coverage is verified per country by a live
-`buyer-country` query. Portal sources that expose no static notice feed use the tolerant HTML-listing scraper
-and fail closed until their markup or an API path becomes available, in line with §12 — a source never
-produces a fabricated tender.
+Rows 26–51 (the 26 EU TED-served rows) are served by the shared per-country EU TED adapter
+(`ted_country`), which reads the same official EU feed filtered to that buyer country, so coverage is verified
+per country by a live `buyer-country` query. Portal sources that expose no static notice feed use the tolerant
+HTML-listing scraper and fail closed until their markup or an API path becomes available, in line with §12 — a
+source never produces a fabricated tender.
 
 Supranational feeds (**EU TED**, **World Bank**) are used as additional sources: they cover many of these
 countries and provide a resilient fallback for above-threshold and development contracts. The exact adapter
@@ -264,7 +286,7 @@ On the **Tender Bid** desk (`tender-bid`):
   payout date, status, source badge (government/private).
 - The list is drawn **per-country-fair**: the newest tenders from **every** country are considered
   first (up to a per-country floor), then the remaining budget is filled with the newest tenders
-  overall (up to 3,000 rows). A small country whose notices are older than the global cut-off stays
+  overall (up to 18,000 rows). A small country whose notices are older than the global cut-off stays
   visible rather than being crowded off the desk by a few high-volume portals.
 - A per-tender detail view/pop-up for the full record: description (long text scrolls in the pop-up),
   buyer, industry, procedure, all dates, documents/source links, attribution, and the bid panel.
@@ -347,6 +369,11 @@ On the **Tender Bid** desk (`tender-bid`):
 | **4** | Bidding: Commit button (no balance gate), admin notification, admin charge/decline workflow with classified audited ledger entries. | A bid notifies admins; the charge posts a classified ledger entry; any customer can commit and a duplicate commit records no second bid. |
 | **5** | Admin corrections menu (any field, audit history, revert to source) + bid queue + source health. | Edits persist with history and reflect on the customer side; overrides survive re-ingestion. |
 | **6** | Remaining country adapters up to 23 + hardening: retries/backoff, rate limits, retention, timezones/i18n, load, monitoring, tests. | All 23 countries represented; `pnpm check`/`test`/`build` green. |
+| **7** | Guardrail hardening: monitored, rotating ingestion worker; bounded reads and ingestion cycles; per-country-fair desk selection. | Worker registered and monitored; every bound pinned by a contract test. |
+| **8** | Country expansion cohort + cleanup: retained national sources kept, unusable rows removed (`drizzle/0130_tender_source_cleanup.sql`). | Retained countries represented exactly once; removed rows deleted. |
+| **9** | Admin **Auto Wizard**: fill source blanks (contract value, qualification amount, payout terms, procedure, tender type, industry) from admin-configured USD ranges — idempotent, varied, audited. | Only blanks filled, never re-assigned; report matches the run. |
+| **10** | **Deadline extension** (extend soon-expiring bidding windows, override-safe, audited) + **optional PDF bid documents** (customer upload, admin download). | Extension touches only the window; documents gated to owner/admin and never block a bid. |
+| **11** | Coverage expansion to **~170 countries**: complete the EU/EEA via the shared per-country EU TED adapter (catalogue 35 → **51** country sources) and raise the desk cap to **18,000** rows. | Registry and seed migration in lockstep; full ISO country map; desk cap pinned at 18,000. |
 
 Every stage: `pnpm run check`, targeted contract tests, full `pnpm test`, `pnpm build`, then update
 `progress.md` and push to `main`.
@@ -372,5 +399,9 @@ Every stage: `pnpm run check`, targeted contract tests, full `pnpm test`, `pnpm 
   Vietnam, Bangladesh, Pakistan) is revisited if a documented API/OCDS feed becomes available.
 - Whether the remaining HTML-listing scrapes are run in-process or via an isolated scraper service is
   decided once the first scraper is load-tested.
+- Coverage beyond the 51 country sources (Africa, Asia, the Middle East, Latin America) leans on the two
+  world-wide feeds and the full ISO country map today. Additional national sources are added only when a
+  source can be verified to deliver tenders, in line with the cleanup principle of §4 (no source is listed
+  merely to inflate the country count).
 - Administrator-charge ledger classification string to be finalised with the existing manual-adjustment
   taxonomy in Stage 4.

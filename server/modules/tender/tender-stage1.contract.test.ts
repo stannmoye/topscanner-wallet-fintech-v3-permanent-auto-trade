@@ -16,23 +16,26 @@ const providerSource = read("./provider.ts");
 const migration = read("../../../drizzle/0125_tender_bid.sql");
 const expansionMigration = read("../../../drizzle/0127_tender_expansion.sql");
 const countryExpansionMigration = read("../../../drizzle/0129_tender_country_expansion.sql");
+const coverageExpansionMigration = read("../../../drizzle/0133_tender_coverage_expansion.sql");
 const journal = JSON.parse(read("../../../drizzle/meta/_journal.json"));
 
 const NEW_TABLES = ["tender_sources", "tenders", "tender_field_history", "tender_bids", "tender_bid_events"] as const;
 
 describe("Tender Bid Stage 1 — source registry", () => {
-  it("covers exactly the 35 working countries", () => {
-    // 14 retained originals + 11 retained stage-8 countries + 10 stage-9 EU/EEA
-    // counties. The 25 national portals that never produced a tender were removed
-    // by `drizzle/0130_tender_source_cleanup.sql`.
-    expect(TENDER_COUNTRY_SOURCES).toHaveLength(35);
+  it("covers exactly the 51 working countries", () => {
+    // 25 national sources (14 originals + 11 stage-8) + 26 EU TED-served sources
+    // (10 stage-9 + 16 stage-11 EU/EEA + partners). The 25 national portals that
+    // never produced a tender were removed by `drizzle/0130_tender_source_cleanup.sql`.
+    expect(TENDER_COUNTRY_SOURCES).toHaveLength(51);
     expect(listTenderCountryCodes()).toEqual([
       "US", "GB", "CA", "DE", "FR", "NL", "ES", "PL", "DK", "CH",
       "AU", "KE", "ZA", "GH",
       "UA", "BR", "CL", "CO", "KR", "KZ", "JP", "PH", "VN", "BD", "PK",
       "AT", "SE", "PT", "GR", "CZ", "SK", "HU", "RO", "BG", "HR",
+      "BE", "IT", "FI", "IE", "EE", "LV", "LT", "LU", "MT", "SI", "CY",
+      "NO", "IS", "LI", "MK", "MD",
     ]);
-    expect(new Set(listTenderCountryCodes()).size).toBe(35);
+    expect(new Set(listTenderCountryCodes()).size).toBe(51);
   });
 
   it("keeps registry keys unique and every definition well-formed", () => {
@@ -103,8 +106,8 @@ describe("Tender Bid Stage 1 — migration and journal", () => {
   it("seeds every registry source", () => {
     // New sources are added by their own forward-only migration, never by editing
     // an applied one, so the seed spans 0125 (stage 1) plus 0127 (stage 8) plus
-    // 0129 (stage 9 EU/EEA expansion).
-    const seedSql = `${migration}\n${expansionMigration}\n${countryExpansionMigration}`;
+    // 0129 (stage 9 EU/EEA expansion) plus 0133 (stage 11 EU/EEA + partners).
+    const seedSql = `${migration}\n${expansionMigration}\n${countryExpansionMigration}\n${coverageExpansionMigration}`;
     for (const source of TENDER_SOURCES) {
       expect(seedSql).toContain(`('${source.key}', '${source.label}', '${source.countryCode}', '${source.kind}', '${source.adapter}')`);
     }

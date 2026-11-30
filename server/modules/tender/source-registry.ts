@@ -9,16 +9,22 @@ import type { TenderSourceKind } from "./provider";
  * seed in the migration in lockstep — `tender-stage1.contract.test.ts` asserts
  * they match.
  *
- * The country entries are the primary national source per country: 14 of the
- * original 23, plus 11 of the 27 added in stage 8, plus the 10 EU/EEA countries
- * added in stage 9 — 35 in total. The 25 national portals that exposed no usable
- * API/feed and never produced a tender were removed (their rows are deleted by
- * `drizzle/0130_tender_source_cleanup.sql`), so the catalogue only lists sources
- * that can actually deliver tenders. Where an EU/EEA country's own portal
- * exposes no usable API, its row is served by the shared per-country EU TED
- * adapter, which reads the same official EU feed filtered to that buyer country.
- * The supranational entries are additional private/development-bank feeds that
- * cover many of the same countries and act as a resilient fallback.
+ * The country entries are the primary national source per country: 25 that read
+ * a national portal or API directly, plus 26 that are served by the shared
+ * per-country EU TED adapter (`ted_country`) — 51 in total. The TED-served rows
+ * cover every EU member state, the EEA (Norway, Iceland, Liechtenstein) and the
+ * neighbouring accession partners (North Macedonia, Moldova), reading the same
+ * official EU feed filtered to that buyer country; each is verified to deliver
+ * via a live `buyer-country` query. The 25 national portals that exposed no
+ * usable API/feed and never produced a tender were removed (their rows are
+ * deleted by `drizzle/0130_tender_source_cleanup.sql`), so the catalogue only
+ * lists sources that can actually deliver tenders.
+ *
+ * The two supranational entries (EU TED, World Bank) are world-wide feeds. They
+ * do not carry a single country, but together with the full ISO country map in
+ * `countries.ts` they surface tenders from well over a hundred further countries
+ * — the desk's country coverage — and act as a resilient fallback for the
+ * national sources above.
  */
 export type TenderSourceDefinition = {
   /** Stable registry key, unique across the catalogue. */
@@ -31,7 +37,7 @@ export type TenderSourceDefinition = {
   adapter: string;
 };
 
-/** The national sources — one primary source per covered country (35 total). */
+/** The country sources — one primary source per covered country (51 total). */
 export const TENDER_COUNTRY_SOURCES: readonly TenderSourceDefinition[] = [
   { key: "sam_gov", label: "SAM.gov Get Opportunities (United States)", countryCode: "US", kind: "government", adapter: "sam_gov" },
   { key: "uk_find_a_tender", label: "Find a Tender (United Kingdom)", countryCode: "GB", kind: "government", adapter: "find_a_tender" },
@@ -68,6 +74,25 @@ export const TENDER_COUNTRY_SOURCES: readonly TenderSourceDefinition[] = [
   { key: "ro_ted", label: "EU TED (Romania)", countryCode: "RO", kind: "government", adapter: "ted_country" },
   { key: "bg_ted", label: "EU TED (Bulgaria)", countryCode: "BG", kind: "government", adapter: "ted_country" },
   { key: "hr_ted", label: "EU TED (Croatia)", countryCode: "HR", kind: "government", adapter: "ted_country" },
+  // Stage 11 — the remaining EU member states, the EEA and the neighbouring
+  // accession partners, completing EU/EEA coverage. Each is served by the shared
+  // per-country EU TED adapter and verified to return notices for its buyer country.
+  { key: "be_ted", label: "EU TED (Belgium)", countryCode: "BE", kind: "government", adapter: "ted_country" },
+  { key: "it_ted", label: "EU TED (Italy)", countryCode: "IT", kind: "government", adapter: "ted_country" },
+  { key: "fi_ted", label: "EU TED (Finland)", countryCode: "FI", kind: "government", adapter: "ted_country" },
+  { key: "ie_ted", label: "EU TED (Ireland)", countryCode: "IE", kind: "government", adapter: "ted_country" },
+  { key: "ee_ted", label: "EU TED (Estonia)", countryCode: "EE", kind: "government", adapter: "ted_country" },
+  { key: "lv_ted", label: "EU TED (Latvia)", countryCode: "LV", kind: "government", adapter: "ted_country" },
+  { key: "lt_ted", label: "EU TED (Lithuania)", countryCode: "LT", kind: "government", adapter: "ted_country" },
+  { key: "lu_ted", label: "EU TED (Luxembourg)", countryCode: "LU", kind: "government", adapter: "ted_country" },
+  { key: "mt_ted", label: "EU TED (Malta)", countryCode: "MT", kind: "government", adapter: "ted_country" },
+  { key: "si_ted", label: "EU TED (Slovenia)", countryCode: "SI", kind: "government", adapter: "ted_country" },
+  { key: "cy_ted", label: "EU TED (Cyprus)", countryCode: "CY", kind: "government", adapter: "ted_country" },
+  { key: "no_ted", label: "EU TED (Norway)", countryCode: "NO", kind: "government", adapter: "ted_country" },
+  { key: "is_ted", label: "EU TED (Iceland)", countryCode: "IS", kind: "government", adapter: "ted_country" },
+  { key: "li_ted", label: "EU TED (Liechtenstein)", countryCode: "LI", kind: "government", adapter: "ted_country" },
+  { key: "mk_ted", label: "EU TED (North Macedonia)", countryCode: "MK", kind: "government", adapter: "ted_country" },
+  { key: "md_ted", label: "EU TED (Moldova)", countryCode: "MD", kind: "government", adapter: "ted_country" },
 ];
 
 /** Additional supranational/private feeds used as resilient fallbacks. */

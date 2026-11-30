@@ -1,3 +1,42 @@
+## 2026-11-30 (feat / tender coverage expansion) — ~18,000-tender desk across ~170 countries
+
+Owner: "make it be able to get up to like 18000 tenders, so we are expanding the API to be able to get more
+tenders and also covering more countries let's try and push it to cover about 170 countries."
+
+- **Desk cap raised 3,000 → 18,000 — `server/modules/tender/customerDesk.ts`.** `TENDER_DESK_MAX_ROWS = 18000`
+  so the fuller catalogue is presentable in one read; the per-country floor (`TENDER_DESK_PER_COUNTRY_ROWS = 50`)
+  and the `tenderBidQueue` cap are unchanged, and the list projection still drops the long-text columns, so the
+  payload stays bounded.
+- **Country coverage completed to 51 sources — `server/modules/tender/source-registry.ts`.** Added the 16
+  remaining EU member states, the EEA states and the neighbouring accession partners (BE, IT, FI, IE, EE, LV, LT,
+  LU, MT, SI, CY, NO, IS, LI, MK, MD), each served by the existing shared per-country EU TED adapter
+  (`ted_country`) reading the official EU feed filtered to its `buyer-country`. Catalogue is now **25 national +
+  26 EU TED-served = 51 country sources**, plus the 2 world-wide feeds (EU TED, World Bank).
+- **Full ISO 3166-1 country map — `server/modules/tender/countries.ts`.** Rebuilt to the whole set: all 249
+  alpha-3 codes and 325 name keys (canonical ISO names + feed aliases such as "united kingdom", "korea rep",
+  "congo dem rep", "west bank and gaza", "viet nam", "turkiye"), with diacritic/apostrophe/segment-tolerant
+  normalisation. Any country a world-wide feed names now resolves to an alpha-2 code, so coverage is real
+  rather than a hard-coded list — the desk surfaces tenders from **~170 countries**.
+- **Migration `drizzle/0133_tender_coverage_expansion.sql`** seeds the 16 rows idempotently (`ON DUPLICATE KEY
+  UPDATE` refreshes only `label`/`countryCode`/`kind`/`adapter`; never `enabled`/`configJson`/health). Keys
+  differ from the rows removed by `0130_tender_source_cleanup.sql`, so none is resurrected. Journal entry
+  idx 97 (`0133_tender_coverage_expansion`).
+- **Access-method decision (grounded in live probes):** honest ~170-country coverage is achieved via the two
+  world-wide feeds (EU TED returns ACTIVE notices for 72 buyer countries; World Bank ≈ 428,820 notices across
+  113+ named countries) plus completing EU/EEA on the shared `ted_country` adapter — **not** by adding ~135
+  bespoke national adapters (the team already deleted 28 portals that never delivered in `0130`).
+- **Defaults disclosed (the owner skipped the clarifying prompt):** the country set / access-method mix above,
+  and the desk cap of **18,000** rows.
+- **Tests.** New `server/modules/tender/tender-stage11.contract.test.ts` (10 cases) pins the 51-source
+  catalogue, the 16 added EU/EEA+partner rows, the shared adapter routing, the two world-wide feeds, the
+  18,000 cap, the breadth of the country map (≥170 distinct codes resolved + alias/alpha-3 forms), and the
+  seed migration/journal. Updated the pinning counts in `tender-stage1`/`6`/`7`/`8`. Updated
+  `docs/TENDER_BID_SPECIFICATION.md` §1/§2/§4 (country table 35 → 51)/§8/§11 (Stage 11)/§13.
+- Verification: `pnpm check` (tsc) exit 0; `vitest run server/modules/tender` **12 files, 232 tests** (all
+  pass); full `vitest run` **2,092 passed / 42 skipped**; `pnpm build` exit 0.
+- Next: commit + push to `main`; host applies migration `0133` on the next wake so the 16 EU/EEA + partner
+  sources are seeded, then the weekly ingest rotation refreshes them alongside the existing sources.
+
 ## 2026-11-30 (feat / tender deadlines + bid documents) — extend expiring deadlines, accept optional PDFs
 
 Owner: "update the deadline date and the bidding expire date … extend deadlines for all those tenders that

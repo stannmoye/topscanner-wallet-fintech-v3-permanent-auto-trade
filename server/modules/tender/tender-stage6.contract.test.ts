@@ -107,10 +107,10 @@ describe("Tender Bid Stage 6 — full adapter catalogue", () => {
     }
   });
 
-  it("covers all 35 countries", () => {
-    expect(listTenderCountryCodes()).toHaveLength(35);
-    expect(new Set(listTenderCountryCodes()).size).toBe(35);
-    expect(TENDER_COUNTRY_SOURCES).toHaveLength(35);
+  it("covers all 51 countries", () => {
+    expect(listTenderCountryCodes()).toHaveLength(51);
+    expect(new Set(listTenderCountryCodes()).size).toBe(51);
+    expect(TENDER_COUNTRY_SOURCES).toHaveLength(51);
   });
 
   it("grounds every adapter in a real, documented endpoint (nothing fabricated)", () => {

@@ -21,8 +21,15 @@ import { TENDER_STATUSES, type TenderSourceKind, type TenderStatus } from "./pro
  * outcome), so a tender's status is correct even between ingestion cycles.
  */
 
-/** Upper bound on the rows returned per request, so one busy desk cannot stall the portal. */
-export const TENDER_DESK_MAX_ROWS = 3000;
+/**
+ * Upper bound on the rows returned per request, so one busy desk cannot stall
+ * the portal. It is set high enough to present the full catalogue the expanded
+ * source set can ingest (up to roughly 18,000 tenders across ~170 countries)
+ * in one read, while still bounding the request. The list projection drops the
+ * long-text columns (`rawJson`, `summary`, `descriptionText`), so this ceiling
+ * carries a materially smaller payload than the row count suggests.
+ */
+export const TENDER_DESK_MAX_ROWS = 18000;
 
 /**
  * Per-country floor for the desk: the newest this-many tenders from **every**

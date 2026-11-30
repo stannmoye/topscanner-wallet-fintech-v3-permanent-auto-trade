@@ -680,6 +680,13 @@
       "when": 1794484800014,
       "tag": "0132_tender_bid_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1794484800015,
+      "tag": "0133_tender_coverage_expansion",
+      "breakpoints": true
     }
   ]
 }
