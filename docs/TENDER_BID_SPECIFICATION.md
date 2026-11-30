@@ -2,7 +2,7 @@
 
 Status: **Draft for owner approval (Stage 0)**
 Owner decisions locked: official open APIs + portal scraping; **51 country sources** (25 national portals/APIs +
-26 served by the shared per-country EU TED adapter) plus **2 world-wide feeds** (EU TED, World Bank), together
+26 served by the shared per-country EU TED adapter) plus **3 world-wide feeds** (EU TED, World Bank, UNDP), together
 presenting tenders from **~170 countries**; bid/qualification amount = an administrator-configured **percentage
 of the contract value**, clamped to **$1,000–$600,000**, overridable per tender; the administrative charge is the
 same configured amount.
@@ -19,7 +19,7 @@ snapshot; when a source or rate is missing or invalid the feature fails closed.
 
 Give customers a real, verifiable **Tender Bid** desk. The platform ingests public and private-sector
 tenders from national government procurement portals and commercial tender sources across **51 country
-sources** plus the two world-wide feeds (EU TED and the World Bank), presenting tenders from **~170
+sources** plus the three world-wide feeds (EU TED, the World Bank and UNDP), presenting tenders from **~170
 countries**,
 normalises them into one schema, and displays each tender with the information needed to decide whether
 to bid. A customer can place a bid; the administrator is notified, reviews it, and may deduct the
@@ -44,7 +44,7 @@ The desk replaces the placeholder customer section currently keyed `tender-bid` 
 | Decision | Value |
 | --- | --- |
 | Source strategy | Official open APIs/OCDS where they exist; scrape national portals that have none |
-| Country coverage | The 51 country sources in §4 (25 national + 26 EU TED-served), plus the 2 world-wide feeds; **~170 countries** presentable |
+| Country coverage | The 51 country sources in §4 (25 national + 26 EU TED-served), plus the 3 world-wide feeds; **~170 countries** presentable |
 | Contract value inclusion range | $100,000 – $250,000,000 (USD equivalent) |
 | Qualification / bid amount | Administrator-configured **percent of contract value**, clamped to **$1,000 – $600,000** |
 | Administrative charge | The same configured amount as the qualification amount |
@@ -60,7 +60,7 @@ Two classes of source:
 
 - **Government** — national/official procurement portals. Some publish a documented API/OCDS feed;
   the rest are HTML/PDF portals that must be scraped.
-- **Private** — commercial tender aggregators and development-bank portals (EU TED, World Bank) that
+- **Private** — commercial tender aggregators, development-bank portals and UN-agency feeds (EU TED, World Bank, UNDP) that
   already consolidate many countries and expose APIs or structured feeds.
 
 Adapters live behind one interface (§6), so a source can be an API, an open-data file, or a scraper
@@ -97,7 +97,7 @@ served by the shared per-country EU TED adapter (every EU member state, the EEA,
 accession partners). Sources that exposed no usable API/feed (JavaScript-only or bot-protected portals that
 never produced a tender) are not listed; their rows are removed by `drizzle/0130_tender_source_cleanup.sql`.
 
-Together with the two world-wide feeds (EU TED, World Bank) and the full ISO 3166-1 country map in
+Together with the three world-wide feeds (EU TED, World Bank, UNDP) and the full ISO 3166-1 country map in
 `server/modules/tender/countries.ts`, the desk surfaces tenders from **~170 countries**.
 
 | # | Country | Primary source | Access method |
@@ -118,7 +118,7 @@ Together with the two world-wide feeds (EU TED, World Bank) and the full ISO 316
 | 14 | Ghana | GHANEPS | HTML listing (fail-closed) |
 | 15 | Ukraine | Prozorro | Official OCDS-style JSON API (`/api/2.5/tenders`) |
 | 16 | Brazil | PNCP — Portal Nacional de Contratações Públicas | Official JSON API (`/api/consulta/v1/contratacoes/publicacao`) |
-| 17 | Chile | Mercado Público | Official JSON API (`/licitaciones.json`, key) |
+| 17 | Chile | Mercado Público | Official OCDS API (`/APISOCDS/OCDS/listaOCDSAgnoMes`, keyless) |
 | 18 | Colombia | SECOP II | Official open-data API (Socrata `p6dx-8zbt`) |
 | 19 | South Korea | KONEPS / nara-jangteo | Official data.go.kr API (**key-gated**) |
 | 20 | Kazakhstan | Goszakup | Official OCDS API (`ows.goszakup.gov.kz/v2/ocds`, **key-gated**) |
@@ -160,7 +160,7 @@ per country by a live `buyer-country` query. Portal sources that expose no stati
 HTML-listing scraper and fail closed until their markup or an API path becomes available, in line with §12 — a
 source never produces a fabricated tender.
 
-Supranational feeds (**EU TED**, **World Bank**) are used as additional sources: they cover many of these
+Supranational feeds (**EU TED**, **World Bank**, **UNDP**) are used as additional sources: they cover many of these
 countries and provide a resilient fallback for above-threshold and development contracts. The exact adapter
 build order is set in §11 (Stage 2 and Stage 6).
 
@@ -374,6 +374,7 @@ On the **Tender Bid** desk (`tender-bid`):
 | **9** | Admin **Auto Wizard**: fill source blanks (contract value, qualification amount, payout terms, procedure, tender type, industry) from admin-configured USD ranges — idempotent, varied, audited. | Only blanks filled, never re-assigned; report matches the run. |
 | **10** | **Deadline extension** (extend soon-expiring bidding windows, override-safe, audited) + **optional PDF bid documents** (customer upload, admin download). | Extension touches only the window; documents gated to owner/admin and never block a bid. |
 | **11** | Coverage expansion to **~170 countries**: complete the EU/EEA via the shared per-country EU TED adapter (catalogue 35 → **51** country sources) and raise the desk cap to **18,000** rows. | Registry and seed migration in lockstep; full ISO country map; desk cap pinned at 18,000. |
+| **12** | Supranational feed expansion: add the keyless, world-wide **UNDP Procurement Notices** feed (a third world-wide feed alongside EU TED and the World Bank), scraped live from `procurement-notices.undp.org` and verified to yield ~1,000 current notices across 130+ countries. | Registry and seed migration in lockstep; adapter fails closed; live-verified before adding. |
 
 Every stage: `pnpm run check`, targeted contract tests, full `pnpm test`, `pnpm build`, then update
 `progress.md` and push to `main`.

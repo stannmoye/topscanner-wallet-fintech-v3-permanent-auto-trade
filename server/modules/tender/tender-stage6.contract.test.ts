@@ -51,7 +51,7 @@ const EXPECTED_ADAPTER_KEYS = [
   "ghaneps", "goszakup", "kkj", "koneps", "mercado_publico", "muasamcong",
   "oeffentlichevergabe", "pakistan_epms", "philgeps", "placsp", "pncp", "ppip",
   "prozorro", "sam_gov", "secop_ii", "simap", "ted", "ted_country", "tenderned",
-  "udbud", "world_bank", "za_etenders",
+  "udbud", "undp", "world_bank", "za_etenders",
 ] as const;
 
 /**
@@ -131,6 +131,7 @@ describe("Tender Bid Stage 6 — full adapter catalogue", () => {
       "adapters/ghaneps.ts": "https://ghaneps.gov.gh/epps/quickSearchAction.do",
       "adapters/ted.ts": "https://api.ted.europa.eu/v3/notices/search",
       "adapters/world-bank.ts": "https://search.worldbank.org/api/v2/procnotices",
+      "adapters/undp.ts": "https://procurement-notices.undp.org/search.cfm",
     };
     for (const [file, url] of Object.entries(endpoints)) {
       expect(read(file), file).toContain(url);

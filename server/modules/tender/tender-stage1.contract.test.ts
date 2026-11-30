@@ -17,6 +17,7 @@ const migration = read("../../../drizzle/0125_tender_bid.sql");
 const expansionMigration = read("../../../drizzle/0127_tender_expansion.sql");
 const countryExpansionMigration = read("../../../drizzle/0129_tender_country_expansion.sql");
 const coverageExpansionMigration = read("../../../drizzle/0133_tender_coverage_expansion.sql");
+const supranationalExpansionMigration = read("../../../drizzle/0134_tender_supranational_expansion.sql");
 const journal = JSON.parse(read("../../../drizzle/meta/_journal.json"));
 
 const NEW_TABLES = ["tender_sources", "tenders", "tender_field_history", "tender_bids", "tender_bid_events"] as const;
@@ -106,8 +107,9 @@ describe("Tender Bid Stage 1 — migration and journal", () => {
   it("seeds every registry source", () => {
     // New sources are added by their own forward-only migration, never by editing
     // an applied one, so the seed spans 0125 (stage 1) plus 0127 (stage 8) plus
-    // 0129 (stage 9 EU/EEA expansion) plus 0133 (stage 11 EU/EEA + partners).
-    const seedSql = `${migration}\n${expansionMigration}\n${countryExpansionMigration}\n${coverageExpansionMigration}`;
+    // 0129 (stage 9 EU/EEA expansion) plus 0133 (stage 11 EU/EEA + partners) plus
+    // 0134 (the UNDP supranational feed).
+    const seedSql = `${migration}\n${expansionMigration}\n${countryExpansionMigration}\n${coverageExpansionMigration}\n${supranationalExpansionMigration}`;
     for (const source of TENDER_SOURCES) {
       expect(seedSql).toContain(`('${source.key}', '${source.label}', '${source.countryCode}', '${source.kind}', '${source.adapter}')`);
     }

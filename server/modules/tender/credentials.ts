@@ -2,7 +2,7 @@
  * Tender Bid — administrator-managed API credentials.
  *
  * A few tender adapters call a provider that authenticates the request with a
- * per-account key (SAM.gov, ChileCompra, data.go.kr/KONEPS). Historically the
+ * per-account key (SAM.gov, data.go.kr/KONEPS, goszakup.gov.kz). Historically the
  * only way to supply those keys was an environment variable read at boot, which
  * meant an operator had to redeploy the whole application to add or rotate a
  * key. This module lets an administrator paste a key in the admin portal, has it
@@ -10,6 +10,9 @@
  * then read it on the next request, so a saved key takes effect immediately with
  * no redeploy. An environment variable still works as a fallback for operators
  * who prefer to keep the key out of the database.
+ *
+ * Sources that need no key (Chile's Mercado Publico, which publishes keyless
+ * OCDS, among others) are deliberately absent here.
  *
  * The secret is never returned to the browser: the admin listing exposes only a
  * configured flag, the source (saved vs environment) and a masked hint, exactly
@@ -62,16 +65,6 @@ export const TENDER_API_CREDENTIALS: readonly TenderApiCredentialSpec[] = [
     help: "Request a free API key from your SAM.gov account under Account Details → API Key.",
     docsUrl: "https://open.gsa.gov/api/opportunities-api/",
     placeholder: "Paste the SAM.gov API key",
-  },
-  {
-    id: "chilecompra",
-    label: "ChileCompra / Mercado Público (Chile)",
-    adapter: "mercado_publico",
-    settingKey: "tender.credential.chilecompra",
-    envKeys: ["CHILECOMPRA_TICKET"],
-    help: "Generate a ticket in the ChileCompra developer portal (api.mercadopublico.cl) and paste it here.",
-    docsUrl: "https://api.mercadopublico.cl/modules/portal_developers.aspx",
-    placeholder: "Paste the ChileCompra ticket",
   },
   {
     id: "korea-koneps",

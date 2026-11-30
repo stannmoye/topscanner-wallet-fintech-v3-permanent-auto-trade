@@ -99,6 +99,7 @@ export const TENDER_COUNTRY_SOURCES: readonly TenderSourceDefinition[] = [
 export const TENDER_SUPRANATIONAL_SOURCES: readonly TenderSourceDefinition[] = [
   { key: "eu_ted", label: "EU TED (Europe)", countryCode: "", kind: "private", adapter: "ted" },
   { key: "world_bank", label: "World Bank procurement (supranational)", countryCode: "", kind: "private", adapter: "world_bank" },
+  { key: "undp", label: "UNDP Procurement Notices (supranational)", countryCode: "", kind: "private", adapter: "undp" },
 ];
 
 /** The complete source catalogue seeded into `tender_sources`. */

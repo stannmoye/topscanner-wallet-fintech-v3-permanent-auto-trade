@@ -73,7 +73,7 @@ describe("Tender Bid Stage 8 — expanded country catalogue", () => {
     const endpoints: Record<string, string> = {
       "adapters/prozorro.ts": "https://public-api.prozorro.gov.ua/api/2.5/tenders",
       "adapters/pncp.ts": "https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao",
-      "adapters/mercado-publico.ts": "https://api.mercadopublico.cl/servicios/v1/publico/licitaciones.json",
+      "adapters/mercado-publico.ts": "https://api.mercadopublico.cl/APISOCDS/OCDS/listaOCDSAgnoMes",
       "adapters/secop-ii.ts": "https://www.datos.gov.co/resource/p6dx-8zbt.json",
       "adapters/koneps.ts": "https://apis.data.go.kr/1230000/ad/BidPublicInfoService/getBidPblancListInfoThng",
       "adapters/goszakup.ts": "https://ows.goszakup.gov.kz/v2/ocds",

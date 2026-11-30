@@ -27,6 +27,7 @@ import { philgepsProvider, normalisePhilgepsRow } from "./adapters/philgeps";
 import { muasamcongProvider, normaliseMuasamcongRow } from "./adapters/muasamcong";
 import { eprocureBdProvider, normaliseEprocureBdRow } from "./adapters/eprocure-bd";
 import { pakistanEpmsProvider, normalisePakistanEpmsRow } from "./adapters/pakistan-epms";
+import { undpProvider, normaliseUndpNotice, type UndpNoticeRow } from "./adapters/undp";
 
 /**
  * Tender Bid — adapter registry.
@@ -166,6 +167,10 @@ export const TENDER_ADAPTERS: Record<string, TenderAdapter> = {
   pakistan_epms: {
     provider: pakistanEpmsProvider,
     normalise: (raw) => normalisePakistanEpmsRow(raw as Record<string, unknown>),
+  },
+  undp: {
+    provider: undpProvider,
+    normalise: (raw) => normaliseUndpNotice(raw as UndpNoticeRow),
   },
 };
 

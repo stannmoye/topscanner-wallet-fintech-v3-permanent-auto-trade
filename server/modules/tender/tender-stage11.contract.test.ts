@@ -89,10 +89,10 @@ describe("Tender Bid Stage 11 — the country-source catalogue is completed to 5
     expect(TENDER_ADAPTERS.ted_country).toBeDefined();
   });
 
-  it("keeps the two world-wide feeds as the broad net", () => {
+  it("keeps the world-wide feeds as the broad net", () => {
     const keys = TENDER_SUPRANATIONAL_SOURCES.map((source) => source.key);
-    expect(keys).toEqual(["eu_ted", "world_bank"]);
-    expect(TENDER_SOURCES).toHaveLength(53);
+    expect(keys).toEqual(["eu_ted", "world_bank", "undp"]);
+    expect(TENDER_SOURCES).toHaveLength(54);
   });
 });
 

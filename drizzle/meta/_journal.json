@@ -687,6 +687,13 @@
       "when": 1794484800015,
       "tag": "0133_tender_coverage_expansion",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1794484800016,
+      "tag": "0134_tender_supranational_expansion",
+      "breakpoints": true
     }
   ]
 }
