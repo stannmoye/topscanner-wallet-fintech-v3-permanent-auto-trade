@@ -481,12 +481,14 @@
 .customer-portal .customer-top-welcome-band.is-collapsed {
   min-height: 40px;
   padding: 0 24px;
-  border-color: transparent !important;
+  border: 0 !important;
+  outline: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
 }
-.customer-portal .customer-top-welcome-band.is-collapsed:after {
-  display: none;
+.customer-portal .customer-top-welcome-band.is-collapsed:after,
+.customer-portal .customer-top-welcome-band.is-collapsed:before {
+  display: none !important;
 }
 .customer-portal .customer-top-welcome-band.is-collapsed .customer-welcome-shell {
   grid-template-rows: 0fr;

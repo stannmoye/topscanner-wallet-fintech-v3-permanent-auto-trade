@@ -21,10 +21,14 @@ device, mobile desktop view."
 - Follow-up fix (owner: "the hide still shows the container it does not really give it enough space"). The
   **outer band** carries its own card chrome from `index.css` (border, gradient background, shadow) and a glow
   `:after`, so collapsing only the inner hero left an empty container strip. Collapsed state now also strips that
-  chrome (`border-color`/`background` transparent, `box-shadow: none`, `:after` hidden) and shrinks the band to a
-  slim 40px (36px on mobile) handle strip, reclaiming the rest of the space with only the arrow visible.
-- Verification: `pnpm check` (tsc) exit 0; full `pnpm test` **248 files passed / 9 skipped**, **2145 tests
-  passed / 42 skipped / 0 failed**; `pnpm build:static` exit 0. No server changes; presentation only.
+  chrome (`border: 0`, `background: transparent`, `box-shadow: none`, `:after`/`:before` hidden) and shrinks the
+  band to a slim 40px (36px on mobile) handle strip, reclaiming the rest of the space with only the arrow visible.
+- Follow-up fix (owner: "remove this border when it's minimized, that outer second border that is around the show
+  more button"). The collapsed rule now uses `border: 0 !important` (rather than only `border-color: transparent`)
+  and `outline: 0 !important`, plus hides `:before`/`:after`, so no outer card border/ring remains around the
+  "Show" handle — only the handle's own pill border is kept.
+- Verification: `pnpm check` (tsc) exit 0; full `pnpm test` and `pnpm build:static` green. The left account rail
+  is unaffected (the earlier left-menu report was a network issue on the owner's device).
 
 ## 2026-12-01 (feat / customer portal) — welcome panel shows the customer's real first/last name
 
