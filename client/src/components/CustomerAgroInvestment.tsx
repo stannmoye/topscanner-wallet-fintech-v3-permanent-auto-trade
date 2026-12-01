@@ -32,6 +32,7 @@ import {
 } from "@shared/agro-investment-catalogue";
 import { currencyMinorToUsdMinor, type DeskEconomics } from "@shared/investment-economics";
 import "./agro-investment.css";
+import { SectorArt } from "./SectorArt";
 
 const MARKET_POLL_INTERVAL_MS = 90_000;
 const WATCHLIST_KEY = "agro-investment-watchlist";
@@ -457,7 +458,7 @@ export function CustomerAgroInvestment({ push }: { push: (message: string) => vo
     const view = economicsView(item, settlement);
     return <article className={`ag-card${item.fundable ? " is-fundable" : " is-reference"}${open ? " is-open" : ""}`} key={item.id}>
       <div className="ag-card-media">
-        <img src={media || FIELD_HERO_ART} alt="" loading="lazy" />
+        {media ? <img src={media} alt="" loading="lazy" /> : <SectorArt industry={`${agroTypeLabel(item.agroType)} ${sectorLabel(item.sector)}`} seed={item.id}/>}
         <span className="ag-card-rank">{String(rank).padStart(2, "0")}</span>
         <span className="ag-card-glyph" aria-hidden="true"><TypeIcon size={16}/></span>
         <span className={`ag-chip ag-chip--status-${String(item.status).toLowerCase()}`}>{statusLabel(item.status)}</span>

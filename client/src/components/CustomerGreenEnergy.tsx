@@ -37,6 +37,7 @@ import {
 } from "@shared/green-energy-catalogue";
 import { currencyMinorToUsdMinor, type DeskEconomics } from "@shared/investment-economics";
 import "./green-energy.css";
+import { SectorArt } from "./SectorArt";
 
 const MARKET_POLL_INTERVAL_MS = 90_000;
 const WATCHLIST_KEY = "green-energy-watchlist";
@@ -409,6 +410,7 @@ export function CustomerGreenEnergy({ push }: { push: (message: string) => void 
     const minimum = investableFloor(item);
     const view = economicsView(item, settlement);
     return <div className={`ge-pin-card${selectedId === item.id ? " is-active" : ""}`} key={item.id} role="button" tabIndex={0} onClick={() => setSelectedId(item.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedId(item.id); } }}>
+      <div className="sector-art-frame"><SectorArt industry={`${greenEnergyTypeLabel(item.energyType)} ${greenEnergySectorLabel(item.sector)}`} seed={item.id}/></div>
       <div className="ge-pin-card-top">
         <span className="ge-pin-glyph"><TypeIcon size={15}/></span>
         <div style={{ flex: 1, minWidth: 0 }}>

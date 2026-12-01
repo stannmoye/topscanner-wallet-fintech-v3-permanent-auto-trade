@@ -7,8 +7,8 @@
 ## Current status
 
 - Branch: `main`
-- Last completed stage: **Stage 2 — Sector image library** (10,000 procedural SVGs across 125 sectors + deterministic resolver + contract test).
-- Next action: **Stage 3 — Apply sector art to catalogue cards**.
+- Last completed stage: **Stage 3 — Apply sector art to catalogue cards** (shared `<SectorArt>` helper + wiring across every customer desk and the admin company catalogue + wiring regression test).
+- Next action: **Stage 4 — Final verification & release**.
 - Decisions confirmed by the owner:
   1. Sector images = **procedural SVG library** (offline, license-free, tiny). No remote photo API.
   2. Clean-Light gets the new design but the platform default stays **`original`**.
@@ -89,11 +89,19 @@ Raw extraction is committed at `docs/theme1-palette.json`. Summary (light theme)
       URL clamping/safety and on-disk file/manifest consistency.
 - [x] `pnpm check` (0) && `pnpm test` (252 files / 2186 passed / 42 skipped) && `pnpm build` (0) green → commit → push.
 
-### [ ] Stage 3 — Apply sector art to catalogue cards
-- [ ] Add a small `<SectorArt>`/`sectorArtSrc()` helper used by the catalogue cards.
-- [ ] Wire into customer desks (tender, cooperate dept, agro, green energy, carbon, IP, lending, litigation, treasury,
-      music) and the admin company catalogue.
-- [ ] Regression tests for the mapping + `pnpm check && pnpm test && pnpm build` green → commit → push.
+### [x] Stage 3 — Apply sector art to catalogue cards
+- [x] Add a small `<SectorArt>` component (`client/src/components/SectorArt.tsx`) + shared styles
+      (`client/src/components/sector-art.css`) that resolve the picture through `@shared/sector-art`.
+- [x] Wire into customer desks — each card renders a `.sector-art-frame` (or fills its existing media slot) driven by
+      the record's industry/sector field + record id: tender, treasury bonds, cooperate dept, litigation funds
+      (claims + bundles), lending, carbon credit, green energy, agro, music, IP royalties (register + portfolios).
+- [x] Wire into the admin company catalogue (`AdminCompanyCatalogue.tsx`) — a small square sector thumbnail sits with
+      the company name (the row keeps its real brand logo in its own column).
+      Note for a future agent: the sector image is a small inline badge here; if a full-width banner is wanted, the
+      row grid (`22px 62px minmax(0,1fr) minmax(120px,auto)` and its ≤760px overrides) must gain a column.
+- [x] Regression test `server/sector-art-desk-wiring.contract.test.ts` asserts every desk imports the shared helper
+      and renders `<SectorArt>`.
+- [x] `pnpm check` (0) && `pnpm test` (253 files / 2188 passed / 42 skipped) && `pnpm build` (0) green → commit → push.
 
 ### [ ] Stage 4 — Final verification & release
 - [ ] `pnpm check`, `pnpm test`, `pnpm build` all green.

@@ -15,6 +15,7 @@ import {
 } from "@shared/cooperate-dept-catalogue";
 import { currencyMinorToUsdMinor, type DeskEconomics } from "@shared/investment-economics";
 import "./cooperate-dept.css";
+import { SectorArt } from "./SectorArt";
 
 const MARKET_POLL_INTERVAL_MS = 90_000;
 const WATCHLIST_KEY = "cooperate-dept-watchlist";
@@ -534,6 +535,7 @@ export function CustomerCooperateDept({ push }: { push: (message: string) => voi
           const comparing = compareIds.includes(company.id);
           const view = economicsView(company);
           return <article className={`cd-card sev-${company.severity.toLowerCase()}`} key={company.id}>
+            <div className="sector-art-frame"><SectorArt industry={company.sectors.join(" ")} seed={company.id}/></div>
             <div className="cd-card-top">
               <span className="cd-card-flag" aria-hidden="true">{company.flag}</span>
               <div className="cd-card-title">

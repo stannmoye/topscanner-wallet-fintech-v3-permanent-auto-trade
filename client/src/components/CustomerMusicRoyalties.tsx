@@ -32,6 +32,7 @@ import {
 } from "@shared/music-royalties-catalogue";
 import { currencyMinorToUsdMinor, type DeskEconomics } from "@shared/investment-economics";
 import "./music-royalties.css";
+import { SectorArt } from "./SectorArt";
 
 const MARKET_POLL_INTERVAL_MS = 90_000;
 const WATCHLIST_KEY = "music-royalties-watchlist";
@@ -447,7 +448,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
     const view = economicsView(item, settlement);
     return <article className={`mr-card${item.fundable ? " is-fundable" : " is-reference"}${open ? " is-open" : ""}`} key={item.id}>
       <div className="mr-card-media">
-        <img src={media || STAGE_HERO_ART} alt="" loading="lazy" />
+        {media ? <img src={media} alt="" loading="lazy" /> : <SectorArt industry={`${musicTypeLabel(item.musicType)} ${genreLabel(item.genre)} music`} seed={item.id}/>}
         <span className="mr-card-rank">{String(rank).padStart(2, "0")}</span>
         <span className="mr-card-glyph" aria-hidden="true"><TypeIcon size={16}/></span>
         <span className={`mr-chip mr-chip--status-${String(item.status).toLowerCase()}`}>{statusLabel(item.status)}</span>

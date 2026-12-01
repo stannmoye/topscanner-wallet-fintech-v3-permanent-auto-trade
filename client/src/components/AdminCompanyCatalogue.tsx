@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { getPageCount } from "../trading-catalogue-pagination";
 import { encodeCompanyCatalogueSelection } from "@shared/company-catalogue-selection";
+import { SectorArt } from "./SectorArt";
 
 const PAGE_SIZE = 10;
 type AdminCompanyStatus = "verified" | "unverified" | "disabled" | "archived";
@@ -176,7 +177,7 @@ export default function AdminCompanyCatalogue() {
             </label>
             <img src={company.logoUrl} alt={company.name + " logo"} loading="lazy" />
             <div className="company-catalogue-main">
-              <div className="company-catalogue-title"><strong>{company.name}</strong><span>Logo ID {logoId}</span></div>
+              <div className="company-catalogue-title"><span className="sector-art-thumb sector-art-thumb--sm" aria-hidden="true"><SectorArt industry={`${company.tickerClassification || ""} ${company.name}`} seed={company.id} variant="square"/></span><strong>{company.name}</strong><span>Logo ID {logoId}</span></div>
               <div className="company-catalogue-meta">
                 <span>Country folder: {company.countryName}</span>
                 <span>Code: {company.ticker || "Not supplied"}</span>

@@ -23,6 +23,7 @@ import {
 } from "@shared/litigation-funds-catalogue";
 import { currencyMinorToUsdMinor, type DeskEconomics } from "@shared/investment-economics";
 import "./litigation-funds.css";
+import { SectorArt } from "./SectorArt";
 
 const MARKET_POLL_INTERVAL_MS = 90_000;
 const WATCHLIST_KEY = "litigation-funds-watchlist";
@@ -488,6 +489,7 @@ export function CustomerLitigationFunds({ push }: { push: (message: string) => v
           const comparing = compareIds.includes(item.id);
           const view = economicsView(item);
           return <article className={`lf-card${item.fundable ? " is-fundable" : ""}`} key={item.id}>
+            <div className="sector-art-frame"><SectorArt industry={`litigation ${item.claimType || ""} ${item.causeOfAction || ""}`} seed={item.id}/></div>
             <div className="lf-card-head">
               <div>
                 <div className="lf-card-title">{item.flag} {item.caseName}</div>
@@ -591,6 +593,7 @@ export function CustomerLitigationFunds({ push }: { push: (message: string) => v
         {bundles.map((bundle) => {
           const fundedBps = bundle.targetMinor > 0 ? Math.min(10_000, Math.round((bundle.committedMinor * 10_000) / bundle.targetMinor)) : 0;
           return <article className="lf-card is-fundable" key={bundle.id}>
+            <div className="sector-art-frame"><SectorArt industry={`litigation ${bundle.claimType || ""}`} seed={bundle.id}/></div>
             <div className="lf-card-head">
               <div>
                 <div className="lf-card-title">{bundle.name}</div>

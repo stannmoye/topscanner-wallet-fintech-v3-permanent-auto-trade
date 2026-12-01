@@ -36,6 +36,7 @@ import {
 } from "@shared/ip-royalties-catalogue";
 import { currencyMinorToUsdMinor, type DeskEconomics } from "@shared/investment-economics";
 import "./ip-royalties.css";
+import { SectorArt } from "./SectorArt";
 
 const MARKET_POLL_INTERVAL_MS = 90_000;
 const WATCHLIST_KEY = "ip-royalties-watchlist";
@@ -598,7 +599,7 @@ export function CustomerIPRoyalties({ push }: { push: (message: string) => void 
           const TypeIcon = RIGHT_TYPE_ICON[item.rightType];
           const view = economicsView(item, settlement);
           return <article className={`ipr-entry is-fundable${open ? " is-open" : ""}`} key={item.id}>
-            <span className="ipr-entry-index">{String(rank).padStart(2, "0")}</span>
+            <span className="ipr-entry-index"><span className="sector-art-thumb" aria-hidden="true"><SectorArt industry={sectorLabel(sectorForRightType(item.rightType))} seed={item.id} variant="square"/></span>{String(rank).padStart(2, "0")}</span>
             <div className="ipr-entry-main">
               <div className="ipr-entry-title">
                 <span className="ipr-entry-mark" aria-hidden="true"><TypeIcon size={15}/></span>
@@ -727,7 +728,7 @@ export function CustomerIPRoyalties({ push }: { push: (message: string) => void 
         {portfolios.map((portfolio, index) => {
           const open = openId === portfolio.id;
           return <article className={`ipr-entry is-fundable${open ? " is-open" : ""}`} key={portfolio.id}>
-            <span className="ipr-entry-index">{String(index + 1).padStart(2, "0")}</span>
+            <span className="ipr-entry-index"><span className="sector-art-thumb" aria-hidden="true"><SectorArt industry={sectorLabel(sectorForRightType(portfolio.rightType))} seed={portfolio.id} variant="square"/></span>{String(index + 1).padStart(2, "0")}</span>
             <div className="ipr-entry-main">
               <div className="ipr-entry-title">
                 <button type="button" className="ipr-entry-toggle" onClick={() => setOpenId(open ? null : portfolio.id)} aria-expanded={open}>

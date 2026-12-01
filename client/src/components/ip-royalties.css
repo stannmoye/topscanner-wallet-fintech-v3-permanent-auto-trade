@@ -199,6 +199,7 @@
 .ipr-entry:first-child { border-top: 0; }
 .ipr-entry.is-open { background: var(--ipr-accent-wash); }
 .ipr-entry-index { font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace; font-size: 0.72rem; color: var(--ipr-muted); padding-top: 3px; font-variant-numeric: tabular-nums; }
+.ipr-entry-index .sector-art-thumb { margin-bottom: 5px; }
 .ipr-entry-main { display: grid; gap: 8px; min-width: 0; }
 .ipr-entry-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .ipr-entry-mark {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { startTenderLiveRefresh } from "@/lib/tender-live-refresh";
 import "./tender-bid.css";
+import { SectorArt } from "./SectorArt";
 import { countryName, flagFor } from "@shared/country-options";
 import { getPageCount, paginateItems } from "@/trading-catalogue-pagination";
 import {
@@ -510,6 +511,7 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
         const myBid: MyBid | undefined = bidsByTender[tender.id];
         return <article className={`tb-card tb-card-${tender.status}${myBid ? ` tb-card-bid-${myBid.status}` : ""}`} key={tender.id}>
           <span className="tb-card-rail" aria-hidden="true"/>
+          <div className="sector-art-frame"><SectorArt industry={tender.industry} seed={tender.id}/></div>
           <header className="tb-card-head">
             <span className={`tb-source-badge ${source?.kind === "private" ? "is-private" : "is-government"}`}>{source?.kind === "private" ? "Private source" : "Government source"}</span>
             <span className={`tb-status tb-status-${tender.status}`}>{STATUS_LABELS[tender.status] || tender.status}</span>
