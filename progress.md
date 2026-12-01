@@ -1,3 +1,29 @@
+## 2026-12-02 (feat / customer + admin portal) — 1–3 stacked banners and responsive rail advert sizing
+
+Owner: "on mobile view the banner does not cover the space properly, also on desktop view maybe we can increase the
+banner height and width to automatically adjust according the device used. Also in the admin side you can also
+implement for us to decide to show 1, 2 or 3 banner at the same time so that we can use it to fill up some spaces
+left in that empty left menu sections."
+
+- **1 / 2 / 3 banners at once.** `PromotionalBannerSettings.visibleCount` (1–3, default 1) is a new admin-controlled
+  field ("Banners shown at once (1–3)") threaded through `shared/promotional-banners.ts` (constants
+  `MIN_VISIBLE_BANNERS` / `MAX_VISIBLE_BANNERS`, normalisation + validation), the server zod schema and customer feed
+  (`server/promotionalBanners.ts`), the admin form (`client/src/components/AdminPromotionalBanners.tsx`) and the
+  customer rail (`client/src/components/CustomerPromoBanners.tsx`). A new pure helper
+  `resolvePromotionalBannerWindow(rotationDays, visibleCount, bannerCount, nowMs)` returns the indexes of the
+  1–3 banners on screen, still derived from the wall clock so the set is identical for every customer and advances at
+  a day boundary; the last group slides back so a group is never left partly empty. The admin card now also reports
+  the number of rotation sets and the total coverage in days/months.
+- **Filling the empty rail + responsive sizing.** `customer-reference.css`: the banners are wrapped in a new
+  `.customer-rail-promo-stack` (single flex column, even gap, `order:0` between the navigation and the workspace
+  tools) so a 2- or 3-banner set fills the rail's spare height instead of leaving it empty. The advert frame is now
+  viewport-driven — `aspect-ratio:5/6` with `min-height:clamp(150px,22vh,320px)` on the desktop dock, taller again at
+  ≥1440px, and a full-width `16/10` (taller `min-height`) card in the ≤900px slide-in drawer — and each stacked
+  banner is a little shorter via `[data-count="2"]` / `[data-count="3"]` so a full stack still reads as one set.
+- Regression coverage: `server/promotional-banners.contract.test.ts` extended for `visibleCount` clamping/validation
+  and for `resolvePromotionalBannerWindow` (single, pair, triple with slide-back, capped and empty cases).
+- Verification: `pnpm check` exit 0; `pnpm test` 250 files / 2161 passed / 42 skipped; `pnpm build` exit 0.
+
 ## 2026-12-01 (fix / customer portal) — one scroll for the whole left rail (menu + banner together)
 
 Owner: "The various menu in the left are scrolling in an inner scroll different from the banner own scroll up and

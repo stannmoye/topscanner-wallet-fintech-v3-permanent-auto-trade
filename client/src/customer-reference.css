@@ -1425,13 +1425,25 @@
     padding: 9px 11px !important;
     text-align: left !important;
   }
+  .customer-portal .customer-primary-rail .customer-rail-promo-stack {
+    margin: 12px 3px 0 !important;
+  }
   .customer-portal .customer-primary-rail .customer-rail-promo {
     display: block !important;
-    aspect-ratio: 16 / 9 !important;
-    min-height: 0 !important;
-    max-height: 190px !important;
+    width: 100% !important;
+    aspect-ratio: 16 / 10 !important;
+    min-height: clamp(150px, 22vh, 250px) !important;
+    max-height: none !important;
     flex: 0 0 auto !important;
-    margin: 12px 3px 0 !important;
+    margin: 0 !important;
+  }
+  .customer-portal .customer-primary-rail .customer-rail-promo-stack[data-count="2"] .customer-rail-promo {
+    aspect-ratio: 16 / 9 !important;
+    min-height: clamp(120px, 17vh, 205px) !important;
+  }
+  .customer-portal .customer-primary-rail .customer-rail-promo-stack[data-count="3"] .customer-rail-promo {
+    aspect-ratio: 16 / 9 !important;
+    min-height: clamp(110px, 15vh, 185px) !important;
   }
   .customer-portal .customer-primary-rail .customer-rail-logout {
     display: flex !important;
@@ -1439,12 +1451,21 @@
   }
 }
 
+/* One, two or three adverts can be live at once; they stack in a single column with an
+   even gap so a multi-banner set fills the spare height under the menu instead of leaving
+   it empty. `order:0` keeps the stack below the navigation and above the workspace tools. */
+.customer-portal .customer-rail-promo-stack{order:0;display:flex;flex-direction:column;gap:10px;width:100%;min-width:0;flex:0 0 auto;margin:12px 0 0}
+
 /* Rotating promotional advert in the customer rail. The admin "Promotional banners"
    screen controls the artwork, how many banners rotate and the interval; this block only
    handles presentation. It is deliberately size-agnostic: the artwork uses object-fit:cover
-   so any banner image fills the frame, and the frame itself scales with the rail width so
-   the same advert reads well on Android phones, Android desktop mode, laptops and desktops. */
-.customer-portal .customer-rail-promo{position:relative;display:block;box-sizing:border-box;width:100%;margin:12px 0 0;padding:0;overflow:hidden;isolation:isolate;border:1px solid rgba(33,232,189,.26);border-radius:12px;background:radial-gradient(ellipse at 78% 12%,rgba(0,233,198,.32),transparent 42%),linear-gradient(150deg,#083c50,#071a2d 74%);box-shadow:inset 0 0 30px rgba(0,160,176,.13);color:#eaf4ff;text-decoration:none;-webkit-tap-highlight-color:transparent;aspect-ratio:5/6;min-height:150px;max-height:300px;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+   so any banner image fills the frame, while the frame grows with the viewport (width tracks
+   the rail, height scales with the device) so the same advert reads well on Android phones,
+   Android desktop mode, tablets, laptops and large desktops. */
+.customer-portal .customer-rail-promo{position:relative;display:block;box-sizing:border-box;width:100%;margin:0;padding:0;overflow:hidden;isolation:isolate;border:1px solid rgba(33,232,189,.26);border-radius:12px;background:radial-gradient(ellipse at 78% 12%,rgba(0,233,198,.32),transparent 42%),linear-gradient(150deg,#083c50,#071a2d 74%);box-shadow:inset 0 0 30px rgba(0,160,176,.13);color:#eaf4ff;text-decoration:none;-webkit-tap-highlight-color:transparent;aspect-ratio:5/6;min-height:clamp(150px,22vh,320px);max-height:none;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+/* A taller stack keeps each advert a little shorter so two or three still read as one set. */
+.customer-portal .customer-rail-promo-stack[data-count="2"] .customer-rail-promo{min-height:clamp(135px,18vh,255px)}
+.customer-portal .customer-rail-promo-stack[data-count="3"] .customer-rail-promo{min-height:clamp(120px,15vh,215px)}
 .customer-portal a.customer-rail-promo{cursor:pointer}
 .customer-portal a.customer-rail-promo:hover,.customer-portal a.customer-rail-promo:focus-visible{transform:translateY(-2px);border-color:rgba(33,232,189,.55);box-shadow:0 14px 30px rgba(0,0,0,.36),inset 0 0 30px rgba(0,160,176,.16);outline:none}
 .customer-portal .customer-rail-promo-slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;animation:customer-rail-promo-fade .5s ease both}
@@ -1458,8 +1479,8 @@
 .customer-portal .customer-rail-promo-dots i{width:5px;height:5px;border-radius:50%;background:rgba(214,240,236,.42)}
 .customer-portal .customer-rail-promo-dots i.is-active{background:#31ebc1;box-shadow:0 0 6px rgba(49,235,193,.9)}
 @keyframes customer-rail-promo-fade{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
-/* Large monitors: let the fixed-sidebar advert breathe a little taller. */
-@media (min-width:1440px){.customer-portal .customer-rail-promo{min-height:180px}}
+/* Large monitors: let the fixed-sidebar advert breathe taller with the viewport. */
+@media (min-width:1440px){.customer-portal .customer-rail-promo{min-height:clamp(200px,26vh,360px)}}
 
 @media (prefers-reduced-motion: reduce) {
   .customer-portal .portal-body .customer-primary-rail {

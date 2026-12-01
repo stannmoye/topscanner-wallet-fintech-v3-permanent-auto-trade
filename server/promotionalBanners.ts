@@ -3,7 +3,9 @@ import {
   DEFAULT_PROMOTIONAL_BANNER_SETTINGS,
   MAX_PROMOTIONAL_BANNERS,
   MAX_ROTATION_DAYS,
+  MAX_VISIBLE_BANNERS,
   MIN_ROTATION_DAYS,
+  MIN_VISIBLE_BANNERS,
   PROMOTIONAL_BANNERS_SETTING_KEY,
   isAllowedBannerImageSource,
   isAllowedBannerLink,
@@ -27,6 +29,7 @@ export const promotionalBannerSettingsInput = z.object({
   enabled: z.boolean(),
   rotationCount: z.number().int().min(1).max(MAX_PROMOTIONAL_BANNERS),
   rotationDays: z.number().int().min(MIN_ROTATION_DAYS).max(MAX_ROTATION_DAYS),
+  visibleCount: z.number().int().min(MIN_VISIBLE_BANNERS).max(MAX_VISIBLE_BANNERS),
 }).strict();
 
 export const promotionalBannerInput = z.object({
@@ -114,7 +117,7 @@ export async function removeAdminPromotionalBanner(id: number): Promise<{ id: nu
 export async function getCustomerPromotionalBanners(): Promise<PromotionalBannerFeed> {
   const settings = await readPromotionalBannerSettings();
   if (!settings.enabled) {
-    return { enabled: false, rotationDays: settings.rotationDays, banners: [] };
+    return { enabled: false, rotationDays: settings.rotationDays, visibleCount: settings.visibleCount, banners: [] };
   }
   const all = await listPromotionalBanners();
   const banners = all
@@ -128,5 +131,5 @@ export async function getCustomerPromotionalBanners(): Promise<PromotionalBanner
       linkUrl: banner.linkUrl,
       ctaLabel: banner.ctaLabel,
     }));
-  return { enabled: settings.enabled, rotationDays: settings.rotationDays, banners };
+  return { enabled: settings.enabled, rotationDays: settings.rotationDays, visibleCount: settings.visibleCount, banners };
 }

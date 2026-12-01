@@ -4,7 +4,9 @@ import { trpc } from "@/lib/trpc";
 import {
   MAX_PROMOTIONAL_BANNERS,
   MAX_ROTATION_DAYS,
+  MAX_VISIBLE_BANNERS,
   MIN_ROTATION_DAYS,
+  MIN_VISIBLE_BANNERS,
   isAllowedBannerImageSource,
   type PromotionalBanner,
 } from "@shared/promotional-banners";
@@ -91,6 +93,7 @@ export function AdminPromotionalBanners() {
   const [enabled, setEnabled] = useState(true);
   const [rotationCount, setRotationCount] = useState(6);
   const [rotationDays, setRotationDays] = useState(7);
+  const [visibleCount, setVisibleCount] = useState(1);
   const [draft, setDraft] = useState<BannerDraft>(EMPTY_DRAFT);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -102,6 +105,7 @@ export function AdminPromotionalBanners() {
     setEnabled(settings.enabled);
     setRotationCount(settings.rotationCount);
     setRotationDays(settings.rotationDays);
+    setVisibleCount(settings.visibleCount);
   }, [state.data]);
 
   const banners = state.data?.banners ?? [];
@@ -112,7 +116,7 @@ export function AdminPromotionalBanners() {
     setNotice("");
     setError("");
     try {
-      await saveSettings.mutateAsync({ enabled, rotationCount, rotationDays });
+      await saveSettings.mutateAsync({ enabled, rotationCount, rotationDays, visibleCount });
       await utils.adminOperations.promotionalBanners.invalidate();
       setNotice("Rotation policy saved. The customer rail updates on its next load.");
     } catch (cause) {
@@ -170,6 +174,11 @@ export function AdminPromotionalBanners() {
   const canSaveBanner = Boolean(draft.title.trim()) && isAllowedBannerImageSource(draft.imageUrl) && !busy;
   const atCapacity = banners.length >= MAX_PROMOTIONAL_BANNERS && !draft.id;
 
+  // How many days a customer sees before the rotation repeats: one set of
+  // `visibleCount` banners changes every `rotationDays`.
+  const rotationSteps = Math.max(1, Math.ceil(rotationCount / Math.max(MIN_VISIBLE_BANNERS, visibleCount)));
+  const coverageDays = rotationSteps * rotationDays;
+
   return (
     <div className="portal-page arb-page arb-stack arb-promo-banners-admin">
       <div className="portal-page-top">
@@ -194,13 +203,21 @@ export function AdminPromotionalBanners() {
       <section className="settings-card">
         <div className="eyebrow">Rotation policy</div>
         <h2>How the customer banner rotates</h2>
-        <p>Turn the banner on or off, choose how many stored banners take part in the rotation, and how many days each banner stays before the rail switches to the next one. With enough banners you can plan a full year of promotions.</p>
+        <p>Turn the banner on or off, choose how many banners are shown at the same time, how many stored banners take part in the rotation, and how many days each set stays before the rail switches on. Showing two or three at once fills more of the empty space under the menu, and with enough banners you can plan a full year of promotions.</p>
         <div className="arb-promo-settings-grid">
           <label className="arb-appearance-field">
             <span>Banner rotation</span>
             <select value={enabled ? "on" : "off"} disabled={disabled} onChange={event => setEnabled(event.target.value === "on")}>
               <option value="on">Enabled — rotating on the customer rail</option>
               <option value="off">Disabled — hidden from customers</option>
+            </select>
+          </label>
+          <label className="arb-appearance-field">
+            <span>Banners shown at once ({MIN_VISIBLE_BANNERS}–{MAX_VISIBLE_BANNERS})</span>
+            <select value={visibleCount} disabled={disabled} onChange={event => setVisibleCount(Number(event.target.value))}>
+              <option value={1}>1 banner</option>
+              <option value={2}>2 banners stacked</option>
+              <option value={3}>3 banners stacked</option>
             </select>
           </label>
           <label className="arb-appearance-field">
@@ -215,7 +232,7 @@ export function AdminPromotionalBanners() {
             />
           </label>
           <label className="arb-appearance-field">
-            <span>Days each banner stays ({MIN_ROTATION_DAYS}–{MAX_ROTATION_DAYS})</span>
+            <span>Days each set stays ({MIN_ROTATION_DAYS}–{MAX_ROTATION_DAYS})</span>
             <input
               type="number"
               min={MIN_ROTATION_DAYS}
@@ -227,7 +244,7 @@ export function AdminPromotionalBanners() {
           </label>
         </div>
         <p className="arb-promo-upload-hint">
-          A banner stays for {rotationDays} {rotationDays === 1 ? "day" : "days"} before switching, so {rotationCount} {rotationCount === 1 ? "banner covers" : "banners cover"} about {rotationCount * rotationDays} days (≈{Math.max(1, Math.round((rotationCount * rotationDays) / 30))} months) before the rotation repeats.
+          Showing {visibleCount} at a time across {rotationCount} {rotationCount === 1 ? "banner" : "banners"} in rotation ({rotationSteps} {rotationSteps === 1 ? "set" : "sets"}), each set stays {rotationDays} {rotationDays === 1 ? "day" : "days"} — about {coverageDays} days (≈{Math.max(1, Math.round(coverageDays / 30))} months) before the rotation repeats.
         </p>
         <div className="arb-appearance-actions">
           <button type="button" className="primary-button" disabled={disabled} onClick={() => void persistSettings()}>

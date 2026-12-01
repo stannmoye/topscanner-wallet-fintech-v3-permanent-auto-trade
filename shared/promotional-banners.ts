@@ -10,6 +10,9 @@ export const MAX_PROMOTIONAL_BANNERS = 100;
 /** A banner stays on screen for at least a day and at most a year. */
 export const MIN_ROTATION_DAYS = 1;
 export const MAX_ROTATION_DAYS = 365;
+/** How many banners may be stacked in the rail at the same time. */
+export const MIN_VISIBLE_BANNERS = 1;
+export const MAX_VISIBLE_BANNERS = 3;
 /** Largest inline (base64) banner image we accept, in characters. */
 export const MAX_BANNER_IMAGE_CHARS = 700_000;
 export const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -20,12 +23,15 @@ export type PromotionalBannerSettings = {
   rotationCount: number;
   /** How many days each banner stays on screen before switching to the next. */
   rotationDays: number;
+  /** How many banners are shown at once (1–3), to fill more of the rail. */
+  visibleCount: number;
 };
 
 export const DEFAULT_PROMOTIONAL_BANNER_SETTINGS: PromotionalBannerSettings = {
   enabled: true,
   rotationCount: 6,
   rotationDays: 7,
+  visibleCount: 1,
 };
 
 export type PromotionalBanner = {
@@ -43,6 +49,7 @@ export type PromotionalBanner = {
 export type PromotionalBannerFeed = {
   enabled: boolean;
   rotationDays: number;
+  visibleCount: number;
   banners: Array<Pick<PromotionalBanner, "id" | "title" | "description" | "imageUrl" | "linkUrl" | "ctaLabel">>;
 };
 
@@ -70,6 +77,12 @@ export function normalizePromotionalBannerSettings(input: unknown): PromotionalB
       MAX_ROTATION_DAYS,
       DEFAULT_PROMOTIONAL_BANNER_SETTINGS.rotationDays,
     ),
+    visibleCount: clampInteger(
+      source.visibleCount,
+      MIN_VISIBLE_BANNERS,
+      MAX_VISIBLE_BANNERS,
+      DEFAULT_PROMOTIONAL_BANNER_SETTINGS.visibleCount,
+    ),
   };
 }
 
@@ -81,25 +94,46 @@ export function validatePromotionalBannerSettings(settings: PromotionalBannerSet
   if (!Number.isInteger(settings.rotationDays) || settings.rotationDays < MIN_ROTATION_DAYS || settings.rotationDays > MAX_ROTATION_DAYS) {
     errors.push(`Each banner must stay between ${MIN_ROTATION_DAYS} and ${MAX_ROTATION_DAYS} days before switching.`);
   }
+  if (!Number.isInteger(settings.visibleCount) || settings.visibleCount < MIN_VISIBLE_BANNERS || settings.visibleCount > MAX_VISIBLE_BANNERS) {
+    errors.push(`Banners shown at once must be a whole number between ${MIN_VISIBLE_BANNERS} and ${MAX_VISIBLE_BANNERS}.`);
+  }
   return errors;
 }
 
 /**
- * Which banner is on screen right now, derived from the wall clock so the rail
- * shows the same banner for everyone and advances at a day boundary even across
- * reloads, instead of restarting whenever the page is opened. With N banners and
- * a multi-day dwell time the whole set covers N × dwell days — enough to plan a
- * full year of promotions.
+ * The banners on screen right now, derived from the wall clock so the rail shows
+ * the same set for everyone and advances at a day boundary even across reloads,
+ * instead of restarting whenever the page is opened. Returns the indexes of the
+ * banners to render — up to `visibleCount` of them, laid out in order — so the
+ * rail can show one, two or three at once to fill the menu. With N banners and a
+ * multi-day dwell time the whole set covers N × dwell days, enough to plan a full
+ * year of promotions.
  */
+export function resolvePromotionalBannerWindow(
+  rotationDays: number,
+  visibleCount: number,
+  bannerCount: number,
+  nowMilliseconds: number = Date.now(),
+): number[] {
+  if (bannerCount <= 0) return [];
+  const visible = Math.max(1, Math.min(Math.round(visibleCount) || 1, bannerCount));
+  const groupCount = Math.max(1, Math.ceil(bannerCount / visible));
+  const dwellDays = Math.max(MIN_ROTATION_DAYS, Math.round(rotationDays) || MIN_ROTATION_DAYS);
+  const elapsedDays = Math.floor(nowMilliseconds / (dwellDays * MILLISECONDS_PER_DAY));
+  const groupIndex = ((elapsedDays % groupCount) + groupCount) % groupCount;
+  // The last group slides back so every group renders a full set of banners
+  // rather than leaving the trailing slots empty.
+  const start = Math.min(groupIndex * visible, bannerCount - visible);
+  return Array.from({ length: visible }, (_, offset) => start + offset);
+}
+
+/** The banner on screen when only one is shown at a time. */
 export function resolvePromotionalBannerIndex(
   rotationDays: number,
   bannerCount: number,
   nowMilliseconds: number = Date.now(),
 ): number {
-  if (bannerCount <= 0) return 0;
-  const dwellDays = Math.max(MIN_ROTATION_DAYS, Math.round(rotationDays) || MIN_ROTATION_DAYS);
-  const elapsedDays = Math.floor(nowMilliseconds / (dwellDays * MILLISECONDS_PER_DAY));
-  return ((elapsedDays % bannerCount) + bannerCount) % bannerCount;
+  return resolvePromotionalBannerWindow(rotationDays, 1, bannerCount, nowMilliseconds)[0] ?? 0;
 }
 
 /**
