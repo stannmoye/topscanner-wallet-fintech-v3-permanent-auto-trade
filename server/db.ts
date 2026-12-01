@@ -890,7 +890,7 @@ export async function getUserById(id: number) {
   const db = await getDb(); if (!db) throw new Error("Database is not available");
   return (await db.select().from(users).where(eq(users.id, id)).limit(1))[0] ?? null;
 }
-export async function createLocalCustomer(input: { email: string; passwordHash: string; name: string }) {
+export async function createLocalCustomer(input: { email: string; passwordHash: string; name: string; firstName?: string; lastName?: string }) {
   const db = await getDb(); if (!db) throw new Error("Database is not available");
   const email = input.email.toLowerCase();
   const existing = await getUserByEmail(email);
@@ -899,8 +899,12 @@ export async function createLocalCustomer(input: { email: string; passwordHash: 
   if (existing) throw new Error("Account registration could not be completed");
   const openId = `local:customer:${email}`;
   const result = await db.insert(users).values({ openId, email, name: input.name, loginMethod: "email", role: "user", passwordHash: input.passwordHash });
-  await provisionSignupCredit(Number(result[0].insertId));
-  return (await db.select().from(users).where(eq(users.id, Number(result[0].insertId))).limit(1))[0];
+  const userId = Number(result[0].insertId);
+  if (input.firstName || input.lastName) {
+    try { await db.insert(customerPersonalDetails).values({ userId, firstName: input.firstName || null, lastName: input.lastName || null }); } catch { /* row may already exist; keep going */ }
+  }
+  await provisionSignupCredit(userId);
+  return (await db.select().from(users).where(eq(users.id, userId)).limit(1))[0];
 }
 
 /**

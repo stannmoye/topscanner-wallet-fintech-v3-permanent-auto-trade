@@ -2398,6 +2398,8 @@ async function runCustomerOpportunityPopupInteractionCheck(browser) {
           data = { enabled: false, opportunity: "soft-chime", loopOpportunity: false };
         } else if (procedure === "customer.balances") {
           data = { balances: [], currencies: [], summary: { availableUsd: 0, totalUsd: 0 } };
+        } else if (procedure === "customer.personalDetails") {
+          data = { firstName: "Jordan", lastName: "Davis" };
         } else if (procedure === "customer.trades") {
           data = [
             {
@@ -2424,7 +2426,7 @@ async function runCustomerOpportunityPopupInteractionCheck(browser) {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(output) });
     });
     await page.goto(new URL("/customer", BASE_URL).href, { waitUntil: "domcontentloaded", timeout: 30000 });
-    await page.getByRole("heading", { name: "Welcome back, Jordan." }).waitFor({ state: "visible", timeout: 15000 });
+    await page.getByRole("heading", { name: "Welcome back, Jordan Davis." }).waitFor({ state: "visible", timeout: 15000 });
     const minimizedDock = page.locator(".opportunity-popup-dock");
     if (await minimizedDock.isVisible().catch(() => false)) {
       await minimizedDock.getByRole("button", { name: "Maximize opportunity alert" }).click();
@@ -2576,7 +2578,7 @@ async function runCustomerOpportunityPopupInteractionCheck(browser) {
     dismissalPersisted = false;
     persistDismissalToFeed = false;
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "Welcome back, Jordan." }).waitFor({ state: "visible", timeout: 15000 });
+    await page.getByRole("heading", { name: "Welcome back, Jordan Davis." }).waitFor({ state: "visible", timeout: 15000 });
     const staleFeedPopup = page.locator(".center-opportunity-toast").filter({ hasText: "Verified QA Company opportunity notice" });
     await staleFeedPopup.waitFor({ state: "visible", timeout: 10000 });
     const staleFeedDock = page.locator(".opportunity-popup-dock");
@@ -2598,7 +2600,7 @@ async function runCustomerOpportunityPopupInteractionCheck(browser) {
     // A transport failure must also remain explicitly unconfirmed.
     failDismissalMutation = true;
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "Welcome back, Jordan." }).waitFor({ state: "visible", timeout: 15000 });
+    await page.getByRole("heading", { name: "Welcome back, Jordan Davis." }).waitFor({ state: "visible", timeout: 15000 });
     const failedMutationPopup = page.locator(".center-opportunity-toast").filter({ hasText: "Verified QA Company opportunity notice" });
     await failedMutationPopup.waitFor({ state: "visible", timeout: 10000 });
     const failedMutationDock = page.locator(".opportunity-popup-dock");
@@ -2696,6 +2698,8 @@ async function runCustomerOpportunityPopupSlotReplacementCheck(browser) {
           data = { enabled: false, opportunity: "soft-chime", loopOpportunity: false };
         } else if (procedure === "customer.balances") {
           data = { balances: [], currencies: [], summary: { availableUsd: 0, totalUsd: 0 } };
+        } else if (procedure === "customer.personalDetails") {
+          data = { firstName: "Jordan", lastName: "Davis" };
         } else if (procedure === "customer.trades") {
           data = [];
         } else if (procedure === "customer.popupLifecycle" || procedure === "customer.popupDeliveryStatus") {
@@ -2707,7 +2711,7 @@ async function runCustomerOpportunityPopupSlotReplacementCheck(browser) {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(output) });
     });
     await page.goto(new URL("/customer", BASE_URL).href, { waitUntil: "domcontentloaded", timeout: 30000 });
-    await page.getByRole("heading", { name: "Welcome back, Jordan." }).waitFor({ state: "visible", timeout: 15000 });
+    await page.getByRole("heading", { name: "Welcome back, Jordan Davis." }).waitFor({ state: "visible", timeout: 15000 });
     const stalePopup = page.locator(".center-opportunity-toast").filter({ hasText: "Stale QA Company opportunity notice" });
     const replacementPopup = page.locator(".center-opportunity-toast").filter({ hasText: "Replacement QA Company opportunity notice" });
     await stalePopup.waitFor({ state: "visible", timeout: 10000 });

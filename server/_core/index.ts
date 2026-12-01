@@ -271,7 +271,7 @@ async function startServer() {
     try {
       const { email, password, firstName, lastName } = req.body || {};
       if (typeof email !== "string" || typeof password !== "string" || password.length < 12) return res.status(400).json({ error: "Use an email and a password of at least 12 characters" });
-      const user = await createLocalCustomer({ email, passwordHash: passwordHash(password), name: `${firstName || ""} ${lastName || ""}`.trim() || email });
+      const user = await createLocalCustomer({ email, passwordHash: passwordHash(password), name: `${firstName || ""} ${lastName || ""}`.trim() || email, firstName: firstName || undefined, lastName: lastName || undefined });
       const device = await registerLoginDevice(req, user.id, req.body?.device);
       setLocalSession(req, res, user, device.deviceKey);
       recordAuthAnalytics(req, res, "signup", user.id, "customer");
