@@ -1,0 +1,50 @@
+{
+  "$comment": "Palette extracted from theme1.png (target clean-light design). Raw histogram + a proposed clean-light token mapping. Update the 'derived' block if the owner supplies exact hex values.",
+  "source": "theme1.png",
+  "size": { "width": 1087, "height": 1447 },
+  "extraction": {
+    "method": "PIL median-cut quantisation (256 colours) + HSV bucketing",
+    "topColors": {
+      "#FDFDFE": 30.9,
+      "#FAFAFD": 7.71,
+      "#FCFBFD": 4.63,
+      "#F3F5FA": 3.47,
+      "#F5F6FA": 3.46,
+      "#FBFCFD": 2.71,
+      "#F6F8FD": 2.56,
+      "#F9FAFA": 2.27,
+      "#F6F8FA": 1.59,
+      "#F5F7FC": 1.56,
+      "#F1F3F9": 1.33,
+      "#EEF1F6": 0.76
+    },
+    "brandGreens": ["#012A19", "#014622", "#015326", "#002A18", "#003018", "#003C1E"],
+    "gold": ["#D8A028", "#DEA22A", "#E4AE3C", "#F3E4C0"],
+    "neutrals": ["#DAE3E3", "#ECEFF3", "#7A9996", "#BFBBAE", "#3C4E49"]
+  },
+  "derived": {
+    "canvas": "#F4F6FA",
+    "surface": "#FFFFFF",
+    "surfaceRaised": "#F1F4F9",
+    "surfaceSunken": "#E9EEF5",
+    "border": "#DDE4EC",
+    "borderStrong": "#C9D3DD",
+    "text": "#0B1F17",
+    "textSoft": "#3C4E49",
+    "textMuted": "#5F7470",
+    "accent": "#0B3D2B",
+    "accentStrong": "#06301F",
+    "accentSoft": "#E4EFE9",
+    "gold": "#D8A028",
+    "goldSoft": "#F3E4C0",
+    "info": "#0E6B5C",
+    "warning": "#8A5A00",
+    "danger": "#A8281D",
+    "decorative": "#6D4AA8",
+    "focusRing": "#0B3D2B"
+  },
+  "notes": [
+    "Status colours (info/warning/danger/decorative) are not visible in the screenshot and are derived to harmonise with the forest-green + gold identity while passing WCAG AA.",
+    "Contrast for every token must be verified against server/design-system-contract.test.ts before commit."
+  ]
+}
