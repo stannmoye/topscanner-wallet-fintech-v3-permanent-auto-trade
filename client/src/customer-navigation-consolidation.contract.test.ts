@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 
 const slideMenu = readFileSync(new URL("./components/CustomerSlideMenu.tsx", import.meta.url), "utf8");
 const layoutCss = readFileSync(new URL("./index.css", import.meta.url), "utf8");
+const customerReferenceCss = readFileSync(new URL("./customer-reference.css", import.meta.url), "utf8");
 
 const destinationGroupsBlock = slideMenu.match(/const destinationGroups[\s\S]*?\n\];/);
 const drawerTargets = Array.from(
@@ -61,5 +62,20 @@ describe("customer navigation", () => {
   it("keeps the drawer trigger reachable on desktop so desktop users are not stranded", () => {
     expect(layoutCss).toContain(".customer-slide-layer .customer-resource-peek-trigger");
     expect(layoutCss).toContain("@media (min-width:1101px) and (hover:hover) and (pointer:fine)");
+  });
+});
+
+describe("account-centre rail scrolling", () => {
+  it("lets the menu wrapper grow to its natural height instead of scrolling on its own", () => {
+    const navRule = customerReferenceCss.match(/^\.customer-preferences-nav\{([^}]*)\}/m)?.[1] ?? "";
+    expect(navRule).not.toBe("");
+    expect(navRule).toContain("flex:0 0 auto");
+    expect(navRule).toContain("overflow:visible");
+    expect(navRule).not.toContain("overflow-y:auto");
+    expect(navRule).not.toContain("overflow-x:hidden");
+  });
+
+  it("keeps the rail as the single column that scrolls the menu, banner and tools together", () => {
+    expect(customerReferenceCss).toContain("overflow-y:auto!important;overflow-x:hidden!important");
   });
 });

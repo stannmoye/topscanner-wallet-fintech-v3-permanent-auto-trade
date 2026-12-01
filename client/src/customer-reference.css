@@ -1499,8 +1499,11 @@
   }
 }
 
-/* Account-centre navigation: four calm, scannable sections with a dedicated logout action. */
-.customer-preferences-nav{display:flex;flex-direction:column;gap:14px!important;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(121,227,189,.3) transparent;padding-right:2px}
+/* Account-centre navigation: four calm, scannable sections with a dedicated logout action.
+   The rail itself is the single scroll container (fixed 194px sidebar / off-canvas drawer), so
+   this wrapper must NOT scroll on its own — it grows to its natural height and the navigation,
+   promotional banner, workspace tools and logout all scroll together as one column. */
+.customer-preferences-nav{display:flex;flex-direction:column;gap:14px!important;flex:0 0 auto;overflow:visible;padding-right:2px}
 .customer-rail-brand-note{display:flex;align-items:center;gap:9px;margin:0 4px 12px;padding:9px 8px;border:1px solid rgba(33,232,189,.16);border-radius:10px;background:linear-gradient(135deg,rgba(12,71,75,.42),rgba(6,26,46,.38));color:#dffcf5}
 .customer-rail-brand-note>svg{flex:0 0 auto;color:#35e9c2}.customer-rail-brand-note>div{display:grid;gap:2px;min-width:0}.customer-rail-brand-note strong{font-size:10px;letter-spacing:.04em}.customer-rail-brand-note span{font-size:8px;color:#87b4c2;letter-spacing:.04em}
 .customer-rail-group{display:grid;gap:6px;padding:0 0 4px}.customer-rail-group+.customer-rail-group{padding-top:16px;border-top:1px solid rgba(126,168,194,.14);margin-top:4px}

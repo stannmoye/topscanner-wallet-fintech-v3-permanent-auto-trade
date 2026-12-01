@@ -1,3 +1,20 @@
+## 2026-12-01 (fix / customer portal) — one scroll for the whole left rail (menu + banner together)
+
+Owner: "The various menu in the left are scrolling in an inner scroll different from the banner own scroll up and
+down, make the entire menu scroll up and down scroll together no need to separate the menu scroll from the banner
+scroll."
+
+- The account-centre menu wrapper `.customer-preferences-nav` was itself a scroll box
+  (`flex:1 1 auto; min-height:0; overflow-y:auto`), so the navigation scrolled inside its own box while the
+  promotional banner, workspace tools and logout stayed pinned below it. It now grows to its natural height
+  (`flex:0 0 auto; overflow:visible`) and the rail — a fixed 194px sidebar on desktop and the off-canvas drawer on
+  phones, both already `overflow-y:auto` — is the single column that scrolls the whole rail contents together.
+- Regression guard added to `client/src/customer-navigation-consolidation.contract.test.ts` ("account-centre rail
+  scrolling") asserting the wrapper has no inner scrollbar and the rail remains the scroller.
+- Verification: `pnpm check` exit 0; `pnpm test` 250 files / 2160 passed / 42 skipped; `pnpm build` exit 0; confirmed
+  in the built CSS chunk `customer-reference-*.css` that the wrapper rule is `flex:0 0 auto;overflow:visible` and
+  the rail rule keeps `overflow-y:auto!important`.
+
 ## 2026-12-01 (fix / customer + admin portal) — promotional banner rotation unit changed from seconds to days
 
 Owner: "Fix the rotation should be in days it means I can set how long a banner stays before switching to another
