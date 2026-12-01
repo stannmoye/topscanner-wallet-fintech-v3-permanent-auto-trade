@@ -7,8 +7,8 @@
 ## Current status
 
 - Branch: `main`
-- Last completed stage: **Stage 1 — Clean-Light theme redesign** (forest-green + gold, matching `theme1.png`).
-- Next action: **Stage 2 — Sector image library (~10,000 SVGs)**.
+- Last completed stage: **Stage 2 — Sector image library** (10,000 procedural SVGs across 125 sectors + deterministic resolver + contract test).
+- Next action: **Stage 3 — Apply sector art to catalogue cards**.
 - Decisions confirmed by the owner:
   1. Sector images = **procedural SVG library** (offline, license-free, tiny). No remote photo API.
   2. Clean-Light gets the new design but the platform default stays **`original`**.
@@ -74,15 +74,20 @@ Raw extraction is committed at `docs/theme1-palette.json`. Summary (light theme)
 - [x] Keep all design-system/theme-policy tests green (contrast recomputed; all tokens ≥ AA).
 - [x] `pnpm check && pnpm test` green → commit → push.
 
-### [ ] Stage 2 — Sector image library (~10,000 SVGs)
-- [ ] `shared/sector-art.ts`: sector taxonomy (≈120 sectors), `SECTOR_ART_COUNT` math, deterministic
-      `resolveSectorArtForIndustry(industry, seed)` returning `{ sector, index, src }`.
-- [ ] `scripts/generate-sector-art.mjs`: procedural SVG generator; writes
-      `client/public/assets/sector-art/<sector>/<n>.svg` (minified) + `manifest.json`.
-- [ ] Generate the library (target ≈10,000 files); commit the manifest + a representative subset if full set is too
-      large for one commit (document the choice).
-- [ ] `server/sector-art.contract.test.ts`: assert determinism, even distribution, sector coverage, format validity.
-- [ ] `pnpm check && pnpm test` green → commit → push.
+### [x] Stage 2 — Sector image library (~10,000 SVGs)
+- [x] `shared/sector-art.ts`: sector taxonomy (**125 sectors**), the `SECTOR_ART_TOTAL` math (125 × 80 = 10,000),
+      deterministic `resolveSectorArtForIndustry(industry, seed)` → `{ sector, index, src }` plus
+      `classifyIndustrySector`, `sectorArtIndexFor`, `sectorArtSrc`, `resolveSectorArtForSector`.
+- [x] `scripts/generate-sector-art.ts` (implemented as **`.ts`**, not `.mjs` — the repo already runs scripts via `tsx`,
+      so no extra tooling is needed; run `node --import tsx scripts/generate-sector-art.ts`): procedural SVG generator;
+      writes `client/public/assets/sector-art/<sector>/<n>.svg` (minified) + `manifest.json`.
+- [x] Generated the **full 10,000-file set** (16.4 MiB total ≈ 1.6 KiB/SVG) — small enough for one commit, so no
+      subset needed. Served by Vite at `/assets/sector-art/...` and copied to `dist/public` on build.
+- [x] `server/sector-art.contract.test.ts` (7 tests): determinism, even distribution (8,000 samples → every one of the
+      80 slots hit, 76–119 each), sector coverage (125 unique, stable fallback), representative classifications
+      (beef→livestock, building→construction, computer→computing, aeroplane→aerospace, gold mining→gold-mining),
+      URL clamping/safety and on-disk file/manifest consistency.
+- [x] `pnpm check` (0) && `pnpm test` (252 files / 2186 passed / 42 skipped) && `pnpm build` (0) green → commit → push.
 
 ### [ ] Stage 3 — Apply sector art to catalogue cards
 - [ ] Add a small `<SectorArt>`/`sectorArtSrc()` helper used by the catalogue cards.

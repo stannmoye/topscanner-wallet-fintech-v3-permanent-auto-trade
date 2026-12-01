@@ -1,3 +1,35 @@
+## 2026-12-02 (feat / sector art) — ~10,000-image sector art library (Stage 2 of the theme + sector-art programme)
+
+Owner: "let us try as much as possible to have 10,000 images we can use based on various sectors … compress them,
+separate them according to various sectors … make a math to know which image it should use depending on the industry
+… even if we have to repeat images at least it will not be noticeable by the customer."
+
+Handoff/roadmap: `docs/THEME_AND_SECTOR_ART_ROADMAP.md` (Stage 2 now ticked).
+
+- **Shared taxonomy + math** `shared/sector-art.ts` (Node/DB-free — runs on the server, admin console and customer
+  browser): **125 sectors** (grouped agriculture/food, forestry/environment, energy, mining/materials, industrials,
+  construction/real-estate, transport, technology/media, financial/professional, consumer/retail, healthcare,
+  public/social), the library math (`SECTOR_ART_PER_SECTOR = 80`, `SECTOR_ART_TOTAL = 125 × 80 = 10,000`) and the
+  deterministic resolver. `classifyIndustrySector(text)` maps a free-text industry onto a sector (keyword match,
+  specific → general, `general-business` catch-all); `sectorArtIndexFor(industry, seed)` computes the picture index as
+  `(hash(industry) + hash(industry + seed)) mod 80` so a record always renders the same picture while two records of one
+  industry rotate through different pictures (repeats far apart). Resolvers return `{ sector, index, src }`.
+- **Offline generator** `scripts/generate-sector-art.ts` (run `node --import tsx scripts/generate-sector-art.ts`):
+  writes **10,000 minified SVGs** to `client/public/assets/sector-art/<sector>/<n>.svg` + `manifest.json`
+  (16.4 MiB total ≈ 1.6 KiB each; byte-stable regeneration). Each SVG is a 400×240 procedural composition — gradient
+  background (21 palettes), a sector glyph from a 74-glyph set (plane, building, chip, cow, wheat, truck, flask,
+  turbine, gem, robot, megaphone …), a decorative pattern and gloss — scaled/rotated deterministically from the hash.
+  Served by Vite at `/assets/sector-art/...`; the full set is committed (small enough — no subset fallback needed).
+- **Contract test** `server/sector-art.contract.test.ts` (7 tests): sector count/uniqueness + stable fallback,
+  representative classifications (beef→livestock, building→construction, computer→computing, aeroplane→aerospace,
+  gold mining→gold-mining, treasury→treasury-bonds), determinism for industry+seed, even distribution across all 80
+  slots, URL clamping/safety, and on-disk file/manifest consistency for every sector.
+- **Checks** — `pnpm check` exit 0; `pnpm test` 252 files / 2186 passed / 42 skipped; `pnpm build` exit 0 (library copied
+  to `dist/public/assets/sector-art`).
+- **Next** — Stage 3: add a `<SectorArt>`/`sectorArtSrc()` helper and wire the art into the catalogue cards (customer
+  desks: tender, cooperate dept, agro, green energy, carbon, IP, lending, litigation, treasury, music + admin company
+  catalogue).
+
 ## 2026-12-02 (feat / theme) — Clean-Light theme redesign to match `theme1.png` (Stage 1 of the theme + sector-art programme)
 
 Owner: "make major improvement to the theme starting from the clean light theme … use this design from the image
