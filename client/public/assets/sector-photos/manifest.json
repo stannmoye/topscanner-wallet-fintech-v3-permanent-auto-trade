@@ -1,0 +1,511 @@
+{
+"version": 1,
+"root": "/assets/sector-photos",
+"width": 480,
+"height": 210,
+"source": "Wikimedia Commons",
+"perSectorTarget": 80,
+"total": 9942,
+"sectors": {
+"grains": {
+"label": "Grains & Cereals",
+"count": 80
+},
+"oilseeds": {
+"label": "Oilseeds & Vegetable Oils",
+"count": 80
+},
+"pulses": {
+"label": "Pulses & Legumes",
+"count": 80
+},
+"vegetables": {
+"label": "Vegetables & Fresh Produce",
+"count": 80
+},
+"fruit-nuts": {
+"label": "Fruit & Nuts",
+"count": 80
+},
+"viticulture": {
+"label": "Viticulture & Wine",
+"count": 80
+},
+"sugar": {
+"label": "Sugar & Sweeteners",
+"count": 80
+},
+"beverage-crops": {
+"label": "Tea, Coffee & Beverage Crops",
+"count": 80
+},
+"fibre-crops": {
+"label": "Fibre Crops",
+"count": 80
+},
+"livestock": {
+"label": "Livestock & Ranching",
+"count": 80
+},
+"dairy": {
+"label": "Dairy",
+"count": 80
+},
+"poultry": {
+"label": "Poultry & Eggs",
+"count": 80
+},
+"aquaculture": {
+"label": "Aquaculture & Fisheries",
+"count": 80
+},
+"floriculture": {
+"label": "Floriculture & Horticulture",
+"count": 80
+},
+"agri-inputs": {
+"label": "Agri Inputs & Crop Protection",
+"count": 80
+},
+"farm-machinery": {
+"label": "Farm Machinery & Equipment",
+"count": 80
+},
+"agritech": {
+"label": "AgriTech & Precision Agriculture",
+"count": 80
+},
+"agri-processing": {
+"label": "Food Processing & Value-Add",
+"count": 80
+},
+"food-retail": {
+"label": "Food & Grocery Retail",
+"count": 80
+},
+"forestry": {
+"label": "Forestry & Timber",
+"count": 80
+},
+"forest-conservation": {
+"label": "Forest Conservation (REDD+)",
+"count": 80
+},
+"reforestation": {
+"label": "Afforestation & Reforestation",
+"count": 80
+},
+"soil-carbon": {
+"label": "Soil Carbon & Regenerative Agriculture",
+"count": 80
+},
+"blue-carbon": {
+"label": "Blue Carbon & Mangroves",
+"count": 80
+},
+"environmental-services": {
+"label": "Environmental Services",
+"count": 80
+},
+"waste-management": {
+"label": "Waste & Recycling",
+"count": 80
+},
+"water-utilities": {
+"label": "Water & Sanitation",
+"count": 80
+},
+"solar": {
+"label": "Solar Power",
+"count": 80
+},
+"wind": {
+"label": "Wind Power",
+"count": 80
+},
+"hydropower": {
+"label": "Hydropower",
+"count": 80
+},
+"geothermal": {
+"label": "Geothermal",
+"count": 49
+},
+"marine-energy": {
+"label": "Tidal & Wave Energy",
+"count": 80
+},
+"bioenergy": {
+"label": "Biomass & Bioenergy",
+"count": 80
+},
+"battery-storage": {
+"label": "Battery & Energy Storage",
+"count": 80
+},
+"hydrogen": {
+"label": "Green Hydrogen & Fuels",
+"count": 80
+},
+"grid-infrastructure": {
+"label": "Grid & Transmission",
+"count": 80
+},
+"energy-efficiency": {
+"label": "Energy Efficiency & Retrofit",
+"count": 80
+},
+"ev-charging": {
+"label": "EV Charging Networks",
+"count": 80
+},
+"oil-gas": {
+"label": "Oil & Gas",
+"count": 80
+},
+"coal": {
+"label": "Coal",
+"count": 63
+},
+"nuclear": {
+"label": "Nuclear Power",
+"count": 80
+},
+"utilities": {
+"label": "Power & Utilities",
+"count": 80
+},
+"gold-mining": {
+"label": "Gold & Precious Metals",
+"count": 80
+},
+"metals-mining": {
+"label": "Metals & Minerals Mining",
+"count": 80
+},
+"quarrying": {
+"label": "Quarrying & Aggregates",
+"count": 80
+},
+"steel": {
+"label": "Iron, Steel & Metallurgy",
+"count": 80
+},
+"cement": {
+"label": "Cement & Concrete",
+"count": 80
+},
+"chemicals": {
+"label": "Chemicals & Petrochemicals",
+"count": 80
+},
+"plastics": {
+"label": "Plastics & Rubber",
+"count": 80
+},
+"textiles": {
+"label": "Textiles & Apparel",
+"count": 80
+},
+"wood-products": {
+"label": "Wood & Paper Products",
+"count": 80
+},
+"furniture": {
+"label": "Furniture & Fixtures",
+"count": 80
+},
+"glass-ceramics": {
+"label": "Glass & Ceramics",
+"count": 80
+},
+"aerospace": {
+"label": "Aerospace & Aviation",
+"count": 80
+},
+"defence": {
+"label": "Defence & Security",
+"count": 80
+},
+"automotive": {
+"label": "Automotive & Vehicles",
+"count": 80
+},
+"shipbuilding": {
+"label": "Shipbuilding & Marine Engineering",
+"count": 80
+},
+"rail": {
+"label": "Rail & Rolling Stock",
+"count": 80
+},
+"machinery": {
+"label": "Industrial Machinery",
+"count": 80
+},
+"electronics": {
+"label": "Electronics & Semiconductors",
+"count": 80
+},
+"computing": {
+"label": "Computing & IT Hardware",
+"count": 80
+},
+"telecom": {
+"label": "Telecommunications",
+"count": 80
+},
+"robotics": {
+"label": "Robotics & Automation",
+"count": 80
+},
+"packaging": {
+"label": "Packaging",
+"count": 80
+},
+"sporting-goods": {
+"label": "Toys, Sport & Leisure Goods",
+"count": 80
+},
+"construction": {
+"label": "Construction & Civil Engineering",
+"count": 80
+},
+"real-estate": {
+"label": "Real Estate & Property",
+"count": 80
+},
+"mortgage": {
+"label": "Mortgage & Home Finance",
+"count": 80
+},
+"infrastructure": {
+"label": "Infrastructure",
+"count": 80
+},
+"architecture": {
+"label": "Architecture & Design Services",
+"count": 80
+},
+"building-materials": {
+"label": "Building Materials",
+"count": 70
+},
+"road-freight": {
+"label": "Road Freight & Trucking",
+"count": 80
+},
+"shipping": {
+"label": "Shipping & Ports",
+"count": 80
+},
+"air-freight": {
+"label": "Air Cargo & Logistics",
+"count": 80
+},
+"urban-transit": {
+"label": "Urban Transit",
+"count": 80
+},
+"warehousing": {
+"label": "Warehousing & Cold Chain",
+"count": 80
+},
+"courier": {
+"label": "Courier & Last-Mile Delivery",
+"count": 80
+},
+"logistics": {
+"label": "Logistics & Supply Chain",
+"count": 80
+},
+"software": {
+"label": "Software & SaaS",
+"count": 80
+},
+"artificial-intelligence": {
+"label": "AI & Data",
+"count": 80
+},
+"cybersecurity": {
+"label": "Cybersecurity",
+"count": 80
+},
+"fintech": {
+"label": "FinTech & Payments",
+"count": 80
+},
+"e-commerce": {
+"label": "E-commerce & Marketplaces",
+"count": 80
+},
+"blockchain": {
+"label": "Blockchain & Digital Assets",
+"count": 80
+},
+"cloud": {
+"label": "Cloud & Data Centres",
+"count": 80
+},
+"gaming": {
+"label": "Gaming & Esports",
+"count": 80
+},
+"film-tv": {
+"label": "Film, TV & Streaming",
+"count": 80
+},
+"music": {
+"label": "Music & Entertainment",
+"count": 80
+},
+"publishing": {
+"label": "Publishing & Print Media",
+"count": 80
+},
+"advertising": {
+"label": "Advertising & Marketing",
+"count": 80
+},
+"sports": {
+"label": "Sports & Events",
+"count": 80
+},
+"banking": {
+"label": "Banking",
+"count": 80
+},
+"insurance": {
+"label": "Insurance & Reinsurance",
+"count": 80
+},
+"asset-management": {
+"label": "Asset Management",
+"count": 80
+},
+"capital-markets": {
+"label": "Capital Markets & Exchanges",
+"count": 80
+},
+"private-equity": {
+"label": "Private Equity & Venture Capital",
+"count": 80
+},
+"treasury-bonds": {
+"label": "Government Bonds & Treasury",
+"count": 80
+},
+"carbon-credits": {
+"label": "Carbon Credits",
+"count": 80
+},
+"lending": {
+"label": "Lending & Credit",
+"count": 80
+},
+"litigation-finance": {
+"label": "Litigation Finance",
+"count": 80
+},
+"ip-royalties": {
+"label": "IP & Royalties",
+"count": 80
+},
+"legal": {
+"label": "Legal Services",
+"count": 80
+},
+"accounting": {
+"label": "Accounting & Audit",
+"count": 80
+},
+"consulting": {
+"label": "Management Consulting",
+"count": 80
+},
+"staffing": {
+"label": "Staffing & HR Services",
+"count": 80
+},
+"security-services": {
+"label": "Security & Facilities",
+"count": 80
+},
+"retail": {
+"label": "Retail & Department Stores",
+"count": 80
+},
+"consumer-goods": {
+"label": "Consumer Packaged Goods",
+"count": 80
+},
+"luxury-goods": {
+"label": "Luxury Goods",
+"count": 80
+},
+"hospitality": {
+"label": "Hospitality & Hotels",
+"count": 80
+},
+"tourism": {
+"label": "Travel & Tourism",
+"count": 80
+},
+"restaurants": {
+"label": "Restaurants & Food Service",
+"count": 80
+},
+"personal-care": {
+"label": "Beauty & Personal Care",
+"count": 80
+},
+"household-goods": {
+"label": "Household Goods & Appliances",
+"count": 80
+},
+"healthcare": {
+"label": "Healthcare Providers",
+"count": 80
+},
+"pharmaceuticals": {
+"label": "Pharmaceuticals",
+"count": 80
+},
+"biotechnology": {
+"label": "Biotechnology & Life Sciences",
+"count": 80
+},
+"medical-devices": {
+"label": "Medical Devices & Diagnostics",
+"count": 80
+},
+"digital-health": {
+"label": "Digital Health & Telehealth",
+"count": 80
+},
+"veterinary": {
+"label": "Veterinary & Animal Health",
+"count": 80
+},
+"education": {
+"label": "Education & Training",
+"count": 80
+},
+"government": {
+"label": "Government & Public Administration",
+"count": 80
+},
+"ngo": {
+"label": "Non-Profit & Social Impact",
+"count": 80
+},
+"postal": {
+"label": "Postal & Public Services",
+"count": 80
+},
+"general-business": {
+"label": "General Business",
+"count": 80
+}
+}
+}

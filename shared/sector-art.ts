@@ -5,9 +5,10 @@
  * This module is deliberately environment-neutral (no Node-only imports) so the
  * server, the admin console and the customer browser can all resolve the same
  * image for the same industry without shipping any bitmap assets logic. The
- * actual image files are tiny procedural SVGs generated offline by
- * `scripts/generate-sector-art.ts` into `client/public/assets/sector-art/<sector>/<n>.svg`
- * (served at `/assets/sector-art/...`).
+ * actual image files are real photographs fetched offline from Wikimedia
+ * Commons by `scripts/fetch-sector-photos.py` into
+ * `client/public/assets/sector-photos/<sector>/<n>.webp`
+ * (served at `/assets/sector-photos/...`).
  *
  * The catalogue desks (tender, cooperate dept, agro, green energy, carbon, IP,
  * lending, litigation, treasury, music and the admin company catalogue) each
@@ -17,6 +18,12 @@
  * every render, while two different records of the same industry receive
  * different pictures so repeats are never noticeable.
  */
+
+import {
+  SECTOR_PHOTO_COUNTS,
+  SECTOR_PHOTO_ROOT,
+  SECTOR_PHOTO_TOTAL,
+} from "./sector-photo-counts";
 
 export type SectorArtGlyph =
   | "plane" | "building" | "chip" | "cow" | "wheat" | "seed" | "apple" | "grape"
@@ -225,19 +232,35 @@ export const SECTOR_ART_PALETTES: Record<string, SectorArtPalette> = Object.from
   SECTOR_ART_DEFS.map((def) => [def.id, def.palette]),
 );
 
-/** Public URL prefix under which the generated SVGs are served. */
-export const SECTOR_ART_ROOT = "/assets/sector-art";
+/** Public URL prefix under which the photos are served. */
+export const SECTOR_ART_ROOT = SECTOR_PHOTO_ROOT;
 
 /**
- * How many distinct images are generated for every sector. Chosen so the whole
- * library is ~10,000 files (125 sectors × 80 = 10,000): enough that an industry
- * with many catalogues rotates through many pictures before any repeat, and the
- * repeat is unnoticeable.
+ * The library target — how many photos we aim to ship per sector (~10,000 in
+ * total). The *actual* number per sector is `sectorPhotoCount(sector)`; a few
+ * niche sectors may ship fewer than the target.
  */
 export const SECTOR_ART_PER_SECTOR = 80;
 
-/** Total number of generated images across the whole library. */
-export const SECTOR_ART_TOTAL = SECTOR_ART_SECTORS.length * SECTOR_ART_PER_SECTOR;
+/** Total number of photos actually shipped across the whole library. */
+export const SECTOR_ART_TOTAL = SECTOR_PHOTO_TOTAL;
+
+/** How many photos a sector ships (0 when the sector has no library folder). */
+export function sectorPhotoCount(sector: string | null | undefined): number {
+  const count = SECTOR_PHOTO_COUNTS[String(sector || "")];
+  return count && count > 0 ? count : 0;
+}
+
+/** Resolve a sector id to its safe id + photo count, falling back when empty. */
+function sectorWithCount(sector: string | null | undefined): { sector: SectorArtSector; count: number } {
+  let safe = isSectorArtSector(String(sector || "")) ? (sector as SectorArtSector) : SECTOR_ART_FALLBACK;
+  let count = sectorPhotoCount(safe);
+  if (count <= 0) {
+    safe = SECTOR_ART_FALLBACK;
+    count = sectorPhotoCount(safe) || 1;
+  }
+  return { sector: safe, count };
+}
 
 /** FNV-1a 32-bit hash — stable across server, admin and browser. */
 export function hashString(value: string): number {
@@ -274,25 +297,27 @@ export function classifyIndustrySector(industry: string | null | undefined): Sec
  * The "math": pick a stable image index in `[0, SECTOR_ART_PER_SECTOR)` from an
  * industry string plus an optional per-record seed (e.g. the catalogue id).
  *
- * The index is `(hash(industry) + hash(industry + seed)) mod N`. Because the
- * first term gives each industry its own fixed offset and the second spreads
+ * The index is `(hash(industry) + hash(industry + seed)) mod N`, where `N` is
+ * the number of photos the industry's sector actually ships. Because the first
+ * term gives each industry its own fixed offset and the second spreads
  * successive seeds across the whole range, records of one industry rotate
- * through distinct images (repeats are far apart and unnoticeable) while the
- * same industry+seed always resolves to the same picture.
+ * through distinct photos (repeats are far apart and unnoticeable) while the
+ * same industry+seed always resolves to the same photo.
  */
 export function sectorArtIndexFor(industry: string | null | undefined, seed?: string | number | null): number {
   const normalized = String(industry || "").trim().toLowerCase();
+  const { count } = sectorWithCount(classifyIndustrySector(industry));
   const base = hashString(normalized);
   const spread = hashString(`${normalized}\u0000${seed ?? ""}`);
-  return (base + spread) % SECTOR_ART_PER_SECTOR;
+  return (base + spread) % count;
 }
 
-/** Public URL for one generated sector image. */
+/** Public URL for one photo in the sector library. */
 export function sectorArtSrc(sector: string, index: number): string {
-  const safeSector = isSectorArtSector(sector) ? sector : SECTOR_ART_FALLBACK;
-  const count = SECTOR_ART_PER_SECTOR;
+  const resolved = sectorWithCount(sector);
+  const count = resolved.count;
   const safeIndex = ((Math.trunc(index) % count) + count) % count;
-  return `${SECTOR_ART_ROOT}/${safeSector}/${safeIndex}.svg`;
+  return `${SECTOR_ART_ROOT}/${resolved.sector}/${safeIndex}.webp`;
 }
 
 export type SectorArtResolution = {
@@ -301,22 +326,25 @@ export type SectorArtResolution = {
   src: string;
 };
 
-/** Resolve the stable sector image for an industry string and an optional seed. */
+/** Resolve the stable sector photo for an industry string and an optional seed. */
 export function resolveSectorArtForIndustry(
   industry: string | null | undefined,
   seed?: string | number | null,
 ): SectorArtResolution {
-  const sector = classifyIndustrySector(industry);
+  const { sector } = sectorWithCount(classifyIndustrySector(industry));
   const index = sectorArtIndexFor(industry, seed);
   return { sector, index, src: sectorArtSrc(sector, index) };
 }
 
-/** Resolve the stable sector image for an explicit sector id and an optional seed. */
+/** Resolve the stable sector photo for an explicit sector id and an optional seed. */
 export function resolveSectorArtForSector(
   sector: string | null | undefined,
   seed?: string | number | null,
 ): SectorArtResolution {
-  const safeSector = isSectorArtSector(String(sector || "")) ? (sector as SectorArtSector) : SECTOR_ART_FALLBACK;
-  const index = sectorArtIndexFor(safeSector, seed);
-  return { sector: safeSector, index, src: sectorArtSrc(safeSector, index) };
+  const resolved = sectorWithCount(sector);
+  const normalized = resolved.sector.toLowerCase();
+  const base = hashString(normalized);
+  const spread = hashString(`${normalized}\u0000${seed ?? ""}`);
+  const index = (base + spread) % resolved.count;
+  return { sector: resolved.sector, index, src: sectorArtSrc(resolved.sector, index) };
 }

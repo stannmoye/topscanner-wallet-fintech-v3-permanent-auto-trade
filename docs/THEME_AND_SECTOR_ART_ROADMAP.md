@@ -7,10 +7,13 @@
 ## Current status
 
 - Branch: `main`
-- Last completed stage: **Stage 4 — Final verification & release** (all stages green: theme, library, wiring).
-- Next action: programme complete unless the owner requests further changes (e.g. exact hex values from theme1.png, or a full-width admin banner).
+- Last completed stage: **Stage 5 — Real-photo sector library** (9,942 real photographs, Wikimedia Commons, all green).
+- Next action: programme complete unless the owner requests further changes (e.g. exact hex values from theme1.png, a
+  full-width admin banner, or topping up the 3 sectors that landed just under 80 photos).
 - Decisions confirmed by the owner:
-  1. Sector images = **procedural SVG library** (offline, license-free, tiny). No remote photo API.
+  1. Sector images = **real photographs** (Stage 5 superseded the earlier procedural-SVG decision). Source = Wikimedia
+     Commons (license-clean, server-resized); the built-in AI image endpoint only returned one fixed placeholder so AI-fill
+     was unavailable.
   2. Clean-Light gets the new design but the platform default stays **`original`**.
   3. Sector images are applied to **catalogue cards (customer + admin)**.
 
@@ -107,6 +110,33 @@ Raw extraction is committed at `docs/theme1-palette.json`. Summary (light theme)
 - [x] `pnpm check` (0), `pnpm test` (253 files / 2188 passed / 42 skipped), `pnpm build` (0) all green.
 - [x] Append a dated entry to `progress.md`; commit; push `main`.
 - [x] Verified the 10,000-SVG library is emitted to `dist/public/assets/sector-art` on build.
+
+### [x] Stage 5 — Real-photo sector library (replace the procedural SVG icons)
+
+Owner: "You used icons not real photo images use real photo images." Target unchanged at ~10,000 (80/sector).
+**Delivered: 9,942 real photographs across all 125 sectors** (3 sectors landed just short of 80 — geothermal 49,
+coal 63, building-materials 70 — because Wikimedia Commons has fewer free-licensed matches; each is still far more than
+enough to hide repeats).
+
+- [x] Recon — verified reachable sources: Openverse (real + keyword search but **anonymous rate-limited: HTTP 429** after a
+      few hundred calls → cannot sustain ~1,250 searches), Wikimedia Commons (real photos, license metadata, **server-side
+      thumbnail resizing**, no key, not rate-limited the same way). The built-in `text_to_image` endpoint returns one fixed
+      1832×1832 placeholder for every prompt, so AI-fill is **not available**; the library is 100% real photographs.
+- [x] Fetcher `scripts/fetch-sector-photos.py` (+ `scripts/dump-sector-queries.ts`) — per sector, search Commons over the
+      label + keywords, keep `image/jpeg|png`, drop NC/ND licences, download the 640px thumbnail, center-crop and re-encode
+      to a uniform **480×210 (16:7) WebP q68** at `client/public/assets/sector-photos/<sector>/<n>.webp`; write
+      `manifest.json` + `attribution.json`; resumable (skips a sector already at target).
+- [x] Run the full fetch (80/sector). Output committed under `client/public/assets/sector-photos`. Result: **9,942 photos**,
+      ~14 KB each WebP (~137 MB total).
+- [x] Resolver switch — generate `shared/sector-photo-counts.ts` from the manifest; point `shared/sector-art.ts`
+      (`sectorArtSrc`, `sectorArtIndexFor`, `SECTOR_ART_ROOT`) at `/assets/sector-photos/.../<n>.webp` with the **per-sector
+      count** in the modulo; keep `<SectorArt>` API unchanged. Remove the SVG library (`client/public/assets/sector-art`,
+      `scripts/generate-sector-art.ts`) and repurpose `server/sector-art.contract.test.ts` to the photo manifest + files.
+- [x] `pnpm check && pnpm test && pnpm build` green; update this doc + `progress.md`; commit; push `main`.
+
+> Licensing: `attribution.json` records every file's title/artist/licence/source page. Licences accepted are the free ones
+> permitting commercial use and modification (Public domain, CC0, CC BY, CC BY-SA); NC/ND are excluded. CC BY / BY-SA
+> require the attribution to remain with the asset.
 
 ## How to continue on a fresh prompt
 

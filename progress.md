@@ -1,3 +1,36 @@
+## 2026-12-02 (feat / sector art) — 9,942 real-photo sector library (Stage 5 of the theme + sector-art programme)
+
+Owner: "You used icons not real photo images use real photo images."
+
+Handoff/roadmap: `docs/THEME_AND_SECTOR_ART_ROADMAP.md` (Stage 5 now ticked). This **supersedes** the procedural-SVG
+approach of Stage 2 — the library is now real photographs.
+
+- **Source** — Wikimedia Commons (`commons.wikimedia.org/w/api.php`, `generator=search` over each sector's label +
+  keywords, `gsrnamespace=6`, `prop=imageinfo`). Chosen after recon: Openverse is real + searchable but **anonymous
+  rate-limited (HTTP 429)** and cannot sustain ~1,250 searches; the built-in `text_to_image` endpoint returned one fixed
+  1832×1832 placeholder for every prompt, so AI-fill was unavailable. Commons is license-clean, needs no key, and resizes
+  server-side (`iiurlwidth`).
+- **Fetcher** `scripts/fetch-sector-photos.py` (+ `scripts/dump-sector-queries.ts` to keep the taxonomy single-sourced):
+  per sector search Commons, keep `image/jpeg|png`, drop NC/ND licences (accept Public domain/CC0/CC BY/CC BY-SA),
+  download the 640px thumbnail, center-crop + re-encode to a uniform **480×210 (16:7) WebP q68** at
+  `client/public/assets/sector-photos/<sector>/<n>.webp`; writes `manifest.json` + `attribution.json`; resumable
+  (skips a sector already at target) and parallelised (6 downloads).
+- **Result** — **9,942 photographs across all 125 sectors** (~14 KB each WebP, ~137 MB total). 3 sectors landed just under
+  the 80 target (geothermal 49, coal 63, building-materials 70) because Commons has fewer free matches; each still far
+  exceeds what is needed to hide repeats. Licences/attribution recorded in `attribution.json`.
+- **Resolver** — generated `shared/sector-photo-counts.ts` from the manifest (`SECTOR_PHOTO_COUNTS`/`_ROOT`/`_TOTAL`);
+  `shared/sector-art.ts` now points `sectorArtSrc`/`sectorArtIndexFor`/`SECTOR_ART_ROOT` at
+  `/assets/sector-photos/<sector>/<n>.webp` and takes the modulo over each sector's **actual** photo count, so a record
+  always renders the same picture while two records of one industry rotate (repeats far apart). `<SectorArt>` API is
+  unchanged, so no desk component changed.
+- **Removed** — the 10,010-file procedural SVG library (`client/public/assets/sector-art`) and
+  `scripts/generate-sector-art.ts`. `server/sector-art.contract.test.ts` was repurposed to assert the photo manifest +
+  on-disk files.
+- **Checks** — `pnpm check` exit 0; `pnpm test` 253 files / 2187 passed / 42 skipped; `pnpm build` exit 0 and all 9,942
+  photos are emitted to `dist/public/assets/sector-photos`.
+- **Next** — programme complete; optional follow-up: top up geothermal/coal/building-materials to 80 with broader keyword
+  lists if an exact 10,000 is later required.
+
 ## 2026-12-02 (feat / sector art) — ~10,000-image sector art library (Stage 2 of the theme + sector-art programme)
 
 Owner: "let us try as much as possible to have 10,000 images we can use based on various sectors … compress them,
