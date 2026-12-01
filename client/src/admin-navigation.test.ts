@@ -95,6 +95,14 @@ describe("Trading administrator navigation", () => {
     expect(Object.keys(adminNavigation)).not.toContain("getAdminNavigationItem");
   });
 
+  it("registers exactly one Promotional Banners destination under Platform Configuration", () => {
+    const matches = adminNavigationGroups.flatMap((item) => item.items).filter((item) => item.target === "promotionalBanners");
+    expect(matches).toHaveLength(1);
+    expect(matches[0]?.label).toBe("Promotional Banners");
+    expect(group("platform-configuration")?.items.map((item) => item.id)).toContain("promotional-banners");
+    expect(adminSecondaryNavigationGroups.flatMap((item) => item.items).map((item) => item.target)).toContain("promotionalBanners");
+  });
+
   it("gives each registered control exactly one existing owner route", () => {
     const routes = new Set(adminPrimaryNavigationGroups.flatMap((item) => item.items.map((route) => route.id)));
     const keys = tradeSettingsOwnershipRegistry.map((entry) => entry.key);

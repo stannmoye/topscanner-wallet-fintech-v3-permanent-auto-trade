@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
-import { and, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, notInArray, or, sql } from "drizzle-orm";
 import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
 import { createPool, type Pool } from "mysql2/promise";
 import { ENV } from "./_core/env";
-import { InsertUser, appSettings, authEmailTokens, customerBalances, customerEmailPreferences, customerNotifications, customerPackageSubscriptions, packages, customerSessions, customerTotpAuthenticators, customerWalletPreferences, customerPersonalDetails, currencyRegistry, fxRateSnapshots, customerControls, emailOutbox, kycProfiles, payoutRequests, notificationCampaigns, notificationCampaignDeliveries, customerOpportunityRules, opportunityDeliveryEvents, opportunityDeliveryIdempotency, opportunityOffers, opportunityPackagePolicies, opportunityPopupEvents, opportunityGenerationTemplates, opportunityGenerationAssignments, opportunityGenerationBatches, balanceLedger, tradingTierQualificationJobs, tradingPackageFeePolicyVersions, adminWalletAdjustmentIdempotency, stakePositions, tradePositions, tradePublicIds, tradeRewardReservations, tradeSettlementReferenceClaims, tradeLifecycleEvents, settlementEvidenceRecords, settlementEvidenceAuditEvents, users, v5AuditEvents, v5Wallets, missedOpportunities, opportunityPopupDaily, opportunityDeliveryHistory, tradeSettlementRecoveryCases, marketSnapshots } from "../drizzle/schema";
+import { InsertUser, appSettings, authEmailTokens, customerBalances, customerEmailPreferences, customerNotifications, customerPackageSubscriptions, packages, customerSessions, customerTotpAuthenticators, customerWalletPreferences, customerPersonalDetails, currencyRegistry, fxRateSnapshots, customerControls, emailOutbox, kycProfiles, payoutRequests, notificationCampaigns, notificationCampaignDeliveries, customerOpportunityRules, opportunityDeliveryEvents, opportunityDeliveryIdempotency, opportunityOffers, opportunityPackagePolicies, opportunityPopupEvents, opportunityGenerationTemplates, opportunityGenerationAssignments, opportunityGenerationBatches, balanceLedger, tradingTierQualificationJobs, tradingPackageFeePolicyVersions, adminWalletAdjustmentIdempotency, stakePositions, tradePositions, tradePublicIds, tradeRewardReservations, tradeSettlementReferenceClaims, tradeLifecycleEvents, settlementEvidenceRecords, settlementEvidenceAuditEvents, users, v5AuditEvents, v5Wallets, missedOpportunities, opportunityPopupDaily, opportunityDeliveryHistory, tradeSettlementRecoveryCases, marketSnapshots, promotionalBanners } from "../drizzle/schema";
 import { consumeTotpRecoveryCode, decryptTotpSecret, encryptTotpSecret, generateTotpRecoveryCodes, generateTotpSecret, hashTotpRecoveryCode, totpProvisioningUri, verifyTotpCode } from "./modules/totp";
 import { calculateTradeSettlement } from "./modules/trade-settlement";
 import { calculateAutomaticTradeDebit, calculateAutomaticTradeCredit } from "./modules/automatic-trade-lifecycle-math";
@@ -294,6 +294,90 @@ export async function setAppSetting(key: string, value: string, updatedBy?: numb
   const existing = (await db.select().from(appSettings).where(eq(appSettings.settingKey, key)).limit(1))[0];
   if (existing) await db.update(appSettings).set({ settingValue: value, updatedBy: updatedBy ?? null }).where(eq(appSettings.settingKey, key));
   else await db.insert(appSettings).values({ settingKey: key, settingValue: value, updatedBy: updatedBy ?? null });
+}
+
+export type PromotionalBannerRecord = {
+  id: number;
+  title: string;
+  description: string;
+  imageUrl: string;
+  linkUrl: string;
+  ctaLabel: string;
+  displayOrder: number;
+  isActive: boolean;
+};
+
+function mapPromotionalBannerRow(row: typeof promotionalBanners.$inferSelect): PromotionalBannerRecord {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description ?? "",
+    imageUrl: row.imageUrl,
+    linkUrl: row.linkUrl ?? "",
+    ctaLabel: row.ctaLabel ?? "",
+    displayOrder: row.displayOrder,
+    isActive: row.isActive,
+  };
+}
+
+export async function listPromotionalBanners(): Promise<PromotionalBannerRecord[]> {
+  const db = await getDb(); if (!db) return [];
+  const rows = await db.select().from(promotionalBanners)
+    .orderBy(asc(promotionalBanners.displayOrder), asc(promotionalBanners.id));
+  return rows.map(mapPromotionalBannerRow);
+}
+
+export async function upsertPromotionalBanner(input: {
+  id?: number;
+  title: string;
+  description: string;
+  imageUrl: string;
+  linkUrl: string;
+  ctaLabel: string;
+  displayOrder?: number;
+  isActive: boolean;
+  updatedBy: number;
+}): Promise<PromotionalBannerRecord> {
+  const db = await getDb(); if (!db) throw new Error("Database is not available");
+  if (input.id) {
+    const existing = (await db.select().from(promotionalBanners).where(eq(promotionalBanners.id, input.id)).limit(1))[0];
+    if (!existing) throw new Error("That banner no longer exists. Refresh and try again.");
+    await db.update(promotionalBanners).set({
+      title: input.title,
+      description: input.description,
+      imageUrl: input.imageUrl,
+      linkUrl: input.linkUrl,
+      ctaLabel: input.ctaLabel,
+      displayOrder: input.displayOrder ?? existing.displayOrder,
+      isActive: input.isActive,
+    }).where(eq(promotionalBanners.id, input.id));
+    const updated = (await db.select().from(promotionalBanners).where(eq(promotionalBanners.id, input.id)).limit(1))[0];
+    return mapPromotionalBannerRow(updated);
+  }
+  let displayOrder = input.displayOrder;
+  if (displayOrder === undefined) {
+    const orderRow = (await db.select({ max: sql<number>`coalesce(max(${promotionalBanners.displayOrder}), 0)` }).from(promotionalBanners))[0];
+    displayOrder = Number(orderRow?.max ?? 0) + 1;
+  }
+  const result = await db.insert(promotionalBanners).values({
+    title: input.title,
+    description: input.description,
+    imageUrl: input.imageUrl,
+    linkUrl: input.linkUrl,
+    ctaLabel: input.ctaLabel,
+    displayOrder,
+    isActive: input.isActive,
+    createdBy: input.updatedBy,
+  });
+  const insertedId = Number(result[0].insertId);
+  const created = (await db.select().from(promotionalBanners).where(eq(promotionalBanners.id, insertedId)).limit(1))[0];
+  return mapPromotionalBannerRow(created);
+}
+
+export async function deletePromotionalBannerById(id: number): Promise<boolean> {
+  const db = await getDb(); if (!db) throw new Error("Database is not available");
+  const result = await db.delete(promotionalBanners).where(eq(promotionalBanners.id, id));
+  return Number(result[0]?.affectedRows ?? 0) > 0;
 }
 
 export async function updateCompanyCatalogueAdminState(input: {

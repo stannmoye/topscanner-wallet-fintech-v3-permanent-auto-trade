@@ -226,6 +226,10 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
     { id: "sound-notifications", target: "sound", label: "Sound & Notifications", detail: "Notification sound and preference controls", icon: Bell },
     { id: "branding-identity", target: "branding", label: "Branding & Identity", detail: "Brand and identity presentation", icon: Settings2 },
     { id: "appearance-themes", target: "appearance", label: "Appearance & Themes", detail: "Default theme, previews and customer theme permissions", icon: Palette },
+    { id: "promotional-banners", target: "promotionalBanners", label: "Promotional Banners", detail: "Rotating promotion banners shown in the customer rail, with rotation speed and up to 100 stored banners", icon: Sparkles, children: [
+      { label: "Rotation policy", detail: "Switch the rotation on or off, choose how many banners rotate and how often they change" },
+      { label: "Banner library", detail: "Upload, edit and remove banners — up to 100 stored in rotation" },
+    ]},
   ]},
   { id: "integrations", label: "Integrations", detail: "Providers and operational readiness", items: [
     { id: "customer-api-access", target: "apiAccess", label: "Customer API", detail: "Create, update and revoke customer API keys, set each customer's access policy and review the request and delivery audit", icon: PlugZap },

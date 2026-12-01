@@ -1873,3 +1873,26 @@ export const tenderBidDocuments = mysqlTable("tender_bid_documents", {
 
 export type TenderBidDocument = typeof tenderBidDocuments.$inferSelect;
 export type InsertTenderBidDocument = typeof tenderBidDocuments.$inferInsert;
+
+/**
+ * Admin-managed promotional banners rotated in the customer rail. Up to 100
+ * rows are stored; the rotation policy (on/off, pool size, interval) lives in
+ * the `customer.promotionalBanners` app setting.
+ */
+export const promotionalBanners = mysqlTable("promotional_banners", {
+  id: int("id").autoincrement().primaryKey(),
+  title: varchar("title", { length: 160 }).notNull(),
+  description: text("description").notNull(),
+  /** HTTPS URL, hosted asset path, or inline base64 data image. */
+  imageUrl: longtext("imageUrl").notNull(),
+  linkUrl: varchar("linkUrl", { length: 500 }).notNull().default(""),
+  ctaLabel: varchar("ctaLabel", { length: 60 }).notNull().default(""),
+  displayOrder: int("displayOrder").notNull().default(0),
+  isActive: boolean("isActive").notNull().default(true),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type PromotionalBannerRow = typeof promotionalBanners.$inferSelect;
+export type InsertPromotionalBannerRow = typeof promotionalBanners.$inferInsert;

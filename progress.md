@@ -1,3 +1,38 @@
+## 2026-12-01 (feat / customer + admin portal) — rotating promotional banner in the customer rail
+
+Owner: "use this [empty rail] space to show a rotated banner advert about special promotions in the customer portal,
+then in the admin portal … a dedicated menu … set how many banners to show, how frequent … upload more banners …
+store up to 100 banners … edit banner images directly … make it more responsive … push to main."
+
+- **Customer rail advert.** New `client/src/components/CustomerPromoBanners.tsx` renders the rotating banner in the
+  space just after the account navigation (which ends with the "Close Account" item) and above the Workspace
+  tools/sound/theme block. It reads `trpc.customer.promotionalBanners`, advances with a `setInterval` sized from the
+  admin rotation interval, shows dot indicators, and renders nothing when the feed is disabled or empty. Mounted in
+  `client/src/App.tsx` via `<Suspense><CustomerPromoBanners/></Suspense>` between the rail nav and `.customer-rail-tools`.
+- **Responsive sizing.** Restyled `.customer-rail-promo*` in `client/src/customer-reference.css` (removed the legacy
+  scaffolding rules and the `display:none!important` mobile overrides that used to hide it). The frame uses
+  `object-fit:cover` so any uploaded artwork fills it: the fixed 194px desktop/laptop sidebar shows a 5:6 portrait card
+  (taller again ≥1440px), while the ≤900px slide-in drawer shows a 16:9 cinematic card — covering Android phones,
+  Android desktop mode, laptops and desktops.
+- **Admin management screen.** New `client/src/components/AdminPromotionalBanners.tsx`, registered in
+  `client/src/admin-navigation.ts` under Platform Configuration ("Promotional Banners", target `promotionalBanners`),
+  rendered in the `App.tsx` admin switch and added to `ADMIN_SECTIONS`. Admins can enable/disable the rotation, set how
+  many banners rotate (`rotationCount`), set the rotation interval in seconds, upload banner artwork (downscaled and
+  JPEG-compressed in-browser to a data URL via canvas, so no new upload endpoint is needed), edit any stored banner
+  (headline, supporting line, CTA, link, order, active flag) and store up to 100 banners. New `arb-promo-*` styles live
+  in `client/src/theme-system.css`.
+- **Backend.** Shared contract `shared/promotional-banners.ts` (limits, normalisation, image/link validation); server
+  module `server/promotionalBanners.ts`; tRPC procedures in `server/routers.ts`
+  (`customer.promotionalBanners` protected query; `adminOperations.promotionalBanners`,
+  `savePromotionalBannerSettings`, `savePromotionalBanner`, `deletePromotionalBanner` admin procedures). The rotation
+  policy is stored in the `customer.promotionalBanners` app setting; the banners themselves use a new
+  `promotional_banners` table (`longtext` image column) added by `drizzle/0137_promotional_banners.sql` +
+  `drizzle/meta/_journal.json` (idx 101), with `server/db.ts` helpers and `drizzle/schema.ts` types. The migration seeds
+  two starter banners pointing at the hosted assets `client/public/promotional/mining-rewards.jpg` and
+  `client/public/promotional/welcome-bonus.jpg` (AI-generated 16:9 promo imagery).
+- Verification: `pnpm check` (tsc) exit 0; `pnpm test` 250 files / 2157 passed / 42 skipped (incl. the new
+  `server/promotional-banners.contract.test.ts` and the new admin-navigation assertion); `pnpm build` exit 0.
+
 ## 2026-12-01 (fix / customer portal) — personal details styling pass: consistent padding
 
 Owner: "improve on the styling, it's still not well styled, especially the various paddings."

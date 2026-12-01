@@ -708,6 +708,13 @@
       "when": 1794484800018,
       "tag": "0136_tender_paraguay_expansion",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1794484800019,
+      "tag": "0137_promotional_banners",
+      "breakpoints": true
     }
   ]
 }
