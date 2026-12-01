@@ -7,8 +7,8 @@
 ## Current status
 
 - Branch: `main`
-- Last completed stage: **Stage 3 — Apply sector art to catalogue cards** (shared `<SectorArt>` helper + wiring across every customer desk and the admin company catalogue + wiring regression test).
-- Next action: **Stage 4 — Final verification & release**.
+- Last completed stage: **Stage 4 — Final verification & release** (all stages green: theme, library, wiring).
+- Next action: programme complete unless the owner requests further changes (e.g. exact hex values from theme1.png, or a full-width admin banner).
 - Decisions confirmed by the owner:
   1. Sector images = **procedural SVG library** (offline, license-free, tiny). No remote photo API.
   2. Clean-Light gets the new design but the platform default stays **`original`**.
@@ -103,9 +103,10 @@ Raw extraction is committed at `docs/theme1-palette.json`. Summary (light theme)
       and renders `<SectorArt>`.
 - [x] `pnpm check` (0) && `pnpm test` (253 files / 2188 passed / 42 skipped) && `pnpm build` (0) green → commit → push.
 
-### [ ] Stage 4 — Final verification & release
-- [ ] `pnpm check`, `pnpm test`, `pnpm build` all green.
-- [ ] Append a dated entry to `progress.md`; commit; push `main`.
+### [x] Stage 4 — Final verification & release
+- [x] `pnpm check` (0), `pnpm test` (253 files / 2188 passed / 42 skipped), `pnpm build` (0) all green.
+- [x] Append a dated entry to `progress.md`; commit; push `main`.
+- [x] Verified the 10,000-SVG library is emitted to `dist/public/assets/sector-art` on build.
 
 ## How to continue on a fresh prompt
 

@@ -6811,3 +6811,16 @@ Changes:
 - `server/sector-art-desk-wiring.contract.test.ts` (new): asserts every listed desk imports the shared helper and renders `<SectorArt>`, and that the helper resolves through the library and ships the frame/thumb classes.
 
 Verification: `pnpm check` (`tsc --noEmit`) clean; `pnpm test` 253 files passed / 9 skipped, 2188 tests passed / 42 skipped; `pnpm build` clean (existing large-chunk warning only), emitting the rebuilt desk chunks. No financial, ledger or admin-economics behaviour changed. The application is served from the built `dist/public` bundle, so a running instance shows these changes only after a rebuild and restart (or a redeploy from this commit).
+
+## 2026-12-02 — Clean-Light redesign + 10,000-image sector art library — Stage 4: final verification & release
+
+Closing stage of the theme + sector-art programme (`docs/THEME_AND_SECTOR_ART_ROADMAP.md`, now fully ticked). All three prior stages are on `main` — Stage 1 theme redesign (`4813c2e7`), Stage 2 library (`f4c9b39a`), Stage 3 wiring (`73a186d9`).
+
+Verification (full, on `main`):
+- `pnpm check` (`tsc --noEmit`) — exit 0.
+- `pnpm test` — 253 files passed / 9 skipped; 2,188 tests passed / 42 skipped.
+- `pnpm build` — exit 0 (only the pre-existing "chunks larger than 500 kB" warning); the full library is emitted to `dist/public/assets/sector-art` (126 entries: 125 sector folders + `manifest.json`, e.g. `solar/` holds 80 SVGs).
+
+Programme summary: Clean-Light now matches `theme1.png` (white surfaces `#ffffff`, canvas `#f4f6fa`, forest-green primary `#0b3d2b`, gold accent `#d8a028`); the platform default theme remains `original`. A license-free, offline procedural library of 10,000 SVGs (125 sectors × 80) is committed and resolved per record by `(hash(industry) + hash(industry+seed)) mod 80`, so records of one industry rotate through images and repeats are unnoticeable. Every customer catalogue desk and the admin company catalogue render a `<SectorArt>` image.
+
+Next action: none outstanding — the programme is complete. A running instance only reflects these changes after a rebuild + restart (or redeploy from `main`). If the owner later supplies exact hex values from `theme1.png`, update `docs/theme1-palette.json`, the Stage 1 tokens in `client/src/theme-system.css`, and recompute the design-system contrast tests.
