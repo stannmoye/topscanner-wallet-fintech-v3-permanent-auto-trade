@@ -1,3 +1,30 @@
+## 2026-12-02 (feat / theme) — Clean-Light theme redesign to match `theme1.png` (Stage 1 of the theme + sector-art programme)
+
+Owner: "make major improvement to the theme starting from the clean light theme … use this design from the image
+[theme1.png] to make it look exactly as our clean light theme. Copy every color used."
+
+Handoff/roadmap: `docs/THEME_AND_SECTOR_ART_ROADMAP.md` (living doc; update it + commit/push after every stage).
+Palette source of truth: `docs/theme1-palette.json`.
+
+- **Design identity** — reproduced theme1.png's palette programmatically (PIL): white surfaces (`#ffffff`), light
+  blue-grey canvas (`#f4f6fa`), **deep forest-green primary** (`#0b3d2b`), **gold accent** (`#d8a028`) and a
+  forest-tinted text ramp. Clean-Light token block in `client/src/theme-system.css` now carries this palette plus
+  new optional tokens (`--arb-color-surface-sunken/-border-strong/-accent-soft/-gold`).
+- **Legacy bridge** — the `--ux-*` / `--bg/--panel/--line/--mint/--blue` bridge for clean-light was remapped to the
+  same values, so every legacy portal screen that still reads the old variables recolours too.
+- **Customer portal** — `client/src/customer-theme-overrides.css` clean-light surfaces, shadows, rails, tables and
+  primary buttons recoloured (old blue `#176bdb`/`#145fc4` → forest `#0b3d2b`); hero gradient in
+  `client/src/customer-reference.css` now white→forest-tint.
+- **Auth/gateway** — all hard-coded clean-light blue auth colours in `theme-system.css` remapped to forest green;
+  no `#176bdb`/`#145fc4`/`#172438`/`#35465d`/`#5f7087`/`#f4f7fb`/`#d5deea` remain anywhere in the repo.
+- **Swatch + docs preview** — `.arb-theme-swatch-clean-light` and the static concept preview
+  `docs/theme-previews/03-clean-light.svg` recoloured to the new identity.
+- **Default theme unchanged** — the platform default stays `original` (owner decision); only Clean-Light is redesigned.
+- **Checks** — `pnpm check` exit 0; `pnpm test` 251 files / 2179 passed / 42 skipped (all contrast + theme-policy
+  contracts green); `pnpm build` exit 0. Contrast: every token ≥ WCAG AA (text-muted 5.24:1 on canvas).
+- **Next** — Stage 2: programme-generated ~10,000 sector SVGs (`shared/sector-art.ts` + generator + manifest +
+  deterministic industry→image resolver + contract test).
+
 ## 2026-12-02 (feat / admin + customer portal) — Bonus & Promo Code programme with its own admin submenu
 
 Owner: "… the bonus on the banner where admin can generate bonus either to be used by all customers or to be used only

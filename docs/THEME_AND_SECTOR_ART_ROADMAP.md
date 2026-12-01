@@ -7,8 +7,8 @@
 ## Current status
 
 - Branch: `main`
-- Last completed stage: **Stage 0 — Reconnaissance & palette** (this doc).
-- Next action: **Stage 1 — Clean-Light theme redesign**.
+- Last completed stage: **Stage 1 — Clean-Light theme redesign** (forest-green + gold, matching `theme1.png`).
+- Next action: **Stage 2 — Sector image library (~10,000 SVGs)**.
 - Decisions confirmed by the owner:
   1. Sector images = **procedural SVG library** (offline, license-free, tiny). No remote photo API.
   2. Clean-Light gets the new design but the platform default stays **`original`**.
@@ -65,12 +65,14 @@ Raw extraction is committed at `docs/theme1-palette.json`. Summary (light theme)
 - [x] Extract theme1 palette (`docs/theme1-palette.json`).
 - [x] Write this roadmap.
 
-### [ ] Stage 1 — Clean-Light theme redesign (match theme1.png)
-- [ ] Update `:root[data-arb-theme="clean-light"]` `--arb-color-*` tokens (both blocks) + legacy `--ux-*`/`--bg-*` bridge.
-- [ ] Update the `clean-light` swatch preview in `theme-system.css` (`.arb-theme-swatch-clean-light`).
-- [ ] Update `client/src/customer-theme-overrides.css` clean-light surfaces/shadows.
-- [ ] Keep all design-system/theme-policy tests green (recompute contrast; adjust values if any token fails).
-- [ ] `pnpm check && pnpm test` green → commit → push.
+### [x] Stage 1 — Clean-Light theme redesign (match theme1.png)
+- [x] Update `:root[data-arb-theme="clean-light"]` `--arb-color-*` tokens (both blocks) + legacy `--ux-*`/`--bg-*` bridge.
+- [x] Update the `clean-light` swatch preview in `theme-system.css` (`.arb-theme-swatch-clean-light`).
+- [x] Update `client/src/customer-theme-overrides.css` + `customer-reference.css` clean-light surfaces/shadows.
+- [x] Remap the hard-coded clean-light auth/gateway colours (were blue `#176bdb`/`#145fc4` → forest `#0b3d2b`).
+- [x] Recolour the static preview `docs/theme-previews/03-clean-light.svg`.
+- [x] Keep all design-system/theme-policy tests green (contrast recomputed; all tokens ≥ AA).
+- [x] `pnpm check && pnpm test` green → commit → push.
 
 ### [ ] Stage 2 — Sector image library (~10,000 SVGs)
 - [ ] `shared/sector-art.ts`: sector taxonomy (≈120 sectors), `SECTOR_ART_COUNT` math, deterministic

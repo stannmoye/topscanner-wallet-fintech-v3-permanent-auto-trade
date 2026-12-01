@@ -2042,7 +2042,7 @@
 :root[data-arb-theme="clean-light"] .customer-portal .customer-market-hero,
 :root[data-arb-theme="clean-light"] .customer-portal .customer-hero-panel,
 :root[data-arb-theme="clean-light"] .customer-portal .customer-console-panel {
-  background: linear-gradient(135deg, #ffffff, #edf2f8) !important; border-color: var(--arb-color-border) !important; color: var(--arb-color-text) !important;
+  background: linear-gradient(135deg, #ffffff, #eef4f1) !important; border-color: var(--arb-color-border) !important; color: var(--arb-color-text) !important;
 }
 :root[data-arb-theme] .customer-portal .customer-primary-menu-scrim { background: color-mix(in srgb, var(--arb-color-canvas) 72%, transparent) !important; backdrop-filter: blur(5px); }
 :root[data-arb-theme] .customer-portal .admin-slide-drawer {
