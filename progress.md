@@ -1,3 +1,41 @@
+## 2026-12-02 (feat / admin + customer portal) — Bonus & Promo Code programme with its own admin submenu
+
+Owner: "… the bonus on the banner where admin can generate bonus either to be used by all customers or to be used only
+once, when bonus will expire, how much in bonus in credit or in percentage … make it very advanced on the admin side,
+make it its own submenu with so much features … let admin be able to generate bulk bonus or different types of bonus.
+Add 7 new ideas from your idea … the promo code must be unique generated attractive code that look professional."
+
+- **Shared contract** `shared/bonuses.ts` (Node/DB-free, runs in the browser): the 11-type catalogue
+  (`universal`, `single_use`, `welcome`, `voucher`, and the **7 new ideas** — `deposit_match`, `referral`,
+  `loyalty_tier`, `milestone`, `cashback`, `flash_drop`, `seasonal`, each flagged `newIdea:true`), a professional
+  promo-code generator `generateBonusCode(type, extra)` (type prefix + 2–4 dash groups of four glyphs from a 32-char
+  alphabet with I/O/0/1 removed, `crypto.getRandomValues`), normalisation/validation for campaigns and the banner
+  policy, and the reward/eligibility arithmetic `computeBonusCreditMinor` (fixed credit or capped percentage of an
+  admin base), `resolveBonusCampaignStatus`, `bonusRemainingRedemptions`, `evaluateBonusEligibility`.
+- **Data layer** `drizzle/schema.ts` (`bonusCampaigns`, `bonusRedemptions`) + idempotent `drizzle/0138_bonus_promo_codes.sql`
+  (journal idx 102) seeds two example codes **inactive**. `server/db.ts` adds the store functions plus
+  `redeemBonusCampaign`, an atomic, `FOR UPDATE`-locked, idempotency-keyed redemption that credits the wallet and writes
+  one `balance_ledger` row (`bonus_credit`) and one `bonus_redemptions` row, incrementing `usedCount` in the same tx.
+- **Server service** `server/bonuses.ts` + tRPC: customer `customer.bonuses` / `customer.redeemBonus`; admin sub-router
+  `bonuses.state` / `saveSettings` / `previewCode` / `saveCampaign` / `deleteCampaign` / `generateBulk` (bulk mints up
+  to 500 distinct codes in one audited batch).
+- **Admin submenu** — new top-level "Bonus & Promo Codes" group in `client/src/admin-navigation.ts`
+  (`client/src/components/AdminBonuses.tsx`): banner policy (enabled/headline/subheading/reveal codes), the 11-type
+  designer, universal-vs-single-use scope, credit-or-percentage reward with currency + credit bucket
+  (promotional/available), per-customer limit, global claim cap, minimum funded balance, opens/expires window, live
+  status per code, campaign library (edit/pause/activate/delete), bulk generation and a redemption ledger.
+- **Customer side** `client/src/components/CustomerBonuses.tsx` on the rail (below the promo banner): each claimable
+  offer with type, reward, remaining claims and expiry, a Claim button plus a manual code-entry row, and honest
+  blocked reasons; wired into `client/src/App.tsx` (lazy imports, `ADMIN_SECTIONS`, admin render, customer rail) with
+  rail + admin styles appended to `client/src/customer-reference.css`.
+- Regression coverage: new `server/bonuses.contract.test.ts` (18 tests) — the 11 types incl. the 7 new ideas, distinct
+  prefixes, code format/entropy/normalisation, spec clamping, single-use ⇒ one-claim cap, credit + capped-percentage
+  arithmetic, status/remaining, eligibility reasons and banner-policy fallback.
+- Verification: `pnpm check` exit 0; `pnpm test` 251 files / 2179 passed / 42 skipped; `pnpm build` exit 0.
+- Note (pre-existing, not from this change): `scripts/apply-portal-migrations-safety.test.mjs` still asserts the journal
+  ends at `0128_tender_weekly_ingest`, but the canonical journal already ended at `0137_promotional_banners` before this
+  work; that test lives in the installer-only suite (`vitest.installer.config.ts`) and is not run by `pnpm test`/CI.
+
 ## 2026-12-02 (feat / customer + admin portal) — 1–3 stacked banners and responsive rail advert sizing
 
 Owner: "on mobile view the banner does not cover the space properly, also on desktop view maybe we can increase the

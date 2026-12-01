@@ -13,6 +13,7 @@ import {
   FileText,
   Gauge,
   Gavel,
+  Gift,
   Globe2,
   HandCoins,
   History,
@@ -229,6 +230,16 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
     { id: "promotional-banners", target: "promotionalBanners", label: "Promotional Banners", detail: "Rotating promotion banners shown in the customer rail, with rotation speed and up to 100 stored banners", icon: Sparkles, children: [
       { label: "Rotation policy", detail: "Switch the rotation on or off, choose how many banners rotate and how often they change" },
       { label: "Banner library", detail: "Upload, edit and remove banners — up to 100 stored in rotation" },
+    ]},
+  ]},
+  { id: "bonuses", label: "Bonus & Promo Codes", detail: "Mint universal or single-use promo codes, credit or percentage rewards, bulk batches and the customer banner", items: [
+    { id: "bonus-programme", target: "bonuses", label: "Bonus Programme", detail: "Design, schedule and publish bonus codes with expiry, budgets and the customer banner policy", icon: Gift, children: [
+      { label: "Banner policy", detail: "Headline, subheading and whether the customer rail reveals claimable codes" },
+      { label: "Campaign designer", detail: "Eleven bonus types, universal or single-use scope, fixed credit or capped percentage" },
+      { label: "Bulk generation", detail: "Mint up to 500 distinct codes in one audited batch" },
+      { label: "Eligibility & budgets", detail: "Per-customer limits, global claim caps, minimum funded balance and value caps" },
+      { label: "Scheduling & expiry", detail: "Open and expiry windows with honest live status per code" },
+      { label: "Redemption ledger", detail: "Every claim with the customer, code, credit and bucket" },
     ]},
   ]},
   { id: "integrations", label: "Integrations", detail: "Providers and operational readiness", items: [

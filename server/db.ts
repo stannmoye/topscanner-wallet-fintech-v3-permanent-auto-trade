@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte
 import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
 import { createPool, type Pool } from "mysql2/promise";
 import { ENV } from "./_core/env";
-import { InsertUser, appSettings, authEmailTokens, customerBalances, customerEmailPreferences, customerNotifications, customerPackageSubscriptions, packages, customerSessions, customerTotpAuthenticators, customerWalletPreferences, customerPersonalDetails, currencyRegistry, fxRateSnapshots, customerControls, emailOutbox, kycProfiles, payoutRequests, notificationCampaigns, notificationCampaignDeliveries, customerOpportunityRules, opportunityDeliveryEvents, opportunityDeliveryIdempotency, opportunityOffers, opportunityPackagePolicies, opportunityPopupEvents, opportunityGenerationTemplates, opportunityGenerationAssignments, opportunityGenerationBatches, balanceLedger, tradingTierQualificationJobs, tradingPackageFeePolicyVersions, adminWalletAdjustmentIdempotency, stakePositions, tradePositions, tradePublicIds, tradeRewardReservations, tradeSettlementReferenceClaims, tradeLifecycleEvents, settlementEvidenceRecords, settlementEvidenceAuditEvents, users, v5AuditEvents, v5Wallets, missedOpportunities, opportunityPopupDaily, opportunityDeliveryHistory, tradeSettlementRecoveryCases, marketSnapshots, promotionalBanners } from "../drizzle/schema";
+import { InsertUser, appSettings, authEmailTokens, customerBalances, customerEmailPreferences, customerNotifications, customerPackageSubscriptions, packages, customerSessions, customerTotpAuthenticators, customerWalletPreferences, customerPersonalDetails, currencyRegistry, fxRateSnapshots, customerControls, emailOutbox, kycProfiles, payoutRequests, notificationCampaigns, notificationCampaignDeliveries, customerOpportunityRules, opportunityDeliveryEvents, opportunityDeliveryIdempotency, opportunityOffers, opportunityPackagePolicies, opportunityPopupEvents, opportunityGenerationTemplates, opportunityGenerationAssignments, opportunityGenerationBatches, balanceLedger, tradingTierQualificationJobs, tradingPackageFeePolicyVersions, adminWalletAdjustmentIdempotency, stakePositions, tradePositions, tradePublicIds, tradeRewardReservations, tradeSettlementReferenceClaims, tradeLifecycleEvents, settlementEvidenceRecords, settlementEvidenceAuditEvents, users, v5AuditEvents, v5Wallets, missedOpportunities, opportunityPopupDaily, opportunityDeliveryHistory, tradeSettlementRecoveryCases, marketSnapshots, promotionalBanners, bonusCampaigns, bonusRedemptions } from "../drizzle/schema";
 import { consumeTotpRecoveryCode, decryptTotpSecret, encryptTotpSecret, generateTotpRecoveryCodes, generateTotpSecret, hashTotpRecoveryCode, totpProvisioningUri, verifyTotpCode } from "./modules/totp";
 import { calculateTradeSettlement } from "./modules/trade-settlement";
 import { calculateAutomaticTradeDebit, calculateAutomaticTradeCredit } from "./modules/automatic-trade-lifecycle-math";
@@ -378,6 +378,438 @@ export async function deletePromotionalBannerById(id: number): Promise<boolean> 
   const db = await getDb(); if (!db) throw new Error("Database is not available");
   const result = await db.delete(promotionalBanners).where(eq(promotionalBanners.id, id));
   return Number(result[0]?.affectedRows ?? 0) > 0;
+}
+
+// ---------------------------------------------------------------------------
+// Bonus & promo-code programme
+// ---------------------------------------------------------------------------
+
+function toIsoOrNull(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  const date = value instanceof Date ? value : new Date(String(value));
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+}
+
+export type BonusCampaignRecord = {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  bonusType: string;
+  redemptionScope: string;
+  valueType: string;
+  currency: string;
+  valueMinor: number | null;
+  valuePercentBps: number | null;
+  percentageBaseMinor: number | null;
+  maxCreditMinor: number | null;
+  creditBucket: string;
+  minBalanceMinor: number | null;
+  perCustomerLimit: number;
+  maxRedemptions: number | null;
+  usedCount: number;
+  startsAt: string | null;
+  expiresAt: string | null;
+  isActive: boolean;
+  bannerText: string;
+  batchId: string | null;
+  batchLabel: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+};
+
+function mapBonusCampaignRow(row: typeof bonusCampaigns.$inferSelect): BonusCampaignRecord {
+  return {
+    id: row.id,
+    code: row.code,
+    name: row.name,
+    description: row.description ?? "",
+    bonusType: row.bonusType,
+    redemptionScope: row.redemptionScope,
+    valueType: row.valueType,
+    currency: row.currency,
+    valueMinor: row.valueMinor === null || row.valueMinor === undefined ? null : Number(row.valueMinor),
+    valuePercentBps: row.valuePercentBps === null || row.valuePercentBps === undefined ? null : Number(row.valuePercentBps),
+    percentageBaseMinor: row.percentageBaseMinor === null || row.percentageBaseMinor === undefined ? null : Number(row.percentageBaseMinor),
+    maxCreditMinor: row.maxCreditMinor === null || row.maxCreditMinor === undefined ? null : Number(row.maxCreditMinor),
+    creditBucket: row.creditBucket,
+    minBalanceMinor: row.minBalanceMinor === null || row.minBalanceMinor === undefined ? null : Number(row.minBalanceMinor),
+    perCustomerLimit: Number(row.perCustomerLimit),
+    maxRedemptions: row.maxRedemptions === null || row.maxRedemptions === undefined ? null : Number(row.maxRedemptions),
+    usedCount: Number(row.usedCount),
+    startsAt: toIsoOrNull(row.startsAt),
+    expiresAt: toIsoOrNull(row.expiresAt),
+    isActive: Boolean(row.isActive),
+    bannerText: row.bannerText ?? "",
+    batchId: row.batchId ?? null,
+    batchLabel: row.batchLabel ?? null,
+    createdAt: toIsoOrNull(row.createdAt),
+    updatedAt: toIsoOrNull(row.updatedAt),
+  };
+}
+
+export async function listBonusCampaigns(): Promise<BonusCampaignRecord[]> {
+  const db = await getDb(); if (!db) return [];
+  const rows = await db.select().from(bonusCampaigns)
+    .orderBy(desc(bonusCampaigns.createdAt), desc(bonusCampaigns.id));
+  return rows.map(mapBonusCampaignRow);
+}
+
+export async function findBonusCampaignByCode(code: string): Promise<BonusCampaignRecord | null> {
+  const db = await getDb(); if (!db) return null;
+  const row = (await db.select().from(bonusCampaigns)
+    .where(eq(bonusCampaigns.code, code.toUpperCase())).limit(1))[0];
+  return row ? mapBonusCampaignRow(row) : null;
+}
+
+export async function bonusCodeExists(code: string): Promise<boolean> {
+  const db = await getDb(); if (!db) return false;
+  const row = (await db.select({ id: bonusCampaigns.id }).from(bonusCampaigns)
+    .where(eq(bonusCampaigns.code, code.toUpperCase())).limit(1))[0];
+  return Boolean(row);
+}
+
+export type BonusCampaignWrite = {
+  id?: number;
+  code: string;
+  name: string;
+  description: string;
+  bonusType: string;
+  redemptionScope: string;
+  valueType: string;
+  currency: string;
+  valueMinor: number | null;
+  valuePercentBps: number | null;
+  percentageBaseMinor: number | null;
+  maxCreditMinor: number | null;
+  creditBucket: string;
+  minBalanceMinor: number | null;
+  perCustomerLimit: number;
+  maxRedemptions: number | null;
+  startsAt: string | null;
+  expiresAt: string | null;
+  isActive: boolean;
+  bannerText: string;
+  batchId?: string | null;
+  batchLabel?: string | null;
+};
+
+function bonusCampaignValues(input: BonusCampaignWrite) {
+  return {
+    code: input.code.toUpperCase(),
+    name: input.name,
+    description: input.description,
+    bonusType: input.bonusType,
+    redemptionScope: input.redemptionScope,
+    valueType: input.valueType,
+    currency: input.currency.toUpperCase(),
+    valueMinor: input.valueMinor,
+    valuePercentBps: input.valuePercentBps,
+    percentageBaseMinor: input.percentageBaseMinor,
+    maxCreditMinor: input.maxCreditMinor,
+    creditBucket: input.creditBucket,
+    minBalanceMinor: input.minBalanceMinor,
+    perCustomerLimit: input.perCustomerLimit,
+    maxRedemptions: input.maxRedemptions,
+    startsAt: input.startsAt ? new Date(input.startsAt) : null,
+    expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
+    isActive: input.isActive,
+    bannerText: input.bannerText,
+    batchId: input.batchId ?? null,
+    batchLabel: input.batchLabel ?? null,
+  };
+}
+
+export async function saveBonusCampaign(input: BonusCampaignWrite & { updatedBy: number }): Promise<BonusCampaignRecord> {
+  const db = await getDb(); if (!db) throw new Error("Database is not available");
+  const values = bonusCampaignValues(input);
+  if (input.id) {
+    const existing = (await db.select().from(bonusCampaigns).where(eq(bonusCampaigns.id, input.id)).limit(1))[0];
+    if (!existing) throw new Error("That bonus no longer exists. Refresh and try again.");
+    await db.update(bonusCampaigns).set(values).where(eq(bonusCampaigns.id, input.id));
+    const updated = (await db.select().from(bonusCampaigns).where(eq(bonusCampaigns.id, input.id)).limit(1))[0];
+    return mapBonusCampaignRow(updated);
+  }
+  const result = await db.insert(bonusCampaigns).values({ ...values, createdBy: input.updatedBy });
+  const insertedId = Number(result[0].insertId);
+  const created = (await db.select().from(bonusCampaigns).where(eq(bonusCampaigns.id, insertedId)).limit(1))[0];
+  return mapBonusCampaignRow(created);
+}
+
+/** Insert many freshly generated codes for one bulk run inside a single transaction. */
+export async function bulkSaveBonusCampaigns(
+  rows: Array<BonusCampaignWrite & { code: string }>,
+  updatedBy: number,
+): Promise<BonusCampaignRecord[]> {
+  const db = await getDb(); if (!db) throw new Error("Database is not available");
+  if (!rows.length) return [];
+  return db.transaction(async (tx) => {
+    const created: BonusCampaignRecord[] = [];
+    for (const row of rows) {
+      const result = await tx.insert(bonusCampaigns).values({ ...bonusCampaignValues(row), createdBy: updatedBy });
+      const insertedId = Number(result[0].insertId);
+      const createdRow = (await tx.select().from(bonusCampaigns).where(eq(bonusCampaigns.id, insertedId)).limit(1))[0];
+      created.push(mapBonusCampaignRow(createdRow));
+    }
+    return created;
+  });
+}
+
+export async function deleteBonusCampaignById(id: number): Promise<boolean> {
+  const db = await getDb(); if (!db) throw new Error("Database is not available");
+  const result = await db.delete(bonusCampaigns).where(eq(bonusCampaigns.id, id));
+  return Number(result[0]?.affectedRows ?? 0) > 0;
+}
+
+/** The customer's funded wallet holdings in a currency: withdrawable available plus locked capital. */
+export async function getCustomerFundedBalanceMinor(userId: number, currency: string): Promise<number> {
+  const db = await getDb(); if (!db) return 0;
+  const row = (await db.select().from(customerBalances)
+    .where(and(eq(customerBalances.userId, userId), eq(customerBalances.currency, currency.toUpperCase())))
+    .limit(1))[0];
+  if (!row) return 0;
+  return Number(row.availableMinor || 0) + Number(row.lockedMinor || 0);
+}
+
+export async function countCustomerBonusRedemptions(campaignId: number, userId: number): Promise<number> {
+  const db = await getDb(); if (!db) return 0;
+  const row = (await db.select({ total: count() }).from(bonusRedemptions)
+    .where(and(eq(bonusRedemptions.campaignId, campaignId), eq(bonusRedemptions.userId, userId))))[0];
+  return Number(row?.total ?? 0);
+}
+
+export type BonusRedemptionResult = {
+  success: true;
+  redemptionId: number;
+  campaignId: number;
+  code: string;
+  currency: string;
+  creditedMinor: number;
+  valueType: string;
+  creditBucket: string;
+  ledgerId: number;
+  idempotentReplay?: boolean;
+};
+
+/**
+ * Redeem one bonus code for a customer. Every rule — active state, window,
+ * global cap, per-customer limit and funded-balance gate — is re-checked under
+ * row locks inside one transaction, and the wallet credit, ledger entry,
+ * redemption record and claim counter all commit or roll back together so a
+ * retry, restart or concurrent claim can never double-credit.
+ */
+export async function redeemBonusCampaign(input: {
+  userId: number;
+  code: string;
+  idempotencyKey: string;
+  campaignId: number;
+  creditMinor: number;
+}): Promise<BonusRedemptionResult> {
+  const db = await getDb(); if (!db) throw new Error("Database is not available");
+  const idempotencyKey = String(input.idempotencyKey ?? "").trim();
+  if (!/^[A-Za-z0-9._:-]{8,160}$/.test(idempotencyKey)) throw new Error("A valid redemption idempotency key is required.");
+  const code = input.code.toUpperCase();
+  return db.transaction(async (tx) => {
+    const prior = (await tx.select().from(bonusRedemptions)
+      .where(eq(bonusRedemptions.idempotencyKey, idempotencyKey)).limit(1).for("update"))[0];
+    if (prior) {
+      return {
+        success: true as const,
+        redemptionId: prior.id,
+        campaignId: prior.campaignId,
+        code: prior.code,
+        currency: prior.currency,
+        creditedMinor: Number(prior.creditedMinor),
+        valueType: prior.valueType,
+        creditBucket: prior.creditBucket,
+        ledgerId: Number(prior.ledgerId ?? 0),
+        idempotentReplay: true,
+      };
+    }
+
+    // Lock the campaign row so its claim counter is authoritative under contention.
+    const campaignRow = (await tx.select().from(bonusCampaigns)
+      .where(eq(bonusCampaigns.id, input.campaignId)).limit(1).for("update"))[0];
+    if (!campaignRow) throw new Error("That promo code no longer exists.");
+    if (campaignRow.code.toUpperCase() !== code) throw new Error("That promo code no longer matches this bonus.");
+
+    const user = (await tx.select({ id: users.id, role: users.role, loginMethod: users.loginMethod })
+      .from(users).where(eq(users.id, input.userId)).limit(1).for("update"))[0];
+    if (!user) throw new Error("Customer account not found.");
+    if (user.role !== "user") throw new Error("Bonuses can be redeemed only by customer accounts.");
+    if (user.loginMethod === "closed") throw new Error("This account is closed and cannot redeem bonuses.");
+
+    const now = Date.now();
+    if (!campaignRow.isActive) throw new Error("This bonus is currently paused.");
+    if (campaignRow.startsAt && now < new Date(campaignRow.startsAt).getTime()) throw new Error("This bonus has not opened yet.");
+    if (campaignRow.expiresAt && now >= new Date(campaignRow.expiresAt).getTime()) throw new Error("This bonus has expired.");
+    const maxRedemptions = campaignRow.maxRedemptions === null || campaignRow.maxRedemptions === undefined ? null : Number(campaignRow.maxRedemptions);
+    const usedCount = Number(campaignRow.usedCount);
+    if (maxRedemptions !== null && usedCount >= maxRedemptions) throw new Error("This bonus has been fully claimed.");
+
+    const priorCount = Number((await tx.select({ total: count() }).from(bonusRedemptions)
+      .where(and(eq(bonusRedemptions.campaignId, campaignRow.id), eq(bonusRedemptions.userId, input.userId))))[0]?.total ?? 0);
+    const perCustomerLimit = Number(campaignRow.perCustomerLimit);
+    if (priorCount >= perCustomerLimit) throw new Error("You have already redeemed this bonus.");
+
+    const currency = String(campaignRow.currency).toUpperCase();
+    const balance = (await tx.select().from(customerBalances)
+      .where(and(eq(customerBalances.userId, input.userId), eq(customerBalances.currency, currency)))
+      .limit(1).for("update"))[0];
+    const fundedMinor = balance ? Number(balance.availableMinor || 0) + Number(balance.lockedMinor || 0) : 0;
+    const minBalanceMinor = campaignRow.minBalanceMinor === null || campaignRow.minBalanceMinor === undefined ? null : Number(campaignRow.minBalanceMinor);
+    if (minBalanceMinor !== null && minBalanceMinor > 0 && fundedMinor < minBalanceMinor) {
+      throw new Error(`Fund your ${currency} wallet to the required minimum to unlock this bonus.`);
+    }
+
+    const creditedMinor = Math.round(input.creditMinor);
+    if (!Number.isSafeInteger(creditedMinor) || creditedMinor <= 0) throw new Error("This bonus does not resolve to a positive credit.");
+    const bucket = String(campaignRow.creditBucket);
+    const withdrawable = bucket === "available";
+
+    if (balance) {
+      const available = Number(balance.availableMinor);
+      const promotional = Number(balance.promotionalMinor);
+      if (!Number.isSafeInteger(available) || !Number.isSafeInteger(promotional) ||
+          !Number.isSafeInteger(available + creditedMinor) ||
+          !Number.isSafeInteger(promotional + (withdrawable ? 0 : creditedMinor))) {
+        throw new Error("Wallet amounts are inconsistent or exceed safe integer precision.");
+      }
+      const updateSet: Record<string, unknown> = {
+        availableMinor: available + creditedMinor,
+        updatedAt: new Date(),
+      };
+      if (!withdrawable) updateSet.promotionalMinor = promotional + creditedMinor;
+      const updated = await tx.update(customerBalances).set(updateSet).where(eq(customerBalances.id, balance.id));
+      if (Number((updated as any)[0]?.affectedRows || 0) !== 1) throw new Error("The wallet update did not affect exactly one row.");
+    } else {
+      await tx.insert(customerBalances).values({
+        userId: input.userId,
+        currency,
+        availableMinor: creditedMinor,
+        promotionalMinor: withdrawable ? 0 : creditedMinor,
+        earnedMinor: 0,
+      });
+    }
+
+    const ledgerResult = await tx.insert(balanceLedger).values({
+      userId: input.userId,
+      currency,
+      amountMinor: creditedMinor,
+      entryType: "bonus_credit",
+      reference: `bonus-${campaignRow.id}-${input.userId}-${crypto.randomUUID()}`,
+      withdrawable,
+    });
+    const ledgerId = Number(ledgerResult[0].insertId);
+
+    const redemptionResult = await tx.insert(bonusRedemptions).values({
+      campaignId: campaignRow.id,
+      code: campaignRow.code,
+      userId: input.userId,
+      currency,
+      creditedMinor,
+      valueType: String(campaignRow.valueType),
+      creditBucket: bucket,
+      ledgerId,
+      idempotencyKey,
+    });
+    const redemptionId = Number(redemptionResult[0].insertId);
+
+    const counterUpdate = await tx.update(bonusCampaigns)
+      .set({ usedCount: usedCount + 1 })
+      .where(eq(bonusCampaigns.id, campaignRow.id));
+    if (Number((counterUpdate as any)[0]?.affectedRows || 0) !== 1) throw new Error("The bonus claim counter did not update exactly one row.");
+
+    return {
+      success: true as const,
+      redemptionId,
+      campaignId: campaignRow.id,
+      code: campaignRow.code,
+      currency,
+      creditedMinor,
+      valueType: String(campaignRow.valueType),
+      creditBucket: bucket,
+      ledgerId,
+    };
+  });
+}
+
+export type BonusRedemptionEntry = {
+  id: number;
+  campaignId: number;
+  code: string;
+  userId: number;
+  currency: string;
+  creditedMinor: number;
+  valueType: string;
+  creditBucket: string;
+  createdAt: string | null;
+  customerName?: string | null;
+  customerEmail?: string | null;
+};
+
+export async function listBonusRedemptions(limit = 200): Promise<BonusRedemptionEntry[]> {
+  const db = await getDb(); if (!db) return [];
+  const safeLimit = Number.isSafeInteger(limit) ? Math.max(1, Math.min(500, limit)) : 200;
+  const rows = await db.select({
+    id: bonusRedemptions.id,
+    campaignId: bonusRedemptions.campaignId,
+    code: bonusRedemptions.code,
+    userId: bonusRedemptions.userId,
+    currency: bonusRedemptions.currency,
+    creditedMinor: bonusRedemptions.creditedMinor,
+    valueType: bonusRedemptions.valueType,
+    creditBucket: bonusRedemptions.creditBucket,
+    createdAt: bonusRedemptions.createdAt,
+    customerName: users.name,
+    customerEmail: users.email,
+  }).from(bonusRedemptions)
+    .leftJoin(users, eq(users.id, bonusRedemptions.userId))
+    .orderBy(desc(bonusRedemptions.createdAt), desc(bonusRedemptions.id))
+    .limit(safeLimit);
+  return rows.map((row) => ({
+    id: row.id,
+    campaignId: row.campaignId,
+    code: row.code,
+    userId: row.userId,
+    currency: row.currency,
+    creditedMinor: Number(row.creditedMinor),
+    valueType: row.valueType,
+    creditBucket: row.creditBucket,
+    createdAt: toIsoOrNull(row.createdAt),
+    customerName: row.customerName ?? null,
+    customerEmail: row.customerEmail ?? null,
+  }));
+}
+
+export async function listCustomerBonusRedemptions(userId: number, limit = 100): Promise<BonusRedemptionEntry[]> {
+  const db = await getDb(); if (!db) return [];
+  const safeLimit = Number.isSafeInteger(limit) ? Math.max(1, Math.min(200, limit)) : 100;
+  const rows = await db.select({
+    id: bonusRedemptions.id,
+    campaignId: bonusRedemptions.campaignId,
+    code: bonusRedemptions.code,
+    userId: bonusRedemptions.userId,
+    currency: bonusRedemptions.currency,
+    creditedMinor: bonusRedemptions.creditedMinor,
+    valueType: bonusRedemptions.valueType,
+    creditBucket: bonusRedemptions.creditBucket,
+    createdAt: bonusRedemptions.createdAt,
+  }).from(bonusRedemptions)
+    .where(eq(bonusRedemptions.userId, userId))
+    .orderBy(desc(bonusRedemptions.createdAt), desc(bonusRedemptions.id))
+    .limit(safeLimit);
+  return rows.map((row) => ({
+    id: row.id,
+    campaignId: row.campaignId,
+    code: row.code,
+    userId: row.userId,
+    currency: row.currency,
+    creditedMinor: Number(row.creditedMinor),
+    valueType: row.valueType,
+    creditBucket: row.creditBucket,
+    createdAt: toIsoOrNull(row.createdAt),
+  }));
 }
 
 export async function updateCompanyCatalogueAdminState(input: {

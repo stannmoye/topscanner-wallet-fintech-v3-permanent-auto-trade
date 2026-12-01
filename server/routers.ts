@@ -10,6 +10,7 @@ import { countCompanyReferences, findCompanyReferencesBySymbol, getCompanyRefere
 import { z } from "zod";
 import { communicationSettingsInput, getAdminCommunicationSettings, getCustomerCommunicationOptions, saveAdminCommunicationSettings, validateCommunicationSettingsInput } from "./communicationSettings";
 import { getAdminPromotionalBannerState, getCustomerPromotionalBanners, promotionalBannerInput, promotionalBannerSettingsInput, removeAdminPromotionalBanner, saveAdminPromotionalBanner, saveAdminPromotionalBannerSettings } from "./promotionalBanners";
+import { bonusBulkInput, bonusCampaignInput, bonusRedeemInput, bonusSettingsInput, generateAdminBulkBonuses, getAdminBonusState, getCustomerBonuses, previewAdminBonusCode, redeemCustomerBonus, removeAdminBonusCampaign, saveAdminBonusCampaign, saveAdminBonusSettings } from "./bonuses";
 import { TRPCError } from "@trpc/server";
 import { ACCOUNT_CLOSURE_TICKET_SUBJECT, AccountClosureDecisionError, applyAccountClosureDecision, assignSupportTicket, createAccountClosureTicket, listSupportAssignees, addTicketAttachment, addTicketMessage, adjustCustomerBalance, createAdminTradingPackage, broadcastCustomerNotification, listAdminNotificationCampaigns, retryNotificationCampaign, withdrawNotificationCampaign, createAdminCustomer, createNotification, createRiskReport, createTicket, deleteAdminCustomer, getCustomerTicket, getSupportTicketById, getAppSetting, getTradeSettlementPolicy, TradeTimingPolicyVersionConflictError, getTradeFeePolicy, getTradeAllocationControls, setTradeAllocationControls, listAdminTradingPackages, updateAdminTradingPackage, TradingPackageTermsVersionConflictError, getCustomerTradingEligibility, previewNextCustomerCompanySpotlight, getCustomerBalanceSummary, getCustomerFxRates, listCustomerWalletLedger, getCustomerWalletPreferences, getCustomerPayoutEligibility, getCustomerAuthenticatorStatus, startCustomerAuthenticatorEnrollment, confirmCustomerAuthenticatorEnrollment, generateCustomerAuthenticatorRecoveryCodes, startCustomerAuthenticatorRecoveryReplacement, startCustomerAuthenticatorReplacement, confirmCustomerAuthenticatorReplacement, createCustomerPayoutRequest, listCustomerPayoutRequests, cancelCustomerPayoutRequest, listAdminPayoutRequests, resolveCustomerPayoutRequest, getCustomerWithdrawalPinStatus, getCustomerWithdrawalPin, setCustomerWithdrawalPin, listCustomerWithdrawalPins, clearCustomerWithdrawalPin, manuallySettleTrade, listPendingSettlements, listTradeSettlementIntegrityIssues, listWalletLedgerReconciliation, markCustomerNotificationsRead, updateCustomerWalletPreferences, getCustomerPersonalDetails, updateCustomerPersonalDetails, getTicketUploadPolicy, setTradeSettlementPolicy, getNotificationCategoryVisibility, getCustomerNotificationUnreadCount, listCustomerNotificationPage, setNotificationCategoryVisibility, getUserById, getUserForSessionRevocation, listAdminCustomers, listAdminAuditEvents, listAdminRecentLedgerActivity, listAllTickets, listBalances, listCurrencies, listCustomerOpportunities, listCustomerSessions, listCustomerTickets, listCustomerNotifications, listNotifications, listNotificationEventCursor, listOpenOffers, listOpportunityPackagePolicies, listPersistedOpportunityPackagePolicies, listRiskReports, listTicketAttachments, listTicketMessages, listTrades, provisionSignupCredit, revokeCustomerSession, reopenSupportTicket, setAppSetting, updateCompanyCatalogueAdminState, updateAdminCustomer, updateCustomerControls, updateOpportunityPackagePolicies, upsertCustomerSession, upsertCurrency, listSettlementEvidence, submitSettlementEvidence, reviewSettlementEvidence } from "./db";
 import { allocateStake, cancelStake, getStakeDashboard, projectStake } from "./stakeEarn";
@@ -876,6 +877,16 @@ export const appRouter = router({
     }),
     communicationOptions: protectedProcedure.query(({ ctx }) => getCustomerCommunicationOptions(ctx.user.name, ctx.user.email)),
     promotionalBanners: protectedProcedure.query(() => getCustomerPromotionalBanners()),
+    bonuses: protectedProcedure.query(({ ctx }) => {
+      if (ctx.user.role !== "user") throw new TRPCError({ code: "FORBIDDEN", message: "The bonus programme is available to customer accounts." });
+      return getCustomerBonuses(ctx.user.id);
+    }),
+    redeemBonus: protectedProcedure
+      .input(bonusRedeemInput)
+      .mutation(({ ctx, input }) => {
+        if (ctx.user.role !== "user") throw new TRPCError({ code: "FORBIDDEN", message: "The bonus programme is available to customer accounts." });
+        return redeemCustomerBonus(ctx.user.id, input);
+      }),
     changePassword: protectedProcedure.input(z.object({
       currentPassword: z.string().min(1).max(200),
       newPassword: z.string().min(12).max(200),
@@ -2445,6 +2456,28 @@ export const appRouter = router({
     deletePromotionalBanner: adminProcedure
       .input(z.object({ id: z.number().int().positive() }))
       .mutation(({ input }) => removeAdminPromotionalBanner(input.id)),
+  }),
+
+  // The Bonus & Promo Code programme: administrators mint universal or
+  // single-use campaigns, fixed-credit or capped-percentage rewards, bulk code
+  // batches and the customer-banner policy. Customers redeem codes on the rail.
+  bonuses: router({
+    state: adminProcedure.query(() => getAdminBonusState()),
+    saveSettings: adminProcedure
+      .input(bonusSettingsInput)
+      .mutation(({ ctx, input }) => saveAdminBonusSettings(ctx.user.id, input)),
+    previewCode: adminProcedure
+      .input(z.object({ bonusType: z.string().trim().min(1).max(40) }))
+      .query(({ input }) => previewAdminBonusCode(input)),
+    saveCampaign: adminProcedure
+      .input(bonusCampaignInput)
+      .mutation(({ ctx, input }) => saveAdminBonusCampaign(ctx.user.id, input)),
+    deleteCampaign: adminProcedure
+      .input(z.object({ id: z.number().int().positive() }))
+      .mutation(({ input }) => removeAdminBonusCampaign(input.id)),
+    generateBulk: adminProcedure
+      .input(bonusBulkInput)
+      .mutation(({ ctx, input }) => generateAdminBulkBonuses(ctx.user.id, input)),
   }),
 
   // TODO: add feature routers here, e.g.

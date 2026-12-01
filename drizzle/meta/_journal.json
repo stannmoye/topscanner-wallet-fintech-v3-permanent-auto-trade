@@ -715,6 +715,13 @@
       "when": 1794484800019,
       "tag": "0137_promotional_banners",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1794484800020,
+      "tag": "0138_bonus_promo_codes",
+      "breakpoints": true
     }
   ]
 }

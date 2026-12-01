@@ -1896,3 +1896,71 @@ export const promotionalBanners = mysqlTable("promotional_banners", {
 
 export type PromotionalBannerRow = typeof promotionalBanners.$inferSelect;
 export type InsertPromotionalBannerRow = typeof promotionalBanners.$inferInsert;
+
+/**
+ * Admin-minted bonus campaigns surfaced on the customer rail. Each row is one
+ * professional promo code a customer can redeem; a universal code serves every
+ * customer under a per-customer limit, a single-use code is consumed by the
+ * first claim. `valueType` selects a fixed credit amount or a capped percentage
+ * of an administrator-defined base, and `expiresAt` bounds the campaign.
+ */
+export const bonusCampaigns = mysqlTable("bonus_campaigns", {
+  id: int("id").autoincrement().primaryKey(),
+  code: varchar("code", { length: 40 }).notNull().unique(),
+  name: varchar("name", { length: 160 }).notNull(),
+  description: text("description").notNull(),
+  bonusType: varchar("bonusType", { length: 40 }).notNull(),
+  redemptionScope: varchar("redemptionScope", { length: 20 }).notNull(),
+  valueType: varchar("valueType", { length: 20 }).notNull(),
+  currency: varchar("currency", { length: 12 }).notNull().default("USD"),
+  valueMinor: bigint("valueMinor", { mode: "number" }),
+  valuePercentBps: int("valuePercentBps"),
+  percentageBaseMinor: bigint("percentageBaseMinor", { mode: "number" }),
+  maxCreditMinor: bigint("maxCreditMinor", { mode: "number" }),
+  creditBucket: varchar("creditBucket", { length: 20 }).notNull().default("promotional"),
+  minBalanceMinor: bigint("minBalanceMinor", { mode: "number" }),
+  perCustomerLimit: int("perCustomerLimit").notNull().default(1),
+  maxRedemptions: int("maxRedemptions"),
+  usedCount: int("usedCount").notNull().default(0),
+  startsAt: timestamp("startsAt"),
+  expiresAt: timestamp("expiresAt"),
+  isActive: boolean("isActive").notNull().default(true),
+  bannerText: varchar("bannerText", { length: 300 }).notNull().default(""),
+  batchId: varchar("batchId", { length: 40 }),
+  batchLabel: varchar("batchLabel", { length: 120 }),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  typeIdx: index("bonus_campaigns_type_idx").on(table.bonusType, table.isActive),
+  batchIdx: index("bonus_campaigns_batch_idx").on(table.batchId),
+  expiryIdx: index("bonus_campaigns_expiry_idx").on(table.expiresAt),
+}));
+
+export type BonusCampaignRow = typeof bonusCampaigns.$inferSelect;
+export type InsertBonusCampaignRow = typeof bonusCampaigns.$inferInsert;
+
+/**
+ * Append-only record of every bonus redemption. Each row links the customer, the
+ * campaign code and the wallet-ledger entry the credit produced, and carries the
+ * idempotency key that makes a retried redemption safe.
+ */
+export const bonusRedemptions = mysqlTable("bonus_redemptions", {
+  id: int("id").autoincrement().primaryKey(),
+  campaignId: int("campaignId").notNull(),
+  code: varchar("code", { length: 40 }).notNull(),
+  userId: int("userId").notNull(),
+  currency: varchar("currency", { length: 12 }).notNull(),
+  creditedMinor: bigint("creditedMinor", { mode: "number" }).notNull(),
+  valueType: varchar("valueType", { length: 20 }).notNull(),
+  creditBucket: varchar("creditBucket", { length: 20 }).notNull(),
+  ledgerId: int("ledgerId"),
+  idempotencyKey: varchar("idempotencyKey", { length: 160 }).notNull().unique(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  campaignUserIdx: index("bonus_redemptions_campaign_user_idx").on(table.campaignId, table.userId),
+  userCreatedIdx: index("bonus_redemptions_user_created_idx").on(table.userId, table.createdAt),
+}));
+
+export type BonusRedemptionRow = typeof bonusRedemptions.$inferSelect;
+export type InsertBonusRedemptionRow = typeof bonusRedemptions.$inferInsert;
