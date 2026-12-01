@@ -1,3 +1,36 @@
+## 2026-12-01 (feat / customer portal) — personal details: hard refresh on save, flag country picker, optional address autocomplete
+
+Owner: "when I click edit and save it actually saved the details but it took me a hard refresh before I could see
+that the details was saved … make it do a hard refresh immediately the customer click save changes button also fix
+anything wrong with that page … for the country, rather than the customer to type the name of the country let the
+customer see all country names in the world with their flag icons as well … in the address I want it to use Google
+API for auto detecting addresses … but not fully enforced so even if the customer address is not on Google the
+customer can still enter their address normally … make it more advanced, improve the styling, add more features."
+
+- **Save now hard-refreshes immediately.** `CustomerPersonalDetailsContent`'s `updatePersonalDetails` `onSuccess`
+  calls `window.location.reload()` as soon as the save resolves, so the freshly persisted values are shown with no
+  manual refresh (matches the explicit owner request). **`client/src/App.tsx`.**
+- **Stale-values bug fixed.** The previous one-shot `seeded` flag blocked re-seeding, so background refetches (and
+  the post-edit view) kept showing pre-edit values until a hard reload. Replaced with a re-seed effect
+  (`useEffect(() => { if(!editing && details.data) seedFrom(details.data); }, [details.data, editing])`) so the form
+  always reflects the latest server record.
+- **Country field is now a searchable flag picker.** New `CustomerCountrySelect` renders every country/territory
+  from the existing `countryNames` data as a `role=listbox` combobox with the flag (`countryFlagEmoji`, a
+  regional-indicator emoji built from the ISO alpha-2 code) and the code. It still accepts free text, so a missing
+  entry never blocks a save; Enter picks the first match, Escape/blur closes. Read-only view shows "🏴 Flag  Name".
+- **Address field is now an optional Google autocomplete.** New `client/src/lib/address-autocomplete.ts` uses the
+  app's existing `window.__ARBITRADE_CONFIG__.googleMapsBrowserKey` (loading the `places` library) with a keyless
+  OpenStreetMap Nominatim fallback, so suggestions work with or without a Google key. `CustomerAddressField` wraps a
+  textarea with a debounced (360ms) lookup, abortable requests, a spinner, an attribution line, and a "your own
+  address is always accepted" hint. `fetchAddressSuggestions` never throws (returns `[]` on failure), so the
+  customer's typed address is always preserved. Covered by `client/src/lib/address-autocomplete.test.ts` (4 tests).
+- **More features / advanced polish.** Added a "details still to add" guidance banner, per-field on-file status
+  chips, unsaved-change count, profile-completion progress, plus Copy summary / Download profile / Refresh / Restore
+  saved / Cancel controls in the personal-details toolbar. New styles in `client/src/customer-reference.css`
+  (`customer-typeahead-*`, `customer-address-*`, `customer-personal-missing`) with mobile adjustments.
+- Verification: `pnpm check` (tsc) exit 0; `pnpm test` 2149 passed / 42 skipped (incl. the 4 new autocomplete tests);
+  `pnpm build:static` exit 0.
+
 ## 2026-12-01 (feat / customer portal) — collapsible welcome band with an arrow handle
 
 Owner: "add something like an arrow, when the arrow is clicked that fill container closes upward … then when the

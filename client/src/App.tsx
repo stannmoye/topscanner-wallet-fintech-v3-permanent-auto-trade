@@ -25,6 +25,7 @@ import { waitForPopupVisibility } from "./popup-visibility-confirmation";
 import { readStoredTimezone } from "@/lib/locale-preferences";
 import { isKnownTimezone } from "@/lib/timezones";
 import { resolveWalletStatusAmounts, walletStatusesNeedAlternation } from "./customer-wallet-status";
+import { addressProviderName, fetchAddressSuggestions, type AddressSuggestion } from "./lib/address-autocomplete";
 import { CustomerSlideMenu } from "@/components/CustomerSlideMenu";
 import { CustomerTradingEligibility } from "@/components/CustomerTradingEligibility";
 import { CustomerExchangeScanner } from "@/components/CustomerExchangeScanner";
@@ -217,6 +218,10 @@ const seededCustomers: Array<{name:string;email:string;package:string;group:stri
 type PolicyState = { [key: string]: boolean; kyc: boolean; withdrawals: boolean; twofa: boolean; facial: boolean };
 const countryCodes = "AF AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI CV KH CM CA KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW".split(" ")
 const countryNames = countryCodes.map(code => ({ code, name: new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code }));
+/** Turn an ISO 3166-1 alpha-2 code into its flag emoji (regional indicator pair). */
+function countryFlagEmoji(code:string){ const normalized=String(code||"").trim().toUpperCase(); return /^[A-Z]{2}$/.test(normalized) ? String.fromCodePoint(...[...normalized].map(char=>127397+char.charCodeAt(0))) : "🏳️"; }
+const customerCountryOptions = [...countryNames].sort((left,right)=>left.name.localeCompare(right.name));
+const customerCountryName = (value:string)=>customerCountryOptions.find(option=>option.name===value)?.name || value;
 type SignupRule = "automatic" | "manual" | "blocked";
 const packages = [
   { name: "Starter", frequency: 10, cap: "$500", delivery: "In-app" },
@@ -565,16 +570,82 @@ const customerPersonalFields: Array<{ key: "firstName" | "lastName" | "gender" |
   { key: "telephone", label: "Telephone", placeholder: "Enter your telephone number", maxLength: 40 },
 ];
 const customerPersonalDefaults = { firstName: "", lastName: "", gender: "", country: "", state: "", address: "", telephone: "" };
+/** Searchable country picker: shows every country and territory with its flag while still
+ *  accepting any text the customer types, so a missing entry never blocks a save. */
+function CustomerCountrySelect({id,value,onChange,placeholder}:{id:string;value:string;onChange:(next:string)=>void;placeholder:string}) {
+  const [open,setOpen]=useState(false);
+  const [query,setQuery]=useState("");
+  const wrapRef=useRef<HTMLDivElement|null>(null);
+  useEffect(() => { if(!open) return; const closeOnPointer=(event:MouseEvent)=>{ if(wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false); }; document.addEventListener("mousedown",closeOnPointer); return () => document.removeEventListener("mousedown",closeOnPointer); }, [open]);
+  const term=query.trim().toLowerCase();
+  const matches=(term?customerCountryOptions.filter(option=>option.name.toLowerCase().includes(term)||option.code.toLowerCase()===term):customerCountryOptions).slice(0,60);
+  const selected=customerCountryOptions.find(option=>option.name===value);
+  const choose=(name:string)=>{ onChange(name); setQuery(name); setOpen(false); };
+  return <div className="customer-personal-input-wrap customer-typeahead" ref={wrapRef}>
+    <Globe2 size={15} aria-hidden="true"/>
+    <input id={id} type="text" role="combobox" aria-expanded={open} aria-controls={`${id}-listbox`} aria-autocomplete="list" autoComplete="country-name" value={value} placeholder={placeholder}
+      onChange={(event)=>{ onChange(event.target.value); setQuery(event.target.value); setOpen(true); }}
+      onFocus={()=>{ setQuery(value); setOpen(true); }}
+      onKeyDown={(event)=>{ if(event.key==="Escape") setOpen(false); else if(event.key==="Enter" && open && matches[0]){ event.preventDefault(); choose(matches[0].name); } }} />
+    {selected && <span className="customer-typeahead-flag" aria-hidden="true">{countryFlagEmoji(selected.code)}</span>}
+    {open && <ul className="customer-typeahead-list" id={`${id}-listbox`} role="listbox" aria-label="Countries and territories">
+      {matches.map(option=><li key={option.code} role="option" aria-selected={option.name===value}>
+        <button type="button" onMouseDown={(event)=>event.preventDefault()} onClick={()=>choose(option.name)}><span className="customer-typeahead-flag" aria-hidden="true">{countryFlagEmoji(option.code)}</span><span className="customer-typeahead-label">{option.name}</span><small>{option.code}</small></button>
+      </li>)}
+      {!matches.length && <li className="customer-typeahead-empty">No matching country or territory. You can keep your own text{value?` — “${value}”`:""}.</li>}
+    </ul>}
+  </div>;
+}
+/** Address field with optional auto-detected suggestions. Suggestions are only a
+ *  convenience: the customer can always type an address Google does not know. */
+function CustomerAddressField({id,value,onChange,placeholder,maxLength}:{id:string;value:string;onChange:(next:string)=>void;placeholder:string;maxLength:number}) {
+  const [suggestions,setSuggestions]=useState<AddressSuggestion[]>([]);
+  const [open,setOpen]=useState(false);
+  const [loading,setLoading]=useState(false);
+  const [provider,setProvider]=useState("");
+  const [notice,setNotice]=useState("");
+  const wrapRef=useRef<HTMLDivElement|null>(null);
+  const abortRef=useRef<AbortController|null>(null);
+  const debounceRef=useRef<number|null>(null);
+  useEffect(() => { if(!open) return; const closeOnPointer=(event:MouseEvent)=>{ if(wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false); }; document.addEventListener("mousedown",closeOnPointer); return () => document.removeEventListener("mousedown",closeOnPointer); }, [open]);
+  useEffect(() => () => { abortRef.current?.abort(); if(debounceRef.current) window.clearTimeout(debounceRef.current); }, []);
+  const lookup=(next:string)=>{
+    if(debounceRef.current) window.clearTimeout(debounceRef.current);
+    abortRef.current?.abort();
+    const term=next.trim();
+    if(term.length<3){ setSuggestions([]); setLoading(false); setNotice(""); return; }
+    const controller=new AbortController();
+    abortRef.current=controller;
+    setLoading(true); setProvider(addressProviderName()); setNotice("");
+    void fetchAddressSuggestions(term,controller.signal).then((rows)=>{ if(controller.signal.aborted) return; setSuggestions(rows); setOpen(true); if(!rows.length) setNotice("No address suggestions found for that text. Your own address is kept."); }).catch(()=>{ if(!controller.signal.aborted){ setSuggestions([]); setNotice("Address suggestions are unavailable right now. You can still type your address."); } }).finally(()=>{ if(!controller.signal.aborted) setLoading(false); });
+  };
+  const handleChange=(next:string)=>{ onChange(next); if(debounceRef.current) window.clearTimeout(debounceRef.current); debounceRef.current=window.setTimeout(()=>lookup(next),360); };
+  const apply=(suggestion:AddressSuggestion)=>{ onChange([suggestion.label,suggestion.secondary].filter(Boolean).join(", ")); setSuggestions([]); setOpen(false); setNotice(""); };
+  return <div className="customer-personal-input-wrap customer-address-field" ref={wrapRef}>
+    <MapIcon size={15} aria-hidden="true"/>
+    <textarea id={id} value={value} placeholder={placeholder} maxLength={maxLength} rows={3} autoComplete="street-address" aria-describedby={`${id}-hint`} aria-expanded={open} aria-controls={`${id}-suggestions`}
+      onChange={(event)=>handleChange(event.target.value)} onFocus={()=>{ if(suggestions.length) setOpen(true); }} onKeyDown={(event)=>{ if(event.key==="Escape") setOpen(false); }} />
+    <button type="button" className="customer-address-lookup" onClick={()=>lookup(value)} disabled={loading||value.trim().length<3} title="Find address suggestions as you type">{loading?<RefreshCw size={13} className="customer-personal-spin"/>:<Search size={13}/>}<span>{loading?"Searching…":"Suggest"}</span></button>
+    {open && (loading||suggestions.length>0) && <ul className="customer-typeahead-list customer-address-list" id={`${id}-suggestions`} role="listbox" aria-label="Address suggestions">
+      {loading && !suggestions.length && <li className="customer-typeahead-empty">Searching for matching addresses…</li>}
+      {suggestions.map((suggestion,index)=><li key={`${suggestion.label}-${index}`} role="option" aria-selected={false}><button type="button" onMouseDown={(event)=>event.preventDefault()} onClick={()=>apply(suggestion)}><span className="customer-typeahead-label">{suggestion.label}</span>{suggestion.secondary && <small>{suggestion.secondary}</small>}</button></li>)}
+      {suggestions.length>0 && <li className="customer-address-attribution">Suggestions by {provider||addressProviderName()} · your own address is always accepted.</li>}
+    </ul>}
+    <span className="customer-address-hint" id={`${id}-hint`}>{notice||`Auto-detect is optional — type to see suggested addresses${provider?` from ${provider}`:""}, or enter your own.`}</span>
+  </div>;
+}
 function CustomerPersonalDetailsContent({push}:{push:(message:string)=>void}) {
   const details = trpc.customer.personalDetails.useQuery();
   const [editing,setEditing] = useState(false);
   const [feedback,setFeedback] = useState("");
   const [form,setForm] = useState(customerPersonalDefaults);
-  const [seeded,setSeeded] = useState(false);
   const seedFrom = (data:any) => setForm({ firstName:data?.firstName||"", lastName:data?.lastName||"", gender:data?.gender||"", country:data?.country||"", state:data?.state||"", address:data?.address||"", telephone:data?.telephone||"" });
-  useEffect(() => { if(!seeded && details.data){ seedFrom(details.data); setSeeded(true); } }, [details.data, seeded]);
+  /* Re-seed from the server record whenever it changes and the customer is not editing,
+     so a background refetch can never show stale values (the previous one-shot seed flag
+     meant saved changes only appeared after a hard refresh). */
+  useEffect(() => { if(!editing && details.data) seedFrom(details.data); }, [details.data, editing]);
   const save = trpc.customer.updatePersonalDetails.useMutation({
-    onSuccess: () => { setEditing(false); setFeedback("Your personal details were saved."); setSeeded(false); void details.refetch(); push("Personal details saved"); },
+    onSuccess: () => { push("Personal details saved"); if(typeof window!=="undefined"){ window.location.reload(); return; } setEditing(false); setFeedback("Your personal details were saved."); void details.refetch(); },
     onError: (error) => setFeedback(error.message),
   });
   const update = (key:keyof typeof customerPersonalDefaults) => (event:any) => setForm(prev => ({ ...prev, [key]: event.target.value }));
@@ -592,6 +663,7 @@ function CustomerPersonalDetailsContent({push}:{push:(message:string)=>void}) {
   const changedCount = customerPersonalFields.filter(field => form[field.key].trim() !== String(details.data?.[field.key] || "").trim()).length;
   const completedCount = customerPersonalFields.filter(field => form[field.key].trim()).length;
   const completion = Math.round((completedCount / customerPersonalFields.length) * 100);
+  const missingFields = customerPersonalFields.filter(field => !form[field.key].trim());
   const displayName = [form.firstName, form.lastName].filter(Boolean).join(" ").trim() || "Your profile";
   const initials = `${form.firstName.trim().charAt(0)}${form.lastName.trim().charAt(0)}`.toUpperCase() || "WB";
   const refresh = () => { setFeedback(""); void details.refetch(); };
@@ -645,24 +717,30 @@ function CustomerPersonalDetailsContent({push}:{push:(message:string)=>void}) {
           <button type="button" className="primary-button" onClick={startEdit} disabled={details.isLoading||details.isError}><UserRound size={14}/>Edit details</button>
         </>}
       </div>
-      {details.isLoading?<div className="test-notice" role="status">Loading your personal details…</div>:details.isError?<div className="customer-personal-feedback error" role="alert">We could not load your personal details right now. Please refresh and try again.</div>:(
+      {details.isLoading?<div className="test-notice" role="status">Loading your personal details…</div>:details.isError?<div className="customer-personal-feedback error" role="alert">We could not load your personal details right now. Please refresh and try again.</div>:<>
+        {!editing && missingFields.length>0 && <div className="customer-personal-missing" role="note"><Lightbulb size={14}/><span><strong>{missingFields.length} detail{missingFields.length===1?"":"s"} still to add.</strong> Add {missingFields.map(field=>field.label).join(", ")} to complete your profile.</span></div>}
         <div className="customer-personal-grid">
           {customerPersonalFields.map(field => {
             const value = form[field.key];
             const FieldIcon = field.key === "country" ? Globe2 : field.key === "telephone" ? Smartphone : field.key === "address" || field.key === "state" ? MapIcon : UserRound;
             const autoComplete = field.key === "firstName" ? "given-name" : field.key === "lastName" ? "family-name" : field.key === "telephone" ? "tel" : field.key === "country" ? "country-name" : field.key === "state" ? "address-level1" : field.key === "address" ? "street-address" : "off";
+            const countryOption = field.key === "country" ? customerCountryOptions.find(option => option.name === value) : undefined;
+            const displayValue = field.key === "country" && value ? `${countryFlagEmoji(countryOption?.code||"")}  ${value}` : value;
             return <div className={`customer-personal-field${field.key==="address"?" is-wide":""}`} key={field.key}>
               <div className="customer-personal-field-head"><label htmlFor={`personal-${field.key}`}>{field.label}</label><span className={`customer-personal-field-status${value?" is-complete":""}`}>{value?<CheckCircle2 size={11}/>:<Plus size={11}/>} {value?"On file":"Add detail"}</span></div>
-              {editing ? <div className="customer-personal-input-wrap"><FieldIcon size={15} aria-hidden="true"/>{field.key === "gender"
-                ? <select id={`personal-${field.key}`} value={value} onChange={update(field.key)}><option value="">{field.placeholder}</option>{customerGenderOptions.map(option => <option key={option} value={option}>{option}</option>)}</select>
-                : field.key === "address"
-                  ? <textarea id={`personal-${field.key}`} value={value} placeholder={field.placeholder} maxLength={field.maxLength} autoComplete={autoComplete} rows={3} onChange={update(field.key)} />
-                  : <input id={`personal-${field.key}`} type={field.key === "telephone" ? "tel" : "text"} value={value} placeholder={field.placeholder} maxLength={field.maxLength} autoComplete={autoComplete} onChange={update(field.key)} />}
-              </div> : <div className={`customer-personal-value${value?"":" is-empty"}`}><FieldIcon size={15} aria-hidden="true"/><span>{value || "Not provided"}</span></div>}
+              {editing
+                ? field.key === "gender"
+                  ? <div className="customer-personal-input-wrap"><FieldIcon size={15} aria-hidden="true"/><select id={`personal-${field.key}`} value={value} onChange={update(field.key)}><option value="">{field.placeholder}</option>{customerGenderOptions.map(option => <option key={option} value={option}>{option}</option>)}</select></div>
+                  : field.key === "country"
+                    ? <CustomerCountrySelect id={`personal-${field.key}`} value={value} placeholder={field.placeholder} onChange={(next)=>setForm(prev=>({...prev,country:next}))}/>
+                    : field.key === "address"
+                      ? <CustomerAddressField id={`personal-${field.key}`} value={value} placeholder={field.placeholder} maxLength={field.maxLength} onChange={(next)=>setForm(prev=>({...prev,address:next}))}/>
+                      : <div className="customer-personal-input-wrap"><FieldIcon size={15} aria-hidden="true"/><input id={`personal-${field.key}`} type={field.key === "telephone" ? "tel" : "text"} value={value} placeholder={field.placeholder} maxLength={field.maxLength} autoComplete={autoComplete} onChange={update(field.key)} /></div>
+                : <div className={`customer-personal-value${value?"":" is-empty"}`}><FieldIcon size={15} aria-hidden="true"/><span>{displayValue || "Not provided"}</span></div>}
             </div>;
           })}
         </div>
-      )}
+      </>}
       {feedback && <div className={`customer-personal-feedback${save.isError?" error":""}`} role={save.isError?"alert":"status"}>{feedback}</div>}
       <div className="customer-personal-privacy"><ShieldCheck size={15}/><span>Your personal details are visible only to you and authorized account services. Never include passwords or payment credentials in these fields.</span><Sparkles size={14} aria-hidden="true"/></div>
     </section>
