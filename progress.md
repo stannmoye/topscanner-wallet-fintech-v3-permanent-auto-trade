@@ -18,6 +18,11 @@ device, mobile desktop view."
   the shell carries it, preserving the desktop 176px / mobile content height. Handle styling, rotate-on-collapse,
   `760px` and `prefers-reduced-motion` handling included. No breakpoint gates the feature — it works on every
   device and view.
+- Follow-up fix (owner: "the hide still shows the container it does not really give it enough space"). The
+  **outer band** carries its own card chrome from `index.css` (border, gradient background, shadow) and a glow
+  `:after`, so collapsing only the inner hero left an empty container strip. Collapsed state now also strips that
+  chrome (`border-color`/`background` transparent, `box-shadow: none`, `:after` hidden) and shrinks the band to a
+  slim 40px (36px on mobile) handle strip, reclaiming the rest of the space with only the arrow visible.
 - Verification: `pnpm check` (tsc) exit 0; full `pnpm test` **248 files passed / 9 skipped**, **2145 tests
   passed / 42 skipped / 0 failed**; `pnpm build:static` exit 0. No server changes; presentation only.
 

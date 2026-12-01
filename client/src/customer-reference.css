@@ -474,10 +474,19 @@
   min-height: 0;
 }
 .customer-portal .customer-top-welcome-band {
-  transition: min-height .44s cubic-bezier(.4, 0, .2, 1);
+  transition: min-height .44s cubic-bezier(.4, 0, .2, 1), padding .44s cubic-bezier(.4, 0, .2, 1), border-color .3s ease, box-shadow .3s ease;
 }
+/* Collapsed: strip the outer band's own card chrome so only the arrow handle remains, and
+   reclaim its height down to a slim handle strip (the inner hero is already closed upward). */
 .customer-portal .customer-top-welcome-band.is-collapsed {
-  min-height: 46px;
+  min-height: 40px;
+  padding: 0 24px;
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.customer-portal .customer-top-welcome-band.is-collapsed:after {
+  display: none;
 }
 .customer-portal .customer-top-welcome-band.is-collapsed .customer-welcome-shell {
   grid-template-rows: 0fr;
@@ -528,6 +537,10 @@
 @media (max-width: 760px) {
   .customer-portal .customer-welcome-shell {
     min-height: 0;
+  }
+  .customer-portal .customer-top-welcome-band.is-collapsed {
+    min-height: 36px;
+    padding: 0 8px;
   }
   .customer-portal .customer-welcome-toggle {
     top: 6px;
