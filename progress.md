@@ -1,3 +1,43 @@
+## 2026-12-01 (feat / customer portal) — collapsible welcome band with an arrow handle
+
+Owner: "add something like an arrow, when the arrow is clicked that fill container closes upward … then when the
+arrow is released again it returns back to the original … across all devices both desktop, laptop, mobile
+device, mobile desktop view."
+
+- The customer **welcome band** (`customer-top-welcome-band`, wrapping the `customer-market-hero` panel) now
+  carries a small arrow pill in its top-right corner. Tapping it rolls the filled panel **upward to zero height
+  and hides it**; tapping again animates it **back to the original** height. The handle stays visible while
+  collapsed so the panel can always be reopened, and the chevron rotates 180° to reflect state.
+- **`client/src/App.tsx`.** `CustomerWelcomePanel` gained a `welcomeCollapsed` `useState` and renders
+  `<button className="customer-welcome-toggle">` (with `aria-expanded` / `aria-controls`) plus a
+  `.customer-welcome-shell` grid wrapper around the hero. The `customer.personalDetails` greeting logic is
+  unchanged.
+- **`client/src/customer-reference.css`.** Added the collapse rules: `.customer-welcome-shell` uses
+  `grid-template-rows: 1fr → 0fr` (with `min-height` transitioned in lockstep and `overflow: hidden`) so the
+  panel collapses upward and restores smoothly; the hero's own `min-height` is neutralised inside the shell while
+  the shell carries it, preserving the desktop 176px / mobile content height. Handle styling, rotate-on-collapse,
+  `760px` and `prefers-reduced-motion` handling included. No breakpoint gates the feature — it works on every
+  device and view.
+- Verification: `pnpm check` (tsc) exit 0; full `pnpm test` **248 files passed / 9 skipped**, **2145 tests
+  passed / 42 skipped / 0 failed**; `pnpm build:static` exit 0. No server changes; presentation only.
+
+## 2026-12-01 (feat / customer portal) — welcome panel shows the customer's real first/last name
+
+Owner: "wire the welcome back to show the real name of the customer and where the name is not present on the
+database just leave the name out and just show only welcome back … mak it show the first and last name stored
+in the database or Just the first name only or just the last name only or no name at all … then push to main."
+
+- Replaced the hard-coded "Welcome back, Jordan." heading with the customer's own first/last name read from
+  `customer_personal_details` via the existing `customer.personalDetails` endpoint. Display: first + last when
+  both exist, first only, last only, or just "Welcome back." when neither is stored — no invented fallback name.
+- **`client/src/App.tsx`** (`CustomerWelcomePanel`); **`server/db.ts`** — `createLocalCustomer` now also persists
+  `firstName` / `lastName` into `customerPersonalDetails` at sign-up so the name columns populate for new
+  accounts; **`server/_core/index.ts`** passes the split name through; **`scripts/stage2-browser-acceptance.cjs`**
+  mocks `customer.personalDetails` and asserts the combined-name heading.
+- **`tsconfig.json`** — removed the deprecated `baseUrl` (TypeScript 5.9 removed it; `paths` already resolve
+  relative to the config) so `pnpm check` / build pass on the pinned TS 5.9.3.
+- Verification: `pnpm check` exit 0; `pnpm test` 2145 passed / 0 failed; `pnpm build:static` exit 0.
+
 ## 2026-12-01 (feat / customer portal) — Portfolio intelligence gains five more views over the main-menu desks
 
 Owner: "Add 5 more features."

@@ -461,6 +461,94 @@
   }
 }
 
+/* Collapsible welcome band: an arrow handle rolls the filled panel upward and restores it.
+   Works identically on desktop, laptop, mobile and mobile desktop view (no breakpoint gating). */
+.customer-portal .customer-welcome-shell {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-height: 176px;
+  overflow: hidden;
+  transition: grid-template-rows .44s cubic-bezier(.4, 0, .2, 1), min-height .44s cubic-bezier(.4, 0, .2, 1), opacity .32s ease;
+}
+.customer-portal .customer-welcome-shell > .customer-market-hero {
+  min-height: 0;
+}
+.customer-portal .customer-top-welcome-band {
+  transition: min-height .44s cubic-bezier(.4, 0, .2, 1);
+}
+.customer-portal .customer-top-welcome-band.is-collapsed {
+  min-height: 46px;
+}
+.customer-portal .customer-top-welcome-band.is-collapsed .customer-welcome-shell {
+  grid-template-rows: 0fr;
+  min-height: 0;
+  opacity: 0;
+}
+
+.customer-portal .customer-welcome-toggle {
+  position: absolute;
+  top: 8px;
+  right: 34px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid rgba(55, 125, 206, .55);
+  border-radius: 999px;
+  background: rgba(5, 24, 43, .86);
+  color: #cfe3ff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.customer-portal .customer-welcome-toggle:hover {
+  border-color: rgba(49, 237, 196, .6);
+  background: rgba(8, 42, 70, .94);
+  color: #ffffff;
+}
+.customer-portal .customer-welcome-toggle:focus-visible {
+  outline: 2px solid rgba(49, 237, 196, .8);
+  outline-offset: 2px;
+}
+.customer-portal .customer-welcome-toggle svg {
+  transform: rotate(180deg);
+  transition: transform .44s cubic-bezier(.4, 0, .2, 1);
+}
+.customer-portal .customer-top-welcome-band.is-collapsed .customer-welcome-toggle svg {
+  transform: rotate(0deg);
+}
+
+@media (max-width: 760px) {
+  .customer-portal .customer-welcome-shell {
+    min-height: 0;
+  }
+  .customer-portal .customer-welcome-toggle {
+    top: 6px;
+    right: 16px;
+    height: 26px;
+    padding: 0 9px;
+  }
+  .customer-portal .customer-welcome-toggle-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .customer-portal .customer-welcome-shell,
+  .customer-portal .customer-top-welcome-band,
+  .customer-portal .customer-welcome-toggle,
+  .customer-portal .customer-welcome-toggle svg {
+    transition: none !important;
+  }
+}
+
 
 /* Dedicated 12-destination menu directly below the welcome panel. */
 .customer-portal .customer-top-workspace-menu {
