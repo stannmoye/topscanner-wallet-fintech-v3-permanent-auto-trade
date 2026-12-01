@@ -1,3 +1,25 @@
+## 2026-12-01 (fix / customer portal) — personal details styling pass: consistent padding
+
+Owner: "improve on the styling, it's still not well styled, especially the various paddings."
+
+- **Why the profile card felt cramped.** The shared portal theme always sets `:root[data-arb-theme]` and
+  `portal-design-pass4.css` caps `.settings-card` padding at `clamp(12px,3vw,16px)!important` on phones, which was
+  overriding the profile card's roomier inset. Added a fully scoped override
+  (`:root[data-arb-theme] .customer-portal .portal-main .customer-preference-page .customer-personal-card`) so the
+  card keeps a comfortable `clamp(18px,3.4vw,28px)` inset on every viewport, with the phone fallback raised to 18px.
+- **Address-field layout fix.** The "Suggest" button used to float absolutely over the textarea, forcing a
+  `padding-right:112px` hack that squeezed the text. Restructured the field into `.customer-address-input` (relative
+  wrapper for the icon + textarea + dropdown) and `.customer-address-foot` (in-flow row holding the hint and the
+  button), so the button can never overlap the text and the field keeps a consistent inset. Dropped the obsolete
+  absolute-positioning / `padding-right` rules and updated the 760px breakpoint (footer stacks, full-width button).
+- **Even 2-column grid.** Moved Address (the only full-width field) to the last position so the grid fills with no
+  holes, and refreshed the field placeholders to be more instructive.
+- **Spacing rhythm bumps.** Increased gaps/padding across the overview, card head, toolbar, grid, field cards,
+  labels/status, inputs/selects/textarea, values, feedback and privacy blocks for a calmer, better-padded layout.
+  All in `client/src/App.tsx` and `client/src/customer-reference.css`.
+- Verification: `pnpm check` (tsc) exit 0; `pnpm test` 2149 passed / 42 skipped; `pnpm build:static` exit 0.
+  (Playwright browser probe skipped: this sandbox cannot install the Chromium system libraries.)
+
 ## 2026-12-01 (feat / customer portal) — personal details: hard refresh on save, flag country picker, optional address autocomplete
 
 Owner: "when I click edit and save it actually saved the details but it took me a hard refresh before I could see

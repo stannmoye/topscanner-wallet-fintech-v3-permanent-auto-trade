@@ -560,14 +560,16 @@ const customerPreferenceGroups: CustomerPreferenceGroup[] = [
 ];
 const customerPreferenceItems = customerPreferenceGroups.flatMap(group => group.items);
 const customerGenderOptions = ["Male", "Female", "Other", "Prefer not to say"] as const;
-const customerPersonalFields: Array<{ key: "firstName" | "lastName" | "gender" | "country" | "state" | "address" | "telephone"; label: string; placeholder: string; maxLength: number }> = [
+/* Address is intentionally the last field: it is the only full-width field, so
+   keeping it last lets the two-column grid stay perfectly filled with no gaps. */
+const customerPersonalFields: Array<{ key: "firstName" | "lastName" | "gender" | "country" | "state" | "telephone" | "address"; label: string; placeholder: string; maxLength: number }> = [
   { key: "firstName", label: "First name", placeholder: "Enter your first name", maxLength: 80 },
   { key: "lastName", label: "Last name", placeholder: "Enter your last name", maxLength: 80 },
   { key: "gender", label: "Gender", placeholder: "Select gender", maxLength: 32 },
-  { key: "country", label: "Country", placeholder: "Enter your country", maxLength: 80 },
+  { key: "country", label: "Country", placeholder: "Search or enter your country", maxLength: 80 },
   { key: "state", label: "State / Region", placeholder: "Enter your state or region", maxLength: 120 },
-  { key: "address", label: "Address", placeholder: "Enter your address", maxLength: 255 },
   { key: "telephone", label: "Telephone", placeholder: "Enter your telephone number", maxLength: 40 },
+  { key: "address", label: "Address", placeholder: "Start typing your address", maxLength: 255 },
 ];
 const customerPersonalDefaults = { firstName: "", lastName: "", gender: "", country: "", state: "", address: "", telephone: "" };
 /** Searchable country picker: shows every country and territory with its flag while still
@@ -622,16 +624,20 @@ function CustomerAddressField({id,value,onChange,placeholder,maxLength}:{id:stri
   const handleChange=(next:string)=>{ onChange(next); if(debounceRef.current) window.clearTimeout(debounceRef.current); debounceRef.current=window.setTimeout(()=>lookup(next),360); };
   const apply=(suggestion:AddressSuggestion)=>{ onChange([suggestion.label,suggestion.secondary].filter(Boolean).join(", ")); setSuggestions([]); setOpen(false); setNotice(""); };
   return <div className="customer-personal-input-wrap customer-address-field" ref={wrapRef}>
-    <MapIcon size={15} aria-hidden="true"/>
-    <textarea id={id} value={value} placeholder={placeholder} maxLength={maxLength} rows={3} autoComplete="street-address" aria-describedby={`${id}-hint`} aria-expanded={open} aria-controls={`${id}-suggestions`}
-      onChange={(event)=>handleChange(event.target.value)} onFocus={()=>{ if(suggestions.length) setOpen(true); }} onKeyDown={(event)=>{ if(event.key==="Escape") setOpen(false); }} />
-    <button type="button" className="customer-address-lookup" onClick={()=>lookup(value)} disabled={loading||value.trim().length<3} title="Find address suggestions as you type">{loading?<RefreshCw size={13} className="customer-personal-spin"/>:<Search size={13}/>}<span>{loading?"Searching…":"Suggest"}</span></button>
-    {open && (loading||suggestions.length>0) && <ul className="customer-typeahead-list customer-address-list" id={`${id}-suggestions`} role="listbox" aria-label="Address suggestions">
-      {loading && !suggestions.length && <li className="customer-typeahead-empty">Searching for matching addresses…</li>}
-      {suggestions.map((suggestion,index)=><li key={`${suggestion.label}-${index}`} role="option" aria-selected={false}><button type="button" onMouseDown={(event)=>event.preventDefault()} onClick={()=>apply(suggestion)}><span className="customer-typeahead-label">{suggestion.label}</span>{suggestion.secondary && <small>{suggestion.secondary}</small>}</button></li>)}
-      {suggestions.length>0 && <li className="customer-address-attribution">Suggestions by {provider||addressProviderName()} · your own address is always accepted.</li>}
-    </ul>}
-    <span className="customer-address-hint" id={`${id}-hint`}>{notice||`Auto-detect is optional — type to see suggested addresses${provider?` from ${provider}`:""}, or enter your own.`}</span>
+    <div className="customer-address-input">
+      <MapIcon size={15} aria-hidden="true"/>
+      <textarea id={id} value={value} placeholder={placeholder} maxLength={maxLength} rows={3} autoComplete="street-address" aria-describedby={`${id}-hint`} aria-expanded={open} aria-controls={`${id}-suggestions`}
+        onChange={(event)=>handleChange(event.target.value)} onFocus={()=>{ if(suggestions.length) setOpen(true); }} onKeyDown={(event)=>{ if(event.key==="Escape") setOpen(false); }} />
+      {open && (loading||suggestions.length>0) && <ul className="customer-typeahead-list customer-address-list" id={`${id}-suggestions`} role="listbox" aria-label="Address suggestions">
+        {loading && !suggestions.length && <li className="customer-typeahead-empty">Searching for matching addresses…</li>}
+        {suggestions.map((suggestion,index)=><li key={`${suggestion.label}-${index}`} role="option" aria-selected={false}><button type="button" onMouseDown={(event)=>event.preventDefault()} onClick={()=>apply(suggestion)}><span className="customer-typeahead-label">{suggestion.label}</span>{suggestion.secondary && <small>{suggestion.secondary}</small>}</button></li>)}
+        {suggestions.length>0 && <li className="customer-address-attribution">Suggestions by {provider||addressProviderName()} · your own address is always accepted.</li>}
+      </ul>}
+    </div>
+    <div className="customer-address-foot">
+      <span className="customer-address-hint" id={`${id}-hint`}>{notice||`Auto-detect is optional — type to see suggested addresses${provider?` from ${provider}`:""}, or enter your own.`}</span>
+      <button type="button" className="customer-address-lookup" onClick={()=>lookup(value)} disabled={loading||value.trim().length<3} title="Find address suggestions as you type">{loading?<RefreshCw size={13} className="customer-personal-spin"/>:<Search size={13}/>}<span>{loading?"Searching…":"Suggest"}</span></button>
+    </div>
   </div>;
 }
 function CustomerPersonalDetailsContent({push}:{push:(message:string)=>void}) {
