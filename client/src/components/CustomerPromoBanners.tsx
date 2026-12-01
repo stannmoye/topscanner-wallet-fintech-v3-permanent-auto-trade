@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { resolvePromotionalBannerIndex } from "@shared/promotional-banners";
 
 /**
  * The rotating promotional advert shown in the customer rail, in the space
  * between the account navigation and the workspace tools. Banner records and
- * the rotation policy are managed by administrators; this component only reads
- * the published feed and advances through it on the configured interval.
+ * the rotation policy are managed by administrators; administrators set how many
+ * days each banner stays before the rail switches to the next one.
  */
 export function CustomerPromoBanners() {
   const query = trpc.customer.promotionalBanners.useQuery(undefined, {
@@ -15,21 +16,17 @@ export function CustomerPromoBanners() {
   });
   const feed = query.data;
   const banners = feed?.banners ?? [];
-  const [index, setIndex] = useState(0);
+  const rotationDays = feed?.rotationDays ?? 1;
 
+  // The active banner is derived from the wall clock so it is identical for
+  // every customer and advances at a day boundary instead of restarting on each
+  // page load. A slow tick keeps a long-open tab in step.
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (index >= banners.length) setIndex(0);
-  }, [banners.length, index]);
-
-  const intervalMs = Math.max(3, feed?.rotationSeconds ?? 8) * 1000;
-
-  useEffect(() => {
-    if (banners.length <= 1) return;
-    const timer = window.setInterval(() => {
-      setIndex(current => (current + 1) % banners.length);
-    }, intervalMs);
+    const timer = window.setInterval(() => setNow(Date.now()), 60 * 60 * 1000);
     return () => window.clearInterval(timer);
-  }, [banners.length, intervalMs]);
+  }, []);
+  const index = resolvePromotionalBannerIndex(rotationDays, banners.length, now);
 
   if (!feed?.enabled || banners.length === 0) return null;
 

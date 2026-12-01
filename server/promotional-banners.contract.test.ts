@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PROMOTIONAL_BANNER_SETTINGS,
   MAX_PROMOTIONAL_BANNERS,
-  MAX_ROTATION_SECONDS,
-  MIN_ROTATION_SECONDS,
+  MAX_ROTATION_DAYS,
+  MILLISECONDS_PER_DAY,
+  MIN_ROTATION_DAYS,
   isAllowedBannerImageSource,
   isAllowedBannerLink,
   normalizePromotionalBannerInput,
   normalizePromotionalBannerSettings,
+  resolvePromotionalBannerIndex,
   validatePromotionalBannerInput,
   validatePromotionalBannerSettings,
 } from "../shared/promotional-banners";
@@ -22,14 +24,14 @@ describe("promotional banner contract", () => {
     expect(normalizePromotionalBannerSettings("nonsense")).toEqual(DEFAULT_PROMOTIONAL_BANNER_SETTINGS);
   });
 
-  it("clamps the rotation count and interval into the allowed range", () => {
-    expect(normalizePromotionalBannerSettings({ enabled: false, rotationCount: 9_999, rotationSeconds: 1 })).toEqual({
+  it("expresses the dwell time in days and clamps it into range", () => {
+    expect(normalizePromotionalBannerSettings({ enabled: false, rotationCount: 9_999, rotationDays: 0 })).toEqual({
       enabled: false,
       rotationCount: MAX_PROMOTIONAL_BANNERS,
-      rotationSeconds: MIN_ROTATION_SECONDS,
+      rotationDays: MIN_ROTATION_DAYS,
     });
     expect(normalizePromotionalBannerSettings({ rotationCount: 0 }).rotationCount).toBe(1);
-    expect(normalizePromotionalBannerSettings({ rotationSeconds: 99_999 }).rotationSeconds).toBe(MAX_ROTATION_SECONDS);
+    expect(normalizePromotionalBannerSettings({ rotationDays: 99_999 }).rotationDays).toBe(MAX_ROTATION_DAYS);
   });
 
   it("only accepts hosted, root-relative or inline banner artwork", () => {
@@ -62,7 +64,19 @@ describe("promotional banner contract", () => {
   });
 
   it("flags out-of-range rotation policy values", () => {
-    expect(validatePromotionalBannerSettings({ enabled: true, rotationCount: 0, rotationSeconds: 2 })).toHaveLength(2);
+    expect(validatePromotionalBannerSettings({ enabled: true, rotationCount: 0, rotationDays: 0 })).toHaveLength(2);
     expect(validatePromotionalBannerSettings(DEFAULT_PROMOTIONAL_BANNER_SETTINGS)).toEqual([]);
+  });
+
+  it("picks the active banner from the wall clock so it is stable across reloads", () => {
+    // One banner per day: index advances once per day and wraps at the banner count.
+    expect(resolvePromotionalBannerIndex(1, 4, 0)).toBe(0);
+    expect(resolvePromotionalBannerIndex(1, 4, MILLISECONDS_PER_DAY)).toBe(1);
+    expect(resolvePromotionalBannerIndex(1, 4, 5 * MILLISECONDS_PER_DAY)).toBe(1);
+    expect(resolvePromotionalBannerIndex(1, 4, 4 * MILLISECONDS_PER_DAY)).toBe(0);
+    // 12 banners at 30 days each cover a full year before repeating.
+    expect(resolvePromotionalBannerIndex(30, 12, 100 * MILLISECONDS_PER_DAY)).toBe(3);
+    expect(resolvePromotionalBannerIndex(30, 12, 365 * MILLISECONDS_PER_DAY)).toBe(0);
+    expect(resolvePromotionalBannerIndex(7, 0, MILLISECONDS_PER_DAY)).toBe(0);
   });
 });

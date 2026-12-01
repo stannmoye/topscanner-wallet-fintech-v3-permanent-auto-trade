@@ -1,3 +1,19 @@
+## 2026-12-01 (fix / customer + admin portal) — promotional banner rotation unit changed from seconds to days
+
+Owner: "Fix the rotation should be in days it means I can set how long a banner stays before switching to another
+and I can set many banners to appear to cover the entire year."
+
+- The rotation dwell time is now measured in **days** instead of seconds: `PromotionalBannerSettings.rotationDays`
+  (1–365, default 7) replaces `rotationSeconds` (`shared/promotional-banners.ts`, `server/promotionalBanners.ts`
+  zod schema, admin form field "Days each banner stays"). With up to 100 banners the set can cover a full year
+  (e.g. 12 banners × 30 days = 360 days); the admin Rotation policy card now shows the total coverage in days/months.
+- The customer rail no longer advances on a short client timer. A new pure helper
+  `resolvePromotionalBannerIndex(rotationDays, bannerCount, nowMs)` derives the active banner from the wall clock, so
+  every customer sees the same banner and it advances at a day boundary even across reloads; `CustomerPromoBanners`
+  re-evaluates hourly. Previously-persisted settings that only carried `rotationSeconds` fall back to the default 7 days.
+- Verification: `pnpm check` exit 0; `pnpm test` 250 files / 2158 passed / 42 skipped (incl. new wall-clock index
+  assertions); `pnpm build` exit 0.
+
 ## 2026-12-01 (feat / customer + admin portal) — rotating promotional banner in the customer rail
 
 Owner: "use this [empty rail] space to show a rotated banner advert about special promotions in the customer portal,

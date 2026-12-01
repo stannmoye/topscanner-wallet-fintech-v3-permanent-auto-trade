@@ -7,23 +7,25 @@
 // all agree on the exact same rules.
 
 export const MAX_PROMOTIONAL_BANNERS = 100;
-export const MIN_ROTATION_SECONDS = 3;
-export const MAX_ROTATION_SECONDS = 3600;
+/** A banner stays on screen for at least a day and at most a year. */
+export const MIN_ROTATION_DAYS = 1;
+export const MAX_ROTATION_DAYS = 365;
 /** Largest inline (base64) banner image we accept, in characters. */
 export const MAX_BANNER_IMAGE_CHARS = 700_000;
+export const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export type PromotionalBannerSettings = {
   enabled: boolean;
   /** How many of the active banners take part in the rotation (1–100). */
   rotationCount: number;
-  /** Seconds between rotation steps. */
-  rotationSeconds: number;
+  /** How many days each banner stays on screen before switching to the next. */
+  rotationDays: number;
 };
 
 export const DEFAULT_PROMOTIONAL_BANNER_SETTINGS: PromotionalBannerSettings = {
   enabled: true,
   rotationCount: 6,
-  rotationSeconds: 8,
+  rotationDays: 7,
 };
 
 export type PromotionalBanner = {
@@ -40,7 +42,7 @@ export type PromotionalBanner = {
 /** The trimmed shape the customer portal is allowed to receive. */
 export type PromotionalBannerFeed = {
   enabled: boolean;
-  rotationSeconds: number;
+  rotationDays: number;
   banners: Array<Pick<PromotionalBanner, "id" | "title" | "description" | "imageUrl" | "linkUrl" | "ctaLabel">>;
 };
 
@@ -62,11 +64,11 @@ export function normalizePromotionalBannerSettings(input: unknown): PromotionalB
       MAX_PROMOTIONAL_BANNERS,
       DEFAULT_PROMOTIONAL_BANNER_SETTINGS.rotationCount,
     ),
-    rotationSeconds: clampInteger(
-      source.rotationSeconds,
-      MIN_ROTATION_SECONDS,
-      MAX_ROTATION_SECONDS,
-      DEFAULT_PROMOTIONAL_BANNER_SETTINGS.rotationSeconds,
+    rotationDays: clampInteger(
+      source.rotationDays,
+      MIN_ROTATION_DAYS,
+      MAX_ROTATION_DAYS,
+      DEFAULT_PROMOTIONAL_BANNER_SETTINGS.rotationDays,
     ),
   };
 }
@@ -76,10 +78,28 @@ export function validatePromotionalBannerSettings(settings: PromotionalBannerSet
   if (!Number.isInteger(settings.rotationCount) || settings.rotationCount < 1 || settings.rotationCount > MAX_PROMOTIONAL_BANNERS) {
     errors.push(`Banners in rotation must be a whole number between 1 and ${MAX_PROMOTIONAL_BANNERS}.`);
   }
-  if (!Number.isInteger(settings.rotationSeconds) || settings.rotationSeconds < MIN_ROTATION_SECONDS || settings.rotationSeconds > MAX_ROTATION_SECONDS) {
-    errors.push(`Rotation interval must be between ${MIN_ROTATION_SECONDS} and ${MAX_ROTATION_SECONDS} seconds.`);
+  if (!Number.isInteger(settings.rotationDays) || settings.rotationDays < MIN_ROTATION_DAYS || settings.rotationDays > MAX_ROTATION_DAYS) {
+    errors.push(`Each banner must stay between ${MIN_ROTATION_DAYS} and ${MAX_ROTATION_DAYS} days before switching.`);
   }
   return errors;
+}
+
+/**
+ * Which banner is on screen right now, derived from the wall clock so the rail
+ * shows the same banner for everyone and advances at a day boundary even across
+ * reloads, instead of restarting whenever the page is opened. With N banners and
+ * a multi-day dwell time the whole set covers N × dwell days — enough to plan a
+ * full year of promotions.
+ */
+export function resolvePromotionalBannerIndex(
+  rotationDays: number,
+  bannerCount: number,
+  nowMilliseconds: number = Date.now(),
+): number {
+  if (bannerCount <= 0) return 0;
+  const dwellDays = Math.max(MIN_ROTATION_DAYS, Math.round(rotationDays) || MIN_ROTATION_DAYS);
+  const elapsedDays = Math.floor(nowMilliseconds / (dwellDays * MILLISECONDS_PER_DAY));
+  return ((elapsedDays % bannerCount) + bannerCount) % bannerCount;
 }
 
 /**

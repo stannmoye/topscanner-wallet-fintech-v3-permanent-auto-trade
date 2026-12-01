@@ -3,8 +3,8 @@ import { Image as ImageIcon, Plus, Save, Trash2, Upload } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import {
   MAX_PROMOTIONAL_BANNERS,
-  MAX_ROTATION_SECONDS,
-  MIN_ROTATION_SECONDS,
+  MAX_ROTATION_DAYS,
+  MIN_ROTATION_DAYS,
   isAllowedBannerImageSource,
   type PromotionalBanner,
 } from "@shared/promotional-banners";
@@ -90,7 +90,7 @@ export function AdminPromotionalBanners() {
 
   const [enabled, setEnabled] = useState(true);
   const [rotationCount, setRotationCount] = useState(6);
-  const [rotationSeconds, setRotationSeconds] = useState(8);
+  const [rotationDays, setRotationDays] = useState(7);
   const [draft, setDraft] = useState<BannerDraft>(EMPTY_DRAFT);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -101,7 +101,7 @@ export function AdminPromotionalBanners() {
     if (!settings) return;
     setEnabled(settings.enabled);
     setRotationCount(settings.rotationCount);
-    setRotationSeconds(settings.rotationSeconds);
+    setRotationDays(settings.rotationDays);
   }, [state.data]);
 
   const banners = state.data?.banners ?? [];
@@ -112,7 +112,7 @@ export function AdminPromotionalBanners() {
     setNotice("");
     setError("");
     try {
-      await saveSettings.mutateAsync({ enabled, rotationCount, rotationSeconds });
+      await saveSettings.mutateAsync({ enabled, rotationCount, rotationDays });
       await utils.adminOperations.promotionalBanners.invalidate();
       setNotice("Rotation policy saved. The customer rail updates on its next load.");
     } catch (cause) {
@@ -176,7 +176,7 @@ export function AdminPromotionalBanners() {
         <div>
           <div className="eyebrow">Platform configuration · Promotional banners</div>
           <h1>Promotional banners</h1>
-          <p>Manage the rotating promotion advert shown in the customer rail — how often it changes, how many banners rotate and the artwork itself.</p>
+          <p>Manage the rotating promotion advert shown in the customer rail — how many days each banner stays, how many banners rotate and the artwork itself.</p>
         </div>
         <span className="admin-live-chip"><span className="pulse" /> {banners.length} / {MAX_PROMOTIONAL_BANNERS} banners</span>
       </div>
@@ -194,7 +194,7 @@ export function AdminPromotionalBanners() {
       <section className="settings-card">
         <div className="eyebrow">Rotation policy</div>
         <h2>How the customer banner rotates</h2>
-        <p>Turn the banner on or off, choose how many stored banners take part in the rotation, and how many seconds each stays on screen.</p>
+        <p>Turn the banner on or off, choose how many stored banners take part in the rotation, and how many days each banner stays before the rail switches to the next one. With enough banners you can plan a full year of promotions.</p>
         <div className="arb-promo-settings-grid">
           <label className="arb-appearance-field">
             <span>Banner rotation</span>
@@ -215,17 +215,20 @@ export function AdminPromotionalBanners() {
             />
           </label>
           <label className="arb-appearance-field">
-            <span>Rotation interval, seconds ({MIN_ROTATION_SECONDS}–{MAX_ROTATION_SECONDS})</span>
+            <span>Days each banner stays ({MIN_ROTATION_DAYS}–{MAX_ROTATION_DAYS})</span>
             <input
               type="number"
-              min={MIN_ROTATION_SECONDS}
-              max={MAX_ROTATION_SECONDS}
-              value={rotationSeconds}
+              min={MIN_ROTATION_DAYS}
+              max={MAX_ROTATION_DAYS}
+              value={rotationDays}
               disabled={disabled}
-              onChange={event => setRotationSeconds(Number(event.target.value))}
+              onChange={event => setRotationDays(Number(event.target.value))}
             />
           </label>
         </div>
+        <p className="arb-promo-upload-hint">
+          A banner stays for {rotationDays} {rotationDays === 1 ? "day" : "days"} before switching, so {rotationCount} {rotationCount === 1 ? "banner covers" : "banners cover"} about {rotationCount * rotationDays} days (≈{Math.max(1, Math.round((rotationCount * rotationDays) / 30))} months) before the rotation repeats.
+        </p>
         <div className="arb-appearance-actions">
           <button type="button" className="primary-button" disabled={disabled} onClick={() => void persistSettings()}>
             <Save size={15} /> {saveSettings.isPending ? "Saving…" : "Save rotation policy"}
@@ -317,7 +320,7 @@ export function AdminPromotionalBanners() {
       <section className="settings-card">
         <div className="eyebrow">Banner library</div>
         <h2>Stored banners</h2>
-        <p>These banners rotate in the customer rail in display order. Toggle one off to keep it stored but out of the rotation.</p>
+        <p>These banners rotate in the customer rail in display order, each staying for the configured number of days. Toggle one off to keep it stored but out of the rotation.</p>
         {banners.length === 0 && <div className="empty-state" role="status"><strong>No banners yet</strong><span>Add your first promotional banner above.</span></div>}
         <div className="arb-promo-library">
           {banners.map(banner => (
