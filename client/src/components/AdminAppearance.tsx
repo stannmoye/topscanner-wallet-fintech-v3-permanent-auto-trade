@@ -10,7 +10,7 @@ export function AdminAppearance() {
   const save = trpc.adminOperations.updateSettings.useMutation();
   const utils = trpc.useUtils();
   const { theme, setTheme } = useTheme();
-  const [defaultTheme, setDefaultTheme] = useState<ArbitradeTheme>("original");
+  const [defaultTheme, setDefaultTheme] = useState<ArbitradeTheme>("clean-light");
   const [enabledThemes, setEnabledThemes] = useState<ArbitradeTheme[]>(DEFAULT_ENABLED);
   const [notice, setNotice] = useState("");
   const controlsDisabled = settings.isLoading || settings.isError || save.isPending;
@@ -19,7 +19,7 @@ export function AdminAppearance() {
     const appearance = settings.data?.appearance;
     if (!appearance) return;
     const requestedDefault = ARBITRADE_THEMES.includes(appearance.defaultTheme as ArbitradeTheme)
-      ? appearance.defaultTheme as ArbitradeTheme : "original";
+      ? appearance.defaultTheme as ArbitradeTheme : "clean-light";
     const nextEnabled = normalizeEnabledThemes(appearance.enabledThemes, requestedDefault);
     setEnabledThemes(nextEnabled);
     setDefaultTheme(nextEnabled.includes(requestedDefault) ? requestedDefault : nextEnabled[0]);
