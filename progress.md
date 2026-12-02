@@ -1,3 +1,21 @@
+## 2026-12-03 (style / theme) — Clean Light: 12 advanced visual polish passes
+
+Owner: "Let's add 12 more advanced css styling to the white theme." Appended a clearly-titled
+**CLEAN LIGHT — ADVANCED VISUAL LAYER** section to `client/src/clean-light-theme.css` (after the existing rules, before/
+with its own reduced-motion guard). Visual only; every rule scoped to `:root[data-arb-theme="clean-light"]` — no layout,
+content, route or behaviour change, no other theme affected.
+
+The twelve passes: (1) ambient dual-radial canvas wash; (2) layered card depth + hover lift; (3) glass sticky header
+(translucent + saturated blur); (4) green→navy→gold gradient hairline under the header; (5) charcoal→forest gradient
+headline text (kept WCAG-dark); (6) unified `:focus-visible` ring; (7) tabular-nums for metric values; (8) animated
+diagonal sheen on the metric tiles (`@keyframes cl-sheen`); (9) inset-ring + glow status pills; (10) thin custom
+scrollbars (green thumb); (11) table-row hover accent + rounded row ends; (12) primary-button premium gradient with
+hover glow and press. `prefers-reduced-motion` disables the sheen and the card lift.
+
+- **Checks** — brace/paren balance verified (299/299 braces, 391/391 parens). Local `pnpm check` / `pnpm test` /
+  `pnpm build` remain unavailable in this sandbox (disk full, `node_modules` uninstalled); change is CSS-only.
+- **Commit** — see push to `main`. Live site reflects it only after redeploy.
+
 ## 2026-12-03 (fix / theme) — Clean Light "white sheet" overlay covering the portal
 
 Owner: "There is a white thing covering the page, currently we are on the white theme … login and check what is covering

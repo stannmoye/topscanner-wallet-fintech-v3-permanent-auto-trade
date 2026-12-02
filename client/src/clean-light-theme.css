@@ -1409,3 +1409,187 @@
     transition: none !important;
   }
 }
+
+
+/* ===========================================================================
+   CLEAN LIGHT — ADVANCED VISUAL LAYER
+   Twelve scoped polish passes. Visual only: no layout, content, route or
+   behaviour changes. Every rule is scoped to :root[data-arb-theme="clean-light"],
+   so no other theme is affected, and motion is disabled under reduced-motion.
+   =========================================================================== */
+
+/* (1) Ambient canvas — a very soft dual-radial wash so large empty regions read
+   as a designed surface instead of a blank white sheet. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) .portal-body,
+:root[data-arb-theme="clean-light"] .arb-page.portal-page {
+  background-color: #ffffff !important;
+  background-image:
+    radial-gradient(1100px 520px at 12% -8%, rgba(8, 122, 67, .06), transparent 60%),
+    radial-gradient(900px 480px at 108% 4%, rgba(15, 47, 74, .05), transparent 62%) !important;
+  background-attachment: fixed !important;
+}
+
+/* (2) Depth system — layered elevation for panels/cards with a gentle hover lift. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
+  .arb-card, .customer-flow-card, .portal-card, .admin-card, .admin-ops-card, .customer-panel
+) {
+  box-shadow:
+    0 1px 2px rgba(16, 24, 32, .06),
+    0 10px 26px -14px rgba(6, 47, 30, .28),
+    inset 0 1px 0 rgba(255, 255, 255, .8) !important;
+  transition: transform .22s cubic-bezier(.2, .7, .3, 1), box-shadow .22s ease !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
+  .arb-card, .customer-flow-card, .portal-card, .admin-card, .admin-ops-card, .customer-panel
+):hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 6px rgba(16, 24, 32, .08),
+    0 20px 40px -18px rgba(6, 47, 30, .34),
+    inset 0 1px 0 rgba(255, 255, 255, .85) !important;
+}
+
+/* (3) Glass sticky header — translucent, saturated blur, hairline rule. */
+:root[data-arb-theme="clean-light"] .portal-header {
+  background: rgba(255, 255, 255, .82) !important;
+  backdrop-filter: saturate(160%) blur(12px) !important;
+  -webkit-backdrop-filter: saturate(160%) blur(12px) !important;
+  border-bottom: 1px solid #e3e9e5 !important;
+  box-shadow: 0 8px 24px -20px rgba(6, 47, 30, .5) !important;
+}
+
+/* (4) Header gradient hairline — a green → navy → gold sweep along the bottom edge. */
+:root[data-arb-theme="clean-light"] .portal-header::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: auto 0 0 0 !important;
+  height: 2px !important;
+  background: linear-gradient(90deg, #087a43 0%, #0f2f4a 55%, #e3b331 100%) !important;
+  opacity: .55 !important;
+  pointer-events: none !important;
+}
+
+/* (5) Gradient headline text — deep charcoal → forest, stays WCAG-dark. */
+:root[data-arb-theme="clean-light"] :is(
+  .portal-page-top h1, .customer-home-head h1, .admin-ops-head h1, .portal-header .brand-lockup strong
+) {
+  background: linear-gradient(180deg, #101820 0%, #075d35 130%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: #101820 !important;
+}
+
+/* (6) Focus-visible ring system — one consistent, accessible ring everywhere. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  a, button, input, select, textarea, [role="tab"], [tabindex]
+):focus-visible {
+  outline: 3px solid rgba(8, 122, 67, .45) !important;
+  outline-offset: 2px !important;
+  border-radius: 10px !important;
+}
+
+/* (7) Metric numerals — tabular figures so money columns align and read strongly. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
+  .customer-metric-grid, .metric-value, .kpi-value, [data-metric]
+) strong {
+  font-variant-numeric: tabular-nums !important;
+  font-feature-settings: "tnum" 1 !important;
+  letter-spacing: -.01em !important;
+}
+
+/* (8) Metric tile sheen — one subtle diagonal light sweep across the tiles. */
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div {
+  position: relative !important;
+  overflow: hidden !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .22) 47%, transparent 62%) !important;
+  background-size: 240% 100% !important;
+  animation: cl-sheen 6s ease-in-out infinite !important;
+  pointer-events: none !important;
+}
+@keyframes cl-sheen {
+  0% { background-position: 130% 0; }
+  55%, 100% { background-position: -70% 0; }
+}
+
+/* (9) Status pills — inset ring + soft glow so chips sit above the surface. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
+  .status-pill, .badge, .customer-status-chip, .chip, [class*="status-badge"]
+) {
+  box-shadow: inset 0 0 0 1px rgba(16, 24, 32, .08), 0 1px 2px rgba(16, 24, 32, .08) !important;
+  font-weight: 600 !important;
+}
+
+/* (10) Custom scrollbars — thin, faded track, green thumb. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) * {
+  scrollbar-width: thin !important;
+  scrollbar-color: #b9c8c0 transparent !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) *::-webkit-scrollbar {
+  width: 10px !important;
+  height: 10px !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) *::-webkit-scrollbar-thumb {
+  background: #b9c8c0 !important;
+  border-radius: 999px !important;
+  border: 3px solid transparent !important;
+  background-clip: content-box !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) *::-webkit-scrollbar-thumb:hover {
+  background: #087a43 !important;
+  background-clip: content-box !important;
+}
+
+/* (11) Table rows — left accent glow on hover + rounded row ends. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) tbody tr {
+  transition: background .16s ease, box-shadow .16s ease !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) tbody tr:hover {
+  box-shadow: inset 3px 0 0 #087a43 !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) tbody td:first-child {
+  border-top-left-radius: 10px !important;
+  border-bottom-left-radius: 10px !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) tbody td:last-child {
+  border-top-right-radius: 10px !important;
+  border-bottom-right-radius: 10px !important;
+}
+
+/* (12) Primary buttons — premium gradient, top highlight, press + hover glow. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  .primary-button, .arb-button-primary, .customer-primary-button, button[data-variant="primary"]
+) {
+  background: linear-gradient(180deg, #0a8f50 0%, #087a43 52%, #075d35 100%) !important;
+  border: 1px solid #06623a !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 8px 18px -10px rgba(6, 47, 30, .7) !important;
+  transition: transform .14s ease, box-shadow .18s ease, filter .18s ease !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  .primary-button, .arb-button-primary, .customer-primary-button, button[data-variant="primary"]
+):hover {
+  filter: brightness(1.06) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 12px 24px -10px rgba(6, 47, 30, .75) !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  .primary-button, .arb-button-primary, .customer-primary-button, button[data-variant="primary"]
+):active {
+  transform: translateY(1px) !important;
+}
+
+/* Motion guard — honour reduced-motion for every animated pass above. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div::before {
+    animation: none !important;
+  }
+  :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
+    .arb-card, .customer-flow-card, .portal-card, .admin-card, .admin-ops-card, .customer-panel
+  ):hover {
+    transform: none !important;
+  }
+}
