@@ -428,3 +428,113 @@
 :root[data-arb-theme="clean-light"] .customer-portal .customer-primary-rail .customer-rail-group-heading span {
   font-weight: 700 !important;
 }
+
+/* ARBITRADE CLEAN LIGHT — FINAL CONTRAST OVERRIDE
+   Paste at the VERY END of client/src/customer-theme-overrides.css.
+   Clean Light only. Visual styling only; no layout or behaviour changes. */
+
+:root[data-arb-theme="clean-light"] .customer-portal {
+  --arb-color-canvas:#fff; --arb-color-surface:#fff; --arb-color-surface-raised:#f1f4f7;
+  --arb-color-surface-sunken:#eaf0ed; --arb-color-border:#c7d2cb;
+  --arb-color-border-strong:#aebdb4; --arb-color-text:#101820;
+  --arb-color-text-soft:#26333d; --arb-color-text-muted:#53616c;
+  --arb-color-accent:#087a43; --arb-color-accent-soft:#d9eddf;
+  background:#fff!important; color:#17212b!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal :is(
+ .customer-panel,.customer-ledger-panel,.customer-activity-panel,.customer-resource-card,
+ .customer-intelligence-card,.customer-support-card,.customer-account-card,.customer-investment-card,
+ .customer-package-card,.customer-opportunity,.rich-opportunity,.customer-table-wrap,.customer-table-card,
+ .customer-form-card,.customer-settings-card,.customer-wallet-panel,.customer-balance-card,
+ .customer-workspace-card,.customer-quick-feature,.customer-quick-tile,.customer-metric-grid>div,
+ .customer-live-banner,.customer-top-workspace-menu,.customer-workspace-menu,.customer-resource-empty,
+ [class*="customer-"][class*="-card"],[class*="customer-"][class*="-panel"],[class*="customer-"][class*="-tile"]
+) {
+ background:#fff!important; border:1px solid #c7d2cb!important;
+ box-shadow:0 5px 18px rgba(14,43,28,.11)!important; opacity:1!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .portal-page :is(h1,h2,h3,h4),
+:root[data-arb-theme="clean-light"] .customer-portal :is(
+ .customer-workspace-heading,.customer-workspace-heading h2,.customer-opportunity strong,
+ .rich-opportunity strong,.customer-investment-card strong,.customer-package-card strong,
+ .customer-metric-grid strong,.customer-metric-grid b,[class*="customer-"][class*="-title"],
+ [class*="customer-"][class*="-heading"],[class*="customer-"][class*="-value"]
+) {color:#101820!important;font-weight:700!important}
+:root[data-arb-theme="clean-light"] .customer-portal :is(
+ .portal-page p,.customer-panel p,.customer-panel label,.customer-ledger-panel p,
+ .customer-opportunity p,.rich-opportunity p,.customer-opportunity span,.rich-opportunity span,
+ .customer-metric-grid span,[class*="customer-"][class*="-description"],
+ [class*="customer-"][class*="-note"],[class*="customer-"][class*="-detail"],
+ [class*="customer-"][class*="-subtitle"]
+) {color:#46545f!important}
+:root[data-arb-theme="clean-light"] .customer-portal :is(
+ .eyebrow,.section-label,.field-label,.customer-workspace-heading .eyebrow,
+ .customer-primary-rail .customer-rail-group-heading,
+ .customer-primary-rail .customer-rail-group-heading span
+) {color:#34434d!important;font-weight:700!important}
+
+/* Metric cards: deep green, stronger green tint, gold and blue accents. */
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid>div:first-child,
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid>div:nth-child(6) {
+ background:linear-gradient(135deg,#075a36,#022d1d)!important;
+ border:1px solid #056235!important;box-shadow:0 7px 20px rgba(2,45,29,.22)!important;color:#fff!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid>div:first-child :is(strong,b,h2,h3,h4,p,span,small,label),
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid>div:nth-child(6) :is(strong,b,h2,h3,h4,p,span,small,label){color:#fff!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid>div:first-child svg,
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid>div:nth-child(6) svg{color:#f0c64a!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid>div:nth-child(2){background:#d9eddf!important;border:1px solid #8fc5a2!important;color:#123a25!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid>div:nth-child(2) :is(strong,b,p,span,small,label){color:#123a25!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid>div:nth-child(3){border:1px solid #d8b64c!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid>div:nth-child(4){background:#edf6ef!important;border-color:#a9ceb4!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid>div:nth-child(5){background:#edf5fb!important;border-color:#b6d2e6!important}
+
+/* Search and form controls: solid recessed fill and readable placeholder. */
+:root[data-arb-theme="clean-light"] .customer-portal :is(input,select,textarea,[role="combobox"]){
+ background:#f1f4f7!important;color:#26333d!important;border:1px solid #bdc9d2!important;
+ box-shadow:none!important;opacity:1!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal :is(input,textarea)::placeholder{color:#687681!important;opacity:1!important}
+:root[data-arb-theme="clean-light"] .customer-portal :is(input,select,textarea,[role="combobox"]):focus{
+ background:#fff!important;border-color:#087a43!important;box-shadow:0 0 0 3px rgba(8,122,67,.15)!important;
+}
+
+/* Strong selected navigation and tabs. */
+:root[data-arb-theme="clean-light"] body .customer-portal :is(
+ .customer-primary-rail nav button.active,.customer-primary-rail .customer-rail-group button.active,
+ .customer-slide-menu nav button.active,.customer-workspace-categories>button.active,[aria-current="page"]
+){
+ background:linear-gradient(110deg,#087a43,#034526)!important;border:1px solid #056235!important;
+ color:#fff!important;box-shadow:0 4px 13px rgba(5,98,53,.22)!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal :is(
+ .customer-primary-rail nav button,.customer-primary-rail .customer-rail-group button,
+ .customer-slide-menu nav button,.customer-workspace-categories>button
+):not(.active){background-color:#fff!important;color:#34434d!important;border-color:#d0d9d4!important}
+:root[data-arb-theme="clean-light"] .customer-portal :is(
+ .customer-primary-rail nav button,.customer-primary-rail .customer-rail-group button,
+ .customer-slide-menu nav button,.customer-workspace-categories>button
+):not(.active):hover{background:#eaf3ed!important;color:#075d35!important;border-color:#9ccdae!important}
+
+/* Header, sidebar and security card. */
+:root[data-arb-theme="clean-light"] .customer-portal .portal-header{
+ background:#fff!important;color:#17212b!important;border-bottom:1px solid #c7d2cb!important;
+ box-shadow:0 4px 14px rgba(20,45,32,.09)!important;backdrop-filter:none!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal :is(.customer-primary-rail,.portal-rail,.customer-slide-menu){
+ background:#fff!important;color:#34434d!important;border-color:#c7d2cb!important;
+ box-shadow:2px 0 14px rgba(20,45,32,.06)!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-primary-rail .customer-rail-promo{
+ background:linear-gradient(145deg,#075a36,#022d1d)!important;border:1px solid #087a43!important;color:#fff!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-primary-rail .customer-rail-promo :is(h2,h3,p,span,strong,small){color:#fff!important}
+
+/* Enabled primary actions. Disabled controls are not modified. */
+:root[data-arb-theme="clean-light"] .customer-portal :is(
+ .primary-button,.customer-primary-action,.portal-action.primary,
+ .customer-quick-actions button.primary,.customer-balance-actions button.primary
+):not(:disabled):not([aria-disabled="true"]){
+ background:linear-gradient(110deg,#087a43,#034d2d)!important;border:1px solid #056235!important;
+ color:#fff!important;opacity:1!important;box-shadow:0 4px 13px rgba(5,98,53,.20)!important;
+}
