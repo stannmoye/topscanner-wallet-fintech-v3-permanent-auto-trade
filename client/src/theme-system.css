@@ -41,23 +41,23 @@
 :root[data-arb-theme="clean-light"] {
   color-scheme: light;
   /* Theme 1 palette: cool light canvas, white surfaces, forest green and gold. */
-  --arb-color-canvas: #F4F6FA;
+  --arb-color-canvas: #050706;
   --arb-color-surface: #FDFDFE;
   --arb-color-surface-raised: #FFFFFF;
-  --arb-color-surface-sunken: #EEF2F5;
+  --arb-color-surface-sunken: #050706;
   --arb-color-border: #DAE3E3;
   --arb-color-border-strong: #BFCFC9;
-  --arb-color-text: #0D2821;
-  --arb-color-text-soft: #26433A;
-  --arb-color-text-muted: #596E69;
-  --arb-color-accent: #014622;
-  --arb-color-accent-soft: #E8F1EB;
-  --arb-color-info: #155B88;
-  --arb-color-warning: #805600;
-  --arb-color-danger: #A52E29;
-  --arb-color-decorative: #012A19;
-  --arb-color-gold: #D8A028;
-  --arb-focus-ring: #014622;
+  --arb-color-text: #F4F7F5;
+  --arb-color-text-soft: #D8E6DE;
+  --arb-color-text-muted: #B4C8BD;
+  --arb-color-accent: #62D99B;
+  --arb-color-accent-soft: #10251A;
+  --arb-color-info: #77C5F5;
+  --arb-color-warning: #FFD166;
+  --arb-color-danger: #FF8A80;
+  --arb-color-decorative: #D8E6DE;
+  --arb-color-gold: #FFD166;
+  --arb-focus-ring: #FFD166;
 }
 
 :root[data-arb-theme="emerald-finance"] {
@@ -127,15 +127,15 @@
 }
 
 :root[data-arb-theme="clean-light"] {
-  --ux-ink: #F4F6FA; --ux-ink-2: #F4F6FA; --ux-surface: #FDFDFE;
+  --ux-ink: #050706; --ux-ink-2: #050706; --ux-surface: #FDFDFE;
   --ux-surface-2: #FFFFFF; --ux-surface-3: #EEF2F5;
   --ux-line: rgba(13, 40, 33, .15); --ux-line-strong: rgba(13, 40, 33, .28);
-  --ux-text: #0D2821; --ux-text-soft: #26433A; --ux-muted: #596E69;
+  --ux-text: #F4F7F5; --ux-text-soft: #D8E6DE; --ux-muted: #B4C8BD;
   --ux-accent: #014622; --ux-accent-2: #155B88; --ux-warning: #805600;
   --ux-negative: #A52E29; --ux-info: #012A19;
-  --bg: #F4F6FA; --panel: #FDFDFE; --panel2: #FFFFFF; --line: #DAE3E3;
-  --muted: #596E69; --soft: #26433A; --mint: #014622; --blue: #155B88;
-  --coral: #A52E29; --violet: #012A19; --brand-accent: #014622;
+  --bg: #050706; --panel: #FDFDFE; --panel2: #FFFFFF; --line: #DAE3E3;
+  --muted: #B4C8BD; --soft: #D8E6DE; --mint: #62D99B; --blue: #155B88;
+  --coral: #A52E29; --violet: #012A19; --brand-accent: #62D99B;
 }
 
 /* Clean-light paints the document roots near-white so the hard-coded dark
