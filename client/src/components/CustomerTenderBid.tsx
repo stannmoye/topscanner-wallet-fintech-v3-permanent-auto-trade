@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTheme } from "@/contexts/ThemeContext";
 import { trpc } from "@/lib/trpc";
 import { startTenderLiveRefresh } from "@/lib/tender-live-refresh";
 import "./tender-bid.css";
@@ -138,8 +137,6 @@ function sortCatalogue(rows: Tender[]): Tender[] {
 }
 
 export function CustomerTenderBid({ push }: { push: (message: string) => void }) {
-  const { theme } = useTheme();
-  const referenceThemeClass = theme === "clean-light" ? " tb-reference-layout" : "";
   // The catalogue streams in on open and then keeps refreshing in the background
   // for as long as the tab stays open — even while the customer has switched to
   // another application — so the grid and the summary counts stay current without
@@ -457,16 +454,12 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
 
   const openDetail = (tender: Tender) => { setBidFeedback(null); setOpenId(tender.id); };
 
-  return <div className={`arb-page portal-page tb-desk${referenceThemeClass}`}>
-    <div className="portal-page-top tb-reference-hero">
-      <div className="tb-reference-hero-copy">
-        <div className="eyebrow">Competitive allocations <span className="tb-reference-eyebrow-line"/></div>
+  return <div className="arb-page portal-page tb-desk">
+    <div className="portal-page-top">
+      <div>
+        <div className="eyebrow">Competitive allocations</div>
         <h1>Tender Bid</h1>
-        <p>Browse live government and private-sector tenders collected from official procurement portals and published sources, with contract value, bidding windows and expected payment dates in one trusted workspace.</p>
-        <div className="tb-reference-trust"><span><ShieldCheck size={14}/> Verified source links</span><span><span className="tb-reference-live-dot"/> Live catalogue</span></div>
-      </div>
-      <div className="tb-reference-city" aria-hidden="true">
-        <img src="https://is1-2.housingcdn.com/01c16c28/71a666ddf2e74e4aa590339e6e5f4c74/v0/fs/3_bhk_apartment-for-sale-madhapur-Hyderabad-others.jpg" alt="" loading="eager" decoding="async"/>
+        <p>Browse live government and private-sector tenders collected from official procurement portals and published sources, with the contract value, bidding window and expected payment date for each.</p>
       </div>
       <span className="admin-live-chip"><span className="pulse"/> Live tender feeds</span>
     </div>
