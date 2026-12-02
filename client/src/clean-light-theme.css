@@ -234,30 +234,30 @@
   .customer-console-panel, .customer-top-welcome-band, .customer-top-workspace-menu,
   .report-hero, .wallet-hero, .admin-ops-head
 ) {
-  background: #050706 !important;
+  background: #FFFFFF !important;
   background-image: none !important;
   border: 1px solid #DAE3E3 !important;
   box-shadow: 0 5px 16px rgba(20, 45, 32, .08) !important;
-  color: #F4F7F5 !important;
+  color: #14231B !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
   .customer-market-hero, .customer-resource-hero, .customer-welcome-panel, .customer-hero-panel,
   .customer-console-panel, .customer-top-welcome-band
-) :is(h1, h2, h3, strong, .customer-hero-copy h1) { color: #F4F7F5 !important; }
+) :is(h1, h2, h3, strong, .customer-hero-copy h1) { color: #14231B !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
   .customer-market-hero, .customer-resource-hero, .customer-welcome-panel, .customer-hero-panel,
   .customer-console-panel, .customer-top-welcome-band
-) :is(p, small, .eyebrow) { color: #B4C8BD !important; }
+) :is(p, small, .eyebrow) { color: #596E69 !important; }
 
 /* Recessed / sunken surfaces (secondary metrics, sub-panels). */
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
   .customer-daily-offer-record, .customer-daily-offer-record__tile, .customer-balance-card,
   .customer-balance-trigger, .package-policy-section, .admin-control-card .subpanel
 ) {
-  background: #050706 !important;
+  background: #FFFFFF !important;
   background-image: none !important;
   border: 1px solid #BFCFC9 !important;
-  color: #F4F7F5 !important;
+  color: #14231B !important;
 }
 :root[data-arb-theme="clean-light"] .customer-daily-offer-record--header,
 :root[data-arb-theme="clean-light"] .customer-subtle-id,
@@ -285,7 +285,7 @@
   border-color: #E1E8E4 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) tbody tr:nth-child(even) td,
-:root[data-arb-theme="clean-light"] :is(.customer-portal) .customer-table-row:nth-child(even) { background: #050706 !important; color: #F4F7F5 !important; }
+:root[data-arb-theme="clean-light"] :is(.customer-portal) .customer-table-row:nth-child(even) { background: #FFFFFF !important; color: #14231B !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(td, .customer-table-row, tbody tr):hover,
 :root[data-arb-theme="clean-light"] .admin-ops-page .admin-ops-table tbody tr:hover td { background: #E8F1EB !important; }
 
@@ -323,13 +323,13 @@
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   select, textarea, [role="combobox"]
 ) {
-  background: #050706 !important;
+  background: #FFFFFF !important;
   border: 1px solid #BFCFC9 !important;
   border-radius: 10px !important;
-  color: #F4F7F5 !important;
+  color: #14231B !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(input, select, textarea)::placeholder {
-  color: #B4C8BD !important;
+  color: #596E69 !important;
   opacity: 1 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
@@ -432,9 +432,9 @@
 :root[data-arb-theme="clean-light"] .admin-portal input,
 :root[data-arb-theme="clean-light"] .admin-portal select,
 :root[data-arb-theme="clean-light"] .admin-portal textarea {
-  background: #050706 !important;
+  background: #FFFFFF !important;
   border-color: #BFCFC9 !important;
-  color: #F4F7F5 !important;
+  color: #14231B !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal :is(input, textarea)::placeholder { color: #596E69 !important; }
 
@@ -450,10 +450,10 @@
   box-shadow: 0 6px 18px rgba(20, 45, 32, .10) !important;
 }
 :root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading {
-  background: #050706 !important;
+  background: #FFFFFF !important;
   background-image: none !important;
   border: 1px solid #DAE3E3 !important;
-  color: #F4F7F5 !important;
+  color: #14231B !important;
 }
 :root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading:hover,
 :root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading:focus-visible {
@@ -509,11 +509,11 @@
   color: #014622 !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-identity {
-  background: #050706 !important;
+  background: #FFFFFF !important;
   background-image: none !important;
   border: 1px solid #DAE3E3 !important;
   box-shadow: none !important;
-  color: #F4F7F5 !important;
+  color: #14231B !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-identity :is(svg) { color: #014622 !important; }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-identity strong { color: #0D2821 !important; }
@@ -553,15 +553,15 @@
 :root[data-arb-theme="clean-light"] .admin-ops-metric strong { color: #0D2821 !important; }
 :root[data-arb-theme="clean-light"] :is(.admin-ops-metric-icon, .admin-ops-note > svg, .admin-ops-export-icon) { color: #014622 !important; }
 :root[data-arb-theme="clean-light"] .admin-ops-note {
-  background: #050706 !important;
+  background: #FFFFFF !important;
   border-color: #BFCFC9 !important;
-  color: #B4C8BD !important;
+  color: #596E69 !important;
 }
-:root[data-arb-theme="clean-light"] .admin-ops-note strong { color: #F4F7F5 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-note strong { color: #14231B !important; }
 :root[data-arb-theme="clean-light"] :is(.admin-ops-empty) {
-  background: #050706 !important;
+  background: #FFFFFF !important;
   border-color: #BFCFC9 !important;
-  color: #B4C8BD !important;
+  color: #596E69 !important;
 }
 :root[data-arb-theme="clean-light"] .admin-ops-empty.error {
   background: #fce8e7 !important;
@@ -569,9 +569,9 @@
   color: #A52E29 !important;
 }
 :root[data-arb-theme="clean-light"] .admin-ops-status {
-  background: #050706 !important;
+  background: #FFFFFF !important;
   border-color: #DAE3E3 !important;
-  color: #B4C8BD !important;
+  color: #596E69 !important;
 }
 :root[data-arb-theme="clean-light"] .admin-ops-status.good { background: #E8F1EB !important; border-color: #A9C4B2 !important; color: #014622 !important; }
 :root[data-arb-theme="clean-light"] .admin-ops-status.watch { background: #F8EED6 !important; border-color: #D8A028 !important; color: #805600 !important; }
@@ -688,12 +688,12 @@
   border-color: #A9C4B2 !important;
 }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats > div {
-  background: #050706 !important;
+  background: #FFFFFF !important;
   border: 1px solid #DAE3E3 !important;
-  color: #F4F7F5 !important;
+  color: #14231B !important;
 }
-:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats span { color: #B4C8BD !important; }
-:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats strong { color: #F4F7F5 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats span { color: #596E69 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats strong { color: #14231B !important; }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats small { color: #596E69 !important; }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__why {
   background: #EAF2F8 !important;
@@ -723,11 +723,11 @@
 :root[data-arb-theme="clean-light"] body,
 :root[data-arb-theme="clean-light"] body:has(.customer-portal),
 :root[data-arb-theme="clean-light"] body:has(.admin-portal) {
-  background-color: #050706 !important;
+  background-color: #FFFFFF !important;
   color: #0D2821 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .portal-main, .portal-body) {
-  background-color: #050706 !important;
+  background-color: #FFFFFF !important;
   color: #0D2821 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.portal-header, .portal-rail, .customer-primary-rail, .admin-rail, .customer-slide-menu) {
@@ -780,7 +780,7 @@
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   select, textarea, [role="combobox"]
 ) {
-  background-color: #050706 !important;
+  background-color: #FFFFFF !important;
   border-color: #BFCFC9 !important;
   color: #0D2821 !important;
 }
@@ -892,7 +892,7 @@
   color: #26433A !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) tbody tr:nth-child(even) td {
-  background-color: #050706 !important;
+  background-color: #FFFFFF !important;
 }
 
 /* Tender Bid: retain the pre-existing catalogue structure and apply only
@@ -904,15 +904,15 @@
   --tb-line-soft: #E5EBE8;
   --tb-accent-line: #A9C4B2;
   --tb-info-line: #AFCBDD;
-  --tb-white: #F4F7F5;
-  --tb-muted: #B4C8BD;
+  --tb-white: #14231B;
+  --tb-muted: #596E69;
   --tb-accent: #014622;
   --tb-info: #155B88;
   --tb-warning: #805600;
   --tb-danger: #A52E29;
-  --tb-tint-weak: #050706;
-  --tb-tint: #050706;
-  --tb-well: #050706;
+  --tb-tint-weak: #FFFFFF;
+  --tb-tint: #FFFFFF;
+  --tb-well: #FFFFFF;
   color: #0D2821 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .portal-page-top h1,
@@ -998,9 +998,9 @@
   color: #0D2821 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-card-figures > div {
-  background-color: #050706 !important;
+  background-color: #FFFFFF !important;
   border-color: #DAE3E3 !important;
-  color: #F4F7F5 !important;
+  color: #14231B !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-card-figures > div:nth-child(2) {
   background-color: #F8EED6 !important;
