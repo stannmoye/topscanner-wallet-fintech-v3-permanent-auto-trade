@@ -1048,8 +1048,13 @@
 }
 
 /* Keep the overall page white, but make the portal's structural regions
-   visibly distinct from the canvas. */
-:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) {
+   visibly distinct from the canvas. The full-viewport overlay layers (closed
+   slide menus and their portals) share the same .arb-page class, so they are
+   excluded here — otherwise they paint a solid white sheet over the page
+   content while the drawer is closed. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page):not(
+  .admin-slide-layer, .customer-slide-layer, .customer-slide-portal, .admin-slide-portal-layer
+) {
   color: #101820 !important;
   background-color: #ffffff !important;
 }
