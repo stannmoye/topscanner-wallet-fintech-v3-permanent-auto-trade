@@ -184,3 +184,89 @@
   .customer-mining .cm-factory-state.is-online i,
   .customer-mining .cm-live-dot { animation: none !important; }
 }
+
+
+/* -------------------------------------------------------------------------
+   Published application theme bridge.
+   Mining was the remaining workspace with a fixed cyber-navy palette. Bind its
+   surfaces and typography to the active global theme so Clean Light, Original,
+   Midnight, Emerald, Aurora and Gold Luxe all apply consistently.
+   ------------------------------------------------------------------------- */
+:root[data-arb-theme] :is(.customer-mining, .admin-mining) {
+  --cockpit-bg: var(--arb-color-canvas);
+  --cockpit-surface: var(--arb-color-surface);
+  --cockpit-line: var(--arb-color-border);
+  --cockpit-cyan: var(--arb-color-info);
+  --cockpit-teal: var(--arb-color-accent);
+  --cockpit-gold: var(--arb-color-warning);
+  --cockpit-text: var(--arb-color-text);
+  --cockpit-muted: var(--arb-color-text-muted);
+  background: var(--arb-color-canvas) !important;
+  background-image: none !important;
+  color: var(--arb-color-text) !important;
+}
+:root[data-arb-theme] :is(.customer-mining, .admin-mining)::before {
+  opacity: .12;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--arb-color-info) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--arb-color-info) 6%, transparent) 1px, transparent 1px);
+}
+:root[data-arb-theme] :is(.customer-mining, .admin-mining) :is(
+  .cm-panel, .cm-package-card, .cm-factory-panel, .cm-network-telemetry,
+  .cm-hash-blueprint, .cm-boost-machine, .cm-console-stat, .cm-progress-card,
+  .am-panel, .am-hero, .am-section, .am-card, .am-stat-card
+) {
+  color: var(--arb-color-text) !important;
+  border-color: var(--arb-color-border) !important;
+  background: var(--arb-color-surface) !important;
+  background-image: none !important;
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--arb-color-canvas) 82%, #000 18%) !important;
+}
+:root[data-arb-theme] :is(.customer-mining, .admin-mining) :is(
+  h1, h2, h3, h4, strong, b, label, .cm-title, .cm-heading, .am-title,
+  .am-panel-title, .am-panel-heading
+) { color: var(--arb-color-text) !important; }
+:root[data-arb-theme] :is(.customer-mining, .admin-mining) :is(
+  p, small, .cm-muted, .cm-subtitle, .cm-description, .am-muted, .am-subtitle,
+  .am-description, .am-kicker, .cm-kicker
+) { color: var(--arb-color-text-muted) !important; }
+:root[data-arb-theme] :is(.customer-mining, .admin-mining) :is(
+  input, select, textarea, [role="combobox"]
+) {
+  color: var(--arb-color-text) !important;
+  background: var(--arb-color-surface-raised) !important;
+  border-color: var(--arb-color-border) !important;
+}
+:root[data-arb-theme] :is(.customer-mining, .admin-mining) :is(
+  .cm-secondary-button, .cm-motion-toggle, .am-button.secondary, .am-icon-button
+) {
+  color: var(--arb-color-text-soft) !important;
+  border-color: var(--arb-color-border) !important;
+  background: var(--arb-color-surface-raised) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+:root[data-arb-theme] :is(.customer-mining, .admin-mining) :is(
+  .cm-primary-button, .cm-engine-action, .cm-swap-all-button,
+  .am-button.primary, .cm-package-card .cm-primary-button,
+  .cm-package-card .cm-secondary-button
+) {
+  color: #ffffff !important;
+  border-color: var(--arb-color-accent) !important;
+  background: var(--arb-color-accent) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+:root[data-arb-theme] :is(.customer-mining, .admin-mining) :is(
+  .cm-engine-chip, .cm-factory-state.is-online, .cm-live-dot,
+  .cm-status, .am-status, .cm-badge, .am-badge
+) {
+  color: var(--arb-color-accent) !important;
+  border-color: var(--arb-color-border) !important;
+  background: color-mix(in srgb, var(--arb-color-accent) 12%, var(--arb-color-surface)) !important;
+}
+:root[data-arb-theme] :is(.customer-mining, .admin-mining) :is(
+  .cm-primary-button, .cm-engine-action, .cm-swap-all-button,
+  .am-button.primary, .cm-package-card .cm-primary-button,
+  .cm-package-card .cm-secondary-button
+)::before { display: none !important; }
