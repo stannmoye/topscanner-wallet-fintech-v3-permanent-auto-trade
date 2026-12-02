@@ -1,3 +1,23 @@
+## 2026-12-02 (fix / theme) — Clean Light: stop the slide backdrop covering the page
+
+Owner: "Login and check — something is covering it the entire page."
+
+- **Root cause** — the §10 opacity-normalisation rule in `client/src/clean-light-theme.css`
+  (`… :is(input,select,textarea,button,a,[role="button"]):not(:disabled)… { opacity:1 !important }`) also matched
+  `button.admin-slide-backdrop`, forcing the slide-menu backdrop (normally `opacity:0`) to full opacity: a dark
+  `rgba(3,10,19,.48)` + `blur(5px)` scrim covered the whole viewport. Rendered-DOM proof via `elementsFromPoint` +
+  matched-rule dump (`/workspace/probe-cover2.cjs`).
+- **Fix** — exclude overlay chrome (`[class*="backdrop"]`, `[class*="scrim"]`, `.admin-slide-trigger`) from that rule.
+  Backdrop now computes `opacity:0` when closed (and still `1` when the menu is open).
+- **Also corrected** — the "Daily offers complete" login dialog (`trading-experience.css`) derived its scrim from
+  `--trade-canvas` (white on Clean Light) and a translucent white card gradient, so a *white* blur washed the page out.
+  Clean Light overrides now give it a dark scrim `rgba(16,24,32,.55)`, a solid white card (`#9ccdae` border,
+  `0 24px 60px rgba(2,45,29,.28)`), solid `#f1f4f7` stat tiles and spec text colours.
+- **Verified** (built CSS via route interception) — `.admin-slide-backdrop` computed opacity `0`;
+  `.customer-daily-limit-alert__scrim` bg `rgba(16,24,32,.55)`. Customer/admin contrast unchanged
+  (16.29:1 body, 7.49:1 active tab, 17.89:1 h1; rail 10.21:1), mobile `overflowing:false`.
+- **Checks** — `pnpm check` exit 0; contract test 29/29; `pnpm build:static` exit 0.
+
 ## 2026-12-02 (fix / theme) — Clean Light contrast-correction override
 
 Owner: the first Clean Light pass rendered **too washed-out** (pale cards, near-invisible borders, grey text, weak

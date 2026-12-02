@@ -644,7 +644,10 @@
 ) { opacity: 1 !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   input, select, textarea, button, a, [role="button"]
-):not(:disabled):not([aria-disabled="true"]) { opacity: 1 !important; }
+):not(:disabled):not([aria-disabled="true"]):not([class*="backdrop"]):not([class*="scrim"]):not(.admin-slide-trigger) { opacity: 1 !important; }
+/* Overlay chrome (slide backdrops/scrims, the slide trigger) manages its own
+   visibility via opacity; the blanket rule above must not force a closed
+   backdrop to opacity:1 or it covers the whole page (§10). */
 
 /* ---------------------------------------------------------------------------
    15 + 16. Focus ring + icon colour discipline.
@@ -655,3 +658,45 @@
   outline: 2px solid #087a43 !important;
   outline-offset: 2px !important;
 }
+
+/* ---------------------------------------------------------------------------
+   Daily-offers login notice (trading-experience.css). The base styles derive the
+   scrim from --trade-canvas (white on Clean Light) and the card from translucent
+   white gradients, so a white blur covered the whole page. Give it a proper dark
+   scrim and a solid white card (§3.1/§10).
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__scrim {
+  background: rgba(16, 24, 32, .55) !important;
+  backdrop-filter: blur(6px) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__card {
+  background: #ffffff !important;
+  background-image: none !important;
+  border: 1px solid #9ccdae !important;
+  box-shadow: 0 24px 60px rgba(2, 45, 29, .28) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__card .eyebrow { color: #075d35 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__card h2 { color: #101820 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__card p { color: #46545f !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__close {
+  background: #ffffff !important;
+  border: 1px solid #cdd8d2 !important;
+  color: #34434d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__close:hover {
+  background: #eaf3ed !important;
+  border-color: #9ccdae !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats > div {
+  background: #f1f4f7 !important;
+  border: 1px solid #cdd8d2 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats span { color: #596873 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats strong { color: #101820 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats small { color: #596873 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__why {
+  background: #eaf4fc !important;
+  border: 1px solid #b6d2e6 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__why strong { color: #17212b !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__why p { color: #46545f !important; }
