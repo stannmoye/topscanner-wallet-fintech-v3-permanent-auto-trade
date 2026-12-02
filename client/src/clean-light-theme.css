@@ -959,3 +959,38 @@
   background: #f7f9fb !important;
   color: #26333d !important;
 }
+
+
+/* CLEAN LIGHT — compact exchange scanner in the customer portal header.
+   Keep the scanner's live status and count, but remove its legacy dark cockpit
+   palette only while Clean Light is selected. */
+:root[data-arb-theme="clean-light"] .customer-portal .customer-header-scanner .customer-exchange-scanner--compact {
+  --scanner-accent: #087a43 !important;
+  border: 1px solid #c4d8ca !important;
+  background: linear-gradient(135deg, #ffffff 0%, #f0f6f2 100%) !important;
+  color: #17212b !important;
+  box-shadow: 0 2px 9px rgba(14, 43, 28, .09) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-header-scanner .customer-exchange-scanner--compact.customer-exchange-scanner--permitted {
+  border-color: #a9cfb6 !important;
+  background: linear-gradient(135deg, #f4faf5 0%, #e8f4eb 100%) !important;
+  box-shadow: 0 2px 10px rgba(8, 122, 67, .10) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-header-scanner .customer-exchange-scanner--compact::before {
+  background: linear-gradient(90deg, rgba(8, 122, 67, .035), transparent 75%) !important;
+  opacity: 1 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-header-scanner .customer-exchange-scanner__compact-icon,
+:root[data-arb-theme="clean-light"] .customer-portal .customer-header-scanner .customer-exchange-scanner__compact-status {
+  color: #087a43 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-header-scanner .customer-exchange-scanner__compact-title {
+  color: #26333d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-header-scanner .customer-exchange-scanner__compact-status i {
+  background: #087a43 !important;
+  box-shadow: 0 0 0 2px rgba(8, 122, 67, .12) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-header-scanner .customer-exchange-scanner__compact-count {
+  color: #34434d !important;
+}
