@@ -40,13 +40,14 @@
 
 :root[data-arb-theme="clean-light"] {
   color-scheme: light;
-  /* theme1.png identity: white surfaces, deep forest-green primary, gold accent. */
-  --arb-color-canvas: #f4f6fa;
+  /* theme1.png identity: near-white canvas, white surfaces, soft blue-grey recess,
+     deep forest-green primary, gold accent. Backgrounds only — no structural change. */
+  --arb-color-canvas: #f7f8fc;
   --arb-color-surface: #ffffff;
-  --arb-color-surface-raised: #f1f4f9;
-  --arb-color-surface-sunken: #e9eef5;
-  --arb-color-border: #dde4ec;
-  --arb-color-border-strong: #c9d3dd;
+  --arb-color-surface-raised: #fbfcfe;
+  --arb-color-surface-sunken: #f4f6fa;
+  --arb-color-border: #e5eaf2;
+  --arb-color-border-strong: #d3dce6;
   --arb-color-text: #0b1f17;
   --arb-color-text-soft: #3c4e49;
   --arb-color-text-muted: #576b67;
@@ -127,15 +128,23 @@
 }
 
 :root[data-arb-theme="clean-light"] {
-  --ux-ink: #f4f6fa; --ux-ink-2: #eef2f8; --ux-surface: #ffffff;
-  --ux-surface-2: #f1f4f9; --ux-surface-3: #e7edf5;
-  --ux-line: rgba(11, 61, 43, .16); --ux-line-strong: rgba(11, 61, 43, .3);
+  --ux-ink: #f7f8fc; --ux-ink-2: #f2f4f9; --ux-surface: #ffffff;
+  --ux-surface-2: #fbfcfe; --ux-surface-3: #f1f3f8;
+  --ux-line: rgba(11, 61, 43, .14); --ux-line-strong: rgba(11, 61, 43, .28);
   --ux-text: #0b1f17; --ux-text-soft: #3c4e49; --ux-muted: #576b67;
   --ux-accent: #0b3d2b; --ux-accent-2: #0e6b5c; --ux-warning: #8a5a00;
   --ux-negative: #a8281d; --ux-info: #6d4aa8;
-  --bg: #f4f6fa; --panel: #ffffff; --panel2: #f1f4f9; --line: #dde4ec;
+  --bg: #f7f8fc; --panel: #ffffff; --panel2: #fbfcfe; --line: #e5eaf2;
   --muted: #576b67; --soft: #3c4e49; --mint: #0b3d2b; --blue: #0e6b5c;
   --coral: #a8281d; --violet: #6d4aa8; --brand-accent: #0b3d2b;
+}
+
+/* Clean-light paints the document roots near-white so the hard-coded dark
+   wallet-brand html/body backgrounds never leak through a light theme. */
+:root[data-arb-theme="clean-light"],
+:root[data-arb-theme="clean-light"] body {
+  background: var(--arb-color-canvas) !important;
+  color: var(--arb-color-text);
 }
 
 :root[data-arb-theme="emerald-finance"] {
@@ -253,7 +262,7 @@
 .arb-theme-swatch i:nth-child(3) { height: 15px; background: var(--arb-color-decorative); }
 .arb-theme-swatch-midnight-premium { background: #070b18; border-color: #303d5c; }
 .arb-theme-swatch-midnight-premium i:nth-child(1) { background: #b8a4ff; }
-.arb-theme-swatch-clean-light { background: #f4f6fa; border-color: #dde4ec; }
+.arb-theme-swatch-clean-light { background: #f7f8fc; border-color: #e5eaf2; }
 .arb-theme-swatch-clean-light i:nth-child(1) { background: #0b3d2b; }
 .arb-theme-swatch-clean-light i:nth-child(2) { background: #d8a028; }
 .arb-theme-swatch-clean-light i:nth-child(3) { background: #0e6b5c; }

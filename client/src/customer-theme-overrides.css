@@ -87,20 +87,20 @@
  
 
 /* Theme-isolated Clean Light contrast and customer responsive layout. */
-:root[data-arb-theme="clean-light"] .customer-portal{--arb-customer-card-shadow:0 8px 24px rgba(11,61,43,.07);background:#f4f6fa!important;color:#0b1f17!important}
+:root[data-arb-theme="clean-light"] .customer-portal{--arb-customer-card-shadow:0 8px 24px rgba(11,61,43,.06);background:#f7f8fc!important;color:#0b1f17!important}
 :root[data-arb-theme="clean-light"] .customer-portal .portal-page{padding:clamp(16px,2.4vw,30px) clamp(12px,2.5vw,30px) 36px!important}
-:root[data-arb-theme="clean-light"] .customer-portal :is(.customer-panel,.customer-ledger-panel,.customer-investment-card,.customer-package-card,.customer-opportunity,.rich-opportunity,.customer-table-wrap,.customer-table-card,.customer-activity-panel,.customer-form-card,.customer-settings-card,.customer-empty-state,.customer-balance-ribbon,.customer-market-hero,.customer-quick-feature,.customer-quick-tile,.customer-metric-grid>div,.customer-live-banner,.customer-top-workspace-menu,.customer-workspace-menu,.customer-resource-empty,[class*="customer-"][class*="-card"],[class*="customer-"][class*="-panel"],[class*="customer-"][class*="-tile"],[class*="customer-"][class*="-hero"],[class*="customer-"][class*="-workspace"]){background:#fff!important;color:#0b1f17!important;border:1px solid #dde4ec!important;box-shadow:var(--arb-customer-card-shadow)!important}
+:root[data-arb-theme="clean-light"] .customer-portal :is(.customer-panel,.customer-ledger-panel,.customer-investment-card,.customer-package-card,.customer-opportunity,.rich-opportunity,.customer-table-wrap,.customer-table-card,.customer-activity-panel,.customer-form-card,.customer-settings-card,.customer-empty-state,.customer-balance-ribbon,.customer-market-hero,.customer-quick-feature,.customer-quick-tile,.customer-metric-grid>div,.customer-live-banner,.customer-top-workspace-menu,.customer-workspace-menu,.customer-resource-empty,[class*="customer-"][class*="-card"],[class*="customer-"][class*="-panel"],[class*="customer-"][class*="-tile"],[class*="customer-"][class*="-hero"],[class*="customer-"][class*="-workspace"]){background:#fff!important;color:#0b1f17!important;border:1px solid #e5eaf2!important;box-shadow:var(--arb-customer-card-shadow)!important}
 :root[data-arb-theme="clean-light"] .customer-portal :is(.customer-panel h1,.customer-panel h2,.customer-panel h3,.customer-ledger-panel h1,.customer-ledger-panel h2,.customer-ledger-panel h3,.customer-investment-card strong,.customer-package-card strong,.customer-opportunity strong,.rich-opportunity strong,[class*="customer-"][class*="-title"],[class*="customer-"][class*="-heading"],[class*="customer-"][class*="-value"],.customer-metric-grid strong,.customer-metric-grid b){color:#0b1f17!important}
 :root[data-arb-theme="clean-light"] .customer-portal :is(.customer-panel p,.customer-panel small,.customer-panel label,.customer-ledger-panel p,.customer-ledger-panel small,.customer-investment-card span,.customer-package-card span,.customer-opportunity span,.rich-opportunity span,[class*="customer-"][class*="-description"],[class*="customer-"][class*="-note"],[class*="customer-"][class*="-detail"],[class*="customer-"][class*="-subtitle"],.customer-metric-grid span){color:#576b67!important}
-:root[data-arb-theme="clean-light"] .customer-portal :is(input,select,textarea,[role="combobox"]){background:#fff!important;color:#0b1f17!important;border:1px solid #c9d3dd!important;box-shadow:inset 0 1px 2px rgba(11,61,43,.04)!important}
+:root[data-arb-theme="clean-light"] .customer-portal :is(input,select,textarea,[role="combobox"]){background:#fff!important;color:#0b1f17!important;border:1px solid #d3dce6!important;box-shadow:inset 0 1px 2px rgba(11,61,43,.04)!important}
 :root[data-arb-theme="clean-light"] .customer-portal :is(input,select,textarea)::placeholder{color:#576b67!important;opacity:1!important}
 :root[data-arb-theme="clean-light"] .customer-portal :is(.portal-action.primary,.customer-primary-action,.customer-quick-actions button.primary,.customer-balance-actions button.primary,.customer-quick-tile .primary,.customer-workspace-categories button.active,.customer-primary-rail nav button.active,.customer-primary-rail .customer-rail-group button.active){background:#0b3d2b!important;border-color:#06301f!important;color:#fff!important}
-:root[data-arb-theme="clean-light"] .customer-portal :is(.customer-primary-rail,.customer-rail-group,.portal-rail,.customer-slide-menu){background:#fff!important;color:#0b1f17!important;border-color:#dde4ec!important}
+:root[data-arb-theme="clean-light"] .customer-portal :is(.customer-primary-rail,.customer-rail-group,.portal-rail,.customer-slide-menu){background:#fff!important;color:#0b1f17!important;border-color:#e5eaf2!important}
 :root[data-arb-theme="clean-light"] .customer-portal :is(.customer-primary-rail nav button,.customer-rail-group button,.customer-rail-logout,.customer-top-workspace-menu button,.customer-workspace-menu button,.customer-header-profile,.customer-header-bell,.customer-quick-actions button){color:#3c4e49!important;border-color:#e2e8f0!important}
 :root[data-arb-theme="clean-light"] .customer-portal :is(.customer-primary-rail nav button:hover,.customer-rail-group button:hover,.customer-rail-logout:hover,.customer-top-workspace-menu button:hover,.customer-workspace-menu button:hover,.customer-quick-actions button:hover){background:#e4efe9!important;color:#0b3d2b!important}
-:root[data-arb-theme="clean-light"] .customer-portal .portal-header{background:rgba(255,255,255,.97)!important;color:#0b1f17!important;border-bottom:1px solid #dde4ec!important;box-shadow:0 5px 18px rgba(11,61,43,.07)!important}
-:root[data-arb-theme="clean-light"] .customer-portal :is(table,thead,tbody,tr,th,td){border-color:#dde4ec!important}
-:root[data-arb-theme="clean-light"] .customer-portal tbody tr:nth-child(even){background:#f7f9fb!important}
+:root[data-arb-theme="clean-light"] .customer-portal .portal-header{background:rgba(255,255,255,.97)!important;color:#0b1f17!important;border-bottom:1px solid #e5eaf2!important;box-shadow:0 5px 18px rgba(11,61,43,.06)!important}
+:root[data-arb-theme="clean-light"] .customer-portal :is(table,thead,tbody,tr,th,td){border-color:#e5eaf2!important}
+:root[data-arb-theme="clean-light"] .customer-portal tbody tr:nth-child(even){background:#f4f6fa!important}
 :root[data-arb-theme="clean-light"] .customer-portal :is(th,td){color:#3c4e49!important}
 :root[data-arb-theme="gold-luxe"] .customer-portal{background:radial-gradient(ellipse at 88% 0%,rgba(231,189,82,.12),transparent 38%),#17120a!important;color:#fff8e7!important}
 :root[data-arb-theme="gold-luxe"] .customer-portal :is(.customer-panel,.customer-ledger-panel,.customer-investment-card,.customer-package-card,.customer-opportunity,.rich-opportunity,.customer-table-wrap,.customer-table-card,.customer-activity-panel,.customer-form-card,.customer-settings-card,[class*="customer-"][class*="-card"],[class*="customer-"][class*="-panel"],[class*="customer-"][class*="-tile"],[class*="customer-"][class*="-hero"]){background:linear-gradient(145deg,#302411,#211a0d)!important;color:#fff8e7!important;border-color:rgba(231,189,82,.3)!important;box-shadow:0 10px 28px rgba(0,0,0,.2),inset 0 1px rgba(255,248,231,.035)!important}
@@ -335,4 +335,51 @@
 
 :root[data-arb-theme] .customer-portal .customer-top-welcome-band {
   margin-top: var(--customer-top-band-gap) !important;
+}
+
+/* ==========================================================================
+   CLEAN-LIGHT — theme1.png background fidelity (colours only, no structure).
+   --------------------------------------------------------------------------
+   theme1.png is a near-white canvas with neutral white cards, a soft blue-grey
+   recess and forest-green used only as an accent. This pass removes the
+   green-tinted surface washes (portal/main radials, gradient cards, facet
+   fill/glow) so the rendered backgrounds match the reference.
+   Placed last so it wins specificity/tie-order against the shared themed rules
+   above. Structure (clip-path, spacing, radii, borders widths) is untouched.
+   ========================================================================== */
+:root[data-arb-theme="clean-light"] .customer-portal {
+  background: var(--arb-color-canvas) !important;
+  --fc-glow: radial-gradient(135% 125% at 6% -12%, rgba(11, 61, 43, .04), transparent 50%);
+  --fc-fill: linear-gradient(148deg, #fbfcfe, #ffffff 66%);
+  --fc-edge: #eef1f7;
+  --fc-rim: #e5eaf2;
+  --fc-rim-soft: #eef1f7;
+  --fc-hi: rgba(11, 61, 43, .04);
+}
+
+/* Page background: flat near-white canvas, no green wash. */
+:root[data-arb-theme="clean-light"] .customer-portal .portal-main {
+  background: var(--arb-color-canvas) !important;
+}
+
+/* Shared gradient cards -> neutral white surface. */
+:root[data-arb-theme="clean-light"] .customer-portal :is(
+  .customer-top-workspace-menu,.customer-workspace-menu,.customer-balance-ribbon,.customer-market-hero,
+  .customer-quick-feature,.customer-quick-tile,.customer-metric-grid>div,.customer-live-banner,
+  .test-mode-banner,.trade-progress-banner,.customer-protected-note,.customer-safety,
+  .customer-rail-brand-note,.customer-primary-rail .customer-rail-group,.customer-resource-empty,
+  .customer-toast,[class*="customer-"][class*="-hero"],[class*="customer-"][class*="-tile"],
+  [class*="customer-"][class*="-ribbon"],[class*="customer-"][class*="-metric"],
+  [class*="customer-"][class*="-workspace"],[class*="customer-"][class*="-ledger"]
+) {
+  background: var(--arb-color-surface) !important;
+  border-color: var(--arb-color-border) !important;
+}
+
+/* Hero/console panels -> flat near-white, no green radial. */
+:root[data-arb-theme="clean-light"] .customer-portal :is(
+  .customer-market-hero,.customer-resource-hero,.customer-welcome-panel,.customer-hero-panel,.customer-console-panel
+) {
+  background: linear-gradient(135deg, #fbfcfe, #ffffff) !important;
+  border-color: var(--arb-color-border) !important;
 }
