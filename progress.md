@@ -1,3 +1,43 @@
+## 2026-12-03 (feat / sector art) — ~1,000-concept vocabulary + BM25 matcher (Stage 8)
+
+Owner: "we will start with 1000 things or words … Then we will download images of this words, not really including people
+just direct images of this words … make it 10,000 images such that each 1000 will have 10 to choose from. Then we will do
+a very strong maths to match the most possible closest words fetch from the API to represent the image to be displayed …
+if the word … contains the word nuclear, our maths will know that we have an image stored as nuclear plants … find the
+closest to the word." Confirmed via choice: **add as a finer layer** (keep the 125 sectors; concept first, sector
+fallback), **BM25/token scorer** (offline, deterministic, no keys), vocabulary **generated per sector**.
+
+Handoff/roadmap: `docs/THEME_AND_SECTOR_ART_ROADMAP.md` (Stage 8 now ticked).
+
+- **Lexicon `shared/concept-lexicon.ts`** — **8 concrete, people-free concepts per sector × 125 = 1,000** (e.g. nuclear →
+  nuclear power plant / reactor / cooling towers / fuel / control room / turbine hall / uranium / reactor building).
+  Slugified unique ids (folder names); every parent sector validated against `SECTOR_ART_DEFS`.
+- **Fetcher** — `scripts/fetch-sector-photos.py` gained `MODE=concept` (+ `scripts/dump-concepts.ts` to keep the vocabulary
+  in one place): per concept search Commons for its label, reuse the Stage-7 people/event/category filter, write
+  `client/public/assets/concept-photos/<concept-id>/<n>.webp` (+ its own `manifest.json` / `attribution.json`). Concept
+  pools are independent, so `WORKERS` concepts fetch concurrently (each still downloads in parallel); resumable. Also
+  hardened `write_pool` to clear a leftover `.tmp` dir from an interrupted run.
+- **Fetch result** — **9,808 concept photos** across all **1,000 concepts** (968/1,000 at the full 10; the 4 niche concepts
+  greenhouse-automation, certificate, certificate-seal, lecture-hall had no free-licensed match → sector fallback).
+  Library now **22,736 photographs** (9,996 sector + 2,932 country + 9,808 concept; ~177 MB of concept WebP).
+- **Matcher `shared/concept-match.ts`** — **BM25** over a 1,000-document corpus (each document = the concept label ×2 +
+  its parent sector's label/keywords). Verified: "nuclear power plant construction" → *nuclear power plant*, "beef cattle
+  ranching" → *cattle ranch*, "oil refinery upgrade" → *oil refinery*, "Treasury bond issuance" → *bond certificates*.
+  `resolveConceptArt(text, seed)` picks `(hash(concept)+hash(concept+seed)) mod N`, or `null` when nothing scores.
+- **Wiring** — `client/src/components/SectorArt.tsx` tries `resolveConceptArt` first and falls back to
+  `resolveSectorArtForIndustry`; the resolved `<img>` carries `data-concept` (when matched) and `data-sector`. No change
+  to the desk components (they already pass the record text + seed + country).
+- **Counts** — `scripts/generate-sector-photo-counts.ts` now also emits `CONCEPT_PHOTO_ROOT/COUNTS/TOTAL` via
+  `shared/sector-photo-counts.ts`.
+- **Tests** — new `server/concept-match.contract.test.ts` (12): lexicon size/uniqueness/sector validity, the owner's
+  nuclear worked example + representative routing, null-on-no-match, stable seed spreading, URL clamping, and
+  manifest↔disk↔counts consistency for every concept. Also hardened `server/sector-art.contract.test.ts` to skip the 3
+  count-0 country pools (BQ/BV/HM — their empty folders cannot be committed, so the old assertion was checkout-fragile).
+- **Checks** — `pnpm check` exit 0; `pnpm test` 254 files / 2204 passed / 42 skipped; `pnpm build` exit 0 (concept library
+  emitted to `dist/public/assets/concept-photos`).
+- **Next** — programme complete; optional follow-ups: widen the lexicon, top up the 4 empty concepts, or expose the
+  matched concept in the admin catalogue UI.
+
 ## 2026-12-02 (feat / sector art) — Drop people-heavy photos: industry-only pool (Stage 7)
 
 Owner: "It's full of images of people rather than the various industries pictures but mostly contains images of people

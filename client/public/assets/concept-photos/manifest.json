@@ -1,0 +1,4011 @@
+{
+"version": 1,
+"root": "/assets/concept-photos",
+"width": 480,
+"height": 210,
+"source": "Wikimedia Commons",
+"perConceptTarget": 10,
+"concepts": {
+"wheat-field": {
+"label": "wheat field",
+"count": 10
+},
+"corn-field": {
+"label": "corn field",
+"count": 10
+},
+"rice-paddy": {
+"label": "rice paddy",
+"count": 10
+},
+"wheat-harvest": {
+"label": "wheat harvest",
+"count": 10
+},
+"grain-silo": {
+"label": "grain silo",
+"count": 10
+},
+"flour-mill": {
+"label": "flour mill",
+"count": 10
+},
+"barley-field": {
+"label": "barley field",
+"count": 10
+},
+"soybean-field": {
+"label": "soybean field",
+"count": 10
+},
+"rapeseed-field": {
+"label": "rapeseed field",
+"count": 10
+},
+"sunflower-field": {
+"label": "sunflower field",
+"count": 10
+},
+"palm-oil-plantation": {
+"label": "palm oil plantation",
+"count": 10
+},
+"peanut-field": {
+"label": "peanut field",
+"count": 10
+},
+"grain-storage": {
+"label": "grain storage",
+"count": 10
+},
+"olive-grove": {
+"label": "olive grove",
+"count": 10
+},
+"lentil-field": {
+"label": "lentil field",
+"count": 10
+},
+"chickpea-field": {
+"label": "chickpea field",
+"count": 10
+},
+"bean-field": {
+"label": "bean field",
+"count": 10
+},
+"pea-field": {
+"label": "pea field",
+"count": 10
+},
+"legume-harvest": {
+"label": "legume harvest",
+"count": 10
+},
+"oil-press": {
+"label": "oil press",
+"count": 10
+},
+"bean-storage": {
+"label": "bean storage",
+"count": 10
+},
+"pulse-market": {
+"label": "pulse market",
+"count": 10
+},
+"tomato-greenhouse": {
+"label": "tomato greenhouse",
+"count": 10
+},
+"vegetable-farm": {
+"label": "vegetable farm",
+"count": 10
+},
+"onion-field": {
+"label": "onion field",
+"count": 10
+},
+"potato-field": {
+"label": "potato field",
+"count": 10
+},
+"cabbage-field": {
+"label": "cabbage field",
+"count": 10
+},
+"carrot-field": {
+"label": "carrot field",
+"count": 10
+},
+"vegetable-crates": {
+"label": "vegetable crates",
+"count": 10
+},
+"vegetable-market": {
+"label": "vegetable market",
+"count": 10
+},
+"apple-orchard": {
+"label": "apple orchard",
+"count": 10
+},
+"banana-plantation": {
+"label": "banana plantation",
+"count": 10
+},
+"citrus-grove": {
+"label": "citrus grove",
+"count": 10
+},
+"mango-orchard": {
+"label": "mango orchard",
+"count": 10
+},
+"cashew-plantation": {
+"label": "cashew plantation",
+"count": 10
+},
+"berry-farm": {
+"label": "berry farm",
+"count": 10
+},
+"nut-trees": {
+"label": "nut trees",
+"count": 10
+},
+"fruit-market": {
+"label": "fruit market",
+"count": 10
+},
+"vineyard": {
+"label": "vineyard",
+"count": 10
+},
+"winery": {
+"label": "winery",
+"count": 10
+},
+"wine-cellar": {
+"label": "wine cellar",
+"count": 10
+},
+"wine-bottles": {
+"label": "wine bottles",
+"count": 10
+},
+"grape-harvest": {
+"label": "grape harvest",
+"count": 10
+},
+"wine-barrels": {
+"label": "wine barrels",
+"count": 10
+},
+"wine-press": {
+"label": "wine press",
+"count": 10
+},
+"wine-labels": {
+"label": "wine labels",
+"count": 10
+},
+"pulse-sacks": {
+"label": "pulse sacks",
+"count": 1
+},
+"edible-oil-bottles": {
+"label": "edible oil bottles",
+"count": 2
+},
+"sugarcane-field": {
+"label": "sugarcane field",
+"count": 10
+},
+"sugar-beet-field": {
+"label": "sugar beet field",
+"count": 10
+},
+"sugar-mill": {
+"label": "sugar mill",
+"count": 10
+},
+"sugar-cubes": {
+"label": "sugar cubes",
+"count": 10
+},
+"sugar-refinery": {
+"label": "sugar refinery",
+"count": 10
+},
+"molasses-tank": {
+"label": "molasses tank",
+"count": 10
+},
+"raw-sugar-bags": {
+"label": "raw sugar bags",
+"count": 3
+},
+"sugar-factory": {
+"label": "sugar factory",
+"count": 10
+},
+"tea-plantation": {
+"label": "tea plantation",
+"count": 10
+},
+"coffee-plantation": {
+"label": "coffee plantation",
+"count": 10
+},
+"cocoa-farm": {
+"label": "cocoa farm",
+"count": 10
+},
+"coffee-beans": {
+"label": "coffee beans",
+"count": 10
+},
+"tea-factory": {
+"label": "tea factory",
+"count": 10
+},
+"tea-leaves": {
+"label": "tea leaves",
+"count": 10
+},
+"coffee-sacks": {
+"label": "coffee sacks",
+"count": 10
+},
+"cotton-field": {
+"label": "cotton field",
+"count": 10
+},
+"coffee-roaster": {
+"label": "coffee roaster",
+"count": 10
+},
+"cotton-bales": {
+"label": "cotton bales",
+"count": 10
+},
+"jute-field": {
+"label": "jute field",
+"count": 10
+},
+"hemp-field": {
+"label": "hemp field",
+"count": 10
+},
+"flax-field": {
+"label": "flax field",
+"count": 10
+},
+"sisal-plantation": {
+"label": "sisal plantation",
+"count": 10
+},
+"textile-fibre": {
+"label": "textile fibre",
+"count": 10
+},
+"cotton-gin": {
+"label": "cotton gin",
+"count": 10
+},
+"cattle-ranch": {
+"label": "cattle ranch",
+"count": 10
+},
+"cattle-herd": {
+"label": "cattle herd",
+"count": 10
+},
+"sheep-farm": {
+"label": "sheep farm",
+"count": 10
+},
+"goat-farm": {
+"label": "goat farm",
+"count": 10
+},
+"grazing-pasture": {
+"label": "grazing pasture",
+"count": 10
+},
+"feedlot": {
+"label": "feedlot",
+"count": 10
+},
+"livestock-barn": {
+"label": "livestock barn",
+"count": 10
+},
+"cattle-yard": {
+"label": "cattle yard",
+"count": 10
+},
+"dairy-farm": {
+"label": "dairy farm",
+"count": 10
+},
+"milking-parlour": {
+"label": "milking parlour",
+"count": 10
+},
+"dairy-cows": {
+"label": "dairy cows",
+"count": 10
+},
+"milk-tank": {
+"label": "milk tank",
+"count": 10
+},
+"cheese-factory": {
+"label": "cheese factory",
+"count": 10
+},
+"milk-bottles": {
+"label": "milk bottles",
+"count": 10
+},
+"dairy-plant": {
+"label": "dairy plant",
+"count": 10
+},
+"butter-churn": {
+"label": "butter churn",
+"count": 10
+},
+"chicken-farm": {
+"label": "chicken farm",
+"count": 10
+},
+"egg-farm": {
+"label": "egg farm",
+"count": 10
+},
+"poultry-house": {
+"label": "poultry house",
+"count": 10
+},
+"egg-trays": {
+"label": "egg trays",
+"count": 10
+},
+"chicken-coop": {
+"label": "chicken coop",
+"count": 10
+},
+"poultry-processing": {
+"label": "poultry processing",
+"count": 10
+},
+"broiler-house": {
+"label": "broiler house",
+"count": 10
+},
+"egg-cartons": {
+"label": "egg cartons",
+"count": 10
+},
+"fish-farm": {
+"label": "fish farm",
+"count": 10
+},
+"salmon-farm": {
+"label": "salmon farm",
+"count": 10
+},
+"fish-hatchery": {
+"label": "fish hatchery",
+"count": 10
+},
+"shrimp-pond": {
+"label": "shrimp pond",
+"count": 10
+},
+"fishing-boat": {
+"label": "fishing boat",
+"count": 10
+},
+"fish-cages": {
+"label": "fish cages",
+"count": 10
+},
+"aquaculture-tanks": {
+"label": "aquaculture tanks",
+"count": 10
+},
+"flower-greenhouse": {
+"label": "flower greenhouse",
+"count": 10
+},
+"flower-field": {
+"label": "flower field",
+"count": 10
+},
+"oyster-farm": {
+"label": "oyster farm",
+"count": 10
+},
+"rose-garden": {
+"label": "rose garden",
+"count": 10
+},
+"cut-flowers": {
+"label": "cut flowers",
+"count": 10
+},
+"orchid-nursery": {
+"label": "orchid nursery",
+"count": 10
+},
+"plant-nursery": {
+"label": "plant nursery",
+"count": 10
+},
+"flower-market": {
+"label": "flower market",
+"count": 10
+},
+"potted-plants": {
+"label": "potted plants",
+"count": 10
+},
+"fertilizer-bags": {
+"label": "fertilizer bags",
+"count": 10
+},
+"fertilizer-silo": {
+"label": "fertilizer silo",
+"count": 10
+},
+"fertilizer-plant": {
+"label": "fertilizer plant",
+"count": 10
+},
+"agrochemical-tanks": {
+"label": "agrochemical tanks",
+"count": 1
+},
+"pesticide-sprayer": {
+"label": "pesticide sprayer",
+"count": 10
+},
+"crop-sprayer": {
+"label": "crop sprayer",
+"count": 10
+},
+"fertilizer-spreader": {
+"label": "fertilizer spreader",
+"count": 10
+},
+"seed-treatment": {
+"label": "seed treatment",
+"count": 10
+},
+"tractor": {
+"label": "tractor",
+"count": 10
+},
+"combine-harvester": {
+"label": "combine harvester",
+"count": 10
+},
+"farm-plough": {
+"label": "farm plough",
+"count": 10
+},
+"seed-drill": {
+"label": "seed drill",
+"count": 10
+},
+"tractor-trailer": {
+"label": "tractor trailer",
+"count": 10
+},
+"hay-baler": {
+"label": "hay baler",
+"count": 10
+},
+"farm-equipment": {
+"label": "farm equipment",
+"count": 10
+},
+"crop-sprayer-machine": {
+"label": "crop sprayer machine",
+"count": 10
+},
+"soil-sensor": {
+"label": "soil sensor",
+"count": 10
+},
+"agricultural-drone": {
+"label": "agricultural drone",
+"count": 10
+},
+"greenhouse-automation": {
+"label": "greenhouse automation",
+"count": 0
+},
+"farm-software": {
+"label": "farm software",
+"count": 10
+},
+"farm-robot": {
+"label": "farm robot",
+"count": 10
+},
+"precision-farming": {
+"label": "precision farming",
+"count": 10
+},
+"irrigation-controller": {
+"label": "irrigation controller",
+"count": 10
+},
+"flour-mill-agri-processing": {
+"label": "flour mill",
+"count": 10
+},
+"smart-farming": {
+"label": "smart farming",
+"count": 10
+},
+"food-factory": {
+"label": "food factory",
+"count": 10
+},
+"bakery": {
+"label": "bakery",
+"count": 10
+},
+"brewery": {
+"label": "brewery",
+"count": 10
+},
+"cannery": {
+"label": "cannery",
+"count": 10
+},
+"sugar-mill-agri-processing": {
+"label": "sugar mill",
+"count": 10
+},
+"dairy-plant-agri-processing": {
+"label": "dairy plant",
+"count": 10
+},
+"supermarket": {
+"label": "supermarket",
+"count": 10
+},
+"grocery-store": {
+"label": "grocery store",
+"count": 10
+},
+"bottling-plant": {
+"label": "bottling plant",
+"count": 10
+},
+"food-market": {
+"label": "food market",
+"count": 10
+},
+"butcher-shop": {
+"label": "butcher shop",
+"count": 10
+},
+"fruit-stall": {
+"label": "fruit stall",
+"count": 10
+},
+"convenience-store": {
+"label": "convenience store",
+"count": 10
+},
+"bakery-shop": {
+"label": "bakery shop",
+"count": 10
+},
+"food-shelves": {
+"label": "food shelves",
+"count": 10
+},
+"forest": {
+"label": "forest",
+"count": 10
+},
+"sawmill": {
+"label": "sawmill",
+"count": 10
+},
+"logging-truck": {
+"label": "logging truck",
+"count": 10
+},
+"timber-yard": {
+"label": "timber yard",
+"count": 10
+},
+"lumber-mill": {
+"label": "lumber mill",
+"count": 10
+},
+"log-pile": {
+"label": "log pile",
+"count": 10
+},
+"rainforest": {
+"label": "rainforest",
+"count": 10
+},
+"pine-forest": {
+"label": "pine forest",
+"count": 10
+},
+"tree-felling": {
+"label": "tree felling",
+"count": 10
+},
+"forest-canopy": {
+"label": "forest canopy",
+"count": 10
+},
+"protected-forest": {
+"label": "protected forest",
+"count": 10
+},
+"forest-reserve": {
+"label": "forest reserve",
+"count": 10
+},
+"woodland": {
+"label": "woodland",
+"count": 10
+},
+"jungle": {
+"label": "jungle",
+"count": 10
+},
+"forest-ranger-station": {
+"label": "forest ranger station",
+"count": 10
+},
+"tree-nursery": {
+"label": "tree nursery",
+"count": 10
+},
+"tree-planting": {
+"label": "tree planting",
+"count": 10
+},
+"conservation-forest": {
+"label": "conservation forest",
+"count": 10
+},
+"sapling-rows": {
+"label": "sapling rows",
+"count": 10
+},
+"seedling-trays": {
+"label": "seedling trays",
+"count": 5
+},
+"plantation-forest": {
+"label": "plantation forest",
+"count": 10
+},
+"forest-restoration": {
+"label": "forest restoration",
+"count": 10
+},
+"woodland-reforestation": {
+"label": "woodland",
+"count": 10
+},
+"young-trees": {
+"label": "young trees",
+"count": 10
+},
+"cover-crop-field": {
+"label": "cover crop field",
+"count": 1
+},
+"no-till-field": {
+"label": "no-till field",
+"count": 10
+},
+"agroforestry": {
+"label": "agroforestry",
+"count": 10
+},
+"compost-heap": {
+"label": "compost heap",
+"count": 10
+},
+"farmland": {
+"label": "farmland",
+"count": 10
+},
+"crop-rotation": {
+"label": "crop rotation",
+"count": 10
+},
+"organic-field": {
+"label": "organic field",
+"count": 10
+},
+"soil": {
+"label": "soil",
+"count": 10
+},
+"seagrass-meadow": {
+"label": "seagrass meadow",
+"count": 10
+},
+"mangrove-forest": {
+"label": "mangrove forest",
+"count": 10
+},
+"coastal-wetland": {
+"label": "coastal wetland",
+"count": 10
+},
+"mangrove-roots": {
+"label": "mangrove roots",
+"count": 10
+},
+"salt-marsh": {
+"label": "salt marsh",
+"count": 10
+},
+"tidal-flat": {
+"label": "tidal flat",
+"count": 10
+},
+"estuary": {
+"label": "estuary",
+"count": 10
+},
+"coastal-lagoon": {
+"label": "coastal lagoon",
+"count": 10
+},
+"water-treatment-plant": {
+"label": "water treatment plant",
+"count": 10
+},
+"air-quality-monitor": {
+"label": "air quality monitor",
+"count": 10
+},
+"recycling-plant": {
+"label": "recycling plant",
+"count": 10
+},
+"remediation-site": {
+"label": "remediation site",
+"count": 10
+},
+"environmental-lab": {
+"label": "environmental lab",
+"count": 10
+},
+"environmental-monitoring": {
+"label": "environmental monitoring",
+"count": 10
+},
+"clean-up-site": {
+"label": "clean-up site",
+"count": 10
+},
+"green-technology": {
+"label": "green technology",
+"count": 10
+},
+"recycling-plant-waste-management": {
+"label": "recycling plant",
+"count": 10
+},
+"landfill": {
+"label": "landfill",
+"count": 10
+},
+"compost-facility": {
+"label": "compost facility",
+"count": 10
+},
+"waste-bins": {
+"label": "waste bins",
+"count": 10
+},
+"garbage-truck": {
+"label": "garbage truck",
+"count": 10
+},
+"incinerator": {
+"label": "incinerator",
+"count": 10
+},
+"recycling-bins": {
+"label": "recycling bins",
+"count": 10
+},
+"waste-sorting": {
+"label": "waste sorting",
+"count": 10
+},
+"water-treatment-plant-water-utilities": {
+"label": "water treatment plant",
+"count": 10
+},
+"reservoir": {
+"label": "reservoir",
+"count": 10
+},
+"water-tower": {
+"label": "water tower",
+"count": 10
+},
+"wastewater-plant": {
+"label": "wastewater plant",
+"count": 10
+},
+"water-pipes": {
+"label": "water pipes",
+"count": 10
+},
+"water-pump": {
+"label": "water pump",
+"count": 10
+},
+"desalination-plant": {
+"label": "desalination plant",
+"count": 10
+},
+"solar-farm": {
+"label": "solar farm",
+"count": 10
+},
+"water-tank": {
+"label": "water tank",
+"count": 10
+},
+"solar-panels": {
+"label": "solar panels",
+"count": 10
+},
+"solar-rooftop": {
+"label": "solar rooftop",
+"count": 10
+},
+"solar-power-plant": {
+"label": "solar power plant",
+"count": 10
+},
+"photovoltaic-array": {
+"label": "photovoltaic array",
+"count": 10
+},
+"solar-tracker": {
+"label": "solar tracker",
+"count": 10
+},
+"solar-cells": {
+"label": "solar cells",
+"count": 10
+},
+"solar-inverter": {
+"label": "solar inverter",
+"count": 10
+},
+"wind-turbine": {
+"label": "wind turbine",
+"count": 10
+},
+"offshore-wind": {
+"label": "offshore wind",
+"count": 10
+},
+"wind-farm": {
+"label": "wind farm",
+"count": 10
+},
+"windmill": {
+"label": "windmill",
+"count": 10
+},
+"wind-turbine-blades": {
+"label": "wind turbine blades",
+"count": 10
+},
+"wind-power-plant": {
+"label": "wind power plant",
+"count": 10
+},
+"nacelle": {
+"label": "nacelle",
+"count": 10
+},
+"anemometer": {
+"label": "anemometer",
+"count": 10
+},
+"reservoir-hydropower": {
+"label": "reservoir",
+"count": 10
+},
+"hydroelectric-dam": {
+"label": "hydroelectric dam",
+"count": 10
+},
+"hydropower-plant": {
+"label": "hydropower plant",
+"count": 10
+},
+"water-turbine": {
+"label": "water turbine",
+"count": 10
+},
+"spillway": {
+"label": "spillway",
+"count": 10
+},
+"dam-wall": {
+"label": "dam wall",
+"count": 10
+},
+"river-dam": {
+"label": "river dam",
+"count": 10
+},
+"penstock": {
+"label": "penstock",
+"count": 10
+},
+"geothermal-plant": {
+"label": "geothermal plant",
+"count": 10
+},
+"geothermal-well": {
+"label": "geothermal well",
+"count": 10
+},
+"geothermal-power-station": {
+"label": "geothermal power station",
+"count": 10
+},
+"steam-pipes": {
+"label": "steam pipes",
+"count": 10
+},
+"cooling-tower": {
+"label": "cooling tower",
+"count": 10
+},
+"hot-spring": {
+"label": "hot spring",
+"count": 10
+},
+"geothermal-turbine": {
+"label": "geothermal turbine",
+"count": 10
+},
+"drilling-rig": {
+"label": "drilling rig",
+"count": 10
+},
+"wave-energy-device": {
+"label": "wave energy device",
+"count": 10
+},
+"tidal-turbine": {
+"label": "tidal turbine",
+"count": 10
+},
+"ocean-platform": {
+"label": "ocean platform",
+"count": 10
+},
+"tidal-barrage": {
+"label": "tidal barrage",
+"count": 10
+},
+"wave-power": {
+"label": "wave power",
+"count": 10
+},
+"marine-turbine": {
+"label": "marine turbine",
+"count": 10
+},
+"offshore-platform": {
+"label": "offshore platform",
+"count": 10
+},
+"buoy": {
+"label": "buoy",
+"count": 10
+},
+"biogas-digester": {
+"label": "biogas digester",
+"count": 10
+},
+"biomass-plant": {
+"label": "biomass plant",
+"count": 10
+},
+"wood-pellets": {
+"label": "wood pellets",
+"count": 10
+},
+"biomass-boiler": {
+"label": "biomass boiler",
+"count": 10
+},
+"bioenergy-plant": {
+"label": "bioenergy plant",
+"count": 10
+},
+"straw-bales": {
+"label": "straw bales",
+"count": 10
+},
+"biogas-plant": {
+"label": "biogas plant",
+"count": 10
+},
+"battery-storage": {
+"label": "battery storage",
+"count": 10
+},
+"lithium-battery": {
+"label": "lithium battery",
+"count": 10
+},
+"biomass-storage": {
+"label": "biomass storage",
+"count": 10
+},
+"battery-rack": {
+"label": "battery rack",
+"count": 10
+},
+"grid-battery": {
+"label": "grid battery",
+"count": 10
+},
+"battery-cells": {
+"label": "battery cells",
+"count": 10
+},
+"energy-storage-container": {
+"label": "energy storage container",
+"count": 10
+},
+"power-bank": {
+"label": "power bank",
+"count": 10
+},
+"battery-plant": {
+"label": "battery plant",
+"count": 10
+},
+"electrolyser": {
+"label": "electrolyser",
+"count": 10
+},
+"hydrogen-plant": {
+"label": "hydrogen plant",
+"count": 10
+},
+"hydrogen-storage": {
+"label": "hydrogen storage",
+"count": 10
+},
+"hydrogen-tanks": {
+"label": "hydrogen tanks",
+"count": 10
+},
+"ammonia-plant": {
+"label": "ammonia plant",
+"count": 10
+},
+"hydrogen-station": {
+"label": "hydrogen station",
+"count": 10
+},
+"hydrogen-pipeline": {
+"label": "hydrogen pipeline",
+"count": 10
+},
+"fuel-cell": {
+"label": "fuel cell",
+"count": 10
+},
+"electricity-pylon": {
+"label": "electricity pylon",
+"count": 10
+},
+"power-lines": {
+"label": "power lines",
+"count": 10
+},
+"substation": {
+"label": "substation",
+"count": 10
+},
+"transmission-tower": {
+"label": "transmission tower",
+"count": 10
+},
+"electrical-grid": {
+"label": "electrical grid",
+"count": 10
+},
+"transformer": {
+"label": "transformer",
+"count": 10
+},
+"insulation": {
+"label": "insulation",
+"count": 10
+},
+"switchyard": {
+"label": "switchyard",
+"count": 10
+},
+"power-cables": {
+"label": "power cables",
+"count": 10
+},
+"led-lighting": {
+"label": "led lighting",
+"count": 10
+},
+"smart-meter": {
+"label": "smart meter",
+"count": 10
+},
+"energy-audit": {
+"label": "energy audit",
+"count": 10
+},
+"efficient-boiler": {
+"label": "efficient boiler",
+"count": 6
+},
+"building-insulation": {
+"label": "building insulation",
+"count": 10
+},
+"window-glazing": {
+"label": "window glazing",
+"count": 10
+},
+"thermostat": {
+"label": "thermostat",
+"count": 10
+},
+"ev-charging-station": {
+"label": "ev charging station",
+"count": 10
+},
+"charging-point": {
+"label": "charging point",
+"count": 10
+},
+"electric-car-charger": {
+"label": "electric car charger",
+"count": 10
+},
+"charge-point": {
+"label": "charge point",
+"count": 10
+},
+"charging-park": {
+"label": "charging park",
+"count": 10
+},
+"ev-plug": {
+"label": "ev plug",
+"count": 10
+},
+"charging-cable": {
+"label": "charging cable",
+"count": 10
+},
+"oil-refinery": {
+"label": "oil refinery",
+"count": 10
+},
+"oil-rig": {
+"label": "oil rig",
+"count": 10
+},
+"charging-hub": {
+"label": "charging hub",
+"count": 10
+},
+"oil-pump": {
+"label": "oil pump",
+"count": 10
+},
+"gas-pipeline": {
+"label": "gas pipeline",
+"count": 10
+},
+"storage-tanks": {
+"label": "storage tanks",
+"count": 10
+},
+"oil-wells": {
+"label": "oil wells",
+"count": 10
+},
+"offshore-platform-oil-gas": {
+"label": "offshore platform",
+"count": 10
+},
+"petroleum-refinery": {
+"label": "petroleum refinery",
+"count": 10
+},
+"coal-mine": {
+"label": "coal mine",
+"count": 10
+},
+"coal-pile": {
+"label": "coal pile",
+"count": 10
+},
+"coal-power-plant": {
+"label": "coal power plant",
+"count": 10
+},
+"open-pit-mine": {
+"label": "open-pit mine",
+"count": 10
+},
+"coal-train": {
+"label": "coal train",
+"count": 10
+},
+"mining-truck": {
+"label": "mining truck",
+"count": 10
+},
+"coal-stockpile": {
+"label": "coal stockpile",
+"count": 10
+},
+"nuclear-power-plant": {
+"label": "nuclear power plant",
+"count": 10
+},
+"nuclear-reactor": {
+"label": "nuclear reactor",
+"count": 10
+},
+"coal-conveyor": {
+"label": "coal conveyor",
+"count": 10
+},
+"cooling-towers": {
+"label": "cooling towers",
+"count": 10
+},
+"control-room": {
+"label": "control room",
+"count": 10
+},
+"nuclear-fuel": {
+"label": "nuclear fuel",
+"count": 10
+},
+"nuclear-turbine-hall": {
+"label": "nuclear turbine hall",
+"count": 10
+},
+"uranium": {
+"label": "uranium",
+"count": 10
+},
+"reactor-building": {
+"label": "reactor building",
+"count": 10
+},
+"power-plant": {
+"label": "power plant",
+"count": 10
+},
+"power-station": {
+"label": "power station",
+"count": 10
+},
+"electricity-substation": {
+"label": "electricity substation",
+"count": 10
+},
+"utility-poles": {
+"label": "utility poles",
+"count": 10
+},
+"power-grid": {
+"label": "power grid",
+"count": 10
+},
+"gasworks": {
+"label": "gasworks",
+"count": 10
+},
+"generating-station": {
+"label": "generating station",
+"count": 10
+},
+"utility-truck": {
+"label": "utility truck",
+"count": 10
+},
+"gold-bars": {
+"label": "gold bars",
+"count": 10
+},
+"gold-mine": {
+"label": "gold mine",
+"count": 10
+},
+"gold-nuggets": {
+"label": "gold nuggets",
+"count": 10
+},
+"mine-shaft": {
+"label": "mine shaft",
+"count": 10
+},
+"gold-refinery": {
+"label": "gold refinery",
+"count": 10
+},
+"mining-pit": {
+"label": "mining pit",
+"count": 10
+},
+"copper-mine": {
+"label": "copper mine",
+"count": 10
+},
+"precious-metal": {
+"label": "precious metal",
+"count": 10
+},
+"gold-ore": {
+"label": "gold ore",
+"count": 10
+},
+"open-pit-mine-metals-mining": {
+"label": "open-pit mine",
+"count": 10
+},
+"iron-ore-mine": {
+"label": "iron ore mine",
+"count": 10
+},
+"mine-tunnel": {
+"label": "mine tunnel",
+"count": 10
+},
+"mining-excavator": {
+"label": "mining excavator",
+"count": 10
+},
+"ore-conveyor": {
+"label": "ore conveyor",
+"count": 10
+},
+"mineral-ore": {
+"label": "mineral ore",
+"count": 10
+},
+"mine-headframe": {
+"label": "mine headframe",
+"count": 10
+},
+"quarry": {
+"label": "quarry",
+"count": 10
+},
+"gravel-pit": {
+"label": "gravel pit",
+"count": 10
+},
+"crushed-stone": {
+"label": "crushed stone",
+"count": 10
+},
+"stone-crusher": {
+"label": "stone crusher",
+"count": 10
+},
+"sand-pit": {
+"label": "sand pit",
+"count": 10
+},
+"rock-quarry": {
+"label": "rock quarry",
+"count": 10
+},
+"aggregate-pile": {
+"label": "aggregate pile",
+"count": 10
+},
+"quarry-machinery": {
+"label": "quarry machinery",
+"count": 10
+},
+"steel-mill": {
+"label": "steel mill",
+"count": 10
+},
+"blast-furnace": {
+"label": "blast furnace",
+"count": 10
+},
+"steel-coils": {
+"label": "steel coils",
+"count": 10
+},
+"molten-steel": {
+"label": "molten steel",
+"count": 10
+},
+"rolling-mill": {
+"label": "rolling mill",
+"count": 10
+},
+"steel-plant": {
+"label": "steel plant",
+"count": 10
+},
+"steel-beams": {
+"label": "steel beams",
+"count": 10
+},
+"foundry": {
+"label": "foundry",
+"count": 10
+},
+"concrete-mixer": {
+"label": "concrete mixer",
+"count": 10
+},
+"cement-plant": {
+"label": "cement plant",
+"count": 10
+},
+"cement-silo": {
+"label": "cement silo",
+"count": 10
+},
+"cement-bags": {
+"label": "cement bags",
+"count": 10
+},
+"clinker": {
+"label": "clinker",
+"count": 10
+},
+"concrete-blocks": {
+"label": "concrete blocks",
+"count": 10
+},
+"rotary-kiln": {
+"label": "rotary kiln",
+"count": 10
+},
+"ready-mix-truck": {
+"label": "ready-mix truck",
+"count": 10
+},
+"petrochemical-plant": {
+"label": "petrochemical plant",
+"count": 10
+},
+"chemical-plant": {
+"label": "chemical plant",
+"count": 10
+},
+"chemical-tanks": {
+"label": "chemical tanks",
+"count": 10
+},
+"storage-tanks-chemicals": {
+"label": "storage tanks",
+"count": 10
+},
+"chemical-reactor": {
+"label": "chemical reactor",
+"count": 10
+},
+"pipelines": {
+"label": "pipelines",
+"count": 10
+},
+"chemical-drums": {
+"label": "chemical drums",
+"count": 10
+},
+"process-plant": {
+"label": "process plant",
+"count": 10
+},
+"injection-moulding": {
+"label": "injection moulding",
+"count": 10
+},
+"plastic-factory": {
+"label": "plastic factory",
+"count": 10
+},
+"plastic-pellets": {
+"label": "plastic pellets",
+"count": 10
+},
+"plastic-bottles": {
+"label": "plastic bottles",
+"count": 10
+},
+"rubber-plant": {
+"label": "rubber plant",
+"count": 10
+},
+"plastic-sheets": {
+"label": "plastic sheets",
+"count": 10
+},
+"plastic-pipes": {
+"label": "plastic pipes",
+"count": 10
+},
+"moulding-machine": {
+"label": "moulding machine",
+"count": 10
+},
+"textile-mill": {
+"label": "textile mill",
+"count": 10
+},
+"weaving-loom": {
+"label": "weaving loom",
+"count": 10
+},
+"fabric-rolls": {
+"label": "fabric rolls",
+"count": 10
+},
+"spinning-mill": {
+"label": "spinning mill",
+"count": 10
+},
+"cotton-fabric": {
+"label": "cotton fabric",
+"count": 10
+},
+"sewing-machine": {
+"label": "sewing machine",
+"count": 10
+},
+"garment-factory": {
+"label": "garment factory",
+"count": 10
+},
+"cloth-rolls": {
+"label": "cloth rolls",
+"count": 10
+},
+"sawmill-wood-products": {
+"label": "sawmill",
+"count": 10
+},
+"plywood": {
+"label": "plywood",
+"count": 10
+},
+"paper-mill": {
+"label": "paper mill",
+"count": 10
+},
+"wood-logs": {
+"label": "wood logs",
+"count": 10
+},
+"pulp": {
+"label": "pulp",
+"count": 10
+},
+"timber-planks": {
+"label": "timber planks",
+"count": 10
+},
+"wood-panels": {
+"label": "wood panels",
+"count": 10
+},
+"lumber": {
+"label": "lumber",
+"count": 10
+},
+"furniture-factory": {
+"label": "furniture factory",
+"count": 10
+},
+"wooden-chair": {
+"label": "wooden chair",
+"count": 10
+},
+"furniture-showroom": {
+"label": "furniture showroom",
+"count": 10
+},
+"sofa": {
+"label": "sofa",
+"count": 10
+},
+"cabinet": {
+"label": "cabinet",
+"count": 10
+},
+"wooden-table": {
+"label": "wooden table",
+"count": 10
+},
+"upholstery": {
+"label": "upholstery",
+"count": 10
+},
+"glass-factory": {
+"label": "glass factory",
+"count": 10
+},
+"workbench": {
+"label": "workbench",
+"count": 10
+},
+"ceramic-tiles": {
+"label": "ceramic tiles",
+"count": 10
+},
+"porcelain": {
+"label": "porcelain",
+"count": 10
+},
+"glass-furnace": {
+"label": "glass furnace",
+"count": 10
+},
+"glass-bottles": {
+"label": "glass bottles",
+"count": 10
+},
+"pottery": {
+"label": "pottery",
+"count": 10
+},
+"glass-sheets": {
+"label": "glass sheets",
+"count": 10
+},
+"airport": {
+"label": "airport",
+"count": 10
+},
+"tile-kiln": {
+"label": "tile kiln",
+"count": 10
+},
+"aeroplane": {
+"label": "aeroplane",
+"count": 10
+},
+"airplane-wing": {
+"label": "airplane wing",
+"count": 10
+},
+"aircraft": {
+"label": "aircraft",
+"count": 10
+},
+"jet-engine": {
+"label": "jet engine",
+"count": 10
+},
+"airliner": {
+"label": "airliner",
+"count": 10
+},
+"hangar": {
+"label": "hangar",
+"count": 10
+},
+"aircraft-assembly": {
+"label": "aircraft assembly",
+"count": 10
+},
+"military-tank": {
+"label": "military tank",
+"count": 10
+},
+"warship": {
+"label": "warship",
+"count": 10
+},
+"fighter-jet": {
+"label": "fighter jet",
+"count": 10
+},
+"armoured-vehicle": {
+"label": "armoured vehicle",
+"count": 10
+},
+"military-base": {
+"label": "military base",
+"count": 10
+},
+"missile": {
+"label": "missile",
+"count": 10
+},
+"submarine": {
+"label": "submarine",
+"count": 10
+},
+"artillery": {
+"label": "artillery",
+"count": 10
+},
+"car-factory": {
+"label": "car factory",
+"count": 10
+},
+"automobile": {
+"label": "automobile",
+"count": 10
+},
+"car-assembly-line": {
+"label": "car assembly line",
+"count": 10
+},
+"car-engine": {
+"label": "car engine",
+"count": 10
+},
+"car-showroom": {
+"label": "car showroom",
+"count": 10
+},
+"vehicle": {
+"label": "vehicle",
+"count": 10
+},
+"shipyard": {
+"label": "shipyard",
+"count": 10
+},
+"car-parts": {
+"label": "car parts",
+"count": 10
+},
+"car-chassis": {
+"label": "car chassis",
+"count": 10
+},
+"container-ship": {
+"label": "container ship",
+"count": 10
+},
+"cargo-ship": {
+"label": "cargo ship",
+"count": 10
+},
+"ship-hull": {
+"label": "ship hull",
+"count": 10
+},
+"ship-propeller": {
+"label": "ship propeller",
+"count": 10
+},
+"dry-dock": {
+"label": "dry dock",
+"count": 10
+},
+"vessel": {
+"label": "vessel",
+"count": 10
+},
+"railway": {
+"label": "railway",
+"count": 10
+},
+"ship-under-construction": {
+"label": "ship under construction",
+"count": 10
+},
+"train": {
+"label": "train",
+"count": 10
+},
+"locomotive": {
+"label": "locomotive",
+"count": 10
+},
+"freight-train": {
+"label": "freight train",
+"count": 10
+},
+"train-station": {
+"label": "train station",
+"count": 10
+},
+"rail-tracks": {
+"label": "rail tracks",
+"count": 10
+},
+"industrial-machine": {
+"label": "industrial machine",
+"count": 10
+},
+"railway-bridge": {
+"label": "railway bridge",
+"count": 10
+},
+"railcar": {
+"label": "railcar",
+"count": 10
+},
+"machine-tool": {
+"label": "machine tool",
+"count": 10
+},
+"heavy-machinery": {
+"label": "heavy machinery",
+"count": 10
+},
+"pump": {
+"label": "pump",
+"count": 10
+},
+"factory-equipment": {
+"label": "factory equipment",
+"count": 10
+},
+"generator": {
+"label": "generator",
+"count": 10
+},
+"conveyor": {
+"label": "conveyor",
+"count": 10
+},
+"semiconductor": {
+"label": "semiconductor",
+"count": 10
+},
+"gearbox": {
+"label": "gearbox",
+"count": 10
+},
+"circuit-board": {
+"label": "circuit board",
+"count": 10
+},
+"microchip": {
+"label": "microchip",
+"count": 10
+},
+"electronics-factory": {
+"label": "electronics factory",
+"count": 10
+},
+"wafer": {
+"label": "wafer",
+"count": 10
+},
+"electronic-components": {
+"label": "electronic components",
+"count": 10
+},
+"computer": {
+"label": "computer",
+"count": 10
+},
+"printed-circuit-board": {
+"label": "printed circuit board",
+"count": 10
+},
+"chip-plant": {
+"label": "chip plant",
+"count": 10
+},
+"data-centre": {
+"label": "data centre",
+"count": 10
+},
+"server-rack": {
+"label": "server rack",
+"count": 10
+},
+"computer-lab": {
+"label": "computer lab",
+"count": 10
+},
+"laptop": {
+"label": "laptop",
+"count": 10
+},
+"computer-hardware": {
+"label": "computer hardware",
+"count": 10
+},
+"server-room": {
+"label": "server room",
+"count": 10
+},
+"desktop-computer": {
+"label": "desktop computer",
+"count": 10
+},
+"cell-tower": {
+"label": "cell tower",
+"count": 10
+},
+"telecom-mast": {
+"label": "telecom mast",
+"count": 10
+},
+"satellite-dish": {
+"label": "satellite dish",
+"count": 10
+},
+"mobile-network-tower": {
+"label": "mobile network tower",
+"count": 10
+},
+"telephone": {
+"label": "telephone",
+"count": 10
+},
+"antenna": {
+"label": "antenna",
+"count": 10
+},
+"fibre-optic-cables": {
+"label": "fibre optic cables",
+"count": 10
+},
+"industrial-robot": {
+"label": "industrial robot",
+"count": 10
+},
+"telecom-equipment": {
+"label": "telecom equipment",
+"count": 10
+},
+"robotic-arm": {
+"label": "robotic arm",
+"count": 10
+},
+"assembly-robot": {
+"label": "assembly robot",
+"count": 10
+},
+"robot-arm": {
+"label": "robot arm",
+"count": 10
+},
+"automation-line": {
+"label": "automation line",
+"count": 10
+},
+"robot-factory": {
+"label": "robot factory",
+"count": 10
+},
+"robotic-machine": {
+"label": "robotic machine",
+"count": 10
+},
+"cobot": {
+"label": "cobot",
+"count": 10
+},
+"packaging-factory": {
+"label": "packaging factory",
+"count": 10
+},
+"cardboard-boxes": {
+"label": "cardboard boxes",
+"count": 10
+},
+"bottles": {
+"label": "bottles",
+"count": 10
+},
+"cartons": {
+"label": "cartons",
+"count": 10
+},
+"packaging-line": {
+"label": "packaging line",
+"count": 10
+},
+"crates": {
+"label": "crates",
+"count": 10
+},
+"pallets": {
+"label": "pallets",
+"count": 10
+},
+"food-packaging": {
+"label": "food packaging",
+"count": 10
+},
+"sports-equipment": {
+"label": "sports equipment",
+"count": 10
+},
+"bicycle": {
+"label": "bicycle",
+"count": 10
+},
+"football": {
+"label": "football",
+"count": 10
+},
+"sports-shop": {
+"label": "sports shop",
+"count": 10
+},
+"tennis-racket": {
+"label": "tennis racket",
+"count": 10
+},
+"cricket-bat": {
+"label": "cricket bat",
+"count": 10
+},
+"gym-equipment": {
+"label": "gym equipment",
+"count": 10
+},
+"construction-site": {
+"label": "construction site",
+"count": 10
+},
+"sporting-goods-store": {
+"label": "sporting goods store",
+"count": 10
+},
+"crane": {
+"label": "crane",
+"count": 10
+},
+"excavator": {
+"label": "excavator",
+"count": 10
+},
+"building-under-construction": {
+"label": "building under construction",
+"count": 10
+},
+"scaffolding": {
+"label": "scaffolding",
+"count": 10
+},
+"cement-mixer": {
+"label": "cement mixer",
+"count": 10
+},
+"tower-crane": {
+"label": "tower crane",
+"count": 10
+},
+"building-frame": {
+"label": "building frame",
+"count": 10
+},
+"office-building": {
+"label": "office building",
+"count": 10
+},
+"apartment-block": {
+"label": "apartment block",
+"count": 10
+},
+"residential-building": {
+"label": "residential building",
+"count": 10
+},
+"skyscraper": {
+"label": "skyscraper",
+"count": 10
+},
+"house": {
+"label": "house",
+"count": 10
+},
+"real-estate": {
+"label": "real estate",
+"count": 10
+},
+"commercial-building": {
+"label": "commercial building",
+"count": 10
+},
+"city-building": {
+"label": "city building",
+"count": 10
+},
+"house-facade": {
+"label": "house facade",
+"count": 10
+},
+"home": {
+"label": "home",
+"count": 10
+},
+"house-keys": {
+"label": "house keys",
+"count": 10
+},
+"mortgage-documents": {
+"label": "mortgage documents",
+"count": 10
+},
+"suburban-home": {
+"label": "suburban home",
+"count": 10
+},
+"house-for-sale": {
+"label": "house for sale",
+"count": 10
+},
+"bridge": {
+"label": "bridge",
+"count": 10
+},
+"residential-house": {
+"label": "residential house",
+"count": 10
+},
+"front-door": {
+"label": "front door",
+"count": 10
+},
+"tunnel": {
+"label": "tunnel",
+"count": 10
+},
+"highway": {
+"label": "highway",
+"count": 10
+},
+"road": {
+"label": "road",
+"count": 10
+},
+"dam": {
+"label": "dam",
+"count": 10
+},
+"overpass": {
+"label": "overpass",
+"count": 10
+},
+"public-infrastructure": {
+"label": "public infrastructure",
+"count": 10
+},
+"road-bridge": {
+"label": "road bridge",
+"count": 10
+},
+"building-facade": {
+"label": "building facade",
+"count": 10
+},
+"architectural-design": {
+"label": "architectural design",
+"count": 10
+},
+"modern-building": {
+"label": "modern building",
+"count": 10
+},
+"blueprint": {
+"label": "blueprint",
+"count": 10
+},
+"building-model": {
+"label": "building model",
+"count": 10
+},
+"design-studio": {
+"label": "design studio",
+"count": 10
+},
+"building-interior": {
+"label": "building interior",
+"count": 10
+},
+"skyscraper-architecture": {
+"label": "skyscraper",
+"count": 10
+},
+"cement-bags-building-materials": {
+"label": "cement bags",
+"count": 10
+},
+"bricks": {
+"label": "bricks",
+"count": 10
+},
+"timber": {
+"label": "timber",
+"count": 10
+},
+"steel-bars": {
+"label": "steel bars",
+"count": 10
+},
+"tiles": {
+"label": "tiles",
+"count": 10
+},
+"building-materials-yard": {
+"label": "building materials yard",
+"count": 10
+},
+"sand-pile": {
+"label": "sand pile",
+"count": 10
+},
+"construction-materials": {
+"label": "construction materials",
+"count": 10
+},
+"truck": {
+"label": "truck",
+"count": 10
+},
+"lorry": {
+"label": "lorry",
+"count": 10
+},
+"freight-truck": {
+"label": "freight truck",
+"count": 10
+},
+"semi-trailer": {
+"label": "semi-trailer",
+"count": 10
+},
+"cargo-truck": {
+"label": "cargo truck",
+"count": 10
+},
+"truck-fleet": {
+"label": "truck fleet",
+"count": 10
+},
+"truck-terminal": {
+"label": "truck terminal",
+"count": 10
+},
+"cargo-ship-shipping": {
+"label": "cargo ship",
+"count": 10
+},
+"delivery-truck": {
+"label": "delivery truck",
+"count": 10
+},
+"container-port": {
+"label": "container port",
+"count": 10
+},
+"container-terminal": {
+"label": "container terminal",
+"count": 10
+},
+"harbour": {
+"label": "harbour",
+"count": 10
+},
+"dock": {
+"label": "dock",
+"count": 10
+},
+"shipping-containers": {
+"label": "shipping containers",
+"count": 10
+},
+"port-crane": {
+"label": "port crane",
+"count": 10
+},
+"cargo-vessel": {
+"label": "cargo vessel",
+"count": 10
+},
+"cargo-plane": {
+"label": "cargo plane",
+"count": 10
+},
+"air-cargo": {
+"label": "air cargo",
+"count": 10
+},
+"cargo-terminal": {
+"label": "cargo terminal",
+"count": 10
+},
+"freight-aircraft": {
+"label": "freight aircraft",
+"count": 10
+},
+"airport-cargo": {
+"label": "airport cargo",
+"count": 10
+},
+"airfreight-loader": {
+"label": "airfreight loader",
+"count": 10
+},
+"cargo-pallets": {
+"label": "cargo pallets",
+"count": 10
+},
+"cargo-hold": {
+"label": "cargo hold",
+"count": 10
+},
+"metro-train": {
+"label": "metro train",
+"count": 10
+},
+"bus": {
+"label": "bus",
+"count": 10
+},
+"tram": {
+"label": "tram",
+"count": 10
+},
+"subway": {
+"label": "subway",
+"count": 10
+},
+"bus-station": {
+"label": "bus station",
+"count": 10
+},
+"transit-station": {
+"label": "transit station",
+"count": 10
+},
+"city-bus": {
+"label": "city bus",
+"count": 10
+},
+"light-rail": {
+"label": "light rail",
+"count": 10
+},
+"warehouse": {
+"label": "warehouse",
+"count": 10
+},
+"storage-racks": {
+"label": "storage racks",
+"count": 10
+},
+"logistics-warehouse": {
+"label": "logistics warehouse",
+"count": 10
+},
+"distribution-centre": {
+"label": "distribution centre",
+"count": 10
+},
+"cold-storage": {
+"label": "cold storage",
+"count": 10
+},
+"warehouse-shelves": {
+"label": "warehouse shelves",
+"count": 10
+},
+"storage-facility": {
+"label": "storage facility",
+"count": 10
+},
+"pallets-warehousing": {
+"label": "pallets",
+"count": 10
+},
+"delivery-van": {
+"label": "delivery van",
+"count": 10
+},
+"parcel": {
+"label": "parcel",
+"count": 10
+},
+"courier-truck": {
+"label": "courier truck",
+"count": 10
+},
+"packages": {
+"label": "packages",
+"count": 10
+},
+"mail-van": {
+"label": "mail van",
+"count": 10
+},
+"post-box": {
+"label": "post box",
+"count": 10
+},
+"delivery-bike": {
+"label": "delivery bike",
+"count": 10
+},
+"parcel-boxes": {
+"label": "parcel boxes",
+"count": 10
+},
+"logistics-centre": {
+"label": "logistics centre",
+"count": 10
+},
+"freight-containers": {
+"label": "freight containers",
+"count": 10
+},
+"trucks": {
+"label": "trucks",
+"count": 10
+},
+"cargo": {
+"label": "cargo",
+"count": 10
+},
+"forklift": {
+"label": "forklift",
+"count": 10
+},
+"distribution-hub": {
+"label": "distribution hub",
+"count": 10
+},
+"warehouse-logistics": {
+"label": "warehouse logistics",
+"count": 10
+},
+"computer-code": {
+"label": "computer code",
+"count": 10
+},
+"shipping-containers-logistics": {
+"label": "shipping containers",
+"count": 10
+},
+"software-interface": {
+"label": "software interface",
+"count": 10
+},
+"laptop-screen": {
+"label": "laptop screen",
+"count": 10
+},
+"coding-screen": {
+"label": "coding screen",
+"count": 10
+},
+"data-centre-software": {
+"label": "data centre",
+"count": 10
+},
+"server": {
+"label": "server",
+"count": 10
+},
+"source-code": {
+"label": "source code",
+"count": 10
+},
+"software-office": {
+"label": "software office",
+"count": 10
+},
+"ai-chip": {
+"label": "ai chip",
+"count": 10
+},
+"neural-network": {
+"label": "neural network",
+"count": 10
+},
+"server-artificial-intelligence": {
+"label": "server",
+"count": 10
+},
+"data-centre-artificial-intelligence": {
+"label": "data centre",
+"count": 10
+},
+"algorithm": {
+"label": "algorithm",
+"count": 10
+},
+"machine-learning": {
+"label": "machine learning",
+"count": 10
+},
+"computer-vision": {
+"label": "computer vision",
+"count": 10
+},
+"server-room-cybersecurity": {
+"label": "server room",
+"count": 10
+},
+"robot-brain": {
+"label": "robot brain",
+"count": 10
+},
+"padlock": {
+"label": "padlock",
+"count": 10
+},
+"data-security": {
+"label": "data security",
+"count": 10
+},
+"network-cables": {
+"label": "network cables",
+"count": 10
+},
+"firewall": {
+"label": "firewall",
+"count": 10
+},
+"security-lock": {
+"label": "security lock",
+"count": 10
+},
+"computer-security": {
+"label": "computer security",
+"count": 10
+},
+"payment-terminal": {
+"label": "payment terminal",
+"count": 10
+},
+"encryption": {
+"label": "encryption",
+"count": 10
+},
+"credit-card": {
+"label": "credit card",
+"count": 10
+},
+"atm": {
+"label": "atm",
+"count": 10
+},
+"card-reader": {
+"label": "card reader",
+"count": 10
+},
+"digital-wallet": {
+"label": "digital wallet",
+"count": 6
+},
+"mobile-payment": {
+"label": "mobile payment",
+"count": 10
+},
+"payment-app": {
+"label": "payment app",
+"count": 10
+},
+"point-of-sale": {
+"label": "point of sale",
+"count": 10
+},
+"online-shopping": {
+"label": "online shopping",
+"count": 10
+},
+"e-commerce-warehouse": {
+"label": "e-commerce warehouse",
+"count": 10
+},
+"parcel-delivery": {
+"label": "parcel delivery",
+"count": 10
+},
+"shopping-cart": {
+"label": "shopping cart",
+"count": 10
+},
+"laptop-shopping": {
+"label": "laptop shopping",
+"count": 10
+},
+"online-store": {
+"label": "online store",
+"count": 10
+},
+"delivery-boxes": {
+"label": "delivery boxes",
+"count": 10
+},
+"package": {
+"label": "package",
+"count": 10
+},
+"blockchain-network": {
+"label": "blockchain network",
+"count": 10
+},
+"digital-ledger": {
+"label": "digital ledger",
+"count": 1
+},
+"cryptocurrency": {
+"label": "cryptocurrency",
+"count": 10
+},
+"bitcoin": {
+"label": "bitcoin",
+"count": 10
+},
+"crypto-coin": {
+"label": "crypto coin",
+"count": 10
+},
+"digital-asset": {
+"label": "digital asset",
+"count": 10
+},
+"server-nodes": {
+"label": "server nodes",
+"count": 10
+},
+"data-centre-cloud": {
+"label": "data centre",
+"count": 10
+},
+"computer-network": {
+"label": "computer network",
+"count": 10
+},
+"server-racks": {
+"label": "server racks",
+"count": 10
+},
+"server-room-cloud": {
+"label": "server room",
+"count": 10
+},
+"cloud-storage": {
+"label": "cloud storage",
+"count": 10
+},
+"network-servers": {
+"label": "network servers",
+"count": 10
+},
+"cloud-servers": {
+"label": "cloud servers",
+"count": 10
+},
+"data-servers": {
+"label": "data servers",
+"count": 10
+},
+"cloud-computing": {
+"label": "cloud computing",
+"count": 10
+},
+"video-game-console": {
+"label": "video game console",
+"count": 10
+},
+"game-controller": {
+"label": "game controller",
+"count": 10
+},
+"arcade-machine": {
+"label": "arcade machine",
+"count": 10
+},
+"gaming-setup": {
+"label": "gaming setup",
+"count": 10
+},
+"game-screen": {
+"label": "game screen",
+"count": 10
+},
+"joystick": {
+"label": "joystick",
+"count": 10
+},
+"esports-arena": {
+"label": "esports arena",
+"count": 10
+},
+"gaming-keyboard": {
+"label": "gaming keyboard",
+"count": 10
+},
+"film-camera": {
+"label": "film camera",
+"count": 10
+},
+"cinema": {
+"label": "cinema",
+"count": 10
+},
+"movie-set": {
+"label": "movie set",
+"count": 8
+},
+"film-reel": {
+"label": "film reel",
+"count": 10
+},
+"television-studio": {
+"label": "television studio",
+"count": 10
+},
+"projector": {
+"label": "projector",
+"count": 10
+},
+"movie-theatre": {
+"label": "movie theatre",
+"count": 10
+},
+"musical-instrument": {
+"label": "musical instrument",
+"count": 10
+},
+"broadcast-camera": {
+"label": "broadcast camera",
+"count": 10
+},
+"guitar": {
+"label": "guitar",
+"count": 10
+},
+"piano": {
+"label": "piano",
+"count": 10
+},
+"recording-studio": {
+"label": "recording studio",
+"count": 10
+},
+"drum-kit": {
+"label": "drum kit",
+"count": 10
+},
+"concert-stage": {
+"label": "concert stage",
+"count": 10
+},
+"microphone": {
+"label": "microphone",
+"count": 10
+},
+"printing-press": {
+"label": "printing press",
+"count": 10
+},
+"music-studio": {
+"label": "music studio",
+"count": 10
+},
+"books": {
+"label": "books",
+"count": 10
+},
+"newspaper": {
+"label": "newspaper",
+"count": 10
+},
+"book-stacks": {
+"label": "book stacks",
+"count": 10
+},
+"magazine": {
+"label": "magazine",
+"count": 10
+},
+"library-shelves": {
+"label": "library shelves",
+"count": 10
+},
+"book-binding": {
+"label": "book binding",
+"count": 9
+},
+"printing-factory": {
+"label": "printing factory",
+"count": 10
+},
+"advertising-sign": {
+"label": "advertising sign",
+"count": 10
+},
+"billboard": {
+"label": "billboard",
+"count": 10
+},
+"poster": {
+"label": "poster",
+"count": 6
+},
+"marketing-banner": {
+"label": "marketing banner",
+"count": 10
+},
+"digital-billboard": {
+"label": "digital billboard",
+"count": 10
+},
+"signage": {
+"label": "signage",
+"count": 10
+},
+"stadium": {
+"label": "stadium",
+"count": 10
+},
+"neon-sign": {
+"label": "neon sign",
+"count": 10
+},
+"football-pitch": {
+"label": "football pitch",
+"count": 10
+},
+"sports-arena": {
+"label": "sports arena",
+"count": 10
+},
+"swimming-pool": {
+"label": "swimming pool",
+"count": 10
+},
+"tennis-court": {
+"label": "tennis court",
+"count": 10
+},
+"running-track": {
+"label": "running track",
+"count": 10
+},
+"basketball-court": {
+"label": "basketball court",
+"count": 10
+},
+"bus-advertisement": {
+"label": "bus advertisement",
+"count": 10
+},
+"sports-field": {
+"label": "sports field",
+"count": 10
+},
+"atm-banking": {
+"label": "atm",
+"count": 10
+},
+"bank-vault": {
+"label": "bank vault",
+"count": 10
+},
+"bank-building": {
+"label": "bank building",
+"count": 10
+},
+"bank-counter": {
+"label": "bank counter",
+"count": 10
+},
+"safe": {
+"label": "safe",
+"count": 10
+},
+"money": {
+"label": "money",
+"count": 10
+},
+"bank-branch": {
+"label": "bank branch",
+"count": 10
+},
+"cash-machine": {
+"label": "cash machine",
+"count": 10
+},
+"umbrella": {
+"label": "umbrella",
+"count": 10
+},
+"insurance-office": {
+"label": "insurance office",
+"count": 10
+},
+"paperwork": {
+"label": "paperwork",
+"count": 10
+},
+"safe-insurance": {
+"label": "safe",
+"count": 10
+},
+"office-desk": {
+"label": "office desk",
+"count": 10
+},
+"office-building-insurance": {
+"label": "office building",
+"count": 10
+},
+"protection-shield": {
+"label": "protection shield",
+"count": 4
+},
+"stock-charts": {
+"label": "stock charts",
+"count": 7
+},
+"contract-documents": {
+"label": "contract documents",
+"count": 10
+},
+"financial-charts": {
+"label": "financial charts",
+"count": 4
+},
+"trading-screens": {
+"label": "trading screens",
+"count": 10
+},
+"asset-management-office": {
+"label": "asset management office",
+"count": 10
+},
+"portfolio-documents": {
+"label": "portfolio documents",
+"count": 10
+},
+"financial-data": {
+"label": "financial data",
+"count": 10
+},
+"office-desk-asset-management": {
+"label": "office desk",
+"count": 10
+},
+"wealth-management": {
+"label": "wealth management",
+"count": 10
+},
+"stock-exchange": {
+"label": "stock exchange",
+"count": 10
+},
+"stock-charts-capital-markets": {
+"label": "stock charts",
+"count": 7
+},
+"trading-floor": {
+"label": "trading floor",
+"count": 10
+},
+"trading-screens-capital-markets": {
+"label": "trading screens",
+"count": 10
+},
+"financial-screens": {
+"label": "financial screens",
+"count": 10
+},
+"ticker-board": {
+"label": "ticker board",
+"count": 10
+},
+"market-data": {
+"label": "market data",
+"count": 10
+},
+"financial-charts-private-equity": {
+"label": "financial charts",
+"count": 4
+},
+"corporate-boardroom": {
+"label": "corporate boardroom",
+"count": 5
+},
+"exchange-building": {
+"label": "exchange building",
+"count": 10
+},
+"office-desks": {
+"label": "office desks",
+"count": 10
+},
+"boardroom": {
+"label": "boardroom",
+"count": 10
+},
+"investment": {
+"label": "investment",
+"count": 10
+},
+"corporate-office": {
+"label": "corporate office",
+"count": 10
+},
+"business-office": {
+"label": "business office",
+"count": 10
+},
+"deal-documents": {
+"label": "deal documents",
+"count": 10
+},
+"bond-certificates": {
+"label": "bond certificates",
+"count": 5
+},
+"government-building": {
+"label": "government building",
+"count": 10
+},
+"financial-documents": {
+"label": "financial documents",
+"count": 7
+},
+"treasury-building": {
+"label": "treasury building",
+"count": 10
+},
+"bank-vault-treasury-bonds": {
+"label": "bank vault",
+"count": 10
+},
+"money-treasury-bonds": {
+"label": "money",
+"count": 10
+},
+"government-treasury": {
+"label": "government treasury",
+"count": 10
+},
+"bonds": {
+"label": "bonds",
+"count": 10
+},
+"forest-carbon-credits": {
+"label": "forest",
+"count": 10
+},
+"wind-farm-carbon-credits": {
+"label": "wind farm",
+"count": 10
+},
+"solar-farm-carbon-credits": {
+"label": "solar farm",
+"count": 10
+},
+"carbon-offset": {
+"label": "carbon offset",
+"count": 10
+},
+"green-leaves": {
+"label": "green leaves",
+"count": 10
+},
+"tree-planting-carbon-credits": {
+"label": "tree planting",
+"count": 10
+},
+"carbon-capture": {
+"label": "carbon capture",
+"count": 10
+},
+"emissions": {
+"label": "emissions",
+"count": 10
+},
+"bank-building-lending": {
+"label": "bank building",
+"count": 10
+},
+"loan-documents": {
+"label": "loan documents",
+"count": 10
+},
+"money-lending": {
+"label": "money",
+"count": 10
+},
+"cash": {
+"label": "cash",
+"count": 10
+},
+"coins": {
+"label": "coins",
+"count": 10
+},
+"contract-desk": {
+"label": "contract desk",
+"count": 10
+},
+"payment": {
+"label": "payment",
+"count": 10
+},
+"wallet": {
+"label": "wallet",
+"count": 10
+},
+"courthouse": {
+"label": "courthouse",
+"count": 10
+},
+"gavel": {
+"label": "gavel",
+"count": 10
+},
+"law-books": {
+"label": "law books",
+"count": 10
+},
+"scales-of-justice": {
+"label": "scales of justice",
+"count": 10
+},
+"courtroom": {
+"label": "courtroom",
+"count": 10
+},
+"legal-documents": {
+"label": "legal documents",
+"count": 10
+},
+"justice-statue": {
+"label": "justice statue",
+"count": 10
+},
+"court-room": {
+"label": "court room",
+"count": 10
+},
+"patent-documents": {
+"label": "patent documents",
+"count": 10
+},
+"certificate": {
+"label": "certificate",
+"count": 0
+},
+"trademark": {
+"label": "trademark",
+"count": 10
+},
+"copyright-symbol": {
+"label": "copyright symbol",
+"count": 10
+},
+"legal-documents-ip-royalties": {
+"label": "legal documents",
+"count": 10
+},
+"document-seal": {
+"label": "document seal",
+"count": 3
+},
+"intellectual-property": {
+"label": "intellectual property",
+"count": 10
+},
+"certificate-seal": {
+"label": "certificate seal",
+"count": 0
+},
+"gavel-legal": {
+"label": "gavel",
+"count": 10
+},
+"courthouse-legal": {
+"label": "courthouse",
+"count": 10
+},
+"law-books-legal": {
+"label": "law books",
+"count": 10
+},
+"scales-of-justice-legal": {
+"label": "scales of justice",
+"count": 10
+},
+"legal-documents-legal": {
+"label": "legal documents",
+"count": 10
+},
+"courtroom-legal": {
+"label": "courtroom",
+"count": 10
+},
+"law-office": {
+"label": "law office",
+"count": 10
+},
+"calculator": {
+"label": "calculator",
+"count": 10
+},
+"justice": {
+"label": "justice",
+"count": 10
+},
+"spreadsheet": {
+"label": "spreadsheet",
+"count": 10
+},
+"accounting-documents": {
+"label": "accounting documents",
+"count": 10
+},
+"ledger-book": {
+"label": "ledger book",
+"count": 5
+},
+"desk-calculator": {
+"label": "desk calculator",
+"count": 10
+},
+"financial-statements": {
+"label": "financial statements",
+"count": 10
+},
+"balance-sheet": {
+"label": "balance sheet",
+"count": 10
+},
+"consulting-office": {
+"label": "consulting office",
+"count": 10
+},
+"whiteboard": {
+"label": "whiteboard",
+"count": 10
+},
+"charts": {
+"label": "charts",
+"count": 8
+},
+"audit-papers": {
+"label": "audit papers",
+"count": 5
+},
+"office-desk-consulting": {
+"label": "office desk",
+"count": 10
+},
+"meeting-room": {
+"label": "meeting room",
+"count": 10
+},
+"presentation-screen": {
+"label": "presentation screen",
+"count": 10
+},
+"conference-room": {
+"label": "conference room",
+"count": 3
+},
+"business-charts": {
+"label": "business charts",
+"count": 10
+},
+"office-cubicles": {
+"label": "office cubicles",
+"count": 10
+},
+"office-desks-staffing": {
+"label": "office desks",
+"count": 10
+},
+"office-chairs": {
+"label": "office chairs",
+"count": 10
+},
+"workplace": {
+"label": "workplace",
+"count": 10
+},
+"interview-room": {
+"label": "interview room",
+"count": 10
+},
+"recruitment-office": {
+"label": "recruitment office",
+"count": 10
+},
+"office-interior": {
+"label": "office interior",
+"count": 10
+},
+"job-board": {
+"label": "job board",
+"count": 10
+},
+"security-camera": {
+"label": "security camera",
+"count": 10
+},
+"fence": {
+"label": "fence",
+"count": 10
+},
+"control-room-security-services": {
+"label": "control room",
+"count": 10
+},
+"barrier": {
+"label": "barrier",
+"count": 10
+},
+"alarm-system": {
+"label": "alarm system",
+"count": 10
+},
+"security-gate": {
+"label": "security gate",
+"count": 10
+},
+"cctv": {
+"label": "cctv",
+"count": 10
+},
+"guard-post": {
+"label": "guard post",
+"count": 10
+},
+"retail-store": {
+"label": "retail store",
+"count": 10
+},
+"shopping-mall": {
+"label": "shopping mall",
+"count": 10
+},
+"department-store": {
+"label": "department store",
+"count": 10
+},
+"shop-shelves": {
+"label": "shop shelves",
+"count": 10
+},
+"checkout-counter": {
+"label": "checkout counter",
+"count": 10
+},
+"store-display": {
+"label": "store display",
+"count": 10
+},
+"shop-front": {
+"label": "shop front",
+"count": 10
+},
+"shopping-centre": {
+"label": "shopping centre",
+"count": 10
+},
+"packaged-goods": {
+"label": "packaged goods",
+"count": 10
+},
+"supermarket-shelves": {
+"label": "supermarket shelves",
+"count": 10
+},
+"shopping-trolley": {
+"label": "shopping trolley",
+"count": 10
+},
+"grocery-shelves": {
+"label": "grocery shelves",
+"count": 10
+},
+"product-shelves": {
+"label": "product shelves",
+"count": 10
+},
+"merchandise": {
+"label": "merchandise",
+"count": 10
+},
+"goods-warehouse": {
+"label": "goods warehouse",
+"count": 10
+},
+"consumer-products": {
+"label": "consumer products",
+"count": 10
+},
+"jewellery": {
+"label": "jewellery",
+"count": 10
+},
+"diamond": {
+"label": "diamond",
+"count": 10
+},
+"luxury-watch": {
+"label": "luxury watch",
+"count": 10
+},
+"gold-jewellery": {
+"label": "gold jewellery",
+"count": 10
+},
+"handbag": {
+"label": "handbag",
+"count": 10
+},
+"perfume-bottle": {
+"label": "perfume bottle",
+"count": 10
+},
+"luxury-car": {
+"label": "luxury car",
+"count": 10
+},
+"hotel": {
+"label": "hotel",
+"count": 10
+},
+"hotel-lobby": {
+"label": "hotel lobby",
+"count": 10
+},
+"resort": {
+"label": "resort",
+"count": 10
+},
+"luxury-store": {
+"label": "luxury store",
+"count": 10
+},
+"swimming-pool-hospitality": {
+"label": "swimming pool",
+"count": 10
+},
+"hotel-room": {
+"label": "hotel room",
+"count": 10
+},
+"hotel-reception": {
+"label": "hotel reception",
+"count": 10
+},
+"hotel-building": {
+"label": "hotel building",
+"count": 10
+},
+"hotel-exterior": {
+"label": "hotel exterior",
+"count": 10
+},
+"beach": {
+"label": "beach",
+"count": 10
+},
+"resort-tourism": {
+"label": "resort",
+"count": 10
+},
+"landmark": {
+"label": "landmark",
+"count": 10
+},
+"tourist-attraction": {
+"label": "tourist attraction",
+"count": 6
+},
+"scenic-view": {
+"label": "scenic view",
+"count": 10
+},
+"mountain": {
+"label": "mountain",
+"count": 10
+},
+"travel-destination": {
+"label": "travel destination",
+"count": 4
+},
+"seaside": {
+"label": "seaside",
+"count": 10
+},
+"restaurant": {
+"label": "restaurant",
+"count": 10
+},
+"cafe": {
+"label": "cafe",
+"count": 10
+},
+"dining-table": {
+"label": "dining table",
+"count": 10
+},
+"restaurant-interior": {
+"label": "restaurant interior",
+"count": 10
+},
+"kitchen": {
+"label": "kitchen",
+"count": 10
+},
+"restaurant-kitchen": {
+"label": "restaurant kitchen",
+"count": 10
+},
+"dining-room": {
+"label": "dining room",
+"count": 10
+},
+"cafe-counter": {
+"label": "cafe counter",
+"count": 10
+},
+"cosmetics": {
+"label": "cosmetics",
+"count": 10
+},
+"skincare-products": {
+"label": "skincare products",
+"count": 10
+},
+"perfume-bottles": {
+"label": "perfume bottles",
+"count": 10
+},
+"beauty-products": {
+"label": "beauty products",
+"count": 10
+},
+"soap": {
+"label": "soap",
+"count": 10
+},
+"makeup": {
+"label": "makeup",
+"count": 10
+},
+"shampoo-bottles": {
+"label": "shampoo bottles",
+"count": 10
+},
+"cosmetics-store": {
+"label": "cosmetics store",
+"count": 10
+},
+"refrigerator": {
+"label": "refrigerator",
+"count": 10
+},
+"home-appliances": {
+"label": "home appliances",
+"count": 10
+},
+"washing-machine": {
+"label": "washing machine",
+"count": 10
+},
+"kitchen-appliances": {
+"label": "kitchen appliances",
+"count": 10
+},
+"vacuum-cleaner": {
+"label": "vacuum cleaner",
+"count": 10
+},
+"cooker": {
+"label": "cooker",
+"count": 10
+},
+"household-items": {
+"label": "household items",
+"count": 10
+},
+"home-goods": {
+"label": "home goods",
+"count": 10
+},
+"hospital": {
+"label": "hospital",
+"count": 10
+},
+"clinic": {
+"label": "clinic",
+"count": 10
+},
+"hospital-building": {
+"label": "hospital building",
+"count": 10
+},
+"medical-equipment": {
+"label": "medical equipment",
+"count": 10
+},
+"ambulance": {
+"label": "ambulance",
+"count": 10
+},
+"operating-room": {
+"label": "operating room",
+"count": 10
+},
+"hospital-ward": {
+"label": "hospital ward",
+"count": 10
+},
+"medical-centre": {
+"label": "medical centre",
+"count": 10
+},
+"pills": {
+"label": "pills",
+"count": 10
+},
+"medicine-bottles": {
+"label": "medicine bottles",
+"count": 10
+},
+"pharmaceutical-factory": {
+"label": "pharmaceutical factory",
+"count": 10
+},
+"pharmacy": {
+"label": "pharmacy",
+"count": 10
+},
+"drug-packaging": {
+"label": "drug packaging",
+"count": 10
+},
+"medicine": {
+"label": "medicine",
+"count": 10
+},
+"laboratory": {
+"label": "laboratory",
+"count": 10
+},
+"laboratory-biotechnology": {
+"label": "laboratory",
+"count": 10
+},
+"capsules": {
+"label": "capsules",
+"count": 10
+},
+"microscope": {
+"label": "microscope",
+"count": 10
+},
+"dna": {
+"label": "dna",
+"count": 10
+},
+"lab-equipment": {
+"label": "lab equipment",
+"count": 10
+},
+"test-tubes": {
+"label": "test tubes",
+"count": 10
+},
+"petri-dish": {
+"label": "petri dish",
+"count": 10
+},
+"medical-equipment-medical-devices": {
+"label": "medical equipment",
+"count": 10
+},
+"research-lab": {
+"label": "research lab",
+"count": 10
+},
+"biotech-lab": {
+"label": "biotech lab",
+"count": 10
+},
+"mri-machine": {
+"label": "mri machine",
+"count": 10
+},
+"surgical-instruments": {
+"label": "surgical instruments",
+"count": 10
+},
+"x-ray-machine": {
+"label": "x-ray machine",
+"count": 10
+},
+"hospital-equipment": {
+"label": "hospital equipment",
+"count": 10
+},
+"scanner": {
+"label": "scanner",
+"count": 10
+},
+"diagnostic-machine": {
+"label": "diagnostic machine",
+"count": 10
+},
+"medical-scanner": {
+"label": "medical scanner",
+"count": 10
+},
+"smartwatch": {
+"label": "smartwatch",
+"count": 10
+},
+"wearable-device": {
+"label": "wearable device",
+"count": 10
+},
+"health-app": {
+"label": "health app",
+"count": 10
+},
+"telehealth": {
+"label": "telehealth",
+"count": 10
+},
+"medical-tablet": {
+"label": "medical tablet",
+"count": 10
+},
+"medical-dashboard": {
+"label": "medical dashboard",
+"count": 2
+},
+"health-monitor": {
+"label": "health monitor",
+"count": 10
+},
+"digital-screen": {
+"label": "digital screen",
+"count": 10
+},
+"farm-animals": {
+"label": "farm animals",
+"count": 10
+},
+"veterinary-clinic": {
+"label": "veterinary clinic",
+"count": 10
+},
+"animal": {
+"label": "animal",
+"count": 10
+},
+"dog": {
+"label": "dog",
+"count": 10
+},
+"veterinary-equipment": {
+"label": "veterinary equipment",
+"count": 10
+},
+"cattle": {
+"label": "cattle",
+"count": 10
+},
+"animal-hospital": {
+"label": "animal hospital",
+"count": 10
+},
+"pet-clinic": {
+"label": "pet clinic",
+"count": 10
+},
+"school": {
+"label": "school",
+"count": 10
+},
+"classroom": {
+"label": "classroom",
+"count": 10
+},
+"university": {
+"label": "university",
+"count": 10
+},
+"school-building": {
+"label": "school building",
+"count": 10
+},
+"lecture-hall": {
+"label": "lecture hall",
+"count": 0
+},
+"library": {
+"label": "library",
+"count": 10
+},
+"books-education": {
+"label": "books",
+"count": 10
+},
+"campus": {
+"label": "campus",
+"count": 10
+},
+"parliament-building": {
+"label": "parliament building",
+"count": 10
+},
+"government-building-government": {
+"label": "government building",
+"count": 10
+},
+"courthouse-government": {
+"label": "courthouse",
+"count": 10
+},
+"city-hall": {
+"label": "city hall",
+"count": 10
+},
+"government-office": {
+"label": "government office",
+"count": 10
+},
+"capitol": {
+"label": "capitol",
+"count": 10
+},
+"ministry-building": {
+"label": "ministry building",
+"count": 10
+},
+"civic-building": {
+"label": "civic building",
+"count": 10
+},
+"community": {
+"label": "community",
+"count": 10
+},
+"community-centre": {
+"label": "community centre",
+"count": 10
+},
+"aid-supplies": {
+"label": "aid supplies",
+"count": 10
+},
+"food-bank": {
+"label": "food bank",
+"count": 10
+},
+"community-hall": {
+"label": "community hall",
+"count": 10
+},
+"community-garden": {
+"label": "community garden",
+"count": 10
+},
+"donation-boxes": {
+"label": "donation boxes",
+"count": 10
+},
+"charity": {
+"label": "charity",
+"count": 10
+},
+"post-office": {
+"label": "post office",
+"count": 10
+},
+"post-box-postal": {
+"label": "post box",
+"count": 10
+},
+"mail-boxes": {
+"label": "mail boxes",
+"count": 10
+},
+"postage-stamps": {
+"label": "postage stamps",
+"count": 10
+},
+"mail-sorting": {
+"label": "mail sorting",
+"count": 10
+},
+"letters": {
+"label": "letters",
+"count": 10
+},
+"office-building-general-business": {
+"label": "office building",
+"count": 10
+},
+"postal-van": {
+"label": "postal van",
+"count": 10
+},
+"parcels": {
+"label": "parcels",
+"count": 10
+},
+"meeting-room-general-business": {
+"label": "meeting room",
+"count": 10
+},
+"corporate-office-general-business": {
+"label": "corporate office",
+"count": 10
+},
+"business-park": {
+"label": "business park",
+"count": 10
+},
+"city-skyline": {
+"label": "city skyline",
+"count": 10
+},
+"office-block": {
+"label": "office block",
+"count": 10
+},
+"business-district": {
+"label": "business district",
+"count": 10
+},
+"office-towers": {
+"label": "office towers",
+"count": 10
+}
+},
+"conceptsTotal": 9808
+}

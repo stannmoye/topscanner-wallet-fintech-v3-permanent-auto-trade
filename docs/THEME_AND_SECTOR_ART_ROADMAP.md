@@ -7,10 +7,11 @@
 ## Current status
 
 - Branch: `main`
-- Last completed stage: **Stage 7 — Drop people-heavy photos (industry-only pool)** (photo library now 12,928:
-  9,996 sector + 2,932 country; portraits/ceremonies/conferences removed, all green).
+- Last completed stage: **Stage 8 — ~1,000-concept vocab layer (concept photos + BM25 matcher)** (library now
+  **22,736** photos: 9,996 sector + 2,932 country + 9,808 concept; a record's text is matched to the closest of 1,000
+  concepts before falling back to its sector photo; all green).
 - Next action: programme complete unless the owner requests further changes (e.g. exact hex values from theme1.png, a
-  full-width admin banner, or company-logo matching).
+  full-width admin banner, company-logo matching, or a wider concept vocabulary).
 - Decisions confirmed by the owner:
   1. Sector images = **real photographs** (Stage 5 superseded the earlier procedural-SVG decision). Source = Wikimedia
      Commons (license-clean, server-resized); the built-in AI image endpoint only returned one fixed placeholder so AI-fill
@@ -19,6 +20,8 @@
   3. Sector images are applied to **catalogue cards (customer + admin)**.
   4. Realism layers (Stage 6) = **country-matched photos + sharper sector photos** (not company logos, not a source overlay);
      country scope = **all ~250 countries**.
+  5. Concept layer (Stage 8) = a **finer layer above the sectors**: ~1,000 concepts (8 per sector), matched with a
+     **BM25 token scorer** (deterministic, offline, no keys), with the sector photo as fallback.
 
 ## Owner brief (verbatim intent)
 
@@ -199,6 +202,45 @@ equipment, buildings and infrastructure — not portraits, ceremonies or confere
 > Note: a handful of sectors/countries now hold slightly fewer photos (e.g. mortgage 76; a few micro-territories below
 > 12) where fewer people-free free-licensed matches exist — still ample to hide repeats. The contract tests assert
 > manifest↔disk↔counts consistency, not a fixed 80.
+
+### [x] Stage 8 — ~1,000-concept vocabulary (concept photos + BM25 matcher)
+
+Owner: "we will start with 1000 things or words … Then we will download images of this words, not really including people
+just direct images of this words … We make it 10,000 images such that each 1000 will have 10 to choose from. Then we will
+do a very strong maths to match the most possible closest words fetch from the API to represent the image to be displayed
+… if the word … contains the word nuclear, our maths will know that we have an image stored as nuclear plants … find the
+closest to the word." Confirmed by choice: **add as a finer layer** (keep the 125 sectors; concept first, sector fallback),
+**BM25/token scorer** (offline, deterministic, no keys), vocabulary **generated per sector**.
+
+- [x] **Lexicon** — `shared/concept-lexicon.ts`: **8 concrete, people-free concepts per sector × 125 = 1,000** (e.g.
+      nuclear → nuclear power plant / reactor / cooling towers / fuel / control room / turbine hall / uranium / reactor
+      building). Slugified unique ids (folder names); every parent sector validated against `SECTOR_ART_DEFS`.
+- [x] **Fetcher** — `scripts/fetch-sector-photos.py` gained `MODE=concept` (+ `scripts/dump-concepts.ts` to keep the
+      vocabulary in one place): per concept search Commons for its label, reuse the Stage-7 people/event/category filter so
+      a concept pool is never portraits/ceremonies, write `client/public/assets/concept-photos/<concept-id>/<n>.webp`
+      (+ its own `manifest.json` / `attribution.json`). Concept pools are independent, so `WORKERS` concepts fetch
+      concurrently (each still downloads in parallel); resumable.
+- [x] **Fetch result** — **9,808 concept photos** across all **1,000 concepts** (968/1,000 at the full 10; 4 niche
+      concepts — greenhouse-automation, certificate, certificate-seal, lecture-hall — had no free-licensed match and fall
+      back to the sector photo). Library now **22,736 photographs** (9,996 sector + 2,932 country + 9,808 concept).
+- [x] **Matcher** — `shared/concept-match.ts`: **BM25** over a 1,000-document corpus (each document = the concept label
+      ×2 + its parent sector's label/keywords), so "nuclear power plant construction" → *nuclear power plant*,
+      "beef cattle ranching" → *cattle ranch*, "oil refinery upgrade" → *oil refinery*. `resolveConceptArt(text, seed)`
+      returns the stable `(hash(concept)+hash(concept+seed)) mod N` photo, or `null` when nothing scores (→ sector fallback).
+- [x] **Wiring** — `client/src/components/SectorArt.tsx` tries `resolveConceptArt` first and falls back to
+      `resolveSectorArtForIndustry`; the resolved image carries `data-concept` (when matched) and `data-sector`.
+- [x] **Counts** — `scripts/generate-sector-photo-counts.ts` now also emits `CONCEPT_PHOTO_ROOT/COUNTS/TOTAL` (+ width/
+      height) into `shared/sector-photo-counts.ts`.
+- [x] **Tests** — `server/concept-match.contract.test.ts` (12): lexicon size/uniqueness/sector validity, the owner's
+      nuclear worked example + representative routing, null-on-no-match, stable seed spreading, URL clamping, and
+      manifest↔disk↔counts consistency for every concept. Also hardened `server/sector-art.contract.test.ts` to skip the
+      3 count-0 country pools (their empty folders cannot be committed).
+- [x] **Checks** — `pnpm check` (0) && `pnpm test` (254 files / 2204 passed / 42 skipped) && `pnpm build` (0) green;
+      concept library emitted to `dist/public/assets/concept-photos`. Update this doc + `progress.md`; commit; push `main`.
+
+> Licensing: the concept library follows the same policy as the sector library — only free licences permitting commercial
+> use and modification (Public domain, CC0, CC BY, CC BY-SA); NC/ND excluded. Per-file attribution is recorded in
+> `client/public/assets/concept-photos/attribution.json`.
 
 ## How to continue on a fresh prompt
 

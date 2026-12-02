@@ -3,7 +3,7 @@
 Offline fetcher that builds the real-photo sector + country library from
 Wikimedia Commons.
 
-Two modes (env `MODE`):
+Three modes (env `MODE`):
 
   MODE=sector  (default)
     For every sector in `shared/sector-art.ts` search Commons for genuinely
@@ -28,10 +28,20 @@ Two modes (env `MODE`):
     country. Candidates are kept only when the country name appears in the
     file title.
 
-Both modes also write `manifest.json` (per-sector / per-country counts) and
-`attribution.json` (the attribution the Commons licences require). The two
-manifests live side by side: sector mode never clobbers the country section and
-country mode never clobbers the sector section.
+  MODE=concept
+    For every concept in `shared/concept-lexicon.ts` — the ~1,000-word vocabulary
+    (8 concrete, people-free concepts per sector) that sits above the sectors —
+    search Commons and write a small, uniform 16:7 WebP at
+        client/public/assets/concept-photos/<concept-id>/<n>.webp
+    A concept is a directly photographable noun ("wheat field", "oil refinery",
+    "cattle ranch"); the same people/event/category filter applies, so a concept
+    pool is never portraits, ceremonies or conferences.
+
+All modes also write `manifest.json` (per-sector / per-country / per-concept
+counts) and `attribution.json` (the attribution the Commons licences require).
+The sector + country manifests live side by side (sector mode never clobbers the
+country section and vice versa); concept mode writes its own manifest and
+attribution under `client/public/assets/concept-photos`.
 
 Why Commons: it needs no API key, is not rate-limited like Openverse, returns
 real photographs, provides license metadata and resizes images server-side (so
@@ -46,13 +56,14 @@ Resumable: a sector/country already holding `TARGET` images is skipped, so the
 script can be re-run after any interruption.
 
 Env knobs (all optional):
-    MODE            sector (default) | country
-    SECTOR_FILTER   comma-separated sector ids (sector mode) or country codes (country mode)
-    TARGET          images per sector/country (default 80 sectors, 12 countries)
+    MODE            sector (default) | country | concept
+    SECTOR_FILTER   comma-separated sector ids (sector), country codes (country) or concept ids (concept)
+    TARGET          images per pool (default 80 sectors, 12 countries, 10 concepts)
     WIDTH HEIGHT    output size (default 480x210 == 16:7)
     QUALITY         WebP quality (default 68)
     DOWNLOADS       parallel downloads (default 6)
-    QUERIES         max search queries (default 12 sectors, 5 countries)
+    WORKERS         parallel concepts (concept mode; default 1)
+    QUERIES         max search queries (default 12 sectors, 5 countries, 1 concept)
     THUMB           Commons thumbnail width to request (default 640)
     FORCE           1 to re-fetch even when a pool is already full (default off)
 """
@@ -61,14 +72,16 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "client", "public", "assets", "sector-photos")
+OUT_CONCEPT = os.path.join(REPO, "client", "public", "assets", "concept-photos")
 COUNTRY_DIR = "_countries"
 API = "https://commons.wikimedia.org/w/api.php"
 UA = {
@@ -76,13 +89,18 @@ UA = {
 }
 
 MODE = os.environ.get("MODE", "sector").strip().lower()
-TARGET = int(os.environ.get("TARGET", "12" if MODE == "country" else "80"))
+TARGET = int(
+    os.environ.get("TARGET", "10" if MODE == "concept" else ("12" if MODE == "country" else "80"))
+)
 W = int(os.environ.get("WIDTH", "480"))
 H = int(os.environ.get("HEIGHT", "210"))
 Q = int(os.environ.get("QUALITY", "68"))
 DOWNLOADS = int(os.environ.get("DOWNLOADS", "6"))
-QUERIES = int(os.environ.get("QUERIES", "5" if MODE == "country" else "12"))
+QUERIES = int(
+    os.environ.get("QUERIES", "1" if MODE == "concept" else ("5" if MODE == "country" else "12"))
+)
 THUMB = int(os.environ.get("THUMB", "640"))
+WORKERS = int(os.environ.get("WORKERS", "1"))
 FILTER = [s for s in os.environ.get("SECTOR_FILTER", "").split(",") if s]
 FORCE = os.environ.get("FORCE", "").strip().lower() not in ("", "0", "false", "no")
 
@@ -174,6 +192,13 @@ def sector_data():
 def country_data():
     raw = subprocess.check_output(
         ["node", "--import", "tsx", "scripts/dump-countries.ts"], cwd=REPO
+    )
+    return json.loads(raw)
+
+
+def concept_data():
+    raw = subprocess.check_output(
+        ["node", "--import", "tsx", "scripts/dump-concepts.ts"], cwd=REPO
     )
     return json.loads(raw)
 
@@ -329,7 +354,11 @@ def write_pool(d, candidates):
     """Download `candidates` in parallel into `d/<index>.webp` (first TARGET win)."""
     if os.path.isdir(d):
         for f in os.listdir(d):
-            os.remove(os.path.join(d, f))
+            path = os.path.join(d, f)
+            if os.path.isdir(path):
+                shutil.rmtree(path, ignore_errors=True)
+            else:
+                os.remove(path)
     os.makedirs(d, exist_ok=True)
     tmp = os.path.join(d, ".tmp")
     os.makedirs(tmp, exist_ok=True)
@@ -398,6 +427,23 @@ def process_country(entry):
     with open(os.path.join(d, "_attribution.json"), "w") as fh:
         json.dump(attribution, fh)
     return (cc, name, saved, len(candidates), True)
+
+
+def process_concept(concept):
+    cid, label, terms = concept[0], concept[1], concept[2]
+    d = os.path.join(OUT_CONCEPT, cid)
+    have = existing_count(d)
+    if not FORCE and have >= TARGET:
+        return (cid, label, have, 0, False)
+    # The concept label IS the query ("wheat field", "oil refinery"); the label
+    # tokens rank candidates by how on-subject their title is. Reusing the
+    # sector pipeline's people/event/category filter keeps the pool people-free.
+    queries = [label]
+    candidates = gather(queries, [str(t).lower() for t in terms])[: TARGET * 2]
+    saved, attribution = write_pool(d, candidates)
+    with open(os.path.join(d, "_attribution.json"), "w") as fh:
+        json.dump(attribution, fh)
+    return (cid, label, saved, len(candidates), True)
 
 
 def merge_manifest(key, counts_map, total):
@@ -488,10 +534,66 @@ def run_countries():
     print(f"DONE countries total={grand} in {time.time()-t0:.0f}s", flush=True)
 
 
+def write_concept_manifest(counts, total):
+    path = os.path.join(OUT_CONCEPT, "manifest.json")
+    json.dump(
+        {
+            "version": 1,
+            "root": "/assets/concept-photos",
+            "width": W,
+            "height": H,
+            "source": "Wikimedia Commons",
+            "perConceptTarget": TARGET,
+            "concepts": counts,
+            "conceptsTotal": total,
+        },
+        open(path, "w"),
+        indent=0,
+    )
+
+
+def write_concept_attribution(attribution_all):
+    path = os.path.join(OUT_CONCEPT, "attribution.json")
+    json.dump(attribution_all, open(path, "w"), indent=0)
+
+
+def run_concepts():
+    """Fetch every concept. Concept pools are independent, so `WORKERS` concepts
+    are processed at once (each still downloads its candidates in parallel); the
+    manifest/attribution are rewritten as each pool finishes so the run stays
+    resumable and observable."""
+    all_concepts = concept_data()
+    if FILTER:
+        all_concepts = [c for c in all_concepts if c[0] in FILTER]
+    counts, attributions, grand, done = {}, {}, 0, 0
+    t0 = time.time()
+    with ThreadPoolExecutor(max_workers=max(1, WORKERS)) as ex:
+        futures = [ex.submit(process_concept, concept) for concept in all_concepts]
+        for fut in as_completed(futures):
+            cid, label, count, cand, refetched = fut.result()
+            counts[cid] = {"label": label, "count": count}
+            grand += count
+            done += 1
+            ap = os.path.join(OUT_CONCEPT, cid, "_attribution.json")
+            if os.path.exists(ap):
+                attributions[cid] = json.load(open(ap))
+                os.remove(ap)
+            print(
+                f"[{done}/{len(all_concepts)}] {cid:28s} {count:>3} img ({cand} candidates)"
+                f"  total={grand}  {time.time()-t0:.0f}s",
+                flush=True,
+            )
+            write_concept_manifest(counts, grand)
+            write_concept_attribution(attributions)
+    print(f"DONE concepts total={grand} in {time.time()-t0:.0f}s", flush=True)
+
+
 def main():
-    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(OUT if MODE != "concept" else OUT_CONCEPT, exist_ok=True)
     if MODE == "country":
         run_countries()
+    elif MODE == "concept":
+        run_concepts()
     else:
         run_sectors()
 

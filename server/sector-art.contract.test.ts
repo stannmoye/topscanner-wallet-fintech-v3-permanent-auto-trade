@@ -166,6 +166,9 @@ describe("sector photo library", () => {
     for (const code of Object.keys(manifest.countries)) {
       const entry = manifest.countries[code];
       expect(SECTOR_PHOTO_COUNTRY_COUNTS[code]).toBe(entry.count);
+      // A pool with no free-licensed photos ships no files, and an empty folder
+      // cannot be committed — so only assert disk presence when count > 0.
+      if (entry.count <= 0) continue;
       const dir = new URL(`_countries/${code}/`, ART_DIR);
       expect(existsSync(dir), `${code} folder exists`).toBe(true);
       const files = readdirSync(dir).filter((file) => file.endsWith(".webp"));
