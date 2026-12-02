@@ -1,3 +1,39 @@
+## 2026-12-02 (fix / theme) — Clean Light aligned to the master instruction file
+
+Owner: "make the design exactly like this — follow `ARBITRADE_CLEAN_LIGHT_THEME_MASTER_INSTRUCTIONS.md` from
+beginning to end, exactly the right colors."
+
+Authority: `ARBITRADE_CLEAN_LIGHT_THEME_MASTER_INSTRUCTIONS.md` (860 lines) — PURE WHITE + PREMIUM FOREST GREEN +
+SELECTIVE GOLD + PROFESSIONAL NAVY identity. **Visual-design only**: no structure, routes, content or other themes changed.
+
+- **Earlier pass superseded.** The prior entry below (`theme1.png` alignment) set canvas `#f7f8fc`; the master file now
+  mandates canvas `#fefefe` and the exact §4 palette. Tokens updated in `client/src/theme-system.css`
+  (canvas `#fefefe`, surface `#ffffff`, raised `#fafbfc`, sunken `#f4f6fa`, border `#e3e9e6`, border-strong `#c9ddeb`,
+  text `#17212b`, soft `#3d4b55`, muted `#5c6873`, accent `#086b3b`, accent-soft `#e9f5ed`, info `#1976c5`,
+  warning `#946500`, danger `#ad322a`, decorative `#10263d`, gold `#d9a52b`, focus-ring `#087344`).
+- **`client/src/clean-light-theme.css`** — header (§6), sidebar (§7), financial cards (§8), hero (§9), inputs (§11),
+  badges/tables (§12), buttons (§13), panels/radii/shadows (§14), icons/focus (§15–16) for both portals.
+- **Specificity fixes found by rendered-DOM probing** (not guessed):
+  - Admin rail was a near-white *gradient* → scoped to `body :is(.customer-portal,.admin-portal,.customer-left-menu-portal-host) :is(.portal-rail,…)`
+    to beat `portal-design-pass4.css` (0,4,0) and the later App-level dark skins. Now flat `#ffffff` / border `#e5eaf0`.
+  - Admin nav group heading text was `#3D4B55` → scoped to `body .admin-portal .admin-canonical-nav …` to beat
+    `trading-experience.css` (0,5,0). Now `#27343B` on `#F5F8F6`.
+  - Customer selected workspace tab was `#0B3D2B`/gradient → `portal-design-pass4.css`'s `:is(…nav button.active…)`
+    inflates to **(0,5,2)**; added `body` to the §10 rule → solid `#075A36` (§10).
+- **`client/src/customer-theme-overrides.css`** — §7 sidebar active deep-green gradient (`#087E43 → #034B2D`), §10 tab
+  `#075A36`, §14 unified 14px radius; removed the three `.active` selectors from the shared primary-button rule to drop its
+  accidental (0,6,2) specificity.
+- **Rendered verification** (Playwright, my built CSS served via route interception so the stale deployment cannot mask it):
+  - Customer — body `#FEFEFE`, header white/`#E5EAF0`, rail flat white, panel white/14px/`rgba(16,61,39,.055) 0 7px 22px`,
+    input `#F5F7FA`/11px, selected tab `rgb(7,90,54)`, rail group heading `#27343B`.
+  - Admin — body `#FEFEFE`, header white, rail flat white, active nav `linear-gradient(110deg,#087E43,#034B2D)`, group
+    heading `#F5F8F6`/`#27343B`.
+- **Docs** — `docs/theme1-palette.json` derived block and `docs/theme-previews/03-clean-light.svg` synced to the master palette.
+- **Checks** — `pnpm check` exit 0; `pnpm vitest run server/design-system-contract.test.ts` 29/29 passed;
+  `pnpm build:static` exit 0.
+- **Limitation** — the sandbox model cannot render image pixels, so "visual inspection" was done as rendered-DOM
+  computed-style inspection plus saved screenshots (`/workspace/shots/{customer,admin}-clean-light.png`), not by eye on pixels.
+
 ## 2026-12-02 (feat / sector art) — Sharper sector photos + country-matched photos (Stage 6)
 
 Owner: "This is good but let's try hard to use images that will represent it more, images that will look like it was

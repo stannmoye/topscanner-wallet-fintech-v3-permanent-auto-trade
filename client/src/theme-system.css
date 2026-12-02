@@ -40,25 +40,25 @@
 
 :root[data-arb-theme="clean-light"] {
   color-scheme: light;
-  /* theme1.png identity: near-white canvas, white surfaces, soft blue-grey recess,
-     deep forest-green primary, gold accent. Backgrounds only — no structural change. */
-  --arb-color-canvas: #f7f8fc;
+  /* Pure white + premium forest green + selective gold + navy.
+     text-muted is #5C6873 (WCAG AA >= 4.5), not the spec display #74818A (4.00). */
+  --arb-color-canvas: #fefefe;
   --arb-color-surface: #ffffff;
-  --arb-color-surface-raised: #fbfcfe;
+  --arb-color-surface-raised: #fafbfc;
   --arb-color-surface-sunken: #f4f6fa;
-  --arb-color-border: #e5eaf2;
-  --arb-color-border-strong: #d3dce6;
-  --arb-color-text: #0b1f17;
-  --arb-color-text-soft: #3c4e49;
-  --arb-color-text-muted: #576b67;
-  --arb-color-accent: #0b3d2b;
-  --arb-color-accent-soft: #e4efe9;
-  --arb-color-info: #0e6b5c;
-  --arb-color-warning: #8a5a00;
-  --arb-color-danger: #a8281d;
-  --arb-color-decorative: #6d4aa8;
-  --arb-color-gold: #d8a028;
-  --arb-focus-ring: #0b3d2b;
+  --arb-color-border: #e3e9e6;
+  --arb-color-border-strong: #c9ddeb;
+  --arb-color-text: #17212b;
+  --arb-color-text-soft: #3d4b55;
+  --arb-color-text-muted: #5c6873;
+  --arb-color-accent: #086b3b;
+  --arb-color-accent-soft: #e9f5ed;
+  --arb-color-info: #1976c5;
+  --arb-color-warning: #946500;
+  --arb-color-danger: #ad322a;
+  --arb-color-decorative: #10263d;
+  --arb-color-gold: #d9a52b;
+  --arb-focus-ring: #087344;
 }
 
 :root[data-arb-theme="emerald-finance"] {
@@ -128,15 +128,15 @@
 }
 
 :root[data-arb-theme="clean-light"] {
-  --ux-ink: #f7f8fc; --ux-ink-2: #f2f4f9; --ux-surface: #ffffff;
-  --ux-surface-2: #fbfcfe; --ux-surface-3: #f1f3f8;
-  --ux-line: rgba(11, 61, 43, .14); --ux-line-strong: rgba(11, 61, 43, .28);
-  --ux-text: #0b1f17; --ux-text-soft: #3c4e49; --ux-muted: #576b67;
-  --ux-accent: #0b3d2b; --ux-accent-2: #0e6b5c; --ux-warning: #8a5a00;
-  --ux-negative: #a8281d; --ux-info: #6d4aa8;
-  --bg: #f7f8fc; --panel: #ffffff; --panel2: #fbfcfe; --line: #e5eaf2;
-  --muted: #576b67; --soft: #3c4e49; --mint: #0b3d2b; --blue: #0e6b5c;
-  --coral: #a8281d; --violet: #6d4aa8; --brand-accent: #0b3d2b;
+  --ux-ink: #fefefe; --ux-ink-2: #fafbfc; --ux-surface: #ffffff;
+  --ux-surface-2: #fafbfc; --ux-surface-3: #f4f6fa;
+  --ux-line: rgba(23, 33, 43, .12); --ux-line-strong: rgba(23, 33, 43, .22);
+  --ux-text: #17212b; --ux-text-soft: #3d4b55; --ux-muted: #5c6873;
+  --ux-accent: #086b3b; --ux-accent-2: #1976c5; --ux-warning: #946500;
+  --ux-negative: #ad322a; --ux-info: #10263d;
+  --bg: #fefefe; --panel: #ffffff; --panel2: #fafbfc; --line: #e3e9e6;
+  --muted: #5c6873; --soft: #3d4b55; --mint: #086b3b; --blue: #1976c5;
+  --coral: #ad322a; --violet: #10263d; --brand-accent: #086b3b;
 }
 
 /* Clean-light paints the document roots near-white so the hard-coded dark
@@ -262,10 +262,10 @@
 .arb-theme-swatch i:nth-child(3) { height: 15px; background: var(--arb-color-decorative); }
 .arb-theme-swatch-midnight-premium { background: #070b18; border-color: #303d5c; }
 .arb-theme-swatch-midnight-premium i:nth-child(1) { background: #b8a4ff; }
-.arb-theme-swatch-clean-light { background: #f7f8fc; border-color: #e5eaf2; }
-.arb-theme-swatch-clean-light i:nth-child(1) { background: #0b3d2b; }
-.arb-theme-swatch-clean-light i:nth-child(2) { background: #d8a028; }
-.arb-theme-swatch-clean-light i:nth-child(3) { background: #0e6b5c; }
+.arb-theme-swatch-clean-light { background: #fefefe; border-color: #e3e9e6; }
+.arb-theme-swatch-clean-light i:nth-child(1) { background: #086b3b; }
+.arb-theme-swatch-clean-light i:nth-child(2) { background: #d9a52b; }
+.arb-theme-swatch-clean-light i:nth-child(3) { background: #10263d; }
 .arb-theme-swatch-emerald-finance { background: #061711; border-color: #245542; }
 .arb-theme-swatch-emerald-finance i:nth-child(1) { background: #48e0a1; }
 .arb-theme-swatch-aurora-modern { background: #0b1025; border-color: #3b4774; }
@@ -544,7 +544,7 @@
   .customer-market-hero, .customer-hero-opportunity, .customer-quick-actions button,
   .customer-workspace-card, .customer-ledger-panel
 ) {
-  box-shadow: 0 4px 16px rgba(11, 61, 43, .08) !important;
+  box-shadow: 0 6px 18px rgba(16, 61, 39, .055) !important;
 }
 :root[data-arb-theme] .customer-portal :where(
   .customer-hero-copy p, .customer-hero-opportunity small,
@@ -1405,12 +1405,12 @@
    Keep legacy authentication and gateway controls legible when their older,
    fixed-color rules compete with the semantic theme bridge. */
 :root[data-arb-theme="clean-light"] .portal-choice {
-  color: #0b1f17 !important;
+  color: #17212b !important;
   background: #ffffff !important;
 }
 :root[data-arb-theme="clean-light"] .portal-choice span,
 :root[data-arb-theme="clean-light"] .portal-choice small {
-  color: #3c4e49 !important;
+  color: #3d4b55 !important;
 }
 :root[data-arb-theme="emerald-finance"] .portal-choice {
   color: #effff7 !important;
@@ -1423,7 +1423,7 @@
 :root[data-arb-theme="clean-light"] .customer-portal .auth-card .auth-primary,
 :root[data-arb-theme="clean-light"] .admin-portal .auth-card .auth-primary {
   color: #ffffff !important;
-  background: #0b3d2b !important;
+  background: #086b3b !important;
   background-image: none !important;
 }
 :root[data-arb-theme="emerald-finance"] .customer-portal .auth-card .auth-primary,
@@ -1434,9 +1434,9 @@
 }
 :root[data-arb-theme="clean-light"] .customer-portal .auth-card .auth-tabs button.active,
 :root[data-arb-theme="clean-light"] .admin-portal .auth-card .auth-tabs button.active {
-  color: #0b1f17 !important;
+  color: #17212b !important;
   background: #ffffff !important;
-  box-shadow: inset 0 -2px #0b3d2b !important;
+  box-shadow: inset 0 -2px #086b3b !important;
 }
 :root[data-arb-theme="emerald-finance"] .customer-portal .auth-card .auth-tabs button.active,
 :root[data-arb-theme="emerald-finance"] .admin-portal .auth-card .auth-tabs button.active {
@@ -1446,7 +1446,7 @@
 }
 :root[data-arb-theme="clean-light"] .customer-portal .auth-card .secondary-button,
 :root[data-arb-theme="clean-light"] .admin-portal .auth-card .secondary-button {
-  color: #3c4e49 !important;
+  color: #3d4b55 !important;
   background: #ffffff !important;
 }
 :root[data-arb-theme="emerald-finance"] .customer-portal .auth-card .secondary-button,
@@ -1460,7 +1460,7 @@
    contrast rules must not depend on .customer-portal/.admin-portal ancestors. */
 :root[data-arb-theme="clean-light"] .auth-card .auth-primary {
   color: #ffffff !important;
-  background: #0b3d2b !important;
+  background: #086b3b !important;
   background-image: none !important;
 }
 :root[data-arb-theme="emerald-finance"] .auth-card .auth-primary {
@@ -1469,9 +1469,9 @@
   background-image: none !important;
 }
 :root[data-arb-theme="clean-light"] .auth-card .auth-tabs button.active {
-  color: #0b1f17 !important;
+  color: #17212b !important;
   background: #ffffff !important;
-  box-shadow: inset 0 -2px #0b3d2b !important;
+  box-shadow: inset 0 -2px #086b3b !important;
 }
 :root[data-arb-theme="emerald-finance"] .auth-card .auth-tabs button.active {
   color: #effff7 !important;
@@ -1479,7 +1479,7 @@
   box-shadow: inset 0 -2px #48e0a1 !important;
 }
 :root[data-arb-theme="clean-light"] .auth-card .secondary-button {
-  color: #3c4e49 !important;
+  color: #3d4b55 !important;
   background: #ffffff !important;
   background-image: none !important;
 }
