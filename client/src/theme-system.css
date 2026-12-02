@@ -1670,3 +1670,11 @@
   border-color: var(--arb-color-border) !important;
   box-shadow: inset 0 0 24px color-mix(in srgb, var(--arb-color-accent) 8%, transparent) !important;
 }
+
+
+/* The mining engine is a hand-drawn canvas, so CSS surface/text tokens cannot
+   recolor its pixels. In Clean Light, invert its luminance while restoring hue:
+   the engine stays legible and its cyan/gold status accents keep their identity. */
+:root[data-arb-theme="clean-light"] :is(.cm-dashboard-frame, .admin-mining) .cm-mining-core-canvas {
+  filter: invert(1) hue-rotate(180deg) saturate(.82);
+}
