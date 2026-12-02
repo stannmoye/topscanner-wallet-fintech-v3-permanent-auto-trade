@@ -556,7 +556,7 @@ export function CustomerTreasuryBond({ push }: { push: (message: string) => void
           const inCompare = compare.includes(instrument.id);
           const view = economicsView(instrument);
           return <article className={`tb-card tb-cat-${instrument.category.toLowerCase()}`} key={instrument.id}>
-            <div className="sector-art-frame"><SectorArt industry={`${CATEGORY_LABELS[instrument.category] || instrument.category} ${instrument.name}`} seed={instrument.id}/></div>
+            <div className="sector-art-frame"><SectorArt industry={`${CATEGORY_LABELS[instrument.category] || instrument.category} ${instrument.name}`} seed={instrument.id} country={instrument.countryCode}/></div>
             <div className="tb-card-top">
               <span className="tb-card-flag" aria-hidden="true">{instrument.flag}</span>
               <div className="tb-card-title"><strong>{instrument.name}</strong><span>{instrument.country} · {instrument.issuer}</span></div>

@@ -1,3 +1,37 @@
+## 2026-12-02 (feat / sector art) — Sharper sector photos + country-matched photos (Stage 6)
+
+Owner: "This is good but let's try hard to use images that will represent it more, images that will look like it was
+really pulled from the main sources and related to the sector properly and the country also or the company."
+Confirmed via choice: **country-matched photos + sharper sector photos** (not company logos, not a source overlay);
+country scope = **all ~250 countries**.
+
+Handoff/roadmap: `docs/THEME_AND_SECTOR_ART_ROADMAP.md` (Stage 6 now ticked).
+
+- **Sharper sector photos** — re-ran the sector fetch with more queries per sector (`QUERIES=8`) and a stricter ranking
+  so each sector set is better on-topic: **9,936 photos** across all 125 sectors (~14 KB WebP each).
+- **Country layer** — `scripts/fetch-sector-photos.py` gained a dual-mode fetcher (`MODE=sector|country`). In country mode
+  it walks every ISO 3166-1 country code (+`XK`) and searches 5 country-scoped queries
+  (`<name> city/landscape/skyline/landmark/architecture/countryside`), ranking candidates by the country name appearing in
+  the Commons title, then writes a uniform 480×210 WebP to
+  `client/public/assets/sector-photos/_countries/<CC>/<n>.webp` (+ `_countries/manifest.json`, `attribution.json`).
+  Result: **2,950 photos across all 250 codes** (12 each). Total library now **12,886 photographs**.
+- **Counts generator** `scripts/generate-sector-photo-counts.ts` now also emits `SECTOR_PHOTO_COUNTRY_ROOT`,
+  `SECTOR_PHOTO_COUNTRY_DIR`, `SECTOR_PHOTO_COUNTRY_COUNTS`, `SECTOR_PHOTO_COUNTRY_TOTAL`.
+- **Resolver** `shared/sector-art.ts` — added the country layer: `countryPhotoCount`, `countryArtSrc`, `resolveCountryArt`,
+  `resolveRecordArt` (sector + country), `SECTOR_ART_COUNTRY_ROOT/TOTAL`. The country lookup is keyed on the country code
+  with the same hash math; unknown/global codes (`XX`, empty, unknown) return `null` so the country band is simply omitted.
+- **UI** `client/src/components/SectorArt.tsx` — new `country` prop; renders a bottom-right country photo band
+  (`.sector-art-country`) carrying a flag + country-name label over the country photo. Styles in `sector-art.css`; the band
+  is hidden inside the compact `.sector-art-thumb`, so the IP register and admin catalogue keep their compact look.
+- **Wiring** — `country={record.countryCode}` added to the 9 wide-media customer desks: tender, green energy, carbon credit,
+  litigation funds, treasury bond, cooperate dept, lending, agro, music.
+- **Tests** — `server/sector-art.contract.test.ts` now covers country resolution/clamping/unknown-null, `resolveRecordArt`,
+  and on-disk country photos for every country; `server/sector-art-desk-wiring.contract.test.ts` asserts the country band
+  markup + CSS and that every wide desk passes `country=`.
+- **Checks** — `pnpm check` exit 0; `pnpm test` 253 files / 2192 passed / 42 skipped; `pnpm build` exit 0.
+- **Next** — programme complete; optional follow-ups: company-logo matching, topping up geothermal/coal/building-materials
+  to 80, or a full-width admin banner.
+
 ## 2026-12-02 (fix / theme) — Clean Light backgrounds aligned to `theme1.png`
 
 Owner: "get this design just the way the image appears with the color and background colors only not be structure …

@@ -129,7 +129,7 @@
 },
 "geothermal": {
 "label": "Geothermal",
-"count": 49
+"count": 47
 },
 "marine-energy": {
 "label": "Tidal & Wave Energy",
@@ -165,7 +165,7 @@
 },
 "coal": {
 "label": "Coal",
-"count": 63
+"count": 59
 },
 "nuclear": {
 "label": "Nuclear Power",
@@ -507,5 +507,1010 @@
 "label": "General Business",
 "count": 80
 }
+},
+"sectorsTotal": 9936,
+"countriesDir": "_countries",
+"countries": {
+"AF": {
+"label": "Afghanistan",
+"count": 12
+},
+"AX": {
+"label": "\u00c5land Islands",
+"count": 12
+},
+"AL": {
+"label": "Albania",
+"count": 12
+},
+"DZ": {
+"label": "Algeria",
+"count": 12
+},
+"AS": {
+"label": "American Samoa",
+"count": 12
+},
+"AD": {
+"label": "Andorra",
+"count": 12
+},
+"AO": {
+"label": "Angola",
+"count": 12
+},
+"AI": {
+"label": "Anguilla",
+"count": 12
+},
+"AQ": {
+"label": "Antarctica",
+"count": 12
+},
+"AG": {
+"label": "Antigua and Barbuda",
+"count": 12
+},
+"AR": {
+"label": "Argentina",
+"count": 12
+},
+"AM": {
+"label": "Armenia",
+"count": 12
+},
+"AW": {
+"label": "Aruba",
+"count": 12
+},
+"AU": {
+"label": "Australia",
+"count": 12
+},
+"AT": {
+"label": "Austria",
+"count": 12
+},
+"AZ": {
+"label": "Azerbaijan",
+"count": 12
+},
+"BS": {
+"label": "Bahamas",
+"count": 12
+},
+"BH": {
+"label": "Bahrain",
+"count": 12
+},
+"BD": {
+"label": "Bangladesh",
+"count": 12
+},
+"BB": {
+"label": "Barbados",
+"count": 12
+},
+"BY": {
+"label": "Belarus",
+"count": 12
+},
+"BE": {
+"label": "Belgium",
+"count": 12
+},
+"BZ": {
+"label": "Belize",
+"count": 12
+},
+"BJ": {
+"label": "Benin",
+"count": 12
+},
+"BM": {
+"label": "Bermuda",
+"count": 12
+},
+"BT": {
+"label": "Bhutan",
+"count": 12
+},
+"BO": {
+"label": "Bolivia",
+"count": 12
+},
+"BQ": {
+"label": "Bonaire, Sint Eustatius and Saba",
+"count": 0
+},
+"BA": {
+"label": "Bosnia and Herzegovina",
+"count": 12
+},
+"BW": {
+"label": "Botswana",
+"count": 12
+},
+"BV": {
+"label": "Bouvet Island",
+"count": 0
+},
+"BR": {
+"label": "Brazil",
+"count": 12
+},
+"IO": {
+"label": "British Indian Ocean Territory",
+"count": 12
+},
+"VG": {
+"label": "British Virgin Islands",
+"count": 12
+},
+"BN": {
+"label": "Brunei",
+"count": 12
+},
+"BG": {
+"label": "Bulgaria",
+"count": 12
+},
+"BF": {
+"label": "Burkina Faso",
+"count": 12
+},
+"BI": {
+"label": "Burundi",
+"count": 12
+},
+"CV": {
+"label": "Cabo Verde",
+"count": 12
+},
+"KH": {
+"label": "Cambodia",
+"count": 12
+},
+"CM": {
+"label": "Cameroon",
+"count": 12
+},
+"CA": {
+"label": "Canada",
+"count": 12
+},
+"KY": {
+"label": "Cayman Islands",
+"count": 12
+},
+"CF": {
+"label": "Central African Republic",
+"count": 12
+},
+"TD": {
+"label": "Chad",
+"count": 12
+},
+"CL": {
+"label": "Chile",
+"count": 12
+},
+"CN": {
+"label": "China",
+"count": 12
+},
+"CX": {
+"label": "Christmas Island",
+"count": 12
+},
+"CC": {
+"label": "Cocos (Keeling) Islands",
+"count": 2
+},
+"CO": {
+"label": "Colombia",
+"count": 12
+},
+"KM": {
+"label": "Comoros",
+"count": 12
+},
+"CD": {
+"label": "Congo (Democratic Republic)",
+"count": 12
+},
+"CG": {
+"label": "Congo (Republic)",
+"count": 12
+},
+"CK": {
+"label": "Cook Islands",
+"count": 12
+},
+"CR": {
+"label": "Costa Rica",
+"count": 12
+},
+"CI": {
+"label": "C\u00f4te d'Ivoire",
+"count": 12
+},
+"HR": {
+"label": "Croatia",
+"count": 12
+},
+"CU": {
+"label": "Cuba",
+"count": 12
+},
+"CW": {
+"label": "Cura\u00e7ao",
+"count": 12
+},
+"CY": {
+"label": "Cyprus",
+"count": 12
+},
+"CZ": {
+"label": "Czechia",
+"count": 12
+},
+"DK": {
+"label": "Denmark",
+"count": 12
+},
+"DJ": {
+"label": "Djibouti",
+"count": 12
+},
+"DM": {
+"label": "Dominica",
+"count": 12
+},
+"DO": {
+"label": "Dominican Republic",
+"count": 12
+},
+"EC": {
+"label": "Ecuador",
+"count": 12
+},
+"EG": {
+"label": "Egypt",
+"count": 12
+},
+"SV": {
+"label": "El Salvador",
+"count": 12
+},
+"GQ": {
+"label": "Equatorial Guinea",
+"count": 12
+},
+"ER": {
+"label": "Eritrea",
+"count": 12
+},
+"EE": {
+"label": "Estonia",
+"count": 12
+},
+"SZ": {
+"label": "Eswatini",
+"count": 12
+},
+"ET": {
+"label": "Ethiopia",
+"count": 12
+},
+"FK": {
+"label": "Falkland Islands",
+"count": 12
+},
+"FO": {
+"label": "Faroe Islands",
+"count": 12
+},
+"FJ": {
+"label": "Fiji",
+"count": 12
+},
+"FI": {
+"label": "Finland",
+"count": 12
+},
+"FR": {
+"label": "France",
+"count": 12
+},
+"GF": {
+"label": "French Guiana",
+"count": 12
+},
+"PF": {
+"label": "French Polynesia",
+"count": 12
+},
+"TF": {
+"label": "French Southern Territories",
+"count": 12
+},
+"GA": {
+"label": "Gabon",
+"count": 12
+},
+"GM": {
+"label": "Gambia",
+"count": 12
+},
+"GE": {
+"label": "Georgia",
+"count": 12
+},
+"DE": {
+"label": "Germany",
+"count": 12
+},
+"GH": {
+"label": "Ghana",
+"count": 12
+},
+"GI": {
+"label": "Gibraltar",
+"count": 12
+},
+"GR": {
+"label": "Greece",
+"count": 12
+},
+"GL": {
+"label": "Greenland",
+"count": 12
+},
+"GD": {
+"label": "Grenada",
+"count": 12
+},
+"GP": {
+"label": "Guadeloupe",
+"count": 12
+},
+"GU": {
+"label": "Guam",
+"count": 12
+},
+"GT": {
+"label": "Guatemala",
+"count": 12
+},
+"GG": {
+"label": "Guernsey",
+"count": 12
+},
+"GN": {
+"label": "Guinea",
+"count": 12
+},
+"GW": {
+"label": "Guinea-Bissau",
+"count": 12
+},
+"GY": {
+"label": "Guyana",
+"count": 12
+},
+"HT": {
+"label": "Haiti",
+"count": 12
+},
+"HM": {
+"label": "Heard Island and McDonald Islands",
+"count": 2
+},
+"VA": {
+"label": "Holy See",
+"count": 12
+},
+"HN": {
+"label": "Honduras",
+"count": 12
+},
+"HK": {
+"label": "Hong Kong",
+"count": 12
+},
+"HU": {
+"label": "Hungary",
+"count": 12
+},
+"IS": {
+"label": "Iceland",
+"count": 12
+},
+"IN": {
+"label": "India",
+"count": 12
+},
+"ID": {
+"label": "Indonesia",
+"count": 12
+},
+"IR": {
+"label": "Iran",
+"count": 12
+},
+"IQ": {
+"label": "Iraq",
+"count": 12
+},
+"IE": {
+"label": "Ireland",
+"count": 12
+},
+"IM": {
+"label": "Isle of Man",
+"count": 12
+},
+"IL": {
+"label": "Israel",
+"count": 12
+},
+"IT": {
+"label": "Italy",
+"count": 12
+},
+"JM": {
+"label": "Jamaica",
+"count": 12
+},
+"JP": {
+"label": "Japan",
+"count": 12
+},
+"JE": {
+"label": "Jersey",
+"count": 12
+},
+"JO": {
+"label": "Jordan",
+"count": 12
+},
+"KZ": {
+"label": "Kazakhstan",
+"count": 12
+},
+"KE": {
+"label": "Kenya",
+"count": 12
+},
+"KI": {
+"label": "Kiribati",
+"count": 12
+},
+"XK": {
+"label": "Kosovo",
+"count": 12
+},
+"KW": {
+"label": "Kuwait",
+"count": 12
+},
+"KG": {
+"label": "Kyrgyzstan",
+"count": 12
+},
+"LA": {
+"label": "Laos",
+"count": 12
+},
+"LV": {
+"label": "Latvia",
+"count": 12
+},
+"LB": {
+"label": "Lebanon",
+"count": 12
+},
+"LS": {
+"label": "Lesotho",
+"count": 12
+},
+"LR": {
+"label": "Liberia",
+"count": 12
+},
+"LY": {
+"label": "Libya",
+"count": 12
+},
+"LI": {
+"label": "Liechtenstein",
+"count": 12
+},
+"LT": {
+"label": "Lithuania",
+"count": 12
+},
+"LU": {
+"label": "Luxembourg",
+"count": 12
+},
+"MO": {
+"label": "Macau",
+"count": 12
+},
+"MG": {
+"label": "Madagascar",
+"count": 12
+},
+"MW": {
+"label": "Malawi",
+"count": 12
+},
+"MY": {
+"label": "Malaysia",
+"count": 12
+},
+"MV": {
+"label": "Maldives",
+"count": 12
+},
+"ML": {
+"label": "Mali",
+"count": 12
+},
+"MT": {
+"label": "Malta",
+"count": 12
+},
+"MH": {
+"label": "Marshall Islands",
+"count": 12
+},
+"MQ": {
+"label": "Martinique",
+"count": 12
+},
+"MR": {
+"label": "Mauritania",
+"count": 12
+},
+"MU": {
+"label": "Mauritius",
+"count": 12
+},
+"YT": {
+"label": "Mayotte",
+"count": 12
+},
+"MX": {
+"label": "Mexico",
+"count": 12
+},
+"FM": {
+"label": "Micronesia",
+"count": 12
+},
+"MD": {
+"label": "Moldova",
+"count": 12
+},
+"MC": {
+"label": "Monaco",
+"count": 12
+},
+"MN": {
+"label": "Mongolia",
+"count": 12
+},
+"ME": {
+"label": "Montenegro",
+"count": 12
+},
+"MS": {
+"label": "Montserrat",
+"count": 12
+},
+"MA": {
+"label": "Morocco",
+"count": 12
+},
+"MZ": {
+"label": "Mozambique",
+"count": 12
+},
+"MM": {
+"label": "Myanmar",
+"count": 12
+},
+"NA": {
+"label": "Namibia",
+"count": 12
+},
+"NR": {
+"label": "Nauru",
+"count": 12
+},
+"NP": {
+"label": "Nepal",
+"count": 12
+},
+"NL": {
+"label": "Netherlands",
+"count": 12
+},
+"NC": {
+"label": "New Caledonia",
+"count": 12
+},
+"NZ": {
+"label": "New Zealand",
+"count": 12
+},
+"NI": {
+"label": "Nicaragua",
+"count": 12
+},
+"NE": {
+"label": "Niger",
+"count": 12
+},
+"NG": {
+"label": "Nigeria",
+"count": 12
+},
+"NU": {
+"label": "Niue",
+"count": 12
+},
+"NF": {
+"label": "Norfolk Island",
+"count": 12
+},
+"KP": {
+"label": "North Korea",
+"count": 12
+},
+"MK": {
+"label": "North Macedonia",
+"count": 12
+},
+"MP": {
+"label": "Northern Mariana Islands",
+"count": 12
+},
+"NO": {
+"label": "Norway",
+"count": 12
+},
+"OM": {
+"label": "Oman",
+"count": 12
+},
+"PK": {
+"label": "Pakistan",
+"count": 12
+},
+"PW": {
+"label": "Palau",
+"count": 12
+},
+"PS": {
+"label": "Palestine",
+"count": 12
+},
+"PA": {
+"label": "Panama",
+"count": 12
+},
+"PG": {
+"label": "Papua New Guinea",
+"count": 12
+},
+"PY": {
+"label": "Paraguay",
+"count": 12
+},
+"PE": {
+"label": "Peru",
+"count": 12
+},
+"PH": {
+"label": "Philippines",
+"count": 12
+},
+"PN": {
+"label": "Pitcairn Islands",
+"count": 10
+},
+"PL": {
+"label": "Poland",
+"count": 12
+},
+"PT": {
+"label": "Portugal",
+"count": 12
+},
+"PR": {
+"label": "Puerto Rico",
+"count": 12
+},
+"QA": {
+"label": "Qatar",
+"count": 12
+},
+"RE": {
+"label": "R\u00e9union",
+"count": 12
+},
+"RO": {
+"label": "Romania",
+"count": 12
+},
+"RU": {
+"label": "Russia",
+"count": 12
+},
+"RW": {
+"label": "Rwanda",
+"count": 12
+},
+"BL": {
+"label": "Saint Barth\u00e9lemy",
+"count": 12
+},
+"SH": {
+"label": "Saint Helena, Ascension and Tristan da Cunha",
+"count": 12
+},
+"KN": {
+"label": "Saint Kitts and Nevis",
+"count": 12
+},
+"LC": {
+"label": "Saint Lucia",
+"count": 12
+},
+"MF": {
+"label": "Saint Martin",
+"count": 12
+},
+"PM": {
+"label": "Saint Pierre and Miquelon",
+"count": 8
+},
+"VC": {
+"label": "Saint Vincent and the Grenadines",
+"count": 12
+},
+"WS": {
+"label": "Samoa",
+"count": 12
+},
+"SM": {
+"label": "San Marino",
+"count": 12
+},
+"ST": {
+"label": "Sao Tome and Principe",
+"count": 12
+},
+"SA": {
+"label": "Saudi Arabia",
+"count": 12
+},
+"SN": {
+"label": "Senegal",
+"count": 12
+},
+"RS": {
+"label": "Serbia",
+"count": 12
+},
+"SC": {
+"label": "Seychelles",
+"count": 12
+},
+"SL": {
+"label": "Sierra Leone",
+"count": 12
+},
+"SG": {
+"label": "Singapore",
+"count": 12
+},
+"SX": {
+"label": "Sint Maarten",
+"count": 12
+},
+"SK": {
+"label": "Slovakia",
+"count": 12
+},
+"SI": {
+"label": "Slovenia",
+"count": 12
+},
+"SB": {
+"label": "Solomon Islands",
+"count": 12
+},
+"SO": {
+"label": "Somalia",
+"count": 12
+},
+"ZA": {
+"label": "South Africa",
+"count": 12
+},
+"GS": {
+"label": "South Georgia and the South Sandwich Islands",
+"count": 12
+},
+"KR": {
+"label": "South Korea",
+"count": 12
+},
+"SS": {
+"label": "South Sudan",
+"count": 12
+},
+"ES": {
+"label": "Spain",
+"count": 12
+},
+"LK": {
+"label": "Sri Lanka",
+"count": 12
+},
+"SD": {
+"label": "Sudan",
+"count": 12
+},
+"SR": {
+"label": "Suriname",
+"count": 12
+},
+"SJ": {
+"label": "Svalbard and Jan Mayen",
+"count": 12
+},
+"SE": {
+"label": "Sweden",
+"count": 12
+},
+"CH": {
+"label": "Switzerland",
+"count": 12
+},
+"SY": {
+"label": "Syria",
+"count": 12
+},
+"TW": {
+"label": "Taiwan",
+"count": 12
+},
+"TJ": {
+"label": "Tajikistan",
+"count": 12
+},
+"TZ": {
+"label": "Tanzania",
+"count": 12
+},
+"TH": {
+"label": "Thailand",
+"count": 12
+},
+"TL": {
+"label": "Timor-Leste",
+"count": 12
+},
+"TG": {
+"label": "Togo",
+"count": 12
+},
+"TK": {
+"label": "Tokelau",
+"count": 12
+},
+"TO": {
+"label": "Tonga",
+"count": 12
+},
+"TT": {
+"label": "Trinidad and Tobago",
+"count": 12
+},
+"TN": {
+"label": "Tunisia",
+"count": 12
+},
+"TR": {
+"label": "Turkey",
+"count": 12
+},
+"TM": {
+"label": "Turkmenistan",
+"count": 12
+},
+"TC": {
+"label": "Turks and Caicos Islands",
+"count": 12
+},
+"TV": {
+"label": "Tuvalu",
+"count": 12
+},
+"UG": {
+"label": "Uganda",
+"count": 12
+},
+"UA": {
+"label": "Ukraine",
+"count": 12
+},
+"AE": {
+"label": "United Arab Emirates",
+"count": 12
+},
+"GB": {
+"label": "United Kingdom",
+"count": 12
+},
+"US": {
+"label": "United States",
+"count": 12
+},
+"UM": {
+"label": "United States Minor Outlying Islands",
+"count": 12
+},
+"UY": {
+"label": "Uruguay",
+"count": 12
+},
+"UZ": {
+"label": "Uzbekistan",
+"count": 12
+},
+"VU": {
+"label": "Vanuatu",
+"count": 12
+},
+"VE": {
+"label": "Venezuela",
+"count": 12
+},
+"VN": {
+"label": "Vietnam",
+"count": 12
+},
+"VI": {
+"label": "Virgin Islands (U.S.)",
+"count": 12
+},
+"WF": {
+"label": "Wallis and Futuna",
+"count": 12
+},
+"EH": {
+"label": "Western Sahara",
+"count": 12
+},
+"YE": {
+"label": "Yemen",
+"count": 12
+},
+"ZM": {
+"label": "Zambia",
+"count": 12
+},
+"ZW": {
+"label": "Zimbabwe",
+"count": 12
 }
+},
+"countriesTotal": 2950
 }

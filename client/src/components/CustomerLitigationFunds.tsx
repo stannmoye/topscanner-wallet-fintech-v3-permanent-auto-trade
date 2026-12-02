@@ -489,7 +489,7 @@ export function CustomerLitigationFunds({ push }: { push: (message: string) => v
           const comparing = compareIds.includes(item.id);
           const view = economicsView(item);
           return <article className={`lf-card${item.fundable ? " is-fundable" : ""}`} key={item.id}>
-            <div className="sector-art-frame"><SectorArt industry={`litigation ${item.claimType || ""} ${item.causeOfAction || ""}`} seed={item.id}/></div>
+            <div className="sector-art-frame"><SectorArt industry={`litigation ${item.claimType || ""} ${item.causeOfAction || ""}`} seed={item.id} country={item.countryCode}/></div>
             <div className="lf-card-head">
               <div>
                 <div className="lf-card-title">{item.flag} {item.caseName}</div>

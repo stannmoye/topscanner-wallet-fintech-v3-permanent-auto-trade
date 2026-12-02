@@ -26,6 +26,24 @@ const DESKS = [
   "AdminCompanyCatalogue.tsx",
 ] as const;
 
+/**
+ * The desks whose cards show a wide media banner also carry a country-matched
+ * photo band, so each must pass the record's country code to the helper. The IP
+ * register and the admin company catalogue render only a small square thumbnail
+ * (the band is hidden there), so they are not required to pass one.
+ */
+const COUNTRY_DESKS = [
+  "CustomerTenderBid.tsx",
+  "CustomerTreasuryBond.tsx",
+  "CustomerCooperateDept.tsx",
+  "CustomerLitigationFunds.tsx",
+  "CustomerLending.tsx",
+  "CustomerCarbonCredit.tsx",
+  "CustomerGreenEnergy.tsx",
+  "CustomerAgroInvestment.tsx",
+  "CustomerMusicRoyalties.tsx",
+] as const;
+
 describe("sector art desk wiring", () => {
   it("ships one shared helper that resolves through the library", () => {
     expect(helper).toContain("@shared/sector-art");
@@ -35,11 +53,28 @@ describe("sector art desk wiring", () => {
     expect(helperCss).toContain(".sector-art-thumb");
   });
 
+  it("ships the country band in the shared helper", () => {
+    expect(helper).toContain("resolveCountryArt");
+    expect(helper).toContain("@shared/country-options");
+    expect(helper).toContain("flagFor");
+    expect(helper).toContain("sector-art-country");
+    expect(helper).toContain("data-country");
+    expect(helperCss).toContain(".sector-art-country");
+    expect(helperCss).toContain(".sector-art-country__label");
+  });
+
   it("places a sector image on every catalogue card", () => {
     for (const file of DESKS) {
       const source = read(`../client/src/components/${file}`);
       expect(source, `${file} imports the shared helper`).toContain('from "./SectorArt"');
       expect(source, `${file} renders sector art`).toContain("<SectorArt");
+    }
+  });
+
+  it("matches each wide-media card to its record's country", () => {
+    for (const file of COUNTRY_DESKS) {
+      const source = read(`../client/src/components/${file}`);
+      expect(source, `${file} passes a country code to the helper`).toContain("country=");
     }
   });
 });

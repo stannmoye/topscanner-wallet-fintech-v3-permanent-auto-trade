@@ -20,6 +20,9 @@
  */
 
 import {
+  SECTOR_PHOTO_COUNTRY_COUNTS,
+  SECTOR_PHOTO_COUNTRY_ROOT,
+  SECTOR_PHOTO_COUNTRY_TOTAL,
   SECTOR_PHOTO_COUNTS,
   SECTOR_PHOTO_ROOT,
   SECTOR_PHOTO_TOTAL,
@@ -347,4 +350,78 @@ export function resolveSectorArtForSector(
   const spread = hashString(`${normalized}\u0000${seed ?? ""}`);
   const index = (base + spread) % resolved.count;
   return { sector: resolved.sector, index, src: sectorArtSrc(resolved.sector, index) };
+}
+
+/* --------------------------- Country photo layer --------------------------- */
+
+/** Public URL prefix under which the country photos are served. */
+export const SECTOR_ART_COUNTRY_ROOT = SECTOR_PHOTO_COUNTRY_ROOT;
+
+/** The library target — how many photos we aim to ship per country (~12). */
+export const SECTOR_ART_COUNTRY_PER = 12;
+
+/** Total number of country photos actually shipped across the whole library. */
+export const SECTOR_ART_COUNTRY_TOTAL = SECTOR_PHOTO_COUNTRY_TOTAL;
+
+/** How many photos a country ships (0 when the country has no library folder). */
+export function countryPhotoCount(country: string | null | undefined): number {
+  const code = String(country || "").trim().toUpperCase();
+  const count = SECTOR_PHOTO_COUNTRY_COUNTS[code];
+  return count && count > 0 ? count : 0;
+}
+
+/** Public URL for one photo in the country library, or null when the code is unknown. */
+export function countryArtSrc(country: string, index: number): string | null {
+  const code = String(country || "").trim().toUpperCase();
+  const count = countryPhotoCount(code);
+  if (!count) return null;
+  const safeIndex = ((Math.trunc(index) % count) + count) % count;
+  return `${SECTOR_ART_COUNTRY_ROOT}/${code}/${safeIndex}.webp`;
+}
+
+export type CountryArtResolution = {
+  /** ISO 3166-1 alpha-2 code. */
+  code: string;
+  index: number;
+  src: string;
+};
+
+/**
+ * Resolve the stable country photo for a record's country code and an optional
+ * seed. Returns null when the code has no country photo pool (unknown codes and
+ * the `XX` global placeholder), so the card simply omits the country band.
+ */
+export function resolveCountryArt(
+  country: string | null | undefined,
+  seed?: string | number | null,
+): CountryArtResolution | null {
+  const code = String(country || "").trim().toUpperCase();
+  const count = countryPhotoCount(code);
+  if (!count) return null;
+  const base = hashString(code);
+  const spread = hashString(`${code}\u0000${seed ?? ""}`);
+  const index = (base + spread) % count;
+  return { code, index, src: countryArtSrc(code, index)! };
+}
+
+export type RecordArtResolution = SectorArtResolution & {
+  /** The country photo for the record's country, or null when there is none. */
+  country: CountryArtResolution | null;
+};
+
+/**
+ * Resolve both halves of a catalogue card's imagery in one call: the sharp
+ * sector photo for the record's industry and the country-matched photo for the
+ * record's country. The country half is null (and the card omits its country
+ * band) for unknown or global country codes.
+ */
+export function resolveRecordArt(
+  industry: string | null | undefined,
+  seed?: string | number | null,
+  country?: string | null,
+): RecordArtResolution {
+  return {
+    ...resolveSectorArtForIndustry(industry, seed),
+    country: resolveCountryArt(country, seed),
+  };
 }

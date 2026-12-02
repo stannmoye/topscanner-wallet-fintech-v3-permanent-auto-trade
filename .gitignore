@@ -1,5 +1,7 @@
 dist/
 node_modules/
 logs/
+__pycache__/
+*.pyc
 financial-execution-on-files.zip
 logodev-company-logos-normalized (1).zip

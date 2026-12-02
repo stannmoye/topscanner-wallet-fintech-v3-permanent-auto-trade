@@ -535,7 +535,7 @@ export function CustomerCooperateDept({ push }: { push: (message: string) => voi
           const comparing = compareIds.includes(company.id);
           const view = economicsView(company);
           return <article className={`cd-card sev-${company.severity.toLowerCase()}`} key={company.id}>
-            <div className="sector-art-frame"><SectorArt industry={company.sectors.join(" ")} seed={company.id}/></div>
+            <div className="sector-art-frame"><SectorArt industry={company.sectors.join(" ")} seed={company.id} country={company.countryCode}/></div>
             <div className="cd-card-top">
               <span className="cd-card-flag" aria-hidden="true">{company.flag}</span>
               <div className="cd-card-title">

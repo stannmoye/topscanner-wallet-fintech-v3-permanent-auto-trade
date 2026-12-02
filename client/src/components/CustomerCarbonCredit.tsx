@@ -410,7 +410,7 @@ export function CustomerCarbonCredit({ push }: { push: (message: string) => void
     const minimum = investableFloor(item);
     const view = economicsView(item, settlement);
     return <div className={`cc-pin-card${selectedId === item.id ? " is-active" : ""}`} key={item.id} role="button" tabIndex={0} onClick={() => setSelectedId(item.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedId(item.id); } }}>
-      <div className="sector-art-frame"><SectorArt industry={`${carbonTypeLabel(item.creditType)} ${carbonSectorLabel(item.sector)}`} seed={item.id}/></div>
+      <div className="sector-art-frame"><SectorArt industry={`${carbonTypeLabel(item.creditType)} ${carbonSectorLabel(item.sector)}`} seed={item.id} country={item.countryCode}/></div>
       <div className="cc-pin-card-top">
         <span className="cc-pin-glyph"><TypeIcon size={15}/></span>
         <div style={{ flex: 1, minWidth: 0 }}>

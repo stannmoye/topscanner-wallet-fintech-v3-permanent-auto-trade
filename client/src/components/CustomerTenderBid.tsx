@@ -511,7 +511,7 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
         const myBid: MyBid | undefined = bidsByTender[tender.id];
         return <article className={`tb-card tb-card-${tender.status}${myBid ? ` tb-card-bid-${myBid.status}` : ""}`} key={tender.id}>
           <span className="tb-card-rail" aria-hidden="true"/>
-          <div className="sector-art-frame"><SectorArt industry={tender.industry} seed={tender.id}/></div>
+          <div className="sector-art-frame"><SectorArt industry={tender.industry} seed={tender.id} country={tender.countryCode}/></div>
           <header className="tb-card-head">
             <span className={`tb-source-badge ${source?.kind === "private" ? "is-private" : "is-government"}`}>{source?.kind === "private" ? "Private source" : "Government source"}</span>
             <span className={`tb-status tb-status-${tender.status}`}>{STATUS_LABELS[tender.status] || tender.status}</span>

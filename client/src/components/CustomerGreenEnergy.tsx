@@ -410,7 +410,7 @@ export function CustomerGreenEnergy({ push }: { push: (message: string) => void 
     const minimum = investableFloor(item);
     const view = economicsView(item, settlement);
     return <div className={`ge-pin-card${selectedId === item.id ? " is-active" : ""}`} key={item.id} role="button" tabIndex={0} onClick={() => setSelectedId(item.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedId(item.id); } }}>
-      <div className="sector-art-frame"><SectorArt industry={`${greenEnergyTypeLabel(item.energyType)} ${greenEnergySectorLabel(item.sector)}`} seed={item.id}/></div>
+      <div className="sector-art-frame"><SectorArt industry={`${greenEnergyTypeLabel(item.energyType)} ${greenEnergySectorLabel(item.sector)}`} seed={item.id} country={item.countryCode}/></div>
       <div className="ge-pin-card-top">
         <span className="ge-pin-glyph"><TypeIcon size={15}/></span>
         <div style={{ flex: 1, minWidth: 0 }}>

@@ -604,7 +604,7 @@ function LoanCard({ loan, remaining, settlementCurrency, watched, matchCount, on
   const clockClass = soon ? "lend-clock--soon" : live ? "lend-clock--live" : "lend-clock--closed";
   const own = loan.leaderboard.find((bid) => bid.isSelf);
   return <article className={`lend-loan-card${live ? " is-live" : ""}${soon ? " is-soon" : ""}${loan.viewerIsLeading ? " is-mine" : ""}`}>
-    <div className="sector-art-frame"><SectorArt industry={lendingSectorLabel(loan.sector)} seed={loan.id}/></div>
+    <div className="sector-art-frame"><SectorArt industry={lendingSectorLabel(loan.sector)} seed={loan.id} country={loan.countryCode}/></div>
     <div className="lend-loan-head">
       <div>
         <h3 className="lend-loan-title"><Icon size={15} style={{ verticalAlign: "-2px", marginRight: 6 }} />{loan.title}</h3>

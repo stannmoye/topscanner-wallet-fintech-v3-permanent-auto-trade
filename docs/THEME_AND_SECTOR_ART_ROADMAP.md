@@ -7,15 +7,18 @@
 ## Current status
 
 - Branch: `main`
-- Last completed stage: **Stage 5 — Real-photo sector library** (9,942 real photographs, Wikimedia Commons, all green).
+- Last completed stage: **Stage 6 — Sharper sector photos + country-matched photos** (photo library grown to 12,886:
+  9,936 sector + 2,950 country, all green).
 - Next action: programme complete unless the owner requests further changes (e.g. exact hex values from theme1.png, a
-  full-width admin banner, or topping up the 3 sectors that landed just under 80 photos).
+  full-width admin banner, or company-logo matching).
 - Decisions confirmed by the owner:
   1. Sector images = **real photographs** (Stage 5 superseded the earlier procedural-SVG decision). Source = Wikimedia
      Commons (license-clean, server-resized); the built-in AI image endpoint only returned one fixed placeholder so AI-fill
      was unavailable.
   2. Clean-Light gets the new design but the platform default stays **`original`**.
   3. Sector images are applied to **catalogue cards (customer + admin)**.
+  4. Realism layers (Stage 6) = **country-matched photos + sharper sector photos** (not company logos, not a source overlay);
+     country scope = **all ~250 countries**.
 
 ## Owner brief (verbatim intent)
 
@@ -137,6 +140,36 @@ enough to hide repeats).
 > Licensing: `attribution.json` records every file's title/artist/licence/source page. Licences accepted are the free ones
 > permitting commercial use and modification (Public domain, CC0, CC BY, CC BY-SA); NC/ND are excluded. CC BY / BY-SA
 > require the attribution to remain with the asset.
+
+### [x] Stage 6 — Sharper sector photos + country-matched photos
+
+Owner: "This is good but let's try hard to use images that will represent it more, images that will look like it was
+really pulled from the main sources and related to the sector properly and the country also or the company."
+Confirmed via choice: **country-matched photos + sharper sector photos** (not company logos, not a source overlay);
+country scope = **all ~250 countries**.
+
+- [x] **Sharper sector photos** — re-ran the sector fetch with more queries per sector (`QUERIES=8`) and a stricter
+      ranking so each sector set is better on-topic. Result: **9,936 photos** (top 3 sectors just under 80: geothermal
+      47, coal 59, building-materials ~74 — Commons has fewer free matches).
+- [x] **Country layer** — `scripts/fetch-sector-photos.py` gained `MODE=country`: for every ISO 3166-1 country (+`XK`)
+      it searches 5 country-scoped queries (`<name> city/landscape/skyline/landmark/architecture/countryside`), ranks
+      candidates by the country name appearing in the title, and writes `client/public/assets/sector-photos/_countries/
+      <CC>/<n>.webp` (+ `_countries/manifest.json`, `attribution.json`). Result: **2950 photos across all 250 codes**
+      (12 each).
+- [x] `scripts/generate-sector-photo-counts.ts` now also emits `SECTOR_PHOTO_COUNTRY_ROOT`, `SECTOR_PHOTO_COUNTRY_DIR`,
+      `SECTOR_PHOTO_COUNTRY_COUNTS`, `SECTOR_PHOTO_COUNTRY_TOTAL`.
+- [x] `shared/sector-art.ts` — added the country resolver: `countryPhotoCount`, `countryArtSrc`, `resolveCountryArt`,
+      `resolveRecordArt` (sector + country), `SECTOR_ART_COUNTRY_ROOT/TOTAL`. Unknown/global codes (`XX`, empty) return
+      `null` so the country band is simply omitted.
+- [x] `client/src/components/SectorArt.tsx` — new `country` prop; renders a bottom-right country photo band
+      (`.sector-art-country`) with a flag + name label. Asset/CSS in `sector-art.css`; the band is hidden inside the
+      compact `.sector-art-thumb` (IP register + admin catalogue keep their look).
+- [x] Wired `country={record.countryCode}` into the 9 wide-media customer desks (tender, green energy, carbon credit,
+      litigation funds, treasury bond, cooperate dept, lending, agro, music).
+- [x] Contract tests updated — `server/sector-art.contract.test.ts` covers country resolution/clamping/unknown-null,
+      `resolveRecordArt`, and on-disk country photos for every country; `server/sector-art-desk-wiring.contract.test.ts`
+      asserts the country band markup/CSS and that each wide desk passes `country=`.
+- [x] `pnpm check` (0) && `pnpm test` (253 files / 2192 passed / 42 skipped) && `pnpm build` (0) green → commit → push.
 
 ## How to continue on a fresh prompt
 

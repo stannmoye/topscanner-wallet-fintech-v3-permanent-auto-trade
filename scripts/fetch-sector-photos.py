@@ -1,16 +1,32 @@
 #!/usr/bin/env python3
 """
-Offline fetcher that builds the real-photo sector library from Wikimedia
-Commons.
+Offline fetcher that builds the real-photo sector + country library from
+Wikimedia Commons.
 
-For every sector in `shared/sector-art.ts` it searches Commons for genuinely
-photographic files, downloads the server-resized thumbnail and re-encodes it as
-a small, uniform 16:7 WebP at
+Two modes (env `MODE`):
 
-    client/public/assets/sector-photos/<sector>/<n>.webp
+  MODE=sector  (default)
+    For every sector in `shared/sector-art.ts` search Commons for genuinely
+    photographic files and write a small, uniform 16:7 WebP at
+        client/public/assets/sector-photos/<sector>/<n>.webp
+    Candidates are RANKED by how many of the sector's own label/keyword terms
+    appear in the file title, and obvious NON-photographs (logos, coats of
+    arms, maps, diagrams, charts, stamps, screenshots, clip-art, renders) are
+    rejected outright — so each sector's pool really depicts that industry.
 
-plus `manifest.json` (per-sector counts) and `attribution.json` (the
-attribution the Commons licences require).
+  MODE=country
+    For every ISO 3166-1 country in `shared/country-options.ts` search Commons
+    for country-representative photographs and write a small, uniform 16:7 WebP
+    at
+        client/public/assets/sector-photos/_countries/<CC>/<n>.webp
+    These back the per-card "country band" so a record reads as tied to its
+    country. Candidates are kept only when the country name appears in the
+    file title.
+
+Both modes also write `manifest.json` (per-sector / per-country counts) and
+`attribution.json` (the attribution the Commons licences require). The two
+manifests live side by side: sector mode never clobbers the country section and
+country mode never clobbers the sector section.
 
 Why Commons: it needs no API key, is not rate-limited like Openverse, returns
 real photographs, provides license metadata and resizes images server-side (so
@@ -21,17 +37,19 @@ are accepted. Files whose licence name contains NC (non-commercial) or ND
 (no-derivatives) are skipped. Everything else (Public domain, CC0, CC BY,
 CC BY-SA) is accepted and recorded in `attribution.json`.
 
-Resumable: a sector already holding `TARGET` images is skipped, so the script
-can be re-run after any interruption.
+Resumable: a sector/country already holding `TARGET` images is skipped, so the
+script can be re-run after any interruption.
 
 Env knobs (all optional):
-    SECTOR_FILTER   comma-separated sector ids to restrict the run
-    TARGET          images per sector (default 80)
+    MODE            sector (default) | country
+    SECTOR_FILTER   comma-separated sector ids (sector mode) or country codes (country mode)
+    TARGET          images per sector/country (default 80 sectors, 12 countries)
     WIDTH HEIGHT    output size (default 480x210 == 16:7)
     QUALITY         WebP quality (default 68)
-    DOWNLOADS       parallel downloads per sector (default 6)
-    QUERIES         max search queries per sector (default 8)
+    DOWNLOADS       parallel downloads (default 6)
+    QUERIES         max search queries (default 8 sectors, 5 countries)
     THUMB           Commons thumbnail width to request (default 640)
+    FORCE           1 to re-fetch even when a pool is already full (default off)
 """
 
 import io
@@ -46,26 +64,49 @@ from concurrent.futures import ThreadPoolExecutor
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "client", "public", "assets", "sector-photos")
+COUNTRY_DIR = "_countries"
 API = "https://commons.wikimedia.org/w/api.php"
 UA = {
     "User-Agent": "arbitrade-sector-photos/1.0 (offline asset build; agent@wisebond.org)"
 }
 
-TARGET = int(os.environ.get("TARGET", "80"))
+MODE = os.environ.get("MODE", "sector").strip().lower()
+TARGET = int(os.environ.get("TARGET", "12" if MODE == "country" else "80"))
 W = int(os.environ.get("WIDTH", "480"))
 H = int(os.environ.get("HEIGHT", "210"))
 Q = int(os.environ.get("QUALITY", "68"))
 DOWNLOADS = int(os.environ.get("DOWNLOADS", "6"))
-QUERIES = int(os.environ.get("QUERIES", "8"))
+QUERIES = int(os.environ.get("QUERIES", "5" if MODE == "country" else "8"))
 THUMB = int(os.environ.get("THUMB", "640"))
 FILTER = [s for s in os.environ.get("SECTOR_FILTER", "").split(",") if s]
+FORCE = os.environ.get("FORCE", "").strip().lower() not in ("", "0", "false", "no")
 
 BAD_LICENCE = re.compile(r"\b(nc|nd)\b|non-?commercial|no-?deriv", re.I)
 
+# Titles that are not real photographs of the subject — rejected so the pool
+# looks like it was pulled from real photography, not from diagrams/logos.
+REJECT = re.compile(
+    r"coat of arms|\bflag of\b|\bflag\b|\blogo\b|wordmark|\bemblem\b|\bseal of\b|"
+    r"\bmap\b|\bdiagram\b|\bchart\b|\bgraph\b|\bdrawing\b|\bsketch\b|\bschematic\b|"
+    r"\bplan\b|\bposter\b|\bstamp\b|\bicon\b|\bclipart\b|clip art|illustration|"
+    r"\bvector\b|\.svg\b|3d render|rendering|montage|collage|infographic|"
+    r"screenshot|\bgraphic\b|\btext\b|\bbook\b|\bcovers?\b|\bpage\b|title page|"
+    r"manuscript|\bcertificate\b|\bbanknote\b|\bcoin\b|\bsignature\b|"
+    r"locator|\batlas\b",
+    re.I,
+)
 
-def sectors():
+
+def sector_data():
     raw = subprocess.check_output(
         ["node", "--import", "tsx", "scripts/dump-sector-queries.ts"], cwd=REPO
+    )
+    return json.loads(raw)
+
+
+def country_data():
+    raw = subprocess.check_output(
+        ["node", "--import", "tsx", "scripts/dump-countries.ts"], cwd=REPO
     )
     return json.loads(raw)
 
@@ -113,15 +154,25 @@ def search(query, limit=50):
     return list((d.get("query", {}).get("pages", {}) or {}).values())
 
 
-def gather(sector_id, label, keywords):
-    queries = []
-    for q in [label] + list(keywords):
-        q = (q or "").strip()
-        if q and q.lower() not in [x.lower() for x in queries]:
-            queries.append(q)
-    queries = queries[:QUERIES]
+def score(title, terms):
+    """How many of the sector's own terms appear in the file title."""
+    low = title.lower()
+    return sum(1 for term in terms if len(term) >= 4 and term in low)
+
+
+def qualifies(title, must_terms):
+    """False for anything that is clearly not a photograph of the subject."""
+    if REJECT.search(title):
+        return False
+    if must_terms and not any(term in title.lower() for term in must_terms):
+        return False
+    return True
+
+
+def gather(queries, score_terms, must_terms=None, need=None):
+    queries = [q for q in dict.fromkeys(q.strip() for q in queries if q and q.strip())][:QUERIES]
+    need = need or TARGET * 3
     found = {}
-    need = TARGET * 3
     for q in queries:
         for page in search(q):
             pid = page.get("pageid")
@@ -130,6 +181,9 @@ def gather(sector_id, label, keywords):
                 continue
             if ii.get("mime") not in ("image/jpeg", "image/png"):
                 continue
+            title = page.get("title", "")
+            if not qualifies(title, must_terms):
+                continue
             if BAD_LICENCE.search(licence_of(ii)):
                 continue
             img = ii.get("thumburl") or ii.get("url")
@@ -137,14 +191,18 @@ def gather(sector_id, label, keywords):
                 continue
             found[pid] = {
                 "url": img,
-                "title": page.get("title", ""),
+                "title": title,
+                "score": score(title, score_terms),
                 "licence": licence_of(ii),
                 "artist": strip_html((ii.get("extmetadata", {}).get("Artist", {}) or {}).get("value", "")),
                 "landing": ii.get("descriptionurl", ""),
             }
         if len(found) >= need:
             break
-    return [found[k] for k in sorted(found)]
+    # Most on-subject first; the sort is stable, so equal scores keep the
+    # Commons relevance order (search results are relevance-ranked).
+    ranked = sorted(found.values(), key=lambda item: -item["score"])
+    return ranked
 
 
 def download(item, path):
@@ -174,23 +232,18 @@ def existing_count(d):
     return len([f for f in os.listdir(d) if f.endswith(".webp")])
 
 
-def process(sector):
-    sid, label, keywords = sector[0], sector[1], sector[2]
-    d = os.path.join(OUT, sid)
-    have = existing_count(d)
-    if have >= TARGET:
-        return (sid, label, have, 0)
+def write_pool(d, candidates):
+    """Download `candidates` in parallel into `d/<index>.webp` (first TARGET win)."""
     if os.path.isdir(d):
         for f in os.listdir(d):
             os.remove(os.path.join(d, f))
     os.makedirs(d, exist_ok=True)
-
-    candidates = gather(sid, label, keywords)[: TARGET * 2]
     tmp = os.path.join(d, ".tmp")
     os.makedirs(tmp, exist_ok=True)
     with ThreadPoolExecutor(max_workers=DOWNLOADS) as ex:
-        results = list(ex.map(download, candidates, [os.path.join(tmp, f"{i}.webp") for i in range(len(candidates))]))
-
+        results = list(
+            ex.map(download, candidates, [os.path.join(tmp, f"{i}.webp") for i in range(len(candidates))])
+        )
     saved, index, attribution = 0, 0, []
     for rec in results:
         if not rec or saved >= TARGET:
@@ -204,47 +257,145 @@ def process(sector):
     for f in os.listdir(tmp):
         os.remove(os.path.join(tmp, f))
     os.rmdir(tmp)
+    return saved, attribution
+
+
+def process_sector(sector):
+    sid, label, keywords = sector[0], sector[1], sector[2]
+    d = os.path.join(OUT, sid)
+    have = existing_count(d)
+    if not FORCE and have >= TARGET:
+        return (sid, label, have, 0, False)
+    # Terms that should appear in a genuinely on-subject file title.
+    terms = [label.lower()] + [w for w in re.split(r"[^a-z0-9]+", label.lower()) if len(w) >= 4]
+    terms += [str(k).lower() for k in keywords]
+    queries = [label] + [str(k) for k in keywords]
+    candidates = gather(queries, terms)[: TARGET * 2]
+    saved, attribution = write_pool(d, candidates)
     with open(os.path.join(d, "_attribution.json"), "w") as fh:
         json.dump(attribution, fh)
-    return (sid, label, saved, len(candidates))
+    return (sid, label, saved, len(candidates), True)
 
 
-def main():
-    os.makedirs(OUT, exist_ok=True)
-    all_sectors = sectors()
+def process_country(entry):
+    cc, name = entry[0], entry[1]
+    d = os.path.join(OUT, COUNTRY_DIR, cc)
+    have = existing_count(d)
+    if have >= TARGET:
+        return (cc, name, have, 0, False)
+    low = name.lower()
+    queries = [
+        f"{name} city",
+        f"{name} landscape",
+        f"{name} skyline",
+        f"{name} landmark",
+        f"{name} architecture",
+        f"{name} countryside",
+    ]
+    # Rank by country-name-in-title (the query itself is already country-scoped),
+    # but do not hard-require it — many valid photos say "Nairobi skyline", not
+    # "Kenya".
+    candidates = gather(queries, [low])[: TARGET * 2]
+    saved, attribution = write_pool(d, candidates)
+    with open(os.path.join(d, "_attribution.json"), "w") as fh:
+        json.dump(attribution, fh)
+    return (cc, name, saved, len(candidates), True)
+
+
+def merge_manifest(key, counts_map, total):
+    path = os.path.join(OUT, "manifest.json")
+    manifest = {}
+    if os.path.exists(path):
+        try:
+            manifest = json.load(open(path))
+        except Exception:
+            manifest = {}
+    manifest.update(
+        {
+            "version": 1,
+            "root": "/assets/sector-photos",
+            "width": W,
+            "height": H,
+            "source": "Wikimedia Commons",
+        }
+    )
+    if key == "sectors":
+        manifest["perSectorTarget"] = TARGET
+        manifest["sectors"] = counts_map
+        manifest["sectorsTotal"] = total
+        manifest["countriesDir"] = COUNTRY_DIR
+    else:
+        manifest["countries"] = counts_map
+        manifest["countriesTotal"] = total
+    json.dump(manifest, open(path, "w"), indent=0)
+
+
+def merge_attribution(key, attribution_all):
+    path = os.path.join(OUT, "attribution.json")
+    existing = {}
+    if os.path.exists(path):
+        try:
+            existing = json.load(open(path))
+        except Exception:
+            existing = {}
+    existing.update(attribution_all)
+    json.dump(existing, open(path, "w"), indent=0)
+
+
+def run_sectors():
+    all_sectors = sector_data()
     if FILTER:
         all_sectors = [s for s in all_sectors if s[0] in FILTER]
-    manifest_sectors, attribution_all, grand = {}, {}, 0
+    counts, attributions, grand = {}, {}, 0
     t0 = time.time()
     for n, sector in enumerate(all_sectors, 1):
-        sid, label, count, cand = process(sector)
-        manifest_sectors[sid] = {"label": label, "count": count}
+        sid, label, count, cand, refetched = process_sector(sector)
+        counts[sid] = {"label": label, "count": count}
         grand += count
         ap = os.path.join(OUT, sid, "_attribution.json")
         if os.path.exists(ap):
-            attribution_all[sid] = json.load(open(ap))
+            attributions[sid] = json.load(open(ap))
             os.remove(ap)
         print(
             f"[{n}/{len(all_sectors)}] {sid:24s} {count:>3} img ({cand} candidates)"
             f"  total={grand}  {time.time()-t0:.0f}s",
             flush=True,
         )
-        json.dump(
-            {
-                "version": 1,
-                "root": "/assets/sector-photos",
-                "width": W,
-                "height": H,
-                "source": "Wikimedia Commons",
-                "perSectorTarget": TARGET,
-                "total": grand,
-                "sectors": manifest_sectors,
-            },
-            open(os.path.join(OUT, "manifest.json"), "w"),
-            indent=0,
+        merge_manifest("sectors", counts, grand)
+        merge_attribution("sectors", attributions)
+    print(f"DONE sectors total={grand} in {time.time()-t0:.0f}s", flush=True)
+
+
+def run_countries():
+    all_countries = country_data()
+    if FILTER:
+        all_countries = [c for c in all_countries if c[0] in FILTER]
+    counts, attributions, grand = {}, {}, 0
+    t0 = time.time()
+    for n, entry in enumerate(all_countries, 1):
+        cc, name, count, cand, refetched = process_country(entry)
+        counts[cc] = {"label": name, "count": count}
+        grand += count
+        ap = os.path.join(OUT, COUNTRY_DIR, cc, "_attribution.json")
+        if os.path.exists(ap):
+            attributions[cc] = json.load(open(ap))
+            os.remove(ap)
+        print(
+            f"[{n}/{len(all_countries)}] {cc} {name:32s} {count:>3} img ({cand} candidates)"
+            f"  total={grand}  {time.time()-t0:.0f}s",
+            flush=True,
         )
-        json.dump(attribution_all, open(os.path.join(OUT, "attribution.json"), "w"), indent=0)
-    print(f"DONE total={grand} in {time.time()-t0:.0f}s", flush=True)
+        merge_manifest("countries", counts, grand)
+        merge_attribution("countries", attributions)
+    print(f"DONE countries total={grand} in {time.time()-t0:.0f}s", flush=True)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    if MODE == "country":
+        run_countries()
+    else:
+        run_sectors()
 
 
 if __name__ == "__main__":

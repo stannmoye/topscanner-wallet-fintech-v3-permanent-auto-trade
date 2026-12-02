@@ -1,20 +1,31 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  SECTOR_ART_COUNTRY_ROOT,
+  SECTOR_ART_COUNTRY_TOTAL,
   SECTOR_ART_FALLBACK,
   SECTOR_ART_PER_SECTOR,
   SECTOR_ART_ROOT,
   SECTOR_ART_SECTORS,
   SECTOR_ART_TOTAL,
   classifyIndustrySector,
+  countryArtSrc,
+  countryPhotoCount,
   isSectorArtSector,
+  resolveCountryArt,
+  resolveRecordArt,
   resolveSectorArtForIndustry,
   resolveSectorArtForSector,
   sectorArtIndexFor,
   sectorArtSrc,
   sectorPhotoCount,
 } from "../shared/sector-art";
-import { SECTOR_PHOTO_COUNTS, SECTOR_PHOTO_TOTAL } from "../shared/sector-photo-counts";
+import {
+  SECTOR_PHOTO_COUNTRY_COUNTS,
+  SECTOR_PHOTO_COUNTRY_TOTAL,
+  SECTOR_PHOTO_COUNTS,
+  SECTOR_PHOTO_TOTAL,
+} from "../shared/sector-photo-counts";
 
 const ART_DIR = new URL("../client/public/assets/sector-photos/", import.meta.url);
 
@@ -24,9 +35,12 @@ const manifest = JSON.parse(readFileSync(new URL("manifest.json", ART_DIR), "utf
   width: number;
   height: number;
   source: string;
-  total: number;
   perSectorTarget: number;
   sectors: Record<string, { label: string; count: number }>;
+  sectorsTotal: number;
+  countriesDir: string;
+  countries: Record<string, { label: string; count: number }>;
+  countriesTotal: number;
 };
 
 describe("sector photo library", () => {
@@ -92,8 +106,8 @@ describe("sector photo library", () => {
   it("ships the manifest's photos on disk for every sector", () => {
     expect(manifest.root).toBe(SECTOR_ART_ROOT);
     expect(manifest.perSectorTarget).toBe(SECTOR_ART_PER_SECTOR);
-    expect(manifest.total).toBe(SECTOR_ART_TOTAL);
-    expect(manifest.total).toBe(SECTOR_PHOTO_TOTAL);
+    expect(manifest.sectorsTotal).toBe(SECTOR_ART_TOTAL);
+    expect(manifest.sectorsTotal).toBe(SECTOR_PHOTO_TOTAL);
     expect(manifest.source).toMatch(/Commons/i);
     expect(Object.keys(manifest.sectors)).toHaveLength(SECTOR_ART_SECTORS.length);
 
@@ -107,6 +121,57 @@ describe("sector photo library", () => {
       expect(files.length, `${sector} file count matches manifest`).toBe(entry.count);
       if (entry.count > 0) {
         const stat = statSync(new URL(`${sector}/0.webp`, ART_DIR));
+        expect(stat.size).toBeGreaterThan(500);
+      }
+    }
+  });
+
+  it("resolves a stable, clamped country photo per country code", () => {
+    expect(SECTOR_ART_COUNTRY_ROOT).toBe(`${SECTOR_ART_ROOT}/_countries`);
+
+    const first = resolveCountryArt("KE", "rec-1");
+    expect(first).not.toBeNull();
+    expect(first!.code).toBe("KE");
+    expect(resolveCountryArt("ke", "rec-1")).toEqual(first);
+    expect(countryArtSrc("KE", first!.index)).toBe(first!.src);
+
+    const count = countryPhotoCount("KE");
+    expect(count).toBeGreaterThan(0);
+    expect(countryArtSrc("KE", count)).toBe(`${SECTOR_ART_COUNTRY_ROOT}/KE/0.webp`);
+    expect(countryArtSrc("KE", -1)).toBe(`${SECTOR_ART_COUNTRY_ROOT}/KE/${count - 1}.webp`);
+
+    // Unknown / global codes carry no country band.
+    expect(resolveCountryArt("ZZ", "rec-1")).toBeNull();
+    expect(resolveCountryArt("", "rec-1")).toBeNull();
+    expect(resolveCountryArt("XX", "rec-1")).toBeNull();
+    expect(countryPhotoCount("ZZ")).toBe(0);
+    expect(countryArtSrc("ZZ", 0)).toBeNull();
+  });
+
+  it("combines the sector and country halves in one resolver", () => {
+    const combined = resolveRecordArt("Solar Power", "rec-9", "KE");
+    expect(combined).toEqual({
+      ...resolveSectorArtForIndustry("Solar Power", "rec-9"),
+      country: resolveCountryArt("KE", "rec-9"),
+    });
+    expect(resolveRecordArt("Solar Power", "rec-9", "ZZ").country).toBeNull();
+  });
+
+  it("ships the manifest's country photos on disk for every country", () => {
+    expect(manifest.countriesDir).toBe("_countries");
+    expect(manifest.countriesTotal).toBe(SECTOR_ART_COUNTRY_TOTAL);
+    expect(manifest.countriesTotal).toBe(SECTOR_PHOTO_COUNTRY_TOTAL);
+    expect(Object.keys(manifest.countries).length).toBeGreaterThanOrEqual(200);
+
+    for (const code of Object.keys(manifest.countries)) {
+      const entry = manifest.countries[code];
+      expect(SECTOR_PHOTO_COUNTRY_COUNTS[code]).toBe(entry.count);
+      const dir = new URL(`_countries/${code}/`, ART_DIR);
+      expect(existsSync(dir), `${code} folder exists`).toBe(true);
+      const files = readdirSync(dir).filter((file) => file.endsWith(".webp"));
+      expect(files.length, `${code} file count matches manifest`).toBe(entry.count);
+      if (entry.count > 0) {
+        const stat = statSync(new URL(`_countries/${code}/0.webp`, ART_DIR));
         expect(stat.size).toBeGreaterThan(500);
       }
     }
