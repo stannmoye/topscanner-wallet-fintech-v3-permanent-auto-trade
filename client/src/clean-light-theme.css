@@ -1182,3 +1182,151 @@
   outline: 2px solid #087a43 !important;
   outline-offset: 2px !important;
 }
+
+
+/* ==========================================================================
+   CLEAN LIGHT — advanced visual treatment and motion
+   1) restrained entrance motion, 2) layered depth/shadows,
+   3) gradient edge lighting, 4) tactile hover/press micro-interactions,
+   5) glass-style floating surfaces, 6) animated live-status treatment.
+   All effects are opt-in through the Clean Light theme selector only.
+   ========================================================================== */
+
+@keyframes cleanLightRiseIn {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes cleanLightSoftGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(8, 122, 67, 0); }
+  50% { box-shadow: 0 0 0 4px rgba(8, 122, 67, .10); }
+}
+@keyframes cleanLightLivePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(8, 122, 67, .25); }
+  50% { box-shadow: 0 0 0 5px rgba(8, 122, 67, 0); }
+}
+@keyframes cleanLightShimmer {
+  from { background-position: 180% 0; }
+  to { background-position: -180% 0; }
+}
+
+/* Advanced method 1: subtle entrance motion for major content regions.
+   No repeated animation on every child, avoiding distracting page-wide motion. */
+:root[data-arb-theme="clean-light"] :is(
+  .customer-portal, .admin-portal
+) :is(.portal-page, .dashboard-content, .page-content, .console-page) {
+  animation: cleanLightRiseIn .42s cubic-bezier(.2, .7, .25, 1) both;
+}
+
+/* Advanced method 2: layered elevation and a fine inner highlight give cards
+   physical depth while keeping the palette light and uncluttered. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
+  .settings-card, .dashboard-card, .stat-card, .metric-card, .summary-card,
+  .content-card, .info-card, .data-card, .feature-card, .wallet-card,
+  .activity-card, .analytics-card, .overview-card, .section-card,
+  .console-shell, .console-cards > *, .inbox-list, .admin-notification-row
+) {
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgba(16, 40, 27, .04),
+    0 8px 22px rgba(16, 40, 27, .075),
+    inset 0 1px 0 rgba(255, 255, 255, .92) !important;
+  transition:
+    transform .22s cubic-bezier(.2, .7, .25, 1),
+    box-shadow .22s ease,
+    border-color .22s ease,
+    background-color .22s ease !important;
+}
+
+/* Advanced method 3: gradient edge lighting. A coloured inset edge is used
+   instead of pseudo-elements so it cannot cover text or intercept clicks. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
+  .settings-card, .dashboard-card, .stat-card, .metric-card, .summary-card,
+  .content-card, .info-card, .data-card, .feature-card, .wallet-card,
+  .activity-card, .analytics-card, .overview-card, .section-card
+) {
+  border-top-color: #8fbea0 !important;
+  box-shadow:
+    inset 0 2px 0 rgba(8, 122, 67, .13),
+    0 1px 2px rgba(16, 40, 27, .04),
+    0 8px 22px rgba(16, 40, 27, .075) !important;
+}
+
+/* Advanced method 4: tactile hover and press states. Only hover-capable
+   devices receive lift; touch layouts retain their original geometry. */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
+    .settings-card, .dashboard-card, .stat-card, .metric-card, .summary-card,
+    .content-card, .info-card, .data-card, .feature-card, .wallet-card,
+    .activity-card, .analytics-card, .overview-card, .section-card,
+    .console-shell, .admin-notification-row
+  ):hover {
+    transform: translateY(-3px);
+    border-color: #83ad91 !important;
+    box-shadow:
+      inset 0 2px 0 rgba(8, 122, 67, .18),
+      0 5px 12px rgba(16, 40, 27, .055),
+      0 16px 34px rgba(16, 40, 27, .12) !important;
+  }
+  :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
+    button, .button, [role="button"], a.customer-nav-item
+  ):not([aria-disabled="true"]):hover {
+    filter: saturate(1.12) brightness(.98);
+    transform: translateY(-1px);
+  }
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
+  button, .button, [role="button"]
+):not([aria-disabled="true"]):active {
+  transform: translateY(1px) scale(.985);
+  transition-duration: .08s !important;
+}
+
+/* Advanced method 5: restrained glassmorphism for floating menus/popovers.
+   The fallback background remains opaque on browsers without backdrop-filter. */
+:root[data-arb-theme="clean-light"] :is(
+  .customer-notification-popover, .customer-portal .inbox-list,
+  .admin-portal .admin-notification-center .settings-card,
+  .customer-portal .customer-header-scanner .customer-exchange-scanner--compact
+) {
+  background-color: rgba(255, 255, 255, .96) !important;
+  backdrop-filter: blur(14px) saturate(1.12);
+  -webkit-backdrop-filter: blur(14px) saturate(1.12);
+  border-color: rgba(112, 151, 126, .48) !important;
+  box-shadow: 0 14px 38px rgba(16, 40, 27, .13) !important;
+}
+
+/* Advanced method 6: animated live indicator and refined focus treatment. */
+:root[data-arb-theme="clean-light"] .customer-header-scanner .customer-exchange-scanner__compact-status i {
+  animation: cleanLightLivePulse 2.2s ease-in-out infinite;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
+  button, a, input, select, textarea, [role="button"]
+):focus-visible {
+  outline: 3px solid rgba(8, 122, 67, .72) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 6px rgba(8, 122, 67, .10) !important;
+}
+
+/* Loading placeholders get a low-contrast moving sheen without flashing. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
+  .skeleton, .loading-skeleton, [data-loading="true"] .skeleton
+) {
+  background-image: linear-gradient(
+    100deg, #edf2ee 20%, #f8fbf9 38%, #edf2ee 56%
+  ) !important;
+  background-size: 220% 100% !important;
+  animation: cleanLightShimmer 1.8s ease-in-out infinite;
+}
+
+/* Respect operating-system accessibility settings and avoid motion for users
+   who request reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-arb-theme="clean-light"] *,
+  :root[data-arb-theme="clean-light"] *::before,
+  :root[data-arb-theme="clean-light"] *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
