@@ -129,7 +129,7 @@ if (!rootElement) throw new Error("Missing application root element");
 const renderApp = () => createRoot(rootElement).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider defaultTheme="original" switchable>
+      <ThemeProvider defaultTheme="clean-light" switchable>
         <LanguageProvider>
           <PortalRenderBoundary portal="application">
             <Suspense fallback={<div role="status" aria-live="polite">Loading Arbitrade workspace…</div>}>

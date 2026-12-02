@@ -62,7 +62,7 @@ interface ThemeProviderProps {
 
 export function ThemeProvider({
   children,
-  defaultTheme = "original",
+  defaultTheme = "clean-light",
   switchable = true,
 }: ThemeProviderProps) {
   const appearance = trpc.appearanceConfig.useQuery(undefined, { staleTime: 30_000 });

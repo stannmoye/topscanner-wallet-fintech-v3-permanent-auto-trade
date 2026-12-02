@@ -13,7 +13,7 @@ const themes = [
 describe("appearance settings normalization", () => {
   it("returns the six-theme default policy when no saved settings exist", () => {
     expect(normalizeAppearanceSettings(undefined)).toEqual({
-      defaultTheme: "original",
+      defaultTheme: "clean-light",
       enabledThemes: [...themes],
       customerCanSelect: true,
     });
@@ -21,7 +21,7 @@ describe("appearance settings normalization", () => {
 
   it("upgrades the old all-five-themes policy to include the restored Gold Luxe theme", () => {
     const normalized = normalizeAppearanceSettings(JSON.stringify({
-      defaultTheme: "original",
+      defaultTheme: "clean-light",
       enabledThemes: ["original", "midnight-premium", "clean-light", "emerald-finance", "aurora-modern"],
       customerCanSelect: true,
     }));

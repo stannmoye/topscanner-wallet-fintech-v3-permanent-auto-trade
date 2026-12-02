@@ -27,7 +27,7 @@ export function normalizeAppearanceSettings(raw: string | null | undefined): App
   const requestedDefault = typeof saved.defaultTheme === "string" &&
     APPEARANCE_THEMES.includes(saved.defaultTheme as AppearanceTheme)
     ? saved.defaultTheme as AppearanceTheme
-    : "original";
+    : "clean-light";
   const requestedEnabled = Array.isArray(saved.enabledThemes)
     ? saved.enabledThemes.filter((theme: unknown): theme is AppearanceTheme =>
         typeof theme === "string" && APPEARANCE_THEMES.includes(theme as AppearanceTheme))
