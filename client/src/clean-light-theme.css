@@ -5,7 +5,7 @@
  * PURE WHITE + RICH FOREST GREEN + SELECTIVE GOLD + PROFESSIONAL NAVY.
  *
  * A light theme is not a pale theme: surfaces are fully opaque, borders are
- * visible (#CDD8D2), typography is deep charcoal, and green/gold accents are
+ * visible (#DAE3E3), typography is deep charcoal, and green/gold accents are
  * saturated. Everything is scoped to `:root[data-arb-theme="clean-light"]`, so
  * no other theme is affected. Structure, layout, content, routes and behaviour
  * are untouched — only surface colours, borders, radii, shadows, gradients and
@@ -23,7 +23,7 @@
 :root[data-arb-theme="clean-light"] body:has(.admin-portal),
 :root[data-arb-theme="clean-light"] body:has(.customer-portal) {
   background: #ffffff !important;
-  color: #17212b;
+  color: #0D2821;
 }
 
 /* ---------------------------------------------------------------------------
@@ -35,16 +35,16 @@
 :root[data-arb-theme="clean-light"] {
   --trade-surface: #ffffff;
   --trade-raised: #ffffff;
-  --trade-border: #cdd8d2;
-  --trade-accent: #087a43;
-  --trade-accent-strong: #056235;
+  --trade-border: #DAE3E3;
+  --trade-accent: #014622;
+  --trade-accent-strong: #014622;
   --trade-warning: #805600;
-  --trade-danger: #a52e29;
+  --trade-danger: #A52E29;
   --trade-shadow: 0 5px 16px rgba(20, 45, 32, .10);
   /* portal-design-pass4.css derives legacy card borders/shadows from these;
      on a white canvas they resolve to an 82%-alpha border and a white shadow.
      Pin solid, high-contrast values for Clean Light (§9/§10). */
-  --arb-border-card: #cdd8d2;
+  --arb-border-card: #DAE3E3;
   --arb-shadow-elevated: 0 5px 16px rgba(20, 45, 32, .10);
 }
 
@@ -54,43 +54,43 @@
 :root[data-arb-theme="clean-light"] .portal-header {
   background: #ffffff !important;
   background-image: none !important;
-  border-bottom: 1px solid #cdd8d2 !important;
+  border-bottom: 1px solid #DAE3E3 !important;
   box-shadow: 0 4px 14px rgba(20, 45, 32, .08) !important;
-  color: #17212b !important;
+  color: #0D2821 !important;
 }
-:root[data-arb-theme="clean-light"] .portal-header .brand-lockup strong { color: #101820 !important; }
+:root[data-arb-theme="clean-light"] .portal-header .brand-lockup strong { color: #0D2821 !important; }
 :root[data-arb-theme="clean-light"] .portal-header .brand-lockup span,
-:root[data-arb-theme="clean-light"] .portal-header-context { color: #596873 !important; }
+:root[data-arb-theme="clean-light"] .portal-header-context { color: #596E69 !important; }
 :root[data-arb-theme="clean-light"] .portal-context-rule {
   background: linear-gradient(90deg, rgba(8, 122, 67, 0), rgba(8, 122, 67, .5), rgba(8, 122, 67, 0)) !important;
 }
 :root[data-arb-theme="clean-light"] .ux-connection-status {
-  border: 1px solid #9ccdae !important;
-  background: #ddf0e4 !important;
-  color: #075d35 !important;
+  border: 1px solid #A9C4B2 !important;
+  background: #E8F1EB !important;
+  color: #014622 !important;
 }
 :root[data-arb-theme="clean-light"] .ux-connection-status .ux-status-led,
-:root[data-arb-theme="clean-light"] .ux-status-led { background: #087a43 !important; }
+:root[data-arb-theme="clean-light"] .ux-status-led { background: #014622 !important; }
 :root[data-arb-theme="clean-light"] .portal-header .secondary-button,
 :root[data-arb-theme="clean-light"] .customer-header-bell,
-:root[data-arb-theme="clean-light"] .customer-header-profile { color: #34434d !important; }
+:root[data-arb-theme="clean-light"] .customer-header-profile { color: #26433A !important; }
 :root[data-arb-theme="clean-light"] .customer-header-bell:hover,
 :root[data-arb-theme="clean-light"] .customer-header-profile:hover {
-  background: #eaf3ed !important;
-  color: #075d35 !important;
+  background: #E8F1EB !important;
+  color: #014622 !important;
 }
 :root[data-arb-theme="clean-light"] .customer-header-avatar {
-  background: linear-gradient(135deg, #087a43, #034526) !important;
+  background: linear-gradient(135deg, #014622, #012A19) !important;
   color: #ffffff !important;
 }
 :root[data-arb-theme="clean-light"] .portal-header .notification-count,
 :root[data-arb-theme="clean-light"] .customer-header-bell .badge,
-:root[data-arb-theme="clean-light"] .customer-notification-badge { background: #a52e29 !important; color: #ffffff !important; }
+:root[data-arb-theme="clean-light"] .customer-notification-badge { background: #A52E29 !important; color: #ffffff !important; }
 :root[data-arb-theme="clean-light"] .arb-theme-selector-trigger {
   background: #ffffff !important;
-  border: 1px solid #cdd8d2 !important;
+  border: 1px solid #DAE3E3 !important;
   box-shadow: 0 3px 10px rgba(20, 45, 32, .08) !important;
-  color: #17212b !important;
+  color: #0D2821 !important;
 }
 
 /* ---------------------------------------------------------------------------
@@ -101,19 +101,19 @@
 :root[data-arb-theme="clean-light"] body :is(.customer-portal, .admin-portal, .customer-left-menu-portal-host) :is(.portal-rail, .customer-primary-rail, .admin-rail, .customer-slide-menu) {
   background: #ffffff !important;
   background-image: none !important;
-  border-color: #cdd8d2 !important;
+  border-color: #DAE3E3 !important;
   box-shadow: 0 3px 18px rgba(20, 45, 32, .05) !important;
-  color: #34434d !important;
+  color: #26433A !important;
 }
 :root[data-arb-theme="clean-light"] :is(.portal-rail, .customer-primary-rail, .admin-rail) :is(.portal-rail-group, .customer-rail-group) > :is(h3, h4, .eyebrow, .customer-rail-group-label, .portal-rail-label) {
-  color: #34434d !important;
+  color: #26433A !important;
   font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-primary-rail nav button, .customer-rail-group button, .customer-rail-logout,
   .portal-rail button, .admin-nav-item-wrap > button, .customer-slide-menu button) {
-  color: #34434d !important;
+  color: #26433A !important;
   background: transparent !important;
   background-image: none !important;
   border-color: transparent !important;
@@ -123,18 +123,18 @@
   .portal-rail button, .admin-nav-item-wrap > button) svg { color: #42515b !important; filter: none !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-primary-rail nav button, .customer-rail-group button, .customer-rail-logout,
   .portal-rail button, .admin-nav-item-wrap > button):hover {
-  background: #eaf3ed !important;
+  background: #E8F1EB !important;
   background-image: none !important;
-  color: #075d35 !important;
-  border-color: #9ccdae !important;
+  color: #014622 !important;
+  border-color: #A9C4B2 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-primary-rail nav button, .customer-rail-group button,
   .portal-rail button, .admin-nav-item-wrap > button).active,
 :root[data-arb-theme="clean-light"] :is(.customer-primary-rail nav button, .customer-rail-group button,
   .portal-rail button, .admin-nav-item-wrap > button)[aria-current="page"] {
-  background: linear-gradient(110deg, #087a43 0%, #034526 100%) !important;
-  background-image: linear-gradient(110deg, #087a43 0%, #034526 100%) !important;
-  border-color: #056235 !important;
+  background: linear-gradient(110deg, #014622 0%, #012A19 100%) !important;
+  background-image: linear-gradient(110deg, #014622 0%, #012A19 100%) !important;
+  border-color: #014622 !important;
   color: #ffffff !important;
   box-shadow: 0 4px 12px rgba(5, 98, 53, .18) !important;
 }
@@ -146,23 +146,23 @@
   filter: none !important;
 }
 :root[data-arb-theme="clean-light"] .customer-rail-brand-note {
-  background: #ddf0e4 !important;
-  border: 1px solid #9ccdae !important;
-  color: #123a25 !important;
+  background: #E8F1EB !important;
+  border: 1px solid #A9C4B2 !important;
+  color: #014622 !important;
 }
-:root[data-arb-theme="clean-light"] .customer-rail-brand-note svg { color: #087a43 !important; }
-:root[data-arb-theme="clean-light"] .customer-rail-brand-note span { color: #075d35 !important; }
+:root[data-arb-theme="clean-light"] .customer-rail-brand-note svg { color: #014622 !important; }
+:root[data-arb-theme="clean-light"] .customer-rail-brand-note span { color: #014622 !important; }
 
 /* Sidebar promotional / security card: deep forest gradient with a gold CTA. */
 :root[data-arb-theme="clean-light"] .customer-primary-rail .customer-rail-promo {
-  background: linear-gradient(135deg, #075a36, #022d1d) !important;
-  border-color: #087a43 !important;
+  background: linear-gradient(135deg, #015326, #012A19) !important;
+  border-color: #014622 !important;
 }
 :root[data-arb-theme="clean-light"] .customer-primary-rail .customer-rail-promo .customer-rail-promo-cta {
-  color: #f0c64a !important;
+  color: #D8A028 !important;
 }
 :root[data-arb-theme="clean-light"] .customer-primary-rail .customer-rail-promo .customer-rail-promo-dots i.is-active {
-  background: #f0c64a !important;
+  background: #D8A028 !important;
 }
 
 /* ---------------------------------------------------------------------------
@@ -178,54 +178,54 @@
 ) {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #cdd8d2 !important;
+  border: 1px solid #DAE3E3 !important;
   border-radius: 14px !important;
   box-shadow: 0 5px 16px rgba(20, 45, 32, .10) !important;
-  color: #17212b !important;
+  color: #0D2821 !important;
   opacity: 1 !important;
 }
 
 /* §4 metrics: one deep-green premium metric, one soft-green positive metric,
    the rest bright white with strong icon colour. */
 :root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:first-child {
-  background: linear-gradient(135deg, #075a36 0%, #022d1d 100%) !important;
-  background-image: linear-gradient(135deg, #075a36 0%, #022d1d 100%) !important;
-  border-color: #087a43 !important;
+  background: linear-gradient(135deg, #015326 0%, #012A19 100%) !important;
+  background-image: linear-gradient(135deg, #015326 0%, #012A19 100%) !important;
+  border-color: #014622 !important;
   box-shadow: 0 7px 20px rgba(2, 45, 29, .22) !important;
   color: #ffffff !important;
 }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:first-child :is(strong, b, h3, h4, span, small) { color: #ffffff !important; }
-:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:first-child :is(svg, i) { color: #f0c64a !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:first-child :is(svg, i) { color: #D8A028 !important; }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:nth-child(2) {
-  background: #ddf0e4 !important;
+  background: #E8F1EB !important;
   background-image: none !important;
-  border-color: #9ccdae !important;
+  border-color: #A9C4B2 !important;
   box-shadow: 0 5px 16px rgba(8, 91, 52, .10) !important;
-  color: #123a25 !important;
+  color: #014622 !important;
 }
-:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:nth-child(2) :is(strong, b, h3, h4) { color: #123a25 !important; }
-:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:nth-child(2) :is(span, small) { color: #075d35 !important; }
-:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:nth-child(2) :is(svg, i) { color: #087a43 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:nth-child(2) :is(strong, b, h3, h4) { color: #014622 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:nth-child(2) :is(span, small) { color: #014622 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:nth-child(2) :is(svg, i) { color: #014622 !important; }
 
 /* §4/§10: metric icon chips get a solid, clearly visible background instead of
    the translucent teal wash inherited from the dark reference stylesheet. */
 :root[data-arb-theme="clean-light"] .customer-portal :is(.metric-icon, .metric-icon.green, .customer-metric-grid > div .metric-icon) {
-  background: #eaf3ed !important;
+  background: #E8F1EB !important;
   background-image: none !important;
-  border: 1px solid #9ccdae !important;
-  color: #087a43 !important;
+  border: 1px solid #A9C4B2 !important;
+  color: #014622 !important;
 }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:first-child :is(.metric-icon, .metric-icon.green) {
-  background: #022d1d !important;
+  background: #012A19 !important;
   background-image: none !important;
-  border-color: #087a43 !important;
-  color: #f0c64a !important;
+  border-color: #014622 !important;
+  color: #D8A028 !important;
 }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:nth-child(2) :is(.metric-icon, .metric-icon.green) {
   background: #ffffff !important;
   background-image: none !important;
-  border-color: #9ccdae !important;
-  color: #087a43 !important;
+  border-color: #A9C4B2 !important;
+  color: #014622 !important;
 }
 
 /* Hero / welcome / console panels stay bright white-to-neutral, never tinted. */
@@ -234,37 +234,37 @@
   .customer-console-panel, .customer-top-welcome-band, .customer-top-workspace-menu,
   .report-hero, .wallet-hero, .admin-ops-head
 ) {
-  background: linear-gradient(110deg, #ffffff, #f7f9fb) !important;
-  background-image: linear-gradient(110deg, #ffffff, #f7f9fb) !important;
-  border: 1px solid #cdd8d2 !important;
+  background: linear-gradient(110deg, #ffffff, #F4F6FA) !important;
+  background-image: linear-gradient(110deg, #ffffff, #F4F6FA) !important;
+  border: 1px solid #DAE3E3 !important;
   box-shadow: 0 5px 16px rgba(20, 45, 32, .08) !important;
-  color: #17212b !important;
+  color: #0D2821 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
   .customer-market-hero, .customer-resource-hero, .customer-welcome-panel, .customer-hero-panel,
   .customer-console-panel, .customer-top-welcome-band
-) :is(h1, h2, h3, strong, .customer-hero-copy h1) { color: #101820 !important; }
+) :is(h1, h2, h3, strong, .customer-hero-copy h1) { color: #0D2821 !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
   .customer-market-hero, .customer-resource-hero, .customer-welcome-panel, .customer-hero-panel,
   .customer-console-panel, .customer-top-welcome-band
-) :is(p, small, .eyebrow) { color: #46545f !important; }
+) :is(p, small, .eyebrow) { color: #596E69 !important; }
 
 /* Recessed / sunken surfaces (secondary metrics, sub-panels). */
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
   .customer-daily-offer-record, .customer-daily-offer-record__tile, .customer-balance-card,
   .customer-balance-trigger, .package-policy-section, .admin-control-card .subpanel
 ) {
-  background: #f7f9fb !important;
+  background: #F4F6FA !important;
   background-image: none !important;
-  border: 1px solid #c8d1d9 !important;
-  color: #26333d !important;
+  border: 1px solid #BFCFC9 !important;
+  color: #26433A !important;
 }
 :root[data-arb-theme="clean-light"] .customer-daily-offer-record--header,
 :root[data-arb-theme="clean-light"] .customer-subtle-id,
 :root[data-arb-theme="clean-light"] .customer-flow-card {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #cdd8d2 !important;
+  border: 1px solid #DAE3E3 !important;
 }
 
 /* ---------------------------------------------------------------------------
@@ -274,20 +274,20 @@
   .customer-panel, .customer-ledger-panel, .admin-table-card, .admin-ops-panel
 ) :is(table, .customer-table, .admin-ops-table) { width: 100%; border-collapse: collapse; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(th, .customer-table-head, thead th) {
-  background: #eaf0ed !important;
-  color: #34434d !important;
+  background: #EEF2F5 !important;
+  color: #26433A !important;
   font-weight: 700 !important;
-  border-color: #cdd8d2 !important;
+  border-color: #DAE3E3 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(td, .customer-table-row, tbody tr) {
   background: #ffffff !important;
-  color: #26333d !important;
-  border-color: #e3e9e6 !important;
+  color: #26433A !important;
+  border-color: #E1E8E4 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) tbody tr:nth-child(even) td,
-:root[data-arb-theme="clean-light"] :is(.customer-portal) .customer-table-row:nth-child(even) { background: #f5f8f6 !important; }
+:root[data-arb-theme="clean-light"] :is(.customer-portal) .customer-table-row:nth-child(even) { background: #F4F6FA !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(td, .customer-table-row, tbody tr):hover,
-:root[data-arb-theme="clean-light"] .admin-ops-page .admin-ops-table tbody tr:hover td { background: #eaf3ed !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-page .admin-ops-table tbody tr:hover td { background: #E8F1EB !important; }
 
 /* ---------------------------------------------------------------------------
    10. Tabs and category navigation — crisp white inactive, solid deep-green
@@ -297,19 +297,19 @@
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(.tabs button, [role="tab"], .portal-tabs button) {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #d0d9d4 !important;
-  color: #34434d !important;
+  border: 1px solid #DAE3E3 !important;
+  color: #26433A !important;
 }
 :root[data-arb-theme="clean-light"] .customer-workspace-categories > button:hover,
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(.tabs button, [role="tab"], .portal-tabs button):hover {
-  background: #eaf3ed !important;
-  border-color: #9ccdae !important;
+  background: #E8F1EB !important;
+  border-color: #A9C4B2 !important;
 }
 :root[data-arb-theme="clean-light"] body .customer-portal .customer-workspace-categories > button.active,
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(.tabs button.active, [role="tab"][aria-selected="true"], .portal-tabs button.active) {
-  background: #056235 !important;
+  background: #014622 !important;
   background-image: none !important;
-  border-color: #056235 !important;
+  border-color: #014622 !important;
   color: #ffffff !important;
   font-weight: 700 !important;
   box-shadow: 0 4px 12px rgba(5, 98, 53, .18) !important;
@@ -323,14 +323,13 @@
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   select, textarea, [role="combobox"]
 ) {
-  background: #f1f4f7 !important;
-  border: 1px solid #c8d1d9 !important;
+  background: #F4F6FA !important;
+  border: 1px solid #BFCFC9 !important;
   border-radius: 10px !important;
-  color: #26333d !important;
-  opacity: 1 !important;
+  color: #26433A !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(input, select, textarea)::placeholder {
-  color: #687681 !important;
+  color: #596E69 !important;
   opacity: 1 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
@@ -342,7 +341,7 @@
   select, textarea
 ):focus-visible {
   background: #ffffff !important;
-  border-color: #087a43 !important;
+  border-color: #014622 !important;
   box-shadow: 0 0 0 3px rgba(8, 122, 67, .16) !important;
   outline: none !important;
 }
@@ -355,9 +354,9 @@
   .customer-quick-actions button.primary, .customer-balance-actions button.primary,
   .auth-primary, .arb-button-primary
 ) {
-  background: linear-gradient(110deg, #087a43 0%, #034d2d 100%) !important;
-  background-image: linear-gradient(110deg, #087a43 0%, #034d2d 100%) !important;
-  border: 1px solid #056235 !important;
+  background: linear-gradient(110deg, #014622 0%, #012A19 100%) !important;
+  background-image: linear-gradient(110deg, #014622 0%, #012A19 100%) !important;
+  border: 1px solid #014622 !important;
   color: #ffffff !important;
   font-weight: 700 !important;
   border-radius: 10px !important;
@@ -366,30 +365,30 @@
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   .primary-button, .portal-action, .portal-action.primary, .auth-primary
-):hover { background: #056235 !important; background-image: none !important; }
+):hover { background: #014622 !important; background-image: none !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(.secondary-button, .text-button) {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #aebdb4 !important;
-  color: #183b2a !important;
+  border: 1px solid #BFCFC9 !important;
+  color: #014622 !important;
   font-weight: 650 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(.secondary-button):hover {
-  background: #eaf3ed !important;
-  border-color: #9ccdae !important;
+  background: #E8F1EB !important;
+  border-color: #A9C4B2 !important;
 }
 /* Selective gold + dark-premium actions. */
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(.arb-button-gold, .gold-button, .customer-gold-button) {
-  background: linear-gradient(110deg, #f0c64a 0%, #dda522 100%) !important;
-  background-image: linear-gradient(110deg, #f0c64a 0%, #dda522 100%) !important;
-  border: 1px solid #c8941a !important;
-  color: #26311f !important;
+  background: linear-gradient(110deg, #D8A028 0%, #D39A20 100%) !important;
+  background-image: linear-gradient(110deg, #D8A028 0%, #D39A20 100%) !important;
+  border: 1px solid #B98013 !important;
+  color: #0D2821 !important;
   font-weight: 700 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(.arb-button-dark, .dark-premium-button) {
-  background: #022d1d !important;
+  background: #012A19 !important;
   background-image: none !important;
-  border: 1px solid #034526 !important;
+  border: 1px solid #012A19 !important;
   color: #ffffff !important;
   font-weight: 700 !important;
 }
@@ -399,16 +398,16 @@
    --------------------------------------------------------------------------- */
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   .status-badge.success, .arb-status-success, .customer-status.success, [data-status="success"], [data-status="completed"]
-) { background: #ddf0e4 !important; color: #075d35 !important; border-color: #9ccdae !important; }
+) { background: #E8F1EB !important; color: #014622 !important; border-color: #A9C4B2 !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   .status-badge.warning, .arb-status-warning, .customer-status.pending, [data-status="warning"], [data-status="pending"]
-) { background: #fff1c2 !important; color: #805600 !important; border-color: #ddb64d !important; }
+) { background: #F8EED6 !important; color: #805600 !important; border-color: #D8A028 !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   .status-badge.info, [data-status="info"]
-) { background: #eaf4fc !important; color: #155b88 !important; border-color: #b6d2e6 !important; }
+) { background: #EAF2F8 !important; color: #155b88 !important; border-color: #AFCBDD !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   .status-badge.danger, .arb-status-danger, .customer-status.failed, [data-status="danger"], [data-status="failed"], [data-status="rejected"]
-) { background: #fce8e7 !important; color: #a52e29 !important; border-color: #e7b7b4 !important; }
+) { background: #fce8e7 !important; color: #A52E29 !important; border-color: #D9A8A4 !important; }
 
 /* ---------------------------------------------------------------------------
    17. Administrator portal surfaces — bright, institutional, consistent.
@@ -418,74 +417,74 @@
 :root[data-arb-theme="clean-light"] .admin-ops-page {
   background: #ffffff !important;
   background-image: none !important;
-  color: #17212b !important;
+  color: #0D2821 !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .portal-page-top h1,
-:root[data-arb-theme="clean-light"] .admin-portal .admin-ops-head h1 { color: #101820 !important; }
-:root[data-arb-theme="clean-light"] .admin-portal .portal-page-top p { color: #596873 !important; }
-:root[data-arb-theme="clean-light"] .admin-portal .eyebrow { color: #075d35 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .admin-ops-head h1 { color: #0D2821 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .portal-page-top p { color: #596E69 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .eyebrow { color: #014622 !important; }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-live-chip {
-  border: 1px solid #9ccdae !important;
-  background: #ddf0e4 !important;
-  color: #075d35 !important;
+  border: 1px solid #A9C4B2 !important;
+  background: #E8F1EB !important;
+  color: #014622 !important;
   box-shadow: none !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal input,
 :root[data-arb-theme="clean-light"] .admin-portal select,
 :root[data-arb-theme="clean-light"] .admin-portal textarea {
-  background: #f1f4f7 !important;
-  border-color: #c8d1d9 !important;
-  color: #26333d !important;
+  background: #F4F6FA !important;
+  border-color: #BFCFC9 !important;
+  color: #26433A !important;
 }
-:root[data-arb-theme="clean-light"] .admin-portal :is(input, textarea)::placeholder { color: #687681 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal :is(input, textarea)::placeholder { color: #596E69 !important; }
 
 /* Administrator navigation groups: white cards with a single green selection. */
 :root[data-arb-theme="clean-light"] .admin-portal .admin-nav-group {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #cdd8d2 !important;
+  border: 1px solid #DAE3E3 !important;
   box-shadow: 0 4px 14px rgba(20, 45, 32, .08) !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-nav-group.is-open {
-  border-color: #9ccdae !important;
+  border-color: #A9C4B2 !important;
   box-shadow: 0 6px 18px rgba(20, 45, 32, .10) !important;
 }
 :root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading {
-  background: #f5f8f6 !important;
+  background: #F4F6FA !important;
   background-image: none !important;
-  border: 1px solid #cdd8d2 !important;
-  color: #34434d !important;
+  border: 1px solid #DAE3E3 !important;
+  color: #26433A !important;
 }
 :root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading:hover,
 :root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading:focus-visible {
-  background: #eaf3ed !important;
-  border-color: #9ccdae !important;
+  background: #E8F1EB !important;
+  border-color: #A9C4B2 !important;
 }
 :root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading span {
-  color: #34434d !important;
+  color: #26433A !important;
   font-weight: 700 !important;
 }
-:root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading small { color: #596873 !important; }
-:root[data-arb-theme="clean-light"] body .admin-portal .portal-rail > .eyebrow { color: #596873 !important; }
-:root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-group-chevron { color: #075d35 !important; }
+:root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading small { color: #596E69 !important; }
+:root[data-arb-theme="clean-light"] body .admin-portal .portal-rail > .eyebrow { color: #596E69 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-group-chevron { color: #014622 !important; }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #d0d9d4 !important;
-  color: #34434d !important;
+  border: 1px solid #DAE3E3 !important;
+  color: #26433A !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button:hover,
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button:focus-visible {
-  background: #eaf3ed !important;
+  background: #E8F1EB !important;
   background-image: none !important;
-  border-color: #9ccdae !important;
-  color: #075d35 !important;
+  border-color: #A9C4B2 !important;
+  color: #014622 !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button.active,
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button[aria-current="page"] {
-  background: linear-gradient(110deg, #087a43 0%, #034526 100%) !important;
-  background-image: linear-gradient(110deg, #087a43 0%, #034526 100%) !important;
-  border-color: #056235 !important;
+  background: linear-gradient(110deg, #014622 0%, #012A19 100%) !important;
+  background-image: linear-gradient(110deg, #014622 0%, #012A19 100%) !important;
+  border-color: #014622 !important;
   color: #ffffff !important;
   box-shadow: 0 4px 12px rgba(5, 98, 53, .18) !important;
 }
@@ -496,35 +495,35 @@
   color: #ffffff !important;
   filter: none !important;
 }
-:root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button .admin-nav-item-detail { color: #596873 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button .admin-nav-item-detail { color: #596E69 !important; }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button.active .admin-nav-item-detail,
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button:hover .admin-nav-item-detail { color: inherit !important; }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-submenu button {
   background: transparent !important;
-  color: #46545f !important;
+  color: #596E69 !important;
   border-color: transparent !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-submenu button:hover,
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-submenu button:focus-visible {
-  background: #eaf3ed !important;
-  color: #075d35 !important;
+  background: #E8F1EB !important;
+  color: #014622 !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-identity {
-  background: #f7f9fb !important;
+  background: #F4F6FA !important;
   background-image: none !important;
-  border: 1px solid #cdd8d2 !important;
+  border: 1px solid #DAE3E3 !important;
   box-shadow: none !important;
 }
-:root[data-arb-theme="clean-light"] .admin-portal .admin-identity :is(svg) { color: #087a43 !important; }
-:root[data-arb-theme="clean-light"] .admin-portal .admin-identity strong { color: #17212b !important; }
-:root[data-arb-theme="clean-light"] .admin-portal .admin-identity span { color: #596873 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .admin-identity :is(svg) { color: #014622 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .admin-identity strong { color: #0D2821 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .admin-identity span { color: #596E69 !important; }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-mobile-nav-trigger {
   background: #ffffff !important;
-  border: 1px solid #9ccdae !important;
-  color: #17212b !important;
+  border: 1px solid #A9C4B2 !important;
+  color: #0D2821 !important;
   box-shadow: 0 8px 22px rgba(20, 45, 32, .12) !important;
 }
-:root[data-arb-theme="clean-light"] .admin-portal .admin-mobile-nav-trigger :is(.admin-mobile-nav-trigger-icon) { color: #075d35 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .admin-mobile-nav-trigger :is(.admin-mobile-nav-trigger-icon) { color: #014622 !important; }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-mobile-nav-backdrop { background: rgba(2, 45, 29, .28) !important; }
 
 /* ---------------------------------------------------------------------------
@@ -532,77 +531,77 @@
    panel, table, status and mining-preview classes there are hard-coded dark, so
    Clean Light needs the bright institutional treatment explicitly.
    --------------------------------------------------------------------------- */
-:root[data-arb-theme="clean-light"] .admin-ops-page { color: #17212b !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-page { color: #0D2821 !important; }
 :root[data-arb-theme="clean-light"] .admin-ops-heading h1,
-:root[data-arb-theme="clean-light"] .admin-ops-panel-head h2 { color: #101820 !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-heading p { color: #596873 !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-kicker { color: #075d35 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-panel-head h2 { color: #0D2821 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-heading p { color: #596E69 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-kicker { color: #014622 !important; }
 :root[data-arb-theme="clean-light"] :is(
   .admin-ops-meta-line, .admin-ops-subtle, .admin-ops-bar-column,
   .admin-ops-bar-column small, .admin-ops-bar-column span,
   .admin-ops-table td:first-child small, .admin-ops-table-empty,
   .admin-ops-entry-type
-+) { color: #596873 !important; }
++) { color: #596E69 !important; }
 :root[data-arb-theme="clean-light"] :is(.admin-ops-metric, .admin-ops-panel, .admin-ops-export-card, .admin-ops-metric:after) {
   background: #ffffff !important;
   background-image: none !important;
-  border-color: #cdd8d2 !important;
+  border-color: #DAE3E3 !important;
 }
 :root[data-arb-theme="clean-light"] .admin-ops-metric:after { border-color: rgba(8, 122, 67, .14) !important; }
-:root[data-arb-theme="clean-light"] :is(.admin-ops-metric-label, .admin-ops-metric small) { color: #596873 !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-metric strong { color: #101820 !important; }
-:root[data-arb-theme="clean-light"] :is(.admin-ops-metric-icon, .admin-ops-note > svg, .admin-ops-export-icon) { color: #087a43 !important; }
+:root[data-arb-theme="clean-light"] :is(.admin-ops-metric-label, .admin-ops-metric small) { color: #596E69 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-metric strong { color: #0D2821 !important; }
+:root[data-arb-theme="clean-light"] :is(.admin-ops-metric-icon, .admin-ops-note > svg, .admin-ops-export-icon) { color: #014622 !important; }
 :root[data-arb-theme="clean-light"] .admin-ops-note {
-  background: #f7f9fb !important;
-  border-color: #c8d1d9 !important;
-  color: #46545f !important;
+  background: #F4F6FA !important;
+  border-color: #BFCFC9 !important;
+  color: #596E69 !important;
 }
-:root[data-arb-theme="clean-light"] .admin-ops-note strong { color: #17212b !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-note strong { color: #0D2821 !important; }
 :root[data-arb-theme="clean-light"] :is(.admin-ops-empty) {
-  background: #f7f9fb !important;
-  border-color: #c8d1d9 !important;
-  color: #596873 !important;
+  background: #F4F6FA !important;
+  border-color: #BFCFC9 !important;
+  color: #596E69 !important;
 }
 :root[data-arb-theme="clean-light"] .admin-ops-empty.error {
   background: #fce8e7 !important;
-  border-color: #e7b7b4 !important;
-  color: #a52e29 !important;
+  border-color: #D9A8A4 !important;
+  color: #A52E29 !important;
 }
 :root[data-arb-theme="clean-light"] .admin-ops-status {
-  background: #f5f8f6 !important;
-  border-color: #cdd8d2 !important;
-  color: #46545f !important;
+  background: #F4F6FA !important;
+  border-color: #DAE3E3 !important;
+  color: #596E69 !important;
 }
-:root[data-arb-theme="clean-light"] .admin-ops-status.good { background: #ddf0e4 !important; border-color: #9ccdae !important; color: #075d35 !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-status.watch { background: #fff1c2 !important; border-color: #ddb64d !important; color: #805600 !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-status.high { background: #fce8e7 !important; border-color: #e7b7b4 !important; color: #a52e29 !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-table .amount-positive { color: #075d35 !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-table .amount-negative { color: #a52e29 !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-table td:first-child strong { color: #17212b !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-export-card strong { color: #17212b !important; }
-:root[data-arb-theme="clean-light"] :is(.admin-ops-export-card p, .admin-ops-export-card small) { color: #596873 !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-export-icon { background: #ddf0e4 !important; border-color: #9ccdae !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-status.good { background: #E8F1EB !important; border-color: #A9C4B2 !important; color: #014622 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-status.watch { background: #F8EED6 !important; border-color: #D8A028 !important; color: #805600 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-status.high { background: #fce8e7 !important; border-color: #D9A8A4 !important; color: #A52E29 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-table .amount-positive { color: #014622 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-table .amount-negative { color: #A52E29 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-table td:first-child strong { color: #0D2821 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-export-card strong { color: #0D2821 !important; }
+:root[data-arb-theme="clean-light"] :is(.admin-ops-export-card p, .admin-ops-export-card small) { color: #596E69 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-export-icon { background: #E8F1EB !important; border-color: #A9C4B2 !important; }
 
 /* Operations buttons: white secondary, deep-green selected. */
 :root[data-arb-theme="clean-light"] .admin-ops-button {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #aebdb4 !important;
-  color: #183b2a !important;
+  border: 1px solid #BFCFC9 !important;
+  color: #014622 !important;
   font-weight: 700 !important;
   /* index.css leaves a teal glow + translucent white inset from the dark skin;
      replace it with a controlled, on-brand shadow (§6/§10). */
   box-shadow: 0 4px 12px rgba(5, 98, 53, .14) !important;
 }
 :root[data-arb-theme="clean-light"] .admin-ops-button:hover:not(:disabled) {
-  background: #eaf3ed !important;
-  border-color: #9ccdae !important;
+  background: #E8F1EB !important;
+  border-color: #A9C4B2 !important;
   box-shadow: 0 6px 16px rgba(5, 98, 53, .18) !important;
 }
 :root[data-arb-theme="clean-light"] .admin-ops-button.is-active {
-  background: linear-gradient(110deg, #087a43 0%, #034d2d 100%) !important;
-  background-image: linear-gradient(110deg, #087a43 0%, #034d2d 100%) !important;
-  border-color: #056235 !important;
+  background: linear-gradient(110deg, #014622 0%, #012A19 100%) !important;
+  background-image: linear-gradient(110deg, #014622 0%, #012A19 100%) !important;
+  border-color: #014622 !important;
   color: #ffffff !important;
   box-shadow: 0 4px 12px rgba(5, 98, 53, .20) !important;
 }
@@ -611,24 +610,24 @@
 :root[data-arb-theme="clean-light"] .am-personal-engine {
   background: #ffffff !important;
   background-image: none !important;
-  border-color: #cdd8d2 !important;
+  border-color: #DAE3E3 !important;
 }
 :root[data-arb-theme="clean-light"] .am-engine-readout {
   background: #ffffff !important;
   background-image: none !important;
-  border-color: #cdd8d2 !important;
+  border-color: #DAE3E3 !important;
 }
-:root[data-arb-theme="clean-light"] .am-engine-readout > strong { color: #101820 !important; }
-:root[data-arb-theme="clean-light"] .am-engine-readout > strong small { color: #075d35 !important; }
-:root[data-arb-theme="clean-light"] .am-engine-power-label { color: #596873 !important; }
-:root[data-arb-theme="clean-light"] .am-engine-readout dt { color: #596873 !important; }
-:root[data-arb-theme="clean-light"] .am-engine-readout dd { color: #26333d !important; }
-:root[data-arb-theme="clean-light"] .am-engine-readout dl div { border-color: #e3e9e6 !important; }
-:root[data-arb-theme="clean-light"] .am-engine-readout > p { color: #596873 !important; }
+:root[data-arb-theme="clean-light"] .am-engine-readout > strong { color: #0D2821 !important; }
+:root[data-arb-theme="clean-light"] .am-engine-readout > strong small { color: #014622 !important; }
+:root[data-arb-theme="clean-light"] .am-engine-power-label { color: #596E69 !important; }
+:root[data-arb-theme="clean-light"] .am-engine-readout dt { color: #596E69 !important; }
+:root[data-arb-theme="clean-light"] .am-engine-readout dd { color: #26433A !important; }
+:root[data-arb-theme="clean-light"] .am-engine-readout dl div { border-color: #E1E8E4 !important; }
+:root[data-arb-theme="clean-light"] .am-engine-readout > p { color: #596E69 !important; }
 :root[data-arb-theme="clean-light"] .am-engine-error {
   background: #fce8e7 !important;
-  border-color: #e7b7b4 !important;
-  color: #a52e29 !important;
+  border-color: #D9A8A4 !important;
+  color: #A52E29 !important;
 }
 
 /* ---------------------------------------------------------------------------
@@ -655,7 +654,7 @@
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   button, a, input, select, textarea, [role="button"], [tabindex]:not([tabindex="-1"])
 ):focus-visible {
-  outline: 2px solid #087a43 !important;
+  outline: 2px solid #014622 !important;
   outline-offset: 2px !important;
 }
 
@@ -672,34 +671,34 @@
 :root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__card {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #9ccdae !important;
+  border: 1px solid #A9C4B2 !important;
   box-shadow: 0 24px 60px rgba(2, 45, 29, .28) !important;
 }
-:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__card .eyebrow { color: #075d35 !important; }
-:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__card h2 { color: #101820 !important; }
-:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__card p { color: #46545f !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__card .eyebrow { color: #014622 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__card h2 { color: #0D2821 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__card p { color: #596E69 !important; }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__close {
   background: #ffffff !important;
-  border: 1px solid #cdd8d2 !important;
-  color: #34434d !important;
+  border: 1px solid #DAE3E3 !important;
+  color: #26433A !important;
 }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__close:hover {
-  background: #eaf3ed !important;
-  border-color: #9ccdae !important;
+  background: #E8F1EB !important;
+  border-color: #A9C4B2 !important;
 }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats > div {
-  background: #f1f4f7 !important;
-  border: 1px solid #cdd8d2 !important;
+  background: #F4F6FA !important;
+  border: 1px solid #DAE3E3 !important;
 }
-:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats span { color: #596873 !important; }
-:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats strong { color: #101820 !important; }
-:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats small { color: #596873 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats span { color: #596E69 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats strong { color: #0D2821 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__stats small { color: #596E69 !important; }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__why {
-  background: #eaf4fc !important;
-  border: 1px solid #b6d2e6 !important;
+  background: #EAF2F8 !important;
+  border: 1px solid #AFCBDD !important;
 }
-:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__why strong { color: #17212b !important; }
-:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__why p { color: #46545f !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__why strong { color: #0D2821 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__why p { color: #596E69 !important; }
  
 
 /* ---------------------------------------------------------------------------
@@ -824,7 +823,7 @@
   background-color: #D8A028 !important;
   background-image: linear-gradient(110deg, #E1AD3D, #D39A20) !important;
   border-color: #B98013 !important;
-  color: #17212B !important;
+  color: #0D2821 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(.arb-button-dark, .dark-premium-button) {
   background-color: #012A19 !important;
