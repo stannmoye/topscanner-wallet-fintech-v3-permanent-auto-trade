@@ -1531,3 +1531,150 @@
 .customer-slide-drawer .arb-theme-selector {
   display: none !important;
 }
+
+
+/* Mining theme completion: the customer Mining root is .cm-dashboard-frame
+   (not .customer-mining). Cover the actual customer and administrator roots,
+   including the engine frame/readouts and nested cards omitted by the first bridge. */
+:root[data-arb-theme] .cm-dashboard-frame {
+  color: var(--arb-color-text) !important;
+  background: var(--arb-color-canvas) !important;
+}
+:root[data-arb-theme] .cm-dashboard-frame :is(
+  .cm-glass, .cm-progress-card, .cm-analytics, .cm-analytics-kpi,
+  .cm-analytics-chart, .cm-analytics-goal, .cm-wallet-card, .cm-hash-card,
+  .cm-packages-panel, .cm-package-card, .cm-history, .cm-flow-panel,
+  .cm-flow-step, .cm-flow-node, .cm-bottom-strip, .cm-advanced-conversion,
+  .cm-compare-panel, .cm-compare-modal, .cm-buy-dialog, .cm-buy-panel,
+  .cm-engine-hash-stat, .cm-progress-metric, .cm-package-terms,
+  .cm-active-note, .cm-table-wrap, .cm-message, .cm-error
+) {
+  color: var(--arb-color-text) !important;
+  border-color: var(--arb-color-border) !important;
+  background-color: var(--arb-color-surface) !important;
+  background-image: none !important;
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--arb-color-canvas) 82%, #000 18%) !important;
+}
+:root[data-arb-theme] .cm-dashboard-frame :is(
+  .cm-factory, .cm-factory-scene, .cm-engine-visual, .cm-boost-machine
+) {
+  border-color: var(--arb-color-border) !important;
+}
+:root[data-arb-theme] .cm-dashboard-frame :is(
+  h1, h2, h3, h4, strong, b, label, th, .cm-card-title, .cm-analytics-heading,
+  .cm-package-label, .cm-wallet-value, .cm-hash-content, .cm-flow-title,
+  .cm-flow-header, .cm-history-heading
+) { color: var(--arb-color-text) !important; }
+:root[data-arb-theme] .cm-dashboard-frame :is(
+  p, small, .cm-eyebrow, .cm-muted, .cm-subtitle, .cm-description,
+  .cm-package-facts, .cm-package-limit, .cm-analytics-kpi-note,
+  .cm-history-count, .cm-swap-note, .cm-flow-footer, .cm-flow-note,
+  .cm-engine-hash-stat span
+) { color: var(--arb-color-text-muted) !important; }
+:root[data-arb-theme] .cm-dashboard-frame :is(input, select, textarea) {
+  color: var(--arb-color-text) !important;
+  background: var(--arb-color-surface-raised) !important;
+  border-color: var(--arb-color-border) !important;
+}
+:root[data-arb-theme] .cm-dashboard-frame :is(
+  .cm-secondary-button, .cm-motion-toggle, .cm-compare-toggle,
+  .cm-refresh-button, .cm-fullscreen-control, .cm-history-page-btn,
+  .cm-currency, .cm-package-tabs button
+) {
+  color: var(--arb-color-text-soft) !important;
+  border-color: var(--arb-color-border) !important;
+  background: var(--arb-color-surface-raised) !important;
+  background-image: none !important;
+}
+:root[data-arb-theme] .cm-dashboard-frame :is(
+  .cm-glow-button, .cm-primary-button, .cm-engine-action, .cm-swap-all,
+  .cm-package-buy
+) {
+  color: #fff !important;
+  border-color: var(--arb-color-accent) !important;
+  background: var(--arb-color-accent) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+:root[data-arb-theme] .cm-dashboard-frame :is(
+  .cm-positive, .cm-token-amount, .cm-package-projection,
+  .cm-analytics-pill, .cm-history-status, .cm-status-time,
+  .cm-package-label span, .cm-active-note b
+) { color: var(--arb-color-accent) !important; }
+:root[data-arb-theme] .cm-dashboard-frame :is(
+  .cm-progress-meter i, .cm-analytics-goal-meter i, .cm-analytics-bar-col i,
+  .cm-boost-charge i
+) { background: var(--arb-color-accent) !important; }
+:root[data-arb-theme] .cm-dashboard-frame :is(
+  .cm-package-card.is-current, .cm-package-tabs button.selected,
+  .cm-currency.selected, .cm-compare-toggle.is-selected
+) { border-color: var(--arb-color-accent) !important; }
+:root[data-arb-theme] .cm-dashboard-frame .cm-factory-label,
+:root[data-arb-theme] .cm-dashboard-frame .cm-video-controls {
+  color: var(--arb-color-text) !important;
+  border-color: var(--arb-color-border) !important;
+}
+:root[data-arb-theme] .cm-dashboard-frame .cm-factory-label b {
+  color: var(--arb-color-accent) !important;
+}
+:root[data-arb-theme] .admin-mining {
+  color: var(--arb-color-text) !important;
+  background: var(--arb-color-canvas) !important;
+}
+:root[data-arb-theme] .admin-mining :is(
+  .am-hero, .am-panel, .am-section, .am-card, .am-stat-card, .am-metric,
+  .am-engine-readout, .am-engine-visual, .am-warning, .am-empty,
+  .am-customer-list, .am-entitlement-block, .am-entitlement-row,
+  .am-approval-row, .am-bulk-result, .am-history, .am-audit-list > div,
+  .am-version-list > div, .am-wallet-list > span, .am-search,
+  .am-form-grid, .am-table-wrap, .am-data-card, .am-feed-card
+) {
+  color: var(--arb-color-text) !important;
+  border-color: var(--arb-color-border) !important;
+  background-color: var(--arb-color-surface) !important;
+  background-image: none !important;
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--arb-color-canvas) 82%, #000 18%) !important;
+}
+:root[data-arb-theme] .admin-mining :is(
+  h1, h2, h3, h4, strong, b, label, th, .am-title, .am-panel-title,
+  .am-panel-heading, .am-engine-readout > strong
+) { color: var(--arb-color-text) !important; }
+:root[data-arb-theme] .admin-mining :is(
+  p, small, dt, .am-muted, .am-subtitle, .am-description,
+  .am-kicker, .am-engine-power-label
+) { color: var(--arb-color-text-muted) !important; }
+:root[data-arb-theme] .admin-mining :is(input, select, textarea) {
+  color: var(--arb-color-text) !important;
+  background: var(--arb-color-surface-raised) !important;
+  border-color: var(--arb-color-border) !important;
+}
+:root[data-arb-theme] .admin-mining .am-button.secondary,
+:root[data-arb-theme] .admin-mining .am-icon-button {
+  color: var(--arb-color-text-soft) !important;
+  border-color: var(--arb-color-border) !important;
+  background: var(--arb-color-surface-raised) !important;
+  background-image: none !important;
+}
+:root[data-arb-theme] .admin-mining .am-button.primary {
+  color: #fff !important;
+  border-color: var(--arb-color-accent) !important;
+  background: var(--arb-color-accent) !important;
+  background-image: none !important;
+}
+:root[data-arb-theme] .admin-mining :is(.am-state.on, .am-status, .am-badge) {
+  color: var(--arb-color-accent) !important;
+  border-color: var(--arb-color-border) !important;
+  background: color-mix(in srgb, var(--arb-color-accent) 12%, var(--arb-color-surface)) !important;
+}
+:root[data-arb-theme] .admin-mining .am-engine-visual {
+  border-color: var(--arb-color-border) !important;
+  box-shadow: inset 0 0 24px color-mix(in srgb, var(--arb-color-accent) 8%, transparent) !important;
+}
+
+
+/* The mining engine is a hand-drawn canvas, so CSS surface/text tokens cannot
+   recolor its pixels. In Clean Light, invert its luminance while restoring hue:
+   the engine stays legible and its cyan/gold status accents keep their identity. */
+:root[data-arb-theme="clean-light"] :is(.cm-dashboard-frame, .admin-mining) .cm-mining-core-canvas {
+  filter: invert(1) hue-rotate(180deg) saturate(.82);
+}
