@@ -1,12 +1,14 @@
 /*
  * ARBITRADE — CLEAN LIGHT component presentation.
  * -----------------------------------------------------------------------------
- * Visual-only refinements that give the Clean Light theme the reference identity:
- * PURE WHITE + PREMIUM FOREST GREEN + SELECTIVE GOLD + PROFESSIONAL NAVY.
+ * Contrast-correction pass: a BRIGHT, high-contrast financial interface.
+ * PURE WHITE + RICH FOREST GREEN + SELECTIVE GOLD + PROFESSIONAL NAVY.
  *
- * Everything is scoped to `:root[data-arb-theme="clean-light"]`, so no other
- * theme is affected. Structure, layout, content, routes and behaviour are
- * untouched — only surface colours, borders, radii, shadows, gradients and
+ * A light theme is not a pale theme: surfaces are fully opaque, borders are
+ * visible (#CDD8D2), typography is deep charcoal, and green/gold accents are
+ * saturated. Everything is scoped to `:root[data-arb-theme="clean-light"]`, so
+ * no other theme is affected. Structure, layout, content, routes and behaviour
+ * are untouched — only surface colours, borders, radii, shadows, gradients and
  * accent treatment change.
  *
  * Imported last in main.tsx so it settles the Clean Light look on both the
@@ -14,105 +16,127 @@
  */
 
 /* ---------------------------------------------------------------------------
-   Document roots: a flat near-white canvas, never a dark or tinted full page.
+   Document roots: flat white canvas, never dark, pale or tinted.
    --------------------------------------------------------------------------- */
 :root[data-arb-theme="clean-light"],
 :root[data-arb-theme="clean-light"] body,
 :root[data-arb-theme="clean-light"] body:has(.admin-portal),
 :root[data-arb-theme="clean-light"] body:has(.customer-portal) {
-  background: #fefefe !important;
+  background: #ffffff !important;
   color: #17212b;
 }
 
 /* ---------------------------------------------------------------------------
-   6. Header and brand area — white, hairline border, whisper shadow.
+   Trading-experience token bridge. `trading-experience.css` derives its
+   surfaces from `--trade-*` via color-mix + canvas-tinted shadows, which turn
+   near-white and translucent on a white canvas. Pin the Clean Light values so
+   trade/admin surfaces stay solid with controlled dark shadows (§9/§10).
+   ─────────────────────────────────────────────────────────────────────────── */
+:root[data-arb-theme="clean-light"] {
+  --trade-surface: #ffffff;
+  --trade-raised: #ffffff;
+  --trade-border: #cdd8d2;
+  --trade-accent: #087a43;
+  --trade-accent-strong: #056235;
+  --trade-warning: #805600;
+  --trade-danger: #a52e29;
+  --trade-shadow: 0 5px 16px rgba(20, 45, 32, .10);
+  /* portal-design-pass4.css derives legacy card borders/shadows from these;
+     on a white canvas they resolve to an 82%-alpha border and a white shadow.
+     Pin solid, high-contrast values for Clean Light (§9/§10). */
+  --arb-border-card: #cdd8d2;
+  --arb-shadow-elevated: 0 5px 16px rgba(20, 45, 32, .10);
+}
+
+/* ---------------------------------------------------------------------------
+   6. Header and brand area — white, defined border, controlled shadow.
    --------------------------------------------------------------------------- */
 :root[data-arb-theme="clean-light"] .portal-header {
   background: #ffffff !important;
   background-image: none !important;
-  border-bottom: 1px solid #e5eaf0 !important;
-  box-shadow: 0 3px 14px rgba(15, 23, 42, .045) !important;
+  border-bottom: 1px solid #cdd8d2 !important;
+  box-shadow: 0 4px 14px rgba(20, 45, 32, .08) !important;
   color: #17212b !important;
 }
-:root[data-arb-theme="clean-light"] .portal-header .brand-lockup strong { color: #17212b !important; }
+:root[data-arb-theme="clean-light"] .portal-header .brand-lockup strong { color: #101820 !important; }
 :root[data-arb-theme="clean-light"] .portal-header .brand-lockup span,
-:root[data-arb-theme="clean-light"] .portal-header-context { color: #5c6873 !important; }
+:root[data-arb-theme="clean-light"] .portal-header-context { color: #596873 !important; }
 :root[data-arb-theme="clean-light"] .portal-context-rule {
-  background: linear-gradient(90deg, rgba(8, 107, 59, 0), rgba(8, 107, 59, .35), rgba(8, 107, 59, 0)) !important;
+  background: linear-gradient(90deg, rgba(8, 122, 67, 0), rgba(8, 122, 67, .5), rgba(8, 122, 67, 0)) !important;
 }
 :root[data-arb-theme="clean-light"] .ux-connection-status {
-  border: 1px solid #b8dcc4 !important;
-  background: #f2f9f4 !important;
-  color: #087344 !important;
+  border: 1px solid #9ccdae !important;
+  background: #ddf0e4 !important;
+  color: #075d35 !important;
 }
 :root[data-arb-theme="clean-light"] .ux-connection-status .ux-status-led,
-:root[data-arb-theme="clean-light"] .ux-status-led { background: #087344 !important; }
+:root[data-arb-theme="clean-light"] .ux-status-led { background: #087a43 !important; }
 :root[data-arb-theme="clean-light"] .portal-header .secondary-button,
 :root[data-arb-theme="clean-light"] .customer-header-bell,
-:root[data-arb-theme="clean-light"] .customer-header-profile { color: #3d4b55 !important; }
+:root[data-arb-theme="clean-light"] .customer-header-profile { color: #34434d !important; }
 :root[data-arb-theme="clean-light"] .customer-header-bell:hover,
 :root[data-arb-theme="clean-light"] .customer-header-profile:hover {
-  background: #f1f6f3 !important;
-  color: #086b3b !important;
+  background: #eaf3ed !important;
+  color: #075d35 !important;
 }
 :root[data-arb-theme="clean-light"] .customer-header-avatar {
-  background: linear-gradient(135deg, #086b3b, #034b2d) !important;
+  background: linear-gradient(135deg, #087a43, #034526) !important;
   color: #ffffff !important;
 }
 :root[data-arb-theme="clean-light"] .portal-header .notification-count,
 :root[data-arb-theme="clean-light"] .customer-header-bell .badge,
-:root[data-arb-theme="clean-light"] .customer-notification-badge { background: #dc3545 !important; color: #ffffff !important; }
+:root[data-arb-theme="clean-light"] .customer-notification-badge { background: #a52e29 !important; color: #ffffff !important; }
 :root[data-arb-theme="clean-light"] .arb-theme-selector-trigger {
   background: #ffffff !important;
-  border: 1px solid #e3e9e6 !important;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, .05) !important;
+  border: 1px solid #cdd8d2 !important;
+  box-shadow: 0 3px 10px rgba(20, 45, 32, .08) !important;
   color: #17212b !important;
 }
 
 /* ---------------------------------------------------------------------------
-   7. Sidebar navigation — white rail, deep-green selected state.
+   7. Sidebar navigation — white rail, rich-green selected state.
    --------------------------------------------------------------------------- */
 /* Scoped with the portal wrappers and `body` so the flat white rail wins over
    portal-design-pass4.css (0,4,0) and the later-loading App-level dark skins. */
 :root[data-arb-theme="clean-light"] body :is(.customer-portal, .admin-portal, .customer-left-menu-portal-host) :is(.portal-rail, .customer-primary-rail, .admin-rail, .customer-slide-menu) {
   background: #ffffff !important;
   background-image: none !important;
-  border-color: #e5eaf0 !important;
-  box-shadow: 0 3px 18px rgba(17, 54, 37, .035) !important;
-  color: #35424b !important;
+  border-color: #cdd8d2 !important;
+  box-shadow: 0 3px 18px rgba(20, 45, 32, .05) !important;
+  color: #34434d !important;
 }
 :root[data-arb-theme="clean-light"] :is(.portal-rail, .customer-primary-rail, .admin-rail) :is(.portal-rail-group, .customer-rail-group) > :is(h3, h4, .eyebrow, .customer-rail-group-label, .portal-rail-label) {
-  color: #27343b !important;
+  color: #34434d !important;
   font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-primary-rail nav button, .customer-rail-group button, .customer-rail-logout,
   .portal-rail button, .admin-nav-item-wrap > button, .customer-slide-menu button) {
-  color: #35424b !important;
+  color: #34434d !important;
   background: transparent !important;
   background-image: none !important;
   border-color: transparent !important;
   border-radius: 10px !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-primary-rail nav button, .customer-rail-group button, .customer-rail-logout,
-  .portal-rail button, .admin-nav-item-wrap > button) svg { color: #485660 !important; filter: none !important; }
+  .portal-rail button, .admin-nav-item-wrap > button) svg { color: #42515b !important; filter: none !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-primary-rail nav button, .customer-rail-group button, .customer-rail-logout,
   .portal-rail button, .admin-nav-item-wrap > button):hover {
-  background: #f1f6f3 !important;
+  background: #eaf3ed !important;
   background-image: none !important;
-  color: #087344 !important;
-  border-color: #dce8e0 !important;
+  color: #075d35 !important;
+  border-color: #9ccdae !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-primary-rail nav button, .customer-rail-group button,
   .portal-rail button, .admin-nav-item-wrap > button).active,
 :root[data-arb-theme="clean-light"] :is(.customer-primary-rail nav button, .customer-rail-group button,
   .portal-rail button, .admin-nav-item-wrap > button)[aria-current="page"] {
-  background: linear-gradient(110deg, #087e43 0%, #034b2d 100%) !important;
-  background-image: linear-gradient(110deg, #087e43 0%, #034b2d 100%) !important;
-  border-color: #086b3b !important;
+  background: linear-gradient(110deg, #087a43 0%, #034526 100%) !important;
+  background-image: linear-gradient(110deg, #087a43 0%, #034526 100%) !important;
+  border-color: #056235 !important;
   color: #ffffff !important;
-  box-shadow: 0 5px 14px rgba(8, 107, 59, .18) !important;
+  box-shadow: 0 4px 12px rgba(5, 98, 53, .18) !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-primary-rail nav button, .customer-rail-group button,
   .portal-rail button, .admin-nav-item-wrap > button).active svg,
@@ -122,27 +146,27 @@
   filter: none !important;
 }
 :root[data-arb-theme="clean-light"] .customer-rail-brand-note {
-  background: #f2f9f4 !important;
-  border: 1px solid #b8dcc4 !important;
-  color: #173d28 !important;
+  background: #ddf0e4 !important;
+  border: 1px solid #9ccdae !important;
+  color: #123a25 !important;
 }
-:root[data-arb-theme="clean-light"] .customer-rail-brand-note svg { color: #087344 !important; }
-:root[data-arb-theme="clean-light"] .customer-rail-brand-note span { color: #087344 !important; }
+:root[data-arb-theme="clean-light"] .customer-rail-brand-note svg { color: #087a43 !important; }
+:root[data-arb-theme="clean-light"] .customer-rail-brand-note span { color: #075d35 !important; }
 
 /* Sidebar promotional / security card: deep forest gradient with a gold CTA. */
 :root[data-arb-theme="clean-light"] .customer-primary-rail .customer-rail-promo {
-  background: linear-gradient(145deg, #075b36, #02271a) !important;
-  border-color: #034b2d !important;
+  background: linear-gradient(135deg, #075a36, #022d1d) !important;
+  border-color: #087a43 !important;
 }
 :root[data-arb-theme="clean-light"] .customer-primary-rail .customer-rail-promo .customer-rail-promo-cta {
-  color: #f2cb55 !important;
+  color: #f0c64a !important;
 }
 :root[data-arb-theme="clean-light"] .customer-primary-rail .customer-rail-promo .customer-rail-promo-dots i.is-active {
-  background: #f2cb55 !important;
+  background: #f0c64a !important;
 }
 
 /* ---------------------------------------------------------------------------
-   8 + 14. Panels and financial summary cards — white surfaces, unified system.
+   3 + 8 + 14. Panels and financial cards — solid white with visible edges.
    --------------------------------------------------------------------------- */
 :root[data-arb-theme="clean-light"] :is(.admin-portal, .customer-portal, .arb-page) :is(
   .settings-card, .customer-panel, .intelligence-panel, .advanced-feature-card, .smart-rules-panel,
@@ -154,22 +178,66 @@
 ) {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #e3e9e6 !important;
+  border: 1px solid #cdd8d2 !important;
   border-radius: 14px !important;
-  box-shadow: 0 7px 22px rgba(16, 61, 39, .055) !important;
-  color: #15221b !important;
+  box-shadow: 0 5px 16px rgba(20, 45, 32, .10) !important;
+  color: #17212b !important;
+  opacity: 1 !important;
 }
 
-/* Hero / welcome / console panels stay bright white-to-light-blue, never tinted. */
+/* §4 metrics: one deep-green premium metric, one soft-green positive metric,
+   the rest bright white with strong icon colour. */
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:first-child {
+  background: linear-gradient(135deg, #075a36 0%, #022d1d 100%) !important;
+  background-image: linear-gradient(135deg, #075a36 0%, #022d1d 100%) !important;
+  border-color: #087a43 !important;
+  box-shadow: 0 7px 20px rgba(2, 45, 29, .22) !important;
+  color: #ffffff !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:first-child :is(strong, b, h3, h4, span, small) { color: #ffffff !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:first-child :is(svg, i) { color: #f0c64a !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:nth-child(2) {
+  background: #ddf0e4 !important;
+  background-image: none !important;
+  border-color: #9ccdae !important;
+  box-shadow: 0 5px 16px rgba(8, 91, 52, .10) !important;
+  color: #123a25 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:nth-child(2) :is(strong, b, h3, h4) { color: #123a25 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:nth-child(2) :is(span, small) { color: #075d35 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:nth-child(2) :is(svg, i) { color: #087a43 !important; }
+
+/* §4/§10: metric icon chips get a solid, clearly visible background instead of
+   the translucent teal wash inherited from the dark reference stylesheet. */
+:root[data-arb-theme="clean-light"] .customer-portal :is(.metric-icon, .metric-icon.green, .customer-metric-grid > div .metric-icon) {
+  background: #eaf3ed !important;
+  background-image: none !important;
+  border: 1px solid #9ccdae !important;
+  color: #087a43 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:first-child :is(.metric-icon, .metric-icon.green) {
+  background: #022d1d !important;
+  background-image: none !important;
+  border-color: #087a43 !important;
+  color: #f0c64a !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-metric-grid > div:nth-child(2) :is(.metric-icon, .metric-icon.green) {
+  background: #ffffff !important;
+  background-image: none !important;
+  border-color: #9ccdae !important;
+  color: #087a43 !important;
+}
+
+/* Hero / welcome / console panels stay bright white-to-neutral, never tinted. */
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
   .customer-market-hero, .customer-resource-hero, .customer-welcome-panel, .customer-hero-panel,
   .customer-console-panel, .customer-top-welcome-band, .customer-top-workspace-menu,
   .report-hero, .wallet-hero, .admin-ops-head
 ) {
-  background: linear-gradient(110deg, #ffffff, #f5f9fc) !important;
-  background-image: linear-gradient(110deg, #ffffff, #f5f9fc) !important;
-  border: 1px solid #e3e9e6 !important;
-  box-shadow: 0 7px 22px rgba(16, 61, 39, .05) !important;
+  background: linear-gradient(110deg, #ffffff, #f7f9fb) !important;
+  background-image: linear-gradient(110deg, #ffffff, #f7f9fb) !important;
+  border: 1px solid #cdd8d2 !important;
+  box-shadow: 0 5px 16px rgba(20, 45, 32, .08) !important;
   color: #17212b !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
@@ -179,7 +247,7 @@
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
   .customer-market-hero, .customer-resource-hero, .customer-welcome-panel, .customer-hero-panel,
   .customer-console-panel, .customer-top-welcome-band
-) :is(p, small, .eyebrow) { color: #53616c !important; }
+) :is(p, small, .eyebrow) { color: #46545f !important; }
 
 /* Recessed / sunken surfaces (secondary metrics, sub-panels). */
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(
@@ -188,14 +256,15 @@
 ) {
   background: #f7f9fb !important;
   background-image: none !important;
-  border: 1px solid #dfe5ea !important;
-  color: #27333b !important;
+  border: 1px solid #c8d1d9 !important;
+  color: #26333d !important;
 }
 :root[data-arb-theme="clean-light"] .customer-daily-offer-record--header,
 :root[data-arb-theme="clean-light"] .customer-subtle-id,
 :root[data-arb-theme="clean-light"] .customer-flow-card {
-  background: linear-gradient(140deg, #ffffff, #f5f9fb) !important;
-  border: 1px solid #e3e9e6 !important;
+  background: #ffffff !important;
+  background-image: none !important;
+  border: 1px solid #cdd8d2 !important;
 }
 
 /* ---------------------------------------------------------------------------
@@ -205,60 +274,63 @@
   .customer-panel, .customer-ledger-panel, .admin-table-card, .admin-ops-panel
 ) :is(table, .customer-table, .admin-ops-table) { width: 100%; border-collapse: collapse; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(th, .customer-table-head, thead th) {
-  background: #f5f8f6 !important;
-  color: #35443d !important;
+  background: #eaf0ed !important;
+  color: #34434d !important;
   font-weight: 700 !important;
-  border-color: #e4eae7 !important;
+  border-color: #cdd8d2 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(td, .customer-table-row, tbody tr) {
   background: #ffffff !important;
-  color: #27343c !important;
-  border-color: #edf0ef !important;
+  color: #26333d !important;
+  border-color: #e3e9e6 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) tbody tr:nth-child(even) td,
-:root[data-arb-theme="clean-light"] :is(.customer-portal) .customer-table-row:nth-child(even) { background: #f8faf9 !important; }
+:root[data-arb-theme="clean-light"] :is(.customer-portal) .customer-table-row:nth-child(even) { background: #f5f8f6 !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(td, .customer-table-row, tbody tr):hover,
-:root[data-arb-theme="clean-light"] .admin-ops-page .admin-ops-table tbody tr:hover td { background: #f0f7f2 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-page .admin-ops-table tbody tr:hover td { background: #eaf3ed !important; }
 
 /* ---------------------------------------------------------------------------
-   10. Tabs and category navigation.
+   10. Tabs and category navigation — crisp white inactive, solid deep-green
+   selected (a tab, not the button gradient).
    --------------------------------------------------------------------------- */
 :root[data-arb-theme="clean-light"] .customer-workspace-categories > button,
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(.tabs button, [role="tab"], .portal-tabs button) {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #e5eaf0 !important;
-  color: #37434b !important;
+  border: 1px solid #d0d9d4 !important;
+  color: #34434d !important;
 }
 :root[data-arb-theme="clean-light"] .customer-workspace-categories > button:hover,
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(.tabs button, [role="tab"], .portal-tabs button):hover {
-  background: #f3f7f5 !important;
-  border-color: #c7dbce !important;
+  background: #eaf3ed !important;
+  border-color: #9ccdae !important;
 }
-:root[data-arb-theme="clean-light"] .customer-workspace-categories > button.active,
+:root[data-arb-theme="clean-light"] body .customer-portal .customer-workspace-categories > button.active,
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal) :is(.tabs button.active, [role="tab"][aria-selected="true"], .portal-tabs button.active) {
-  background: linear-gradient(110deg, #087e43, #034b2d) !important;
-  background-image: linear-gradient(110deg, #087e43, #034b2d) !important;
-  border-color: #086b3b !important;
+  background: #056235 !important;
+  background-image: none !important;
+  border-color: #056235 !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(8, 107, 59, .16) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 12px rgba(5, 98, 53, .18) !important;
 }
 :root[data-arb-theme="clean-light"] .customer-workspace-categories > button.active svg { color: #ffffff !important; }
 
 /* ---------------------------------------------------------------------------
-   11. Search bars, filters and input fields.
+   11 + 5. Search bars, filters, inputs and dropdowns — defined surfaces.
    --------------------------------------------------------------------------- */
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   select, textarea, [role="combobox"]
 ) {
-  background: #f5f7fa !important;
-  border: 1px solid #dfe5ea !important;
-  border-radius: 11px !important;
-  color: #27343c !important;
+  background: #f1f4f7 !important;
+  border: 1px solid #c8d1d9 !important;
+  border-radius: 10px !important;
+  color: #26333d !important;
+  opacity: 1 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(input, select, textarea)::placeholder {
-  color: #89939c !important;
+  color: #687681 !important;
   opacity: 1 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
@@ -270,56 +342,73 @@
   select, textarea
 ):focus-visible {
   background: #ffffff !important;
-  border-color: #087344 !important;
-  box-shadow: 0 0 0 3px rgba(8, 115, 68, .14) !important;
+  border-color: #087a43 !important;
+  box-shadow: 0 0 0 3px rgba(8, 122, 67, .16) !important;
   outline: none !important;
 }
 
 /* ---------------------------------------------------------------------------
-   13. Buttons — consistent across both portals.
+   13 + 6. Buttons — strong, intentional, never faded.
    --------------------------------------------------------------------------- */
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   .primary-button, .portal-action, .portal-action.primary, .customer-primary-action,
   .customer-quick-actions button.primary, .customer-balance-actions button.primary,
   .auth-primary, .arb-button-primary
 ) {
-  background: linear-gradient(110deg, #087a43, #034e2e) !important;
-  background-image: linear-gradient(110deg, #087a43, #034e2e) !important;
-  border: 1px solid #086b3b !important;
+  background: linear-gradient(110deg, #087a43 0%, #034d2d 100%) !important;
+  background-image: linear-gradient(110deg, #087a43 0%, #034d2d 100%) !important;
+  border: 1px solid #056235 !important;
   color: #ffffff !important;
   font-weight: 700 !important;
   border-radius: 10px !important;
-  box-shadow: 0 5px 14px rgba(8, 107, 59, .15) !important;
+  box-shadow: 0 4px 12px rgba(5, 98, 53, .20) !important;
+  opacity: 1 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   .primary-button, .portal-action, .portal-action.primary, .auth-primary
-):hover { background: #0a8a4c !important; background-image: none !important; }
+):hover { background: #056235 !important; background-image: none !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(.secondary-button, .text-button) {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #d6dfda !important;
-  color: #243b2e !important;
+  border: 1px solid #aebdb4 !important;
+  color: #183b2a !important;
+  font-weight: 650 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(.secondary-button):hover {
-  background: #f1f7f3 !important;
-  border-color: #c7dbce !important;
+  background: #eaf3ed !important;
+  border-color: #9ccdae !important;
+}
+/* Selective gold + dark-premium actions. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(.arb-button-gold, .gold-button, .customer-gold-button) {
+  background: linear-gradient(110deg, #f0c64a 0%, #dda522 100%) !important;
+  background-image: linear-gradient(110deg, #f0c64a 0%, #dda522 100%) !important;
+  border: 1px solid #c8941a !important;
+  color: #26311f !important;
+  font-weight: 700 !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(.arb-button-dark, .dark-premium-button) {
+  background: #022d1d !important;
+  background-image: none !important;
+  border: 1px solid #034526 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
 }
 
 /* ---------------------------------------------------------------------------
-   12. Status badges.
+   12 + 8. Status badges — saturated, high-contrast.
    --------------------------------------------------------------------------- */
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   .status-badge.success, .arb-status-success, .customer-status.success, [data-status="success"], [data-status="completed"]
-) { background: #e8f5ec !important; color: #087344 !important; border-color: #b8dcc4 !important; }
+) { background: #ddf0e4 !important; color: #075d35 !important; border-color: #9ccdae !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   .status-badge.warning, .arb-status-warning, .customer-status.pending, [data-status="warning"], [data-status="pending"]
-) { background: #fff5d8 !important; color: #956600 !important; border-color: #e4c66c !important; }
+) { background: #fff1c2 !important; color: #805600 !important; border-color: #ddb64d !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   .status-badge.info, [data-status="info"]
-) { background: #eaf4fc !important; color: #176b9a !important; border-color: #c9ddeb !important; }
+) { background: #eaf4fc !important; color: #155b88 !important; border-color: #b6d2e6 !important; }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   .status-badge.danger, .arb-status-danger, .customer-status.failed, [data-status="danger"], [data-status="failed"], [data-status="rejected"]
-) { background: #fcedec !important; color: #ad322a !important; border-color: #e6b6b1 !important; }
+) { background: #fce8e7 !important; color: #a52e29 !important; border-color: #e7b7b4 !important; }
 
 /* ---------------------------------------------------------------------------
    17. Administrator portal surfaces — bright, institutional, consistent.
@@ -327,78 +416,78 @@
 :root[data-arb-theme="clean-light"] .admin-portal > .portal-body,
 :root[data-arb-theme="clean-light"] .admin-portal .portal-main,
 :root[data-arb-theme="clean-light"] .admin-ops-page {
-  background: #fefefe !important;
+  background: #ffffff !important;
   background-image: none !important;
   color: #17212b !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .portal-page-top h1,
 :root[data-arb-theme="clean-light"] .admin-portal .admin-ops-head h1 { color: #101820 !important; }
-:root[data-arb-theme="clean-light"] .admin-portal .portal-page-top p { color: #5c6873 !important; }
-:root[data-arb-theme="clean-light"] .admin-portal .eyebrow { color: #087344 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .portal-page-top p { color: #596873 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .eyebrow { color: #075d35 !important; }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-live-chip {
-  border: 1px solid #b8dcc4 !important;
-  background: #e9f5ed !important;
-  color: #087344 !important;
+  border: 1px solid #9ccdae !important;
+  background: #ddf0e4 !important;
+  color: #075d35 !important;
   box-shadow: none !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal input,
 :root[data-arb-theme="clean-light"] .admin-portal select,
 :root[data-arb-theme="clean-light"] .admin-portal textarea {
-  background: #f5f7fa !important;
-  border-color: #dfe5ea !important;
-  color: #27343c !important;
+  background: #f1f4f7 !important;
+  border-color: #c8d1d9 !important;
+  color: #26333d !important;
 }
-:root[data-arb-theme="clean-light"] .admin-portal :is(input, textarea)::placeholder { color: #89939c !important; }
+:root[data-arb-theme="clean-light"] .admin-portal :is(input, textarea)::placeholder { color: #687681 !important; }
 
 /* Administrator navigation groups: white cards with a single green selection. */
 :root[data-arb-theme="clean-light"] .admin-portal .admin-nav-group {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #e3e9e6 !important;
-  box-shadow: 0 4px 14px rgba(16, 61, 39, .05) !important;
+  border: 1px solid #cdd8d2 !important;
+  box-shadow: 0 4px 14px rgba(20, 45, 32, .08) !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-nav-group.is-open {
-  border-color: #c8e3d0 !important;
-  box-shadow: 0 6px 18px rgba(16, 61, 39, .07) !important;
+  border-color: #9ccdae !important;
+  box-shadow: 0 6px 18px rgba(20, 45, 32, .10) !important;
 }
 :root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading {
   background: #f5f8f6 !important;
   background-image: none !important;
-  border: 1px solid #e3e9e6 !important;
-  color: #27343b !important;
+  border: 1px solid #cdd8d2 !important;
+  color: #34434d !important;
 }
 :root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading:hover,
 :root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading:focus-visible {
-  background: #f1f6f3 !important;
-  border-color: #c7dbce !important;
+  background: #eaf3ed !important;
+  border-color: #9ccdae !important;
 }
 :root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading span {
-  color: #27343b !important;
+  color: #34434d !important;
   font-weight: 700 !important;
 }
-:root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading small { color: #5c6873 !important; }
-:root[data-arb-theme="clean-light"] body .admin-portal .portal-rail > .eyebrow { color: #5c6873 !important; }
-:root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-group-chevron { color: #087344 !important; }
+:root[data-arb-theme="clean-light"] body .admin-portal .admin-canonical-nav .admin-nav-group-heading small { color: #596873 !important; }
+:root[data-arb-theme="clean-light"] body .admin-portal .portal-rail > .eyebrow { color: #596873 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-group-chevron { color: #075d35 !important; }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #e3e9e6 !important;
-  color: #35424b !important;
+  border: 1px solid #d0d9d4 !important;
+  color: #34434d !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button:hover,
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button:focus-visible {
-  background: #f1f6f3 !important;
+  background: #eaf3ed !important;
   background-image: none !important;
-  border-color: #dce8e0 !important;
-  color: #087344 !important;
+  border-color: #9ccdae !important;
+  color: #075d35 !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button.active,
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button[aria-current="page"] {
-  background: linear-gradient(110deg, #087e43 0%, #034b2d 100%) !important;
-  background-image: linear-gradient(110deg, #087e43 0%, #034b2d 100%) !important;
-  border-color: #086b3b !important;
+  background: linear-gradient(110deg, #087a43 0%, #034526 100%) !important;
+  background-image: linear-gradient(110deg, #087a43 0%, #034526 100%) !important;
+  border-color: #056235 !important;
   color: #ffffff !important;
-  box-shadow: 0 5px 14px rgba(8, 107, 59, .18) !important;
+  box-shadow: 0 4px 12px rgba(5, 98, 53, .18) !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button.active :is(span, strong, small, em, .admin-nav-item-detail),
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button.active svg,
@@ -407,36 +496,36 @@
   color: #ffffff !important;
   filter: none !important;
 }
-:root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button .admin-nav-item-detail { color: #5c6873 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button .admin-nav-item-detail { color: #596873 !important; }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button.active .admin-nav-item-detail,
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-item-wrap > button:hover .admin-nav-item-detail { color: inherit !important; }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-submenu button {
   background: transparent !important;
-  color: #53616c !important;
+  color: #46545f !important;
   border-color: transparent !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-submenu button:hover,
 :root[data-arb-theme="clean-light"] .admin-portal .admin-canonical-nav .admin-nav-submenu button:focus-visible {
-  background: #f1f6f3 !important;
-  color: #087344 !important;
+  background: #eaf3ed !important;
+  color: #075d35 !important;
 }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-identity {
   background: #f7f9fb !important;
   background-image: none !important;
-  border: 1px solid #e3e9e6 !important;
+  border: 1px solid #cdd8d2 !important;
   box-shadow: none !important;
 }
-:root[data-arb-theme="clean-light"] .admin-portal .admin-identity :is(svg) { color: #087344 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .admin-identity :is(svg) { color: #087a43 !important; }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-identity strong { color: #17212b !important; }
-:root[data-arb-theme="clean-light"] .admin-portal .admin-identity span { color: #5c6873 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .admin-identity span { color: #596873 !important; }
 :root[data-arb-theme="clean-light"] .admin-portal .admin-mobile-nav-trigger {
   background: #ffffff !important;
-  border: 1px solid #b8dcc4 !important;
+  border: 1px solid #9ccdae !important;
   color: #17212b !important;
-  box-shadow: 0 8px 22px rgba(16, 61, 39, .1) !important;
+  box-shadow: 0 8px 22px rgba(20, 45, 32, .12) !important;
 }
-:root[data-arb-theme="clean-light"] .admin-portal .admin-mobile-nav-trigger :is(.admin-mobile-nav-trigger-icon) { color: #086b3b !important; }
-:root[data-arb-theme="clean-light"] .admin-portal .admin-mobile-nav-backdrop { background: rgba(16, 33, 26, .28) !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .admin-mobile-nav-trigger :is(.admin-mobile-nav-trigger-icon) { color: #075d35 !important; }
+:root[data-arb-theme="clean-light"] .admin-portal .admin-mobile-nav-backdrop { background: rgba(2, 45, 29, .28) !important; }
 
 /* ---------------------------------------------------------------------------
    17. Administrator operations workspace (admin-operations.css) — the metric,
@@ -446,95 +535,116 @@
 :root[data-arb-theme="clean-light"] .admin-ops-page { color: #17212b !important; }
 :root[data-arb-theme="clean-light"] .admin-ops-heading h1,
 :root[data-arb-theme="clean-light"] .admin-ops-panel-head h2 { color: #101820 !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-heading p { color: #53616c !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-kicker { color: #087344 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-heading p { color: #596873 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-kicker { color: #075d35 !important; }
 :root[data-arb-theme="clean-light"] :is(
   .admin-ops-meta-line, .admin-ops-subtle, .admin-ops-bar-column,
   .admin-ops-bar-column small, .admin-ops-bar-column span,
   .admin-ops-table td:first-child small, .admin-ops-table-empty,
   .admin-ops-entry-type
-+) { color: #5c6873 !important; }
++) { color: #596873 !important; }
 :root[data-arb-theme="clean-light"] :is(.admin-ops-metric, .admin-ops-panel, .admin-ops-export-card, .admin-ops-metric:after) {
   background: #ffffff !important;
   background-image: none !important;
-  border-color: #e3e9e6 !important;
+  border-color: #cdd8d2 !important;
 }
-:root[data-arb-theme="clean-light"] .admin-ops-metric:after { border-color: rgba(8, 107, 59, .12) !important; }
-:root[data-arb-theme="clean-light"] :is(.admin-ops-metric-label, .admin-ops-metric small) { color: #5c6873 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-metric:after { border-color: rgba(8, 122, 67, .14) !important; }
+:root[data-arb-theme="clean-light"] :is(.admin-ops-metric-label, .admin-ops-metric small) { color: #596873 !important; }
 :root[data-arb-theme="clean-light"] .admin-ops-metric strong { color: #101820 !important; }
-:root[data-arb-theme="clean-light"] :is(.admin-ops-metric-icon, .admin-ops-note > svg, .admin-ops-export-icon) { color: #087344 !important; }
+:root[data-arb-theme="clean-light"] :is(.admin-ops-metric-icon, .admin-ops-note > svg, .admin-ops-export-icon) { color: #087a43 !important; }
 :root[data-arb-theme="clean-light"] .admin-ops-note {
   background: #f7f9fb !important;
-  border-color: #dfe5ea !important;
-  color: #53616c !important;
+  border-color: #c8d1d9 !important;
+  color: #46545f !important;
 }
 :root[data-arb-theme="clean-light"] .admin-ops-note strong { color: #17212b !important; }
 :root[data-arb-theme="clean-light"] :is(.admin-ops-empty) {
-  background: #fafbfc !important;
-  border-color: #dfe5ea !important;
-  color: #74818a !important;
+  background: #f7f9fb !important;
+  border-color: #c8d1d9 !important;
+  color: #596873 !important;
 }
 :root[data-arb-theme="clean-light"] .admin-ops-empty.error {
-  background: #fcedec !important;
-  border-color: #e6b6b1 !important;
-  color: #ad322a !important;
+  background: #fce8e7 !important;
+  border-color: #e7b7b4 !important;
+  color: #a52e29 !important;
 }
 :root[data-arb-theme="clean-light"] .admin-ops-status {
   background: #f5f8f6 !important;
-  border-color: #e3e9e6 !important;
-  color: #53616c !important;
+  border-color: #cdd8d2 !important;
+  color: #46545f !important;
 }
-:root[data-arb-theme="clean-light"] .admin-ops-status.good { background: #e8f5ec !important; border-color: #b8dcc4 !important; color: #087344 !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-status.watch { background: #fff5d8 !important; border-color: #e4c66c !important; color: #956600 !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-status.high { background: #fcedec !important; border-color: #e6b6b1 !important; color: #ad322a !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-table .amount-positive { color: #087344 !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-table .amount-negative { color: #ad322a !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-status.good { background: #ddf0e4 !important; border-color: #9ccdae !important; color: #075d35 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-status.watch { background: #fff1c2 !important; border-color: #ddb64d !important; color: #805600 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-status.high { background: #fce8e7 !important; border-color: #e7b7b4 !important; color: #a52e29 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-table .amount-positive { color: #075d35 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-table .amount-negative { color: #a52e29 !important; }
 :root[data-arb-theme="clean-light"] .admin-ops-table td:first-child strong { color: #17212b !important; }
 :root[data-arb-theme="clean-light"] .admin-ops-export-card strong { color: #17212b !important; }
-:root[data-arb-theme="clean-light"] :is(.admin-ops-export-card p, .admin-ops-export-card small) { color: #53616c !important; }
-:root[data-arb-theme="clean-light"] .admin-ops-export-icon { background: #e9f5ed !important; border-color: #b8dcc4 !important; }
+:root[data-arb-theme="clean-light"] :is(.admin-ops-export-card p, .admin-ops-export-card small) { color: #596873 !important; }
+:root[data-arb-theme="clean-light"] .admin-ops-export-icon { background: #ddf0e4 !important; border-color: #9ccdae !important; }
 
 /* Operations buttons: white secondary, deep-green selected. */
 :root[data-arb-theme="clean-light"] .admin-ops-button {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #d6dfda !important;
-  color: #243b2e !important;
+  border: 1px solid #aebdb4 !important;
+  color: #183b2a !important;
+  font-weight: 700 !important;
+  /* index.css leaves a teal glow + translucent white inset from the dark skin;
+     replace it with a controlled, on-brand shadow (§6/§10). */
+  box-shadow: 0 4px 12px rgba(5, 98, 53, .14) !important;
 }
 :root[data-arb-theme="clean-light"] .admin-ops-button:hover:not(:disabled) {
-  background: #f1f7f3 !important;
-  border-color: #c7dbce !important;
+  background: #eaf3ed !important;
+  border-color: #9ccdae !important;
+  box-shadow: 0 6px 16px rgba(5, 98, 53, .18) !important;
 }
 :root[data-arb-theme="clean-light"] .admin-ops-button.is-active {
-  background: linear-gradient(110deg, #087a43, #034e2e) !important;
-  background-image: linear-gradient(110deg, #087a43, #034e2e) !important;
-  border-color: #086b3b !important;
+  background: linear-gradient(110deg, #087a43 0%, #034d2d 100%) !important;
+  background-image: linear-gradient(110deg, #087a43 0%, #034d2d 100%) !important;
+  border-color: #056235 !important;
   color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(5, 98, 53, .20) !important;
 }
 
 /* Mining/ASIC personal-engine preview (admin-operations.css). */
 :root[data-arb-theme="clean-light"] .am-personal-engine {
   background: #ffffff !important;
   background-image: none !important;
-  border-color: #e3e9e6 !important;
+  border-color: #cdd8d2 !important;
 }
 :root[data-arb-theme="clean-light"] .am-engine-readout {
   background: #ffffff !important;
   background-image: none !important;
-  border-color: #e3e9e6 !important;
+  border-color: #cdd8d2 !important;
 }
 :root[data-arb-theme="clean-light"] .am-engine-readout > strong { color: #101820 !important; }
-:root[data-arb-theme="clean-light"] .am-engine-readout > strong small { color: #087344 !important; }
-:root[data-arb-theme="clean-light"] .am-engine-power-label { color: #5c6873 !important; }
-:root[data-arb-theme="clean-light"] .am-engine-readout dt { color: #5c6873 !important; }
-:root[data-arb-theme="clean-light"] .am-engine-readout dd { color: #27343c !important; }
-:root[data-arb-theme="clean-light"] .am-engine-readout dl div { border-color: #edf0ef !important; }
-:root[data-arb-theme="clean-light"] .am-engine-readout > p { color: #5c6873 !important; }
+:root[data-arb-theme="clean-light"] .am-engine-readout > strong small { color: #075d35 !important; }
+:root[data-arb-theme="clean-light"] .am-engine-power-label { color: #596873 !important; }
+:root[data-arb-theme="clean-light"] .am-engine-readout dt { color: #596873 !important; }
+:root[data-arb-theme="clean-light"] .am-engine-readout dd { color: #26333d !important; }
+:root[data-arb-theme="clean-light"] .am-engine-readout dl div { border-color: #e3e9e6 !important; }
+:root[data-arb-theme="clean-light"] .am-engine-readout > p { color: #596873 !important; }
 :root[data-arb-theme="clean-light"] .am-engine-error {
-  background: #fcedec !important;
-  border-color: #e6b6b1 !important;
-  color: #ad322a !important;
+  background: #fce8e7 !important;
+  border-color: #e7b7b4 !important;
+  color: #a52e29 !important;
 }
+
+/* ---------------------------------------------------------------------------
+   10. Remove accidental faded styling: standard enabled Clean Light surfaces
+   and controls render at full opacity (§10).
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  .settings-card, .customer-panel, .customer-ledger-panel, .customer-workspace-card,
+  .customer-activity-panel, .customer-investment-card, .customer-package-card,
+  .customer-opportunity, .rich-opportunity, .customer-metric-grid > div, .customer-quick-feature,
+  .customer-quick-tile, .admin-control-card, .admin-table-card, .admin-ops-panel, .admin-ops-metric,
+  .am-panel, .connector-card
+) { opacity: 1 !important; }
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  input, select, textarea, button, a, [role="button"]
+):not(:disabled):not([aria-disabled="true"]) { opacity: 1 !important; }
 
 /* ---------------------------------------------------------------------------
    15 + 16. Focus ring + icon colour discipline.
@@ -542,6 +652,6 @@
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   button, a, input, select, textarea, [role="button"], [tabindex]:not([tabindex="-1"])
 ):focus-visible {
-  outline: 2px solid #087344 !important;
+  outline: 2px solid #087a43 !important;
   outline-offset: 2px !important;
 }

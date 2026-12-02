@@ -1,3 +1,42 @@
+## 2026-12-02 (fix / theme) — Clean Light contrast-correction override
+
+Owner: the first Clean Light pass rendered **too washed-out** (pale cards, near-invisible borders, grey text, weak
+shadows, translucent controls). Pasted a new **inline override spec** ("Contrast Correction & Visual Fidelity Override",
+§1–§17) whose exact colour values supersede the earlier master file. The master instruction file was deleted
+(`ee7d32eb`). **Visual-design only** — no structure, routes, content, auth, API, business logic or other themes changed.
+
+- **Palette raised to the override baseline** (`client/src/theme-system.css`): canvas/surface `#ffffff`,
+  sunken `#f7f9fb`, border `#cdd8d2`, border-strong `#c8d1d9`, text `#17212b`, soft `#26333d`, muted `#596873`,
+  accent `#087a43`, accent-soft `#ddf0e4`, gold `#e3b331`, info `#155b88`, warning `#805600`, danger `#a52e29`,
+  decorative `#022d1d`, focus-ring `#087a43`.
+- **`client/src/clean-light-theme.css`** — full component presentation rewritten to the override: solid white cards
+  (`#ffffff`, `opacity:1`, `1px #cdd8d2`, `14px`, `0 5px 16px rgba(20,45,32,.10)`), green/gold/dark-premium cards,
+  charcoal type scale (titles 28–34px/750–800, metric values 22–28px/750–800, labels 11–13px/650–700), high-contrast
+  inputs (`#f1f4f7` / `#c8d1d9` / focus `#087a43` + `3px rgba(8,122,67,.16)` ring), strong green/gold/dark buttons,
+  saturated status badges, white sidebar with white-text deep-green active state.
+- **`client/src/theme-system.css`** — Clean Light auth + `--ux-*` bridge migrated to the new tokens; swatch synced.
+- **`client/src/customer-theme-overrides.css`** — §7 sidebar active `linear-gradient(110deg,#087a43,#034526)` +
+  `#056235` border + `0 4px 12px rgba(5,98,53,.18)`; §8 category tab selected `#056235`; `--fc-*` card vars pinned to
+  solid white / `#cdd8d2` edges; hero panels white with `#cdd8d2`.
+- **`client/src/customer-reference.css`** — Clean Light hero override → `linear-gradient(110deg,#ffffff,#f7f9fb)` /
+  `#cdd8d2`.
+- **`client/src/admin-operations.css`** — admin-ops metric/panel/export shadow → `0 5px 16px rgba(20,45,32,.10)`.
+- **Faded-surface root cause fixed** — `portal-design-pass4.css` derives `--arb-border-card` (82%-alpha) and
+  `--arb-shadow-elevated` (white shadow) via `color-mix` on the canvas; on a white canvas both vanish.
+  `clean-light-theme.css` now pins `--arb-border-card:#cdd8d2`, `--arb-shadow-elevated:0 5px 16px rgba(20,45,32,.10)`
+  and the `--trade-*` surfaces, so trade/admin panels render solid. `.admin-ops-button` teal glow + translucent white
+  inset (index.css) replaced with a controlled on-brand shadow. Metric icon chips de-translucenced (solid green/gold).
+- **Rendered verification** (Playwright, my built CSS served by route interception so the stale deployment cannot mask
+  it) — Customer: header white/`#cdd8d2`, rail white/text `#34434d`, panel white/14px/`rgba(20,45,32,.1) 0 5px 16px`,
+  input `#f1f4f7`/`#c8d1d9`/10px, active tab `rgb(5,98,53)` white text 7.49:1, h1 `#101820` 17.89:1. Admin: rail white
+  10.21:1, ops metric/panel white/`#cdd8d2`/`0 5px 16px rgba(20,45,32,.1)`, ops button white/`#aebdb4`/domain-green
+  shadow. Desktop 1154×1536 + mobile 390×844 captured; mobile `overflowing:false`.
+- **Docs** — `docs/theme1-palette.json` derived block + `docs/theme-previews/03-clean-light.svg` re-synced.
+- **Checks** — `pnpm check` exit 0; `pnpm vitest run server/design-system-contract.test.ts` 29/29 passed;
+  `pnpm build:static` exit 0.
+- **Limitation** — the sandbox model cannot render image pixels, so "visual inspection" is rendered-DOM computed-style
+  inspection plus saved screenshots (`/workspace/shots/{customer,admin}-{desktop,mobile}.png`), not by eye on pixels.
+
 ## 2026-12-02 (fix / theme) — Clean Light aligned to the master instruction file
 
 Owner: "make the design exactly like this — follow `ARBITRADE_CLEAN_LIGHT_THEME_MASTER_INSTRUCTIONS.md` from
