@@ -784,7 +784,6 @@
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(input, select, textarea)::placeholder {
   color: #596E69 !important;
-  opacity: 1 !important;
 }
 :root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
@@ -1047,3 +1046,8 @@
   border-color: #DAE3E3 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-modal-body { background-color: #FDFDFE !important; }
+
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary-tile:first-child .tb-summary-icon,
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary-tile:first-child .tb-summary-icon svg {
+  color: #D8A028 !important;
+}
