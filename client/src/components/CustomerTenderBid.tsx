@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { startTenderLiveRefresh } from "@/lib/tender-live-refresh";
 import "./tender-bid.css";
+import "./tender-bid-reference.css";
 import { SectorArt } from "./SectorArt";
 import { countryName, flagFor } from "@shared/country-options";
 import { getPageCount, paginateItems } from "@/trading-catalogue-pagination";
@@ -454,12 +455,17 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
 
   const openDetail = (tender: Tender) => { setBidFeedback(null); setOpenId(tender.id); };
 
-  return <div className="arb-page portal-page tb-desk">
-    <div className="portal-page-top">
-      <div>
-        <div className="eyebrow">Competitive allocations</div>
+  return <div className="arb-page portal-page tb-desk tb-reference-layout">
+    <div className="portal-page-top tb-reference-hero">
+      <div className="tb-reference-hero-copy">
+        <div className="eyebrow">Competitive allocations <span className="tb-reference-eyebrow-line"/></div>
         <h1>Tender Bid</h1>
-        <p>Browse live government and private-sector tenders collected from official procurement portals and published sources, with the contract value, bidding window and expected payment date for each.</p>
+        <p>Browse live government and private-sector tenders collected from official procurement portals and published sources, with contract value, bidding windows and expected payment dates in one trusted workspace.</p>
+        <div className="tb-reference-trust"><span><ShieldCheck size={14}/> Verified source links</span><span><span className="tb-reference-live-dot"/> Live catalogue</span></div>
+      </div>
+      <div className="tb-reference-city" aria-hidden="true">
+        <span className="tb-city-building tb-city-building-a"/><span className="tb-city-building tb-city-building-b"/><span className="tb-city-building tb-city-building-c"/><span className="tb-city-building tb-city-building-d"/>
+        <span className="tb-city-growth"><span/><span/><span/><span/></span>
       </div>
       <span className="admin-live-chip"><span className="pulse"/> Live tender feeds</span>
     </div>
