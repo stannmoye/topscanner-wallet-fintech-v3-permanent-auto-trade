@@ -1342,3 +1342,65 @@
   backdrop-filter: blur(5px) !important;
   -webkit-backdrop-filter: blur(5px) !important;
 }
+
+
+/* CLEAN LIGHT overlay sizing across phone, tablet, laptop and desktop.
+   The drawer/scrim is a mobile-tablet interaction only; never leave a
+   viewport-sized layer active on wider desktop layouts. */
+:root[data-arb-theme="clean-light"] .customer-portal .customer-primary-menu-scrim {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100vw !important;
+  height: auto !important;
+  min-height: 0 !important;
+  inset: 66px 0 0 0 !important;
+  bottom: 0 !important;
+  touch-action: manipulation !important;
+}
+
+@media (min-width: 901px) {
+  :root[data-arb-theme="clean-light"] .customer-portal .customer-primary-menu-scrim {
+    display: none !important;
+    pointer-events: none !important;
+  }
+}
+
+@media (max-width: 900px) {
+  :root[data-arb-theme="clean-light"] .customer-portal .customer-primary-menu-scrim {
+    display: block !important;
+    position: fixed !important;
+    inset: 66px 0 0 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: calc(100vh - 66px) !important;
+    min-height: calc(100dvh - 66px) !important;
+    max-height: none !important;
+  }
+
+  :root[data-arb-theme="clean-light"] .customer-portal .customer-primary-rail {
+    box-sizing: border-box !important;
+    max-height: calc(100vh - 66px) !important;
+    max-height: calc(100dvh - 66px) !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+}
+
+@media (max-width: 600px) {
+  :root[data-arb-theme="clean-light"] .customer-portal .customer-primary-menu-scrim {
+    inset-block-start: 66px !important;
+    min-height: calc(100vh - 66px) !important;
+    min-height: calc(100dvh - 66px) !important;
+  }
+
+  :root[data-arb-theme="clean-light"] .customer-portal .customer-primary-rail {
+    width: min(278px, 86vw) !important;
+    max-width: 86vw !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-arb-theme="clean-light"] .customer-portal .customer-primary-rail {
+    transition: none !important;
+  }
+}
