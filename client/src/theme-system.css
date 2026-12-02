@@ -1678,3 +1678,59 @@
 :root[data-arb-theme="clean-light"] :is(.cm-dashboard-frame, .admin-mining) .cm-mining-core-canvas {
   filter: invert(1) hue-rotate(180deg) saturate(.82);
 }
+
+
+/* Mining engine palette follows every published theme. The outer engine frame
+   and all nested surfaces use the semantic tokens above; this maps the pixels
+   of the animated canvas to each theme without changing its animation or size. */
+:root[data-arb-theme="original"] :is(.cm-dashboard-frame, .admin-mining) .cm-mining-core-canvas {
+  filter: none;
+}
+:root[data-arb-theme="midnight-premium"] :is(.cm-dashboard-frame, .admin-mining) .cm-mining-core-canvas {
+  filter: hue-rotate(18deg) saturate(.92) brightness(.92);
+}
+:root[data-arb-theme="clean-light"] :is(.cm-dashboard-frame, .admin-mining) .cm-mining-core-canvas {
+  filter: invert(1) hue-rotate(180deg) saturate(.82);
+}
+:root[data-arb-theme="emerald-finance"] :is(.cm-dashboard-frame, .admin-mining) .cm-mining-core-canvas {
+  filter: hue-rotate(300deg) saturate(.9) brightness(.94);
+}
+:root[data-arb-theme="aurora-modern"] :is(.cm-dashboard-frame, .admin-mining) .cm-mining-core-canvas {
+  filter: hue-rotate(28deg) saturate(1.08) brightness(.96);
+}
+:root[data-arb-theme="gold-luxe"] :is(.cm-dashboard-frame, .admin-mining) .cm-mining-core-canvas {
+  filter: sepia(.28) hue-rotate(350deg) saturate(.92) brightness(.94);
+}
+
+/* Catch additional nested mining containers/cards from feature extensions:
+   theme their borders and typography without flattening buttons, badges,
+   charts, or the engine's individually styled visual elements. */
+:root[data-arb-theme] .cm-dashboard-frame :is(
+  .cm-top-grid > *, .cm-side-stack > *, .cm-dashboard-main > *,
+  .cm-boost-card, .cm-boost-readout, .cm-boost-details, .cm-factory-label,
+  .cm-engine-status, .cm-engine-stats, .cm-engine-readouts, .cm-hash-panel,
+  .cm-wallet-panel, .cm-package-carousel, .cm-package-art, .cm-package-price,
+  .cm-package-actions, .cm-analytics-heading, .cm-analytics-kpis,
+  .cm-analytics-body, .cm-analytics-bars, .cm-analytics-goal-facts,
+  .cm-history-table, .cm-history-empty, .cm-compare-bar, .cm-compare-table,
+  .cm-buy-summary, .cm-buy-terms, .cm-swap-panel, .cm-conversion-panel
+) {
+  border-color: var(--arb-color-border) !important;
+}
+:root[data-arb-theme] .admin-mining :is(
+  .am-engine, .am-engine-frame, .am-engine-stats, .am-engine-metrics,
+  .am-engine-status, .am-toolbar, .am-filter-bar, .am-detail-panel,
+  .am-detail-card, .am-summary, .am-summary-card, .am-table,
+  .am-table thead, .am-table tbody tr, .am-pagination, .am-log-entry
+) {
+  color: var(--arb-color-text) !important;
+  border-color: var(--arb-color-border) !important;
+}
+:root[data-arb-theme] .admin-mining :is(
+  .am-engine, .am-engine-frame, .am-detail-panel, .am-detail-card,
+  .am-summary, .am-summary-card, .am-filter-bar, .am-toolbar,
+  .am-table-wrap, .am-log-entry
+) {
+  background-color: var(--arb-color-surface) !important;
+  background-image: none !important;
+}
