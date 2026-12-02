@@ -1,3 +1,27 @@
+## 2026-12-03 (fix / theme) — Clean Light "white sheet" overlay covering the portal
+
+Owner: "There is a white thing covering the page, currently we are on the white theme … login and check what is covering
+the page from showing." Root-caused on the live build (`https://stan.prod.page/customer`, Clean Light active).
+
+- **Cause** — the deployed main bundle carried `:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal,
+  .arb-page) { color:#101820 !important; background-color:#ffffff !important; }`. Every slide menu and its portal
+  (`CustomerSlideMenu`, admin slide layer) render elements that carry the shared **`.arb-page`** class and are
+  `position:fixed; inset:0` full-viewport layers with `pointer-events:none` (drawer at z-index 70, portal at
+  `z-index:2147483000`). So while the drawer was **closed** the rule painted an opaque white full-viewport sheet over all
+  portal content — the "white thing".
+- **Fix** — `client/src/clean-light-theme.css` (~line 1050): added mandatory
+  `:not(.admin-slide-layer, .customer-slide-layer, .customer-slide-portal, .admin-slide-portal-layer)` to that rule, so
+  the page stays white but the closed overlay layers no longer paint white. Overlay layers keep their own transparent /
+  backdrop backgrounds.
+- **Evidence** — with Playwright against the live build (runtime-removal of the offending rule): `slideLayerBg`
+  `rgb(255,255,255)` → `rgba(0,0,0,0)`; screenshot near-white pixels **94.2% → 14.2%**; real content pixels returned
+  (dark greens). Authored by `probe-cover3.cjs` / `probe-owner.cjs` / `verify-cover-fix.cjs` (confirmed the rule lives in
+  the main `index-*.css`, i.e. source `clean-light-theme.css`, not the customer-lazy chunks).
+- **Commit** — `c8ed4bbc` (pushed to `main`). Live site reflects it only after the owner redeploys. Clean Light renders
+  only when `data-arb-theme="clean-light"` is active (published policy left unchanged per owner choice).
+- **Blocked here** — local `pnpm check` / `pnpm test` / `pnpm build` are not runnable in this sandbox (disk full,
+  `node_modules` uninstalled); change is CSS-only and scoped to Clean Light.
+
 ## 2026-12-03 (feat / sector art) — ~1,000-concept vocabulary + BM25 matcher (Stage 8)
 
 Owner: "we will start with 1000 things or words … Then we will download images of this words, not really including people
