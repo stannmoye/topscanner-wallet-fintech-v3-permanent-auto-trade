@@ -1,3 +1,34 @@
+## 2026-12-02 (fix / theme) — Clean Light backgrounds aligned to `theme1.png`
+
+Owner: "get this design just the way the image appears with the color and background colors only not be structure …
+the exact background colors … for clean light theme."
+
+Reference: `theme1.png` (repo root). Colour/background fidelity only — **no structural change** (clip-path, spacing,
+radii, border widths untouched).
+
+- **Diagnosis** — the live forced-Clean-Light render used a grey-blue canvas `#f4f6fa` plus green-tinted surface
+  gradients (facet `--fc-fill`/`--fc-glow`, portal/main radials), and the hard-coded dark `--wb-bg:#07111f`
+  `html`/`body` from `index.css` leaked through. The reference is a **near-white** canvas (`#fefefe`/`#fcfcfe`,
+  ~79% light) with neutral white cards, a soft blue-grey recess `#f4f6fa`, and forest green used **only as an accent**
+  (green-tint ≈ 4.8% of light pixels).
+- **`client/src/theme-system.css`** — Clean-Light tokens: canvas `#f7f8fc`, surface `#ffffff`, surface-raised
+  `#fbfcfe`, surface-sunken `#f4f6fa`, border `#e5eaf2`, border-strong `#d3dce6`; legacy bridge (`--ux-*`, `--bg/--panel2/--line`)
+  remapped to match; new Clean-Light-only root rule pins `html`/`body` to the near-white canvas so the dark wallet-brand
+  background cannot leak; swatch updated to `#f7f8fc`/`#e5eaf2`.
+- **`client/src/customer-theme-overrides.css`** — cards/rail/inputs/table borders to `#e5eaf2` / `#d3dce6`; zebra row
+  `#f4f6fa`; appended a "theme1.png background fidelity" block that flattens `.portal-main`/`.customer-portal` to the
+  near-white canvas, forces shared gradient cards to white, and retunes facet `--fc-*` fill/glow/rim/hi tokens (no green wash).
+- **`docs/theme1-palette.json`** — derived canvas/surface/raised/sunken/border/border-strong values synced.
+- **`docs/theme-previews/03-clean-light.svg`** — canvas `#f7f8fc`, sidebar `#fbfcfe`, recess `#f4f6fa`, borders `#e5eaf2`.
+- **Verification** — Playwright against the live logged-in portal (forced `data-arb-theme="clean-light"`): tokens resolve to
+  the new values, `html`/`body`/`.customer-portal`/`.portal-main` = `rgb(247,248,252)`, cards = `rgb(255,255,255)`, no
+  gradient images; light-pixel share rose 79%→92%, green-tint fell to ~2%. WCAG AA re-checked manually (text 16.2/17.2,
+  soft 8.3/8.8, muted 5.3/5.7, accent 11.5/12.2 on canvas/surface) — all pass. `server/design-system-contract.test.ts`
+  was **not** run here (repo `node_modules` absent); re-run `pnpm test` in a provisioned env.
+- **Deploy** — committed `9cfcd004` on `main`. Live bundle `index-CxjHtHIh.css` still holds the old hex, so
+  `stan.prod.page` only reflects this after the manual **Full production release** workflow (`workflow_dispatch`) is run.
+- **Next** — trigger the release workflow, then re-confirm the live customer portal visually.
+
 ## 2026-12-02 (feat / sector art) — 9,942 real-photo sector library (Stage 5 of the theme + sector-art programme)
 
 Owner: "You used icons not real photo images use real photo images."
