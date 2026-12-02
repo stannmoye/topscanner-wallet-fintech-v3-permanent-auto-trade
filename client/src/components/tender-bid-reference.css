@@ -72,7 +72,13 @@
 .tb-reference-layout .tb-summary-tile strong { font-size:1.35rem; font-weight:800; }
 .tb-reference-layout .tb-summary-icon { width:36px; height:36px; border-radius:11px; background:#fff; color:#087a43; border-color:#b8ddc7; }
 .tb-reference-layout .tb-summary-tile:first-child .tb-summary-icon { background:rgba(255,255,255,.12); color:#e8c34f; border-color:rgba(255,255,255,.16); }
-.tb-reference-layout .tb-filters { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(140px,.9fr) minmax(0,1fr) minmax(0,1fr); gap:10px; padding:13px; border-radius:15px; background:#f3f6f8; border-color:#d6e0e4; }
+.tb-reference-layout .tb-filters { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:9px; padding:13px; border-radius:15px; background:#f3f6f8; border-color:#d6e0e4; }
+.tb-reference-layout .tb-filters > .tb-search { grid-column:1; }
+.tb-reference-layout .tb-filters > .tb-field:nth-of-type(1) { grid-column:2; }
+.tb-reference-layout .tb-filters > .tb-field:nth-of-type(2),
+.tb-reference-layout .tb-filters > .tb-field:nth-of-type(3) { grid-column:1 / -1; }
+.tb-reference-layout .tb-filters > .tb-field:nth-of-type(4),
+.tb-reference-layout .tb-filters > .tb-field:nth-of-type(5) { grid-column:auto; }
 .tb-reference-layout .tb-search { min-width:0; }
 .tb-reference-layout .tb-field { min-width:0; }
 .tb-reference-layout .tb-field select { width:100%; min-width:0; min-height:39px; background:#fff; border-color:#d1dce0; color:#34444d; }
