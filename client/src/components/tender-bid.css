@@ -1018,3 +1018,206 @@
   .tb-reset:active,
   .tb-modal-close:active { transform: none !important; }
 }
+
+/* ============================================================================
+   ARBITRADE — CLEAN LIGHT contrast override for the Tender Bid desk.
+   ----------------------------------------------------------------------------
+   `tender-bid.css` derives every surface from the `--arb-color-*` semantic
+   tokens, and then softens them (a translucent `--tb-well`, 82%-alpha lines).
+   On the Clean Light white canvas that resolved to near-white cards and filters
+   that blurred into the page. This block pins solid, high-contrast values for
+   the Clean Light theme ONLY, so no other theme is affected. Visual only: no
+   layout, content, route or behavioural change.
+   ============================================================================ */
+
+/* Solid token baseline: no translucent wells or half-alpha lines on white. */
+:root[data-arb-theme="clean-light"] .tb-desk {
+  --tb-surface: #ffffff;
+  --tb-surface-2: #ffffff;
+  --tb-line: #c7d2cb;
+  --tb-line-soft: #d6dfd9;
+  --tb-accent-line: #9ccdae;
+  --tb-info-line: #b6d2e6;
+  --tb-white: #101820;
+  --tb-muted: #46545f;
+  --tb-accent: #087a43;
+  --tb-info: #155b88;
+  --tb-warning: #805600;
+  --tb-danger: #a52e29;
+  --tb-tint-weak: #f1f4f7;
+  --tb-tint: #eaf3ed;
+  --tb-well: #f1f4f7;
+}
+
+/* Cards: solid white, defined edge, controlled shadow, dark crisp text. */
+:root[data-arb-theme="clean-light"] .tb-desk .tb-card {
+  background: #ffffff !important;
+  border: 1px solid #c7d2cb !important;
+  box-shadow: 0 5px 16px rgba(20, 45, 32, .10) !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-card-title {
+  color: #101820 !important;
+  font-weight: 700;
+}
+:root[data-arb-theme="clean-light"] .tb-desk :is(.tb-card-meta, .tb-card-dates, .tb-multi-source) {
+  color: #46545f !important;
+}
+
+/* Contract figures: solid recessed wells with bold, dark values. */
+:root[data-arb-theme="clean-light"] .tb-desk .tb-card-figures > div {
+  background: #f1f4f7 !important;
+  border-color: #c7d2cb !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-card-figures strong { color: #101820 !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-card-figures :is(small, em) { color: #46545f !important; }
+
+/* Filters and search: defined, solid, recessed surfaces. */
+:root[data-arb-theme="clean-light"] .tb-desk .tb-filters {
+  background: #f1f4f7 !important;
+  border: 1px solid #c7d2cb !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-search {
+  background: #f1f4f7 !important;
+  border: 1px solid #c7d2cb !important;
+  color: #46545f !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk select,
+:root[data-arb-theme="clean-light"] .tb-desk input {
+  background: #f1f4f7 !important;
+  color: #101820 !important;
+  border: 1px solid #c7d2cb !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-search input { background: transparent !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-field > span,
+:root[data-arb-theme="clean-light"] .tb-desk .eyebrow { color: #34434d !important; }
+
+/* Ghost controls and the on/off toggle. */
+:root[data-arb-theme="clean-light"] .tb-desk :is(.tb-toggle, .tb-refresh, .tb-reset) {
+  background: #ffffff !important;
+  color: #26333d !important;
+  border: 1px solid #c7d2cb !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-toggle.is-on {
+  background: #087a43 !important;
+  border-color: #056235 !important;
+  color: #ffffff !important;
+}
+
+/* Status and source badges: solid, coloured, readable. */
+:root[data-arb-theme="clean-light"] .tb-desk .tb-status {
+  background: #f1f4f7 !important; border-color: #c7d2cb !important; color: #46545f !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-status-open {
+  background: #ddf0e4 !important; border-color: #9ccdae !important; color: #075d35 !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-status-closing {
+  background: #fff1c2 !important; border-color: #ddb64d !important; color: #805600 !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-status-upcoming {
+  background: #eaf4fc !important; border-color: #b6d2e6 !important; color: #155b88 !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-status-awarded {
+  background: #eaf0ed !important; border-color: #c7d2cb !important; color: #26333d !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-source-badge {
+  background: #f1f4f7 !important; border-color: #c7d2cb !important; color: #46545f !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-source-badge.is-government {
+  background: #eaf4fc !important; border-color: #b6d2e6 !important; color: #155b88 !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-source-badge.is-private {
+  background: #ddf0e4 !important; border-color: #9ccdae !important; color: #075d35 !important;
+}
+
+/* Actions: strong green primary, solid green secondary, defined margins. */
+:root[data-arb-theme="clean-light"] .tb-desk :is(.tb-view, .tb-page-btn) {
+  background: #ddf0e4 !important; border-color: #9ccdae !important; color: #075d35 !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-commit {
+  background: #087a43 !important; border-color: #056235 !important; color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(5, 98, 53, .18) !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-commit:hover:not(:disabled) {
+  background: #056235 !important; color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(5, 98, 53, .26) !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-bid-button {
+  background: #087a43 !important; border-color: #056235 !important; color: #ffffff !important;
+  box-shadow: 0 4px 13px rgba(5, 98, 53, .20) !important;
+}
+
+/* Summary tiles: a high-contrast financial board, each range its own colour. */
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary-tile {
+  box-shadow: 0 5px 16px rgba(20, 45, 32, .10) !important;
+}
+/* 1 · Published tenders — deep forest green. */
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(1) {
+  background: linear-gradient(135deg, #075a36, #022d1d) !important;
+  border-color: #056235 !important; color: #ffffff !important;
+  box-shadow: 0 7px 20px rgba(2, 45, 29, .22) !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(1) :is(small, strong) { color: #ffffff !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(1) .tb-summary-icon {
+  background: #022d1d !important; border-color: #087a43 !important; color: #e3b331 !important;
+}
+/* 2 · Open for bidding — strong green tint. */
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(2) {
+  background: #d9eddf !important; border-color: #8fc5a2 !important; color: #123a25 !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(2) :is(small, strong) { color: #123a25 !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(2) .tb-summary-icon {
+  background: #ffffff !important; border-color: #8fc5a2 !important; color: #087a43 !important;
+}
+/* 3 · Closing within 24 hours — gold accent. */
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(3) {
+  background: #fff1c2 !important; border-color: #ddb64d !important; color: #805600 !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(3) :is(small, strong) { color: #805600 !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(3) .tb-summary-icon {
+  background: #ffffff !important; border-color: #ddb64d !important; color: #a97508 !important;
+}
+/* 4 · Closing within 7 days — bright white. */
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(4) {
+  background: #ffffff !important; border-color: #c7d2cb !important;
+}
+/* 5 · Closing within 1 month — professional blue. */
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(5) {
+  background: #eaf4fc !important; border-color: #b6d2e6 !important; color: #155b88 !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(5) :is(small, strong) { color: #155b88 !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(5) .tb-summary-icon {
+  background: #ffffff !important; border-color: #b6d2e6 !important; color: #155b88 !important;
+}
+/* 6 · Your bids — bright white. */
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(6) {
+  background: #ffffff !important; border-color: #c7d2cb !important;
+}
+/* Selected range: a clear ring in the tile's own text colour. */
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile.is-selected {
+  box-shadow: inset 0 0 0 2px currentColor, 0 6px 16px rgba(5, 98, 53, .20) !important;
+}
+
+/* Modal: a real dark scrim and a solid white panel. */
+:root[data-arb-theme="clean-light"] .tb-desk .tb-modal-backdrop {
+  background: rgba(16, 24, 32, .55) !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-modal {
+  background: #ffffff !important;
+  border-color: #9ccdae !important;
+  box-shadow: 0 24px 60px rgba(2, 45, 29, .28) !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-modal-head { border-bottom-color: #c7d2cb !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-modal-head h2 { color: #101820 !important; }
+:root[data-arb-theme="clean-light"] .tb-desk :is(.tb-modal-sub, .tb-modal-block h3) { color: #46545f !important; }
+:root[data-arb-theme="clean-light"] .tb-desk :is(.tb-modal-summary, .tb-modal-description, .tb-modal-facts dd) { color: #17212b !important; }
+:root[data-arb-theme="clean-light"] .tb-desk :is(.tb-modal-figures > div, .tb-modal-facts > div, .tb-modal-description) {
+  background: #f1f4f7 !important; border-color: #c7d2cb !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-modal-figures strong { color: #101820 !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-modal-figures :is(small, em) { color: #46545f !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-modal-close {
+  background: #ffffff !important; border-color: #c7d2cb !important; color: #26333d !important;
+}
+:root[data-arb-theme="clean-light"] .tb-desk .tb-flag {
+  filter: drop-shadow(0 1px 1px rgba(2, 45, 29, .35)) !important;
+}
