@@ -994,3 +994,191 @@
 :root[data-arb-theme="clean-light"] .customer-portal .customer-header-scanner .customer-exchange-scanner__compact-count {
   color: #34434d !important;
 }
+
+
+/* ==========================================================================
+   CLEAN LIGHT — sharper page-wide colour definition
+   White remains the page canvas. Panels, cards and interactive states use
+   clearer neutral/green/blue/gold separation, with stronger readable text.
+   This entire pass is isolated to Clean Light and does not alter layout.
+   ========================================================================== */
+:root[data-arb-theme="clean-light"] {
+  --arb-color-canvas: #ffffff;
+  --arb-color-surface: #ffffff;
+  --arb-color-surface-raised: #f3f6f4;
+  --arb-color-surface-sunken: #eaf0ec;
+  --arb-color-border: #aebdb4;
+  --arb-color-border-strong: #82968a;
+  --arb-color-text: #101820;
+  --arb-color-text-soft: #26343d;
+  --arb-color-text-muted: #4b5b65;
+  --arb-color-accent: #087a43;
+  --arb-color-accent-soft: #d9f0e1;
+  --arb-color-info: #075985;
+  --arb-color-warning: #805000;
+  --arb-color-danger: #a52222;
+  --arb-color-decorative: #174b3a;
+  --arb-color-gold: #d69e00;
+  --arb-focus-ring: #087a43;
+  --ux-ink: #ffffff;
+  --ux-ink-2: #f3f6f4;
+  --ux-surface: #ffffff;
+  --ux-surface-2: #f3f6f4;
+  --ux-surface-3: #eaf0ec;
+  --ux-line: rgba(16, 40, 27, .24);
+  --ux-line-strong: rgba(16, 40, 27, .42);
+  --ux-text: #101820;
+  --ux-text-soft: #26343d;
+  --ux-muted: #4b5b65;
+  --ux-accent: #087a43;
+  --ux-accent-2: #075985;
+  --ux-warning: #805000;
+  --ux-negative: #a52222;
+  --ux-info: #174b3a;
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel2: #f3f6f4;
+  --line: #aebdb4;
+  --muted: #4b5b65;
+  --soft: #26343d;
+  --mint: #087a43;
+  --blue: #075985;
+  --coral: #a52222;
+  --brand-accent: #087a43;
+}
+
+/* Keep the overall page white, but make the portal's structural regions
+   visibly distinct from the canvas. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) {
+  color: #101820 !important;
+  background-color: #ffffff !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  .portal-content, .portal-main, .portal-page, .page-content, .page-shell,
+  .dashboard-content, .dashboard-main, .content-area, .content-shell
+) {
+  color: #101820 !important;
+  background-color: #ffffff !important;
+}
+
+/* Sharper neutral surfaces for the common card/panel families used across
+   customer and administrator pages. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  [class*="card"], [class*="panel"], [class*="widget"], [class*="tile"],
+  [class*="stat"], [class*="summary"], [class*="metric"]
+):not(button):not([class*="button"]):not([class*="badge"]):not([class*="icon"]) {
+  border-color: #b6c4bb !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  .settings-card, .dashboard-card, .stat-card, .metric-card, .summary-card,
+  .content-card, .info-card, .data-card, .feature-card, .wallet-card,
+  .activity-card, .analytics-card, .overview-card, .section-card
+) {
+  background-color: #f5f8f6 !important;
+  background-image: none !important;
+  color: #101820 !important;
+  border: 1px solid #b6c4bb !important;
+  box-shadow: 0 3px 12px rgba(16, 40, 27, .09) !important;
+}
+
+/* Body copy and labels: darker secondary text remains readable on white. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  p, small, label, dt, dd, th, td, .muted, .text-muted, .subtitle,
+  .description, .helper-text, .field-hint, .eyebrow
+) {
+  color: #4b5b65;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  h1, h2, h3, h4, h5, strong, b, .title, .section-title, .card-title
+) {
+  color: #101820;
+}
+
+/* Inputs and selects have a distinct cool-neutral fill and firm boundary. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  input, select, textarea
+) {
+  color: #101820 !important;
+  background: #f3f6f4 !important;
+  border: 1px solid #9eafa4 !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  input, select, textarea
+)::placeholder {
+  color: #596873 !important;
+  opacity: 1 !important;
+}
+
+/* Strong, consistent action colours with high-contrast button text. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  button, .button, [role="button"]
+):not(.secondary):not(.ghost):not(.icon-button):not([aria-disabled="true"]) {
+  border-color: #087a43;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  .primary, .primary-button, .btn-primary, .submit-button, .action-primary
+) {
+  color: #ffffff !important;
+  background: #087a43 !important;
+  border-color: #056536 !important;
+  box-shadow: 0 2px 7px rgba(8, 122, 67, .2) !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  .secondary, .secondary-button, .btn-secondary, .ghost, .icon-button
+) {
+  color: #26343d !important;
+  background: #edf2ee !important;
+  border-color: #aebdb4 !important;
+}
+
+/* Clearer information, success, warning and error backgrounds. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  .success, .alert-success, .status-success, .badge-success, .positive
+) {
+  color: #075d35 !important;
+  background-color: #dff2e5 !important;
+  border-color: #83bd98 !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  .info, .alert-info, .status-info, .badge-info
+) {
+  color: #084c70 !important;
+  background-color: #e2f1fa !important;
+  border-color: #91bfd8 !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  .warning, .alert-warning, .status-warning, .badge-warning
+) {
+  color: #704700 !important;
+  background-color: #fff3cf !important;
+  border-color: #dfbd62 !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  .danger, .error, .alert-danger, .alert-error, .status-error, .badge-danger
+) {
+  color: #8f211d !important;
+  background-color: #ffebe9 !important;
+  border-color: #df9a95 !important;
+}
+
+/* Make table headers and alternating rows easier to scan. */
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  table thead, .table-header, .data-table-header
+) {
+  color: #172a20 !important;
+  background: #e8efea !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  table th, table td
+) {
+  border-color: #c3cec7 !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) table tbody tr:nth-child(even) {
+  background-color: #f5f8f6 !important;
+}
+:root[data-arb-theme="clean-light"] :is(.customer-portal, .admin-portal, .arb-page) :is(
+  button, a, input, select, textarea, [role="button"], [tabindex]:not([tabindex="-1"])
+):focus-visible {
+  outline: 2px solid #087a43 !important;
+  outline-offset: 2px !important;
+}
