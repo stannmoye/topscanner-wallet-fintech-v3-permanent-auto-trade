@@ -700,3 +700,262 @@
 }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__why strong { color: #17212b !important; }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-daily-limit-alert__why p { color: #46545f !important; }
+
+
+/* ==========================================================================
+   CLEAN LIGHT — console and notification surfaces
+   These legacy modules kept their original dark command-deck styling because
+   their component-specific selectors were not included in the earlier light
+   theme pass. Scope every correction to Clean Light only.
+   ========================================================================== */
+
+/* Customer console launcher in the fixed portal header. */
+:root[data-arb-theme="clean-light"] .customer-portal .customer-console-launch {
+  border: 1px solid #b9d5c4 !important;
+  background: linear-gradient(140deg, #ffffff, #f1f6f3) !important;
+  color: #17212b !important;
+  box-shadow: 0 3px 12px rgba(14, 43, 28, .10) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-console-launch::before {
+  background: radial-gradient(120px 46px at 14% 0%, rgba(8, 122, 67, .10), transparent 75%) !important;
+  opacity: 1 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-console-launch:hover,
+:root[data-arb-theme="clean-light"] .customer-portal .customer-console-launch.is-active {
+  border-color: #087a43 !important;
+  background: linear-gradient(140deg, #eaf4ed, #ffffff) !important;
+  color: #075d35 !important;
+  box-shadow: 0 4px 14px rgba(8, 122, 67, .15) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-console-launch-icon {
+  border-color: #b8d5c3 !important;
+  background: linear-gradient(145deg, #e4f1e8, #f7faf8) !important;
+  color: #087a43 !important;
+  box-shadow: none !important;
+}
+:root[data-arb-theme="clean-light"] .customer-console-launch-icon svg {
+  filter: none !important;
+}
+:root[data-arb-theme="clean-light"] .customer-console-launch-copy strong {
+  color: #17212b !important;
+}
+:root[data-arb-theme="clean-light"] .customer-console-launch-copy small {
+  color: #53616c !important;
+}
+:root[data-arb-theme="clean-light"] .customer-console-launch-copy small i {
+  background: #087a43 !important;
+  box-shadow: 0 0 0 2px rgba(8, 122, 67, .12) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-console-launch-arrow {
+  color: #087a43 !important;
+}
+
+/* Customer Transaction Process / live console. */
+:root[data-arb-theme="clean-light"] .customer-portal .console-page {
+  color: #17212b !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-page .portal-page-top :is(h1, h2, h3, strong) {
+  color: #101820 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-page .portal-page-top :is(p, small, .eyebrow) {
+  color: #53616c !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-state-banner {
+  border: 1px solid #b9d5c4 !important;
+  background: #edf6f0 !important;
+  color: #173d29 !important;
+  box-shadow: 0 4px 14px rgba(14, 43, 28, .07) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-state-banner :is(strong, span) {
+  color: #173d29 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-state-banner .pulse {
+  background: #087a43 !important;
+  box-shadow: 0 0 0 3px rgba(8, 122, 67, .12) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-shell {
+  overflow: hidden !important;
+  border: 1px solid #c7d2cb !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  color: #17212b !important;
+  box-shadow: 0 7px 20px rgba(14, 43, 28, .10) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-top {
+  border-bottom: 1px solid #d7e1db !important;
+  background: #f1f5f2 !important;
+  color: #26333d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-top :is(span, b, i) {
+  color: #34434d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-top i {
+  background: #087a43 !important;
+  box-shadow: 0 0 0 3px rgba(8, 122, 67, .12) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-output {
+  background: #ffffff !important;
+  color: #26333d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-loading {
+  color: #53616c !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-error {
+  border-color: #e4b8b5 !important;
+  background: #fff4f3 !important;
+  color: #8f2824 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-event {
+  border-bottom: 1px solid #e5ebe7 !important;
+  background: #ffffff !important;
+  color: #26333d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-event :is(strong, small, em, span) {
+  color: #34434d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-event strong {
+  color: #17212b !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-event small,
+:root[data-arb-theme="clean-light"] .customer-portal .console-event em {
+  color: #53616c !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-event.failed,
+:root[data-arb-theme="clean-light"] .customer-portal .console-event.console-failure {
+  background: #fff5f4 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-cards > div {
+  border: 1px solid #cdd8d2 !important;
+  background: #ffffff !important;
+  color: #26333d !important;
+  box-shadow: 0 4px 13px rgba(14, 43, 28, .07) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-cards > div :is(strong, span) {
+  color: #26333d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .console-cards > div svg {
+  color: #087a43 !important;
+}
+
+/* Customer notification bell popover and full notification history. */
+:root[data-arb-theme="clean-light"] .customer-portal .customer-notification-popover {
+  border-color: #c7d2cb !important;
+  background: #ffffff !important;
+  color: #17212b !important;
+  box-shadow: 0 16px 42px rgba(14, 43, 28, .18) !important;
+  backdrop-filter: none !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-notification-popover-head {
+  border-bottom-color: #d7e1db !important;
+  background: #f1f5f2 !important;
+  color: #17212b !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-notification-popover-head :is(strong, small) {
+  color: #26333d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-notification-popover :is(
+  .customer-notification-preview, .customer-notification-empty
+) {
+  color: #26333d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-notification-preview {
+  border-bottom-color: #e1e8e3 !important;
+  background: #ffffff !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-notification-preview.unread {
+  background: #edf6f0 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-notification-preview-copy :is(strong, p) {
+  color: #26333d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-notification-preview-copy small,
+:root[data-arb-theme="clean-light"] .customer-portal .customer-notification-empty {
+  color: #596873 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-notification-popover :is(
+  .customer-notification-popover-head button, .customer-notification-preview > button,
+  .customer-notification-view-all
+) {
+  color: #087a43 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-notification-view-all:hover {
+  background: #edf6f0 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .inbox-list {
+  border: 1px solid #c7d2cb !important;
+  background: #ffffff !important;
+  color: #17212b !important;
+  box-shadow: 0 5px 18px rgba(14, 43, 28, .10) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .inbox-item {
+  border-bottom-color: #e1e8e3 !important;
+  background: #ffffff !important;
+  color: #26333d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .inbox-item.unread {
+  background: #edf6f0 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .inbox-item-copy :is(strong, span, small) {
+  color: #34434d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .inbox-item-copy > strong,
+:root[data-arb-theme="clean-light"] .customer-portal .inbox-item-copy > a strong {
+  color: #101820 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .inbox-item-copy > span:not(.customer-notification-category-badge),
+:root[data-arb-theme="clean-light"] .customer-portal .inbox-item-copy > small {
+  color: #53616c !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .inbox-icon {
+  background: #e4f1e8 !important;
+  color: #087a43 !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .inbox-pagination {
+  color: #26333d !important;
+}
+
+/* Administrator communications / notification centre. */
+:root[data-arb-theme="clean-light"] .admin-portal .admin-notification-center {
+  color: #17212b !important;
+}
+:root[data-arb-theme="clean-light"] .admin-portal .admin-notification-center .portal-page-top :is(h1, h2, h3, strong) {
+  color: #101820 !important;
+}
+:root[data-arb-theme="clean-light"] .admin-portal .admin-notification-center .portal-page-top :is(p, small, .eyebrow) {
+  color: #53616c !important;
+}
+:root[data-arb-theme="clean-light"] .admin-portal .admin-notification-center .settings-card {
+  border-color: #c7d2cb !important;
+  background: #ffffff !important;
+  background-image: none !important;
+  color: #17212b !important;
+  box-shadow: 0 5px 18px rgba(14, 43, 28, .10) !important;
+}
+:root[data-arb-theme="clean-light"] .admin-portal .admin-notification-center .settings-card :is(h2, h3, strong, label) {
+  color: #17212b !important;
+}
+:root[data-arb-theme="clean-light"] .admin-portal .admin-notification-center .settings-card :is(p, small, .eyebrow) {
+  color: #53616c !important;
+}
+:root[data-arb-theme="clean-light"] .admin-portal .admin-notification-center .admin-announcement-form :is(input, select, textarea) {
+  border-color: #bdc9d2 !important;
+  background: #f1f4f7 !important;
+  color: #26333d !important;
+}
+:root[data-arb-theme="clean-light"] .admin-portal .admin-notification-center .admin-announcement-form :is(input, select, textarea)::placeholder {
+  color: #687681 !important;
+  opacity: 1 !important;
+}
+:root[data-arb-theme="clean-light"] .admin-portal .admin-notification-center .admin-notification-row {
+  border-color: #d7e1db !important;
+  background: #f7f9fb !important;
+  color: #26333d !important;
+}
+:root[data-arb-theme="clean-light"] .admin-portal .admin-notification-center .admin-notification-row :is(strong, p, small) {
+  color: #34434d !important;
+}
+:root[data-arb-theme="clean-light"] .admin-portal .admin-notification-center .notification-category-grid > * {
+  border-color: #cdd8d2 !important;
+  background: #f7f9fb !important;
+  color: #26333d !important;
+}
