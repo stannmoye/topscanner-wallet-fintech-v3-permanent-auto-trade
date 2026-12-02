@@ -49,7 +49,7 @@ export const SECTOR_PHOTO_COUNTS: Record<string, number> = {
   "solar": 80,
   "wind": 80,
   "hydropower": 80,
-  "geothermal": 47,
+  "geothermal": 80,
   "marine-energy": 80,
   "bioenergy": 80,
   "battery-storage": 80,
@@ -58,7 +58,7 @@ export const SECTOR_PHOTO_COUNTS: Record<string, number> = {
   "energy-efficiency": 80,
   "ev-charging": 80,
   "oil-gas": 80,
-  "coal": 59,
+  "coal": 80,
   "nuclear": 80,
   "utilities": 80,
   "gold-mining": 80,
@@ -86,10 +86,10 @@ export const SECTOR_PHOTO_COUNTS: Record<string, number> = {
   "sporting-goods": 80,
   "construction": 80,
   "real-estate": 80,
-  "mortgage": 80,
+  "mortgage": 76,
   "infrastructure": 80,
   "architecture": 80,
-  "building-materials": 70,
+  "building-materials": 80,
   "road-freight": 80,
   "shipping": 80,
   "air-freight": 80,
@@ -147,7 +147,7 @@ export const SECTOR_PHOTO_COUNTS: Record<string, number> = {
 };
 
 /** Total number of sector photos in the library. */
-export const SECTOR_PHOTO_TOTAL = 9936;
+export const SECTOR_PHOTO_TOTAL = 9996;
 
 /** Public URL prefix under which the country photos are served. */
 export const SECTOR_PHOTO_COUNTRY_ROOT = "/assets/sector-photos/_countries";
@@ -255,7 +255,7 @@ export const SECTOR_PHOTO_COUNTRY_COUNTS: Record<string, number> = {
   "GW": 12,
   "GY": 12,
   "HT": 12,
-  "HM": 2,
+  "HM": 0,
   "VA": 12,
   "HN": 12,
   "HK": 12,
@@ -334,7 +334,7 @@ export const SECTOR_PHOTO_COUNTRY_COUNTS: Record<string, number> = {
   "PY": 12,
   "PE": 12,
   "PH": 12,
-  "PN": 10,
+  "PN": 7,
   "PL": 12,
   "PT": 12,
   "PR": 12,
@@ -344,11 +344,11 @@ export const SECTOR_PHOTO_COUNTRY_COUNTS: Record<string, number> = {
   "RU": 12,
   "RW": 12,
   "BL": 12,
-  "SH": 12,
+  "SH": 11,
   "KN": 12,
   "LC": 12,
   "MF": 12,
-  "PM": 8,
+  "PM": 7,
   "VC": 12,
   "WS": 12,
   "SM": 12,
@@ -365,7 +365,7 @@ export const SECTOR_PHOTO_COUNTRY_COUNTS: Record<string, number> = {
   "SB": 12,
   "SO": 12,
   "ZA": 12,
-  "GS": 12,
+  "GS": 9,
   "KR": 12,
   "SS": 12,
   "ES": 12,
@@ -388,7 +388,7 @@ export const SECTOR_PHOTO_COUNTRY_COUNTS: Record<string, number> = {
   "TN": 12,
   "TR": 12,
   "TM": 12,
-  "TC": 12,
+  "TC": 4,
   "TV": 12,
   "UG": 12,
   "UA": 12,
@@ -410,4 +410,4 @@ export const SECTOR_PHOTO_COUNTRY_COUNTS: Record<string, number> = {
 };
 
 /** Total number of country photos in the library. */
-export const SECTOR_PHOTO_COUNTRY_TOTAL = 2950;
+export const SECTOR_PHOTO_COUNTRY_TOTAL = 2932;

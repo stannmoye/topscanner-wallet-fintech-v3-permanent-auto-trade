@@ -7,8 +7,8 @@
 ## Current status
 
 - Branch: `main`
-- Last completed stage: **Stage 6 — Sharper sector photos + country-matched photos** (photo library grown to 12,886:
-  9,936 sector + 2,950 country, all green).
+- Last completed stage: **Stage 7 — Drop people-heavy photos (industry-only pool)** (photo library now 12,928:
+  9,996 sector + 2,932 country; portraits/ceremonies/conferences removed, all green).
 - Next action: programme complete unless the owner requests further changes (e.g. exact hex values from theme1.png, a
   full-width admin banner, or company-logo matching).
 - Decisions confirmed by the owner:
@@ -170,6 +170,35 @@ country scope = **all ~250 countries**.
       `resolveRecordArt`, and on-disk country photos for every country; `server/sector-art-desk-wiring.contract.test.ts`
       asserts the country band markup/CSS and that each wide desk passes `country=`.
 - [x] `pnpm check` (0) && `pnpm test` (253 files / 2192 passed / 42 skipped) && `pnpm build` (0) green → commit → push.
+
+### [x] Stage 7 — Drop people-heavy photos (industry-only pool)
+
+Owner: "It's full of images of people rather than the various industries pictures but mostly contains images of people
+taking pictures … remove those ones that have too much images of people." Goal: the pool should read as plants,
+equipment, buildings and infrastructure — not portraits, ceremonies or conferences.
+
+- [x] **Diagnosis** — sampled `attribution.json`: many sectors returned ceremonies, award/signing events, portraits,
+      edit-a-thons and trade-fair photos (e.g. staffing "Bill Signing Ceremony …", music "… Edit-a-thon", healthcare
+      "Diptych portraits …", tourism "World Travel & Tourism Council …").
+- [x] **Filter in `scripts/fetch-sector-photos.py`** — a post-fetch subject filter (Commons search negation like
+      `-portrait -people` collapses results to 0, so filtering must happen after the query). Three new regexes applied
+      to the file's **title + Commons categories + object name + description**: `PEOPLE` (portraits/selfies/headshots/
+      crowds/families/men/women/children/officials/…), `EVENT` (ceremony/inauguration/signing/conference/summit/
+      festival/concert/parade/graduation/…), and `CATEGORY_REJECT` (logos/flags/coats of arms/portraits/group photos/
+      signing ceremonies/diagrams/…). A match on any one rejects the candidate. Bare `human(s)` and bare category
+      `people` are deliberately **not** triggers, so "human resources" and "People's Republic of China" survive.
+- [x] **Object-aware ranking/queries** — `score()` now boosts titles naming a real object (building/plant/facility/
+      factory/equipment/machinery/tower/station/pipeline/refinery/warehouse/farm/field/orchard/plantation), and each
+      sector additionally queries `<label> plant|facility|equipment|building|industry`.
+- [x] **Re-fetch** — sector pass `QUERIES=12` → **9,996 photos** (all sectors at 80 except mortgage 76); country pass
+      `QUERIES=5` → **2,932 photos** across all 250 codes. Library now **12,928 photographs**. Regenerated
+      `shared/sector-photo-counts.ts`.
+- [x] **Checks** — `pnpm check` (0) && `pnpm test` (253 files / 2192 passed / 42 skipped) && `pnpm build` (0) green;
+      update this doc + `progress.md`; commit; push `main`.
+
+> Note: a handful of sectors/countries now hold slightly fewer photos (e.g. mortgage 76; a few micro-territories below
+> 12) where fewer people-free free-licensed matches exist — still ample to hide repeats. The contract tests assert
+> manifest↔disk↔counts consistency, not a fixed 80.
 
 ## How to continue on a fresh prompt
 

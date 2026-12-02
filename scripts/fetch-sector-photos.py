@@ -13,6 +13,11 @@ Two modes (env `MODE`):
     appear in the file title, and obvious NON-photographs (logos, coats of
     arms, maps, diagrams, charts, stamps, screenshots, clip-art, renders) are
     rejected outright — so each sector's pool really depicts that industry.
+    Images whose subject is PEOPLE rather than the industry — portraits,
+    selfies, crowds, families, ceremonies, conferences, award/signing events —
+    are also rejected, using the file's Commons categories + title + object
+    name + description, so the pool reads as plants, equipment, buildings and
+    infrastructure instead of photos of people.
 
   MODE=country
     For every ISO 3166-1 country in `shared/country-options.ts` search Commons
@@ -47,7 +52,7 @@ Env knobs (all optional):
     WIDTH HEIGHT    output size (default 480x210 == 16:7)
     QUALITY         WebP quality (default 68)
     DOWNLOADS       parallel downloads (default 6)
-    QUERIES         max search queries (default 8 sectors, 5 countries)
+    QUERIES         max search queries (default 12 sectors, 5 countries)
     THUMB           Commons thumbnail width to request (default 640)
     FORCE           1 to re-fetch even when a pool is already full (default off)
 """
@@ -76,7 +81,7 @@ W = int(os.environ.get("WIDTH", "480"))
 H = int(os.environ.get("HEIGHT", "210"))
 Q = int(os.environ.get("QUALITY", "68"))
 DOWNLOADS = int(os.environ.get("DOWNLOADS", "6"))
-QUERIES = int(os.environ.get("QUERIES", "5" if MODE == "country" else "8"))
+QUERIES = int(os.environ.get("QUERIES", "5" if MODE == "country" else "12"))
 THUMB = int(os.environ.get("THUMB", "640"))
 FILTER = [s for s in os.environ.get("SECTOR_FILTER", "").split(",") if s]
 FORCE = os.environ.get("FORCE", "").strip().lower() not in ("", "0", "false", "no")
@@ -86,13 +91,75 @@ BAD_LICENCE = re.compile(r"\b(nc|nd)\b|non-?commercial|no-?deriv", re.I)
 # Titles that are not real photographs of the subject — rejected so the pool
 # looks like it was pulled from real photography, not from diagrams/logos.
 REJECT = re.compile(
-    r"coat of arms|\bflag of\b|\bflag\b|\blogo\b|wordmark|\bemblem\b|\bseal of\b|"
+    r"coat of arms|\bflag of\b|\bflag\b|\blogo\b|wordmark|\bemblem\b|\bseals?\b|"
     r"\bmap\b|\bdiagram\b|\bchart\b|\bgraph\b|\bdrawing\b|\bsketch\b|\bschematic\b|"
     r"\bplan\b|\bposter\b|\bstamp\b|\bicon\b|\bclipart\b|clip art|illustration|"
     r"\bvector\b|\.svg\b|3d render|rendering|montage|collage|infographic|"
     r"screenshot|\bgraphic\b|\btext\b|\bbook\b|\bcovers?\b|\bpage\b|title page|"
     r"manuscript|\bcertificate\b|\bbanknote\b|\bcoin\b|\bsignature\b|"
-    r"locator|\batlas\b",
+    r"locator|\batlas\b|\bdiptych\b|\btriptych\b|\bblueprint\b|\bflowchart\b",
+    re.I,
+)
+
+# An image whose SUBJECT is people, not the industry. Applied to the file's
+# Commons categories + title + object name + description.
+PEOPLE = re.compile(
+    r"\b(portraits?|self[-\s]?portraits?|selfies?|headshots?|"
+    r"people|persons?|"
+    r"men|women|boys?|girls?|kids?|children|child|bab(?:y|ies)|infants?|"
+    r"toddlers?|teenagers?|adolescents?|youths?|"
+    r"famil(?:y|ies)|couples?|spouses?|brides?|grooms?|weddings?|"
+    r"crowds?|mobs?|onlookers?|bystanders?|spectators?|"
+    r"students?|pupils?|teachers?|professors?|lecturers?|"
+    r"nurses?|doctors?|physicians?|surgeons?|clinicians?|"
+    r"workers?|employees?|labourers?|laborers?|officers?|officials?|"
+    r"chairm(?:a|e)n|chairwoman|chairpersons?|"
+    r"ministers?|presidents?|senators?|governors?|mayors?|councill?ors?|"
+    r"delegates?|politicians?|soldiers?|troops|sailors?|airmen|veterans?|"
+    r"actors?|actresses|singers?|musicians?|dancers?|performers?|"
+    r"athletes?|players?|sportsm(?:a|e)n|"
+    r"pilgrims?|tourists?|passengers?|visitors?|volunteers?|"
+    r"photographers?|protesters?|demonstrators?)\b",
+    re.I,
+)
+
+# Ceremonies / conferences / stage events — photos of people on a stage even
+# when the title carries no person noun (e.g. "Bill Signing", "Edit-a-thon").
+EVENT = re.compile(
+    r"\b(ceremon(?:y|ies)|inaugurat\w*|ribbon[-\s]?cutting|groundbreaking|"
+    r"\bsigning\b|unveil\w*|felicitat\w*|"
+    r"conferences?|summit|symposium|seminars?|plenary|"
+    r"edit[-\s]?a[-\s]?thon|editathon|hackathon|"
+    r"press conference|briefing|panel discussion|round ?table|"
+    r"delegations?|festivals?|concerts?|parades?|processions?|demonstrations?|"
+    r"protests?|graduations?|commencement|sports day|"
+    r"award ceremony|prize giving|prize distribution|handover|"
+    r"addressing|presenting)\b",
+    re.I,
+)
+
+# The file's Commons CATEGORIES are the most reliable signal for imagery whose
+# subject must not appear in the pool: brand logos, flags, coats of arms,
+# portraits and trade-fair/conference shots. Bare "people"/"men"/"women" are
+# deliberately excluded — "People's Republic of China" would nuke whole
+# country pools — so only unambiguous, person-subject categories are listed.
+CATEGORY_REJECT = re.compile(
+    r"\b(logos?|word ?marks?|trade ?marks?|coats? of arms|flags?|"
+    r"portraits?|self[-\s]?portraits?|headshots?|groups? of people|crowds?|"
+    r"trade fairs?|conferences?|conventions?|signing ceremon(?:y|ies)|"
+    r"diagrams?|charts?|graphs?|screenshots?|infographics?)\b",
+    re.I,
+)
+
+# Object / infrastructure nouns — used to RANK industry imagery above the rest.
+OBJECT = re.compile(
+    r"\b(building|plant|facility|factory|works|equipment|machinery|machine|"
+    r"tower|station|terminal|pipeline|grid|refinery|warehouse|depot|yard|site|"
+    r"infrastructure|bridge|road|harbou?r|port|airport|airfield|dam|power|"
+    r"panel|turbine|reactor|mine|quarry|store|shop|office|headquarters|complex|"
+    r"structure|vessel|aircraft|train|truck|vehicle|container|crane|platform|"
+    r"substation|silo|reservoir|canal|railway|highway|tunnel|windmill|solar|"
+    r"farm|field|orchard|plantation|grove)\b",
     re.I,
 )
 
@@ -155,9 +222,29 @@ def search(query, limit=50):
 
 
 def score(title, terms):
-    """How many of the sector's own terms appear in the file title."""
+    """How many of the sector's own terms appear in the file title, plus a
+    bonus when the title names an object/infrastructure noun (so industry
+    imagery outranks the rest)."""
     low = title.lower()
-    return sum(1 for term in terms if len(term) >= 4 and term in low)
+    base = sum(1 for term in terms if len(term) >= 4 and term in low)
+    return base + (2 if OBJECT.search(title) else 0)
+
+
+def file_blob(page, ii):
+    """Everything Commons tells us about the file's SUBJECT, as one string:
+    its title, categories, object name and description."""
+    em = ii.get("extmetadata", {}) or {}
+    parts = [page.get("title", "")]
+    for key in ("Categories", "ObjectName", "ImageDescription"):
+        parts.append(strip_html((em.get(key, {}) or {}).get("value", "")))
+    return " | ".join(p for p in parts if p)
+
+
+def people_heavy(blob):
+    """True when the image's subject is people/a stage event rather than the
+    industry. Applied to the file's Commons categories + title + object name +
+    description (see `file_blob`)."""
+    return bool(PEOPLE.search(blob) or EVENT.search(blob))
 
 
 def qualifies(title, must_terms):
@@ -171,7 +258,7 @@ def qualifies(title, must_terms):
 
 def gather(queries, score_terms, must_terms=None, need=None):
     queries = [q for q in dict.fromkeys(q.strip() for q in queries if q and q.strip())][:QUERIES]
-    need = need or TARGET * 3
+    need = need or TARGET * 5
     found = {}
     for q in queries:
         for page in search(q):
@@ -183,6 +270,12 @@ def gather(queries, score_terms, must_terms=None, need=None):
                 continue
             title = page.get("title", "")
             if not qualifies(title, must_terms):
+                continue
+            em = ii.get("extmetadata", {}) or {}
+            cats = strip_html((em.get("Categories", {}) or {}).get("value", ""))
+            if CATEGORY_REJECT.search(cats):
+                continue
+            if people_heavy(file_blob(page, ii)):
                 continue
             if BAD_LICENCE.search(licence_of(ii)):
                 continue
@@ -269,7 +362,11 @@ def process_sector(sector):
     # Terms that should appear in a genuinely on-subject file title.
     terms = [label.lower()] + [w for w in re.split(r"[^a-z0-9]+", label.lower()) if len(w) >= 4]
     terms += [str(k).lower() for k in keywords]
-    queries = [label] + [str(k) for k in keywords]
+    # Sector-context queries bias the search toward facilities/equipment rather
+    # than the people who work in the sector.
+    context = [f"{label} plant", f"{label} facility", f"{label} equipment",
+               f"{label} building", f"{label} industry"]
+    queries = [label] + [str(k) for k in keywords] + context
     candidates = gather(queries, terms)[: TARGET * 2]
     saved, attribution = write_pool(d, candidates)
     with open(os.path.join(d, "_attribution.json"), "w") as fh:
@@ -281,7 +378,7 @@ def process_country(entry):
     cc, name = entry[0], entry[1]
     d = os.path.join(OUT, COUNTRY_DIR, cc)
     have = existing_count(d)
-    if have >= TARGET:
+    if not FORCE and have >= TARGET:
         return (cc, name, have, 0, False)
     low = name.lower()
     queries = [
@@ -294,7 +391,8 @@ def process_country(entry):
     ]
     # Rank by country-name-in-title (the query itself is already country-scoped),
     # but do not hard-require it — many valid photos say "Nairobi skyline", not
-    # "Kenya".
+    # "Kenya". City/landscape queries rarely surface portraits, but the people
+    # filter still guards against crowd/portrait shots.
     candidates = gather(queries, [low])[: TARGET * 2]
     saved, attribution = write_pool(d, candidates)
     with open(os.path.join(d, "_attribution.json"), "w") as fh:

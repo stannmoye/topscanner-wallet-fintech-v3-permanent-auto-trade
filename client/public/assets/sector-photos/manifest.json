@@ -129,7 +129,7 @@
 },
 "geothermal": {
 "label": "Geothermal",
-"count": 47
+"count": 80
 },
 "marine-energy": {
 "label": "Tidal & Wave Energy",
@@ -165,7 +165,7 @@
 },
 "coal": {
 "label": "Coal",
-"count": 59
+"count": 80
 },
 "nuclear": {
 "label": "Nuclear Power",
@@ -277,7 +277,7 @@
 },
 "mortgage": {
 "label": "Mortgage & Home Finance",
-"count": 80
+"count": 76
 },
 "infrastructure": {
 "label": "Infrastructure",
@@ -289,7 +289,7 @@
 },
 "building-materials": {
 "label": "Building Materials",
-"count": 70
+"count": 80
 },
 "road-freight": {
 "label": "Road Freight & Trucking",
@@ -508,7 +508,7 @@
 "count": 80
 }
 },
-"sectorsTotal": 9936,
+"sectorsTotal": 9996,
 "countriesDir": "_countries",
 "countries": {
 "AF": {
@@ -905,7 +905,7 @@
 },
 "HM": {
 "label": "Heard Island and McDonald Islands",
-"count": 2
+"count": 0
 },
 "VA": {
 "label": "Holy See",
@@ -1221,7 +1221,7 @@
 },
 "PN": {
 "label": "Pitcairn Islands",
-"count": 10
+"count": 7
 },
 "PL": {
 "label": "Poland",
@@ -1261,7 +1261,7 @@
 },
 "SH": {
 "label": "Saint Helena, Ascension and Tristan da Cunha",
-"count": 12
+"count": 11
 },
 "KN": {
 "label": "Saint Kitts and Nevis",
@@ -1277,7 +1277,7 @@
 },
 "PM": {
 "label": "Saint Pierre and Miquelon",
-"count": 8
+"count": 7
 },
 "VC": {
 "label": "Saint Vincent and the Grenadines",
@@ -1345,7 +1345,7 @@
 },
 "GS": {
 "label": "South Georgia and the South Sandwich Islands",
-"count": 12
+"count": 9
 },
 "KR": {
 "label": "South Korea",
@@ -1437,7 +1437,7 @@
 },
 "TC": {
 "label": "Turks and Caicos Islands",
-"count": 12
+"count": 4
 },
 "TV": {
 "label": "Tuvalu",
@@ -1512,5 +1512,5 @@
 "count": 12
 }
 },
-"countriesTotal": 2950
+"countriesTotal": 2932
 }

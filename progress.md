@@ -1,3 +1,32 @@
+## 2026-12-02 (feat / sector art) — Drop people-heavy photos: industry-only pool (Stage 7)
+
+Owner: "It's full of images of people rather than the various industries pictures but mostly contains images of people
+taking pictures … continue to work on the images remove those ones that have too much images of people and push to main."
+
+Handoff/roadmap: `docs/THEME_AND_SECTOR_ART_ROADMAP.md` (Stage 7 now ticked).
+
+- **Diagnosis** — sampled `attribution.json`: many sectors returned ceremonies, award/signing events, portraits,
+  edit-a-thons and trade-fair photos (staffing "Bill Signing Ceremony …", music "… Edit-a-thon", healthcare
+  "Diptych portraits …", tourism "World Travel & Tourism Council …").
+- **Fetcher `scripts/fetch-sector-photos.py`** — added a post-fetch subject filter (Commons search negation such as
+  `-portrait -people` collapses results to 0, so filtering must happen *after* the query). Three regexes are applied to
+  each candidate's **title + Commons categories + object name + description**: `PEOPLE` (portraits/selfies/headshots/
+  crowds/families/men/women/children/officials/…), `EVENT` (ceremony/inauguration/signing/conference/summit/festival/
+  concert/parade/graduation/…) and `CATEGORY_REJECT` (logos/flags/coats of arms/portraits/group photos/signing
+  ceremonies/diagrams/…). Any match rejects the candidate. Bare `human(s)` and a bare category `people` are deliberately
+  **not** triggers, so "human resources" and "People's Republic of China" are not nuked.
+- **Object-aware ranking/queries** — `score()` boosts titles naming a real object (building/plant/facility/factory/
+  equipment/machinery/tower/station/pipeline/refinery/warehouse/farm/field/orchard/plantation); each sector additionally
+  queries `<label> plant|facility|equipment|building|industry`.
+- **Re-fetch** — sector pass `MODE=sector QUERIES=12 FORCE=1` → **9,996 photos** (all sectors at 80 except mortgage 76);
+  country pass `MODE=country QUERIES=5 FORCE=1` → **2,932 photos** across all 250 codes. Library now **12,928
+  photographs** (was 12,886). Regenerated `shared/sector-photo-counts.ts` (125 sectors / 9,996; 250 countries / 2,932).
+- **Tests unaffected** — `server/sector-art.contract.test.ts` asserts manifest↔disk↔counts consistency (not a fixed 80),
+  so the minor under-target sectors/countries are fine.
+- **Checks** — `pnpm check` exit 0; `pnpm test` 253 files / 2192 passed / 42 skipped; `pnpm build` exit 0.
+- **Next** — programme complete; optional follow-ups: top up mortgage/micro-territories, or an optional `--strict`
+  subject filter that also excludes people-from-behind silhouettes.
+
 ## 2026-12-02 (fix / theme) — Clean Light: stop the slide backdrop covering the page
 
 Owner: "Login and check — something is covering it the entire page."
