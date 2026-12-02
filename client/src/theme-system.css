@@ -40,25 +40,24 @@
 
 :root[data-arb-theme="clean-light"] {
   color-scheme: light;
-  /* Contrast-correction baseline: bright white + rich forest green + selective
-     gold. text-muted stays #596873 (WCAG AA >= 4.5 on white) for the contract. */
-  --arb-color-canvas: #ffffff;
-  --arb-color-surface: #ffffff;
-  --arb-color-surface-raised: #ffffff;
-  --arb-color-surface-sunken: #f7f9fb;
-  --arb-color-border: #cdd8d2;
-  --arb-color-border-strong: #c8d1d9;
-  --arb-color-text: #17212b;
-  --arb-color-text-soft: #26333d;
-  --arb-color-text-muted: #596873;
-  --arb-color-accent: #087a43;
-  --arb-color-accent-soft: #ddf0e4;
-  --arb-color-info: #155b88;
+  /* Theme 1 palette: cool light canvas, white surfaces, forest green and gold. */
+  --arb-color-canvas: #F4F6FA;
+  --arb-color-surface: #FDFDFE;
+  --arb-color-surface-raised: #FFFFFF;
+  --arb-color-surface-sunken: #EEF2F5;
+  --arb-color-border: #DAE3E3;
+  --arb-color-border-strong: #BFCFC9;
+  --arb-color-text: #0D2821;
+  --arb-color-text-soft: #26433A;
+  --arb-color-text-muted: #596E69;
+  --arb-color-accent: #014622;
+  --arb-color-accent-soft: #E8F1EB;
+  --arb-color-info: #155B88;
   --arb-color-warning: #805600;
-  --arb-color-danger: #a52e29;
-  --arb-color-decorative: #022d1d;
-  --arb-color-gold: #e3b331;
-  --arb-focus-ring: #087a43;
+  --arb-color-danger: #A52E29;
+  --arb-color-decorative: #012A19;
+  --arb-color-gold: #D8A028;
+  --arb-focus-ring: #014622;
 }
 
 :root[data-arb-theme="emerald-finance"] {
@@ -128,15 +127,15 @@
 }
 
 :root[data-arb-theme="clean-light"] {
-  --ux-ink: #ffffff; --ux-ink-2: #ffffff; --ux-surface: #ffffff;
-  --ux-surface-2: #ffffff; --ux-surface-3: #f7f9fb;
-  --ux-line: rgba(23, 33, 43, .16); --ux-line-strong: rgba(23, 33, 43, .28);
-  --ux-text: #17212b; --ux-text-soft: #26333d; --ux-muted: #596873;
-  --ux-accent: #087a43; --ux-accent-2: #155b88; --ux-warning: #805600;
-  --ux-negative: #a52e29; --ux-info: #022d1d;
-  --bg: #ffffff; --panel: #ffffff; --panel2: #ffffff; --line: #cdd8d2;
-  --muted: #596873; --soft: #26333d; --mint: #087a43; --blue: #155b88;
-  --coral: #a52e29; --violet: #022d1d; --brand-accent: #087a43;
+  --ux-ink: #F4F6FA; --ux-ink-2: #F4F6FA; --ux-surface: #FDFDFE;
+  --ux-surface-2: #FFFFFF; --ux-surface-3: #EEF2F5;
+  --ux-line: rgba(13, 40, 33, .15); --ux-line-strong: rgba(13, 40, 33, .28);
+  --ux-text: #0D2821; --ux-text-soft: #26433A; --ux-muted: #596E69;
+  --ux-accent: #014622; --ux-accent-2: #155B88; --ux-warning: #805600;
+  --ux-negative: #A52E29; --ux-info: #012A19;
+  --bg: #F4F6FA; --panel: #FDFDFE; --panel2: #FFFFFF; --line: #DAE3E3;
+  --muted: #596E69; --soft: #26433A; --mint: #014622; --blue: #155B88;
+  --coral: #A52E29; --violet: #012A19; --brand-accent: #014622;
 }
 
 /* Clean-light paints the document roots near-white so the hard-coded dark
