@@ -149,7 +149,7 @@ export function MiningOperationsFlow({
 
     <footer className="cm-flow-footer">
         <span><b>Mining activity stored today</b> {engineActivityIntervals} intervals · {fmt(engineActivitySeconds, 3)} eligible seconds · <b>Latest database reward</b> {latestRewardReference ? <code>{latestRewardReference}</code> : "No reward receipt has been posted"}{latestRewardCreatedAt ? ` · ${new Date(latestRewardCreatedAt).toLocaleString()}` : ""}</span>
-      <span className="cm-flow-projector-note">CKI wallet: {fmt(walletCki)} CKI · no demo amount or projected balance</span>
+      <span className="cm-flow-projector-note">CKI wallet: {fmt(walletCki)} CKI · ledger-backed balance, not a projection</span>
     </footer>
   </section>;
 }

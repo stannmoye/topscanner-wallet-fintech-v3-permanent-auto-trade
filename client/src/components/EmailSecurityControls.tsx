@@ -28,7 +28,7 @@ export function EmailSecurityControls() {
     </form>}
     <div className="email-preference-list">
       <label><input type="checkbox" checked={prefs.data?.systemAlerts ?? true} onChange={e => toggle("systemAlerts", e.target.checked)} disabled={update.isPending} /> System notifications by email</label>
-      <label><input type="checkbox" checked={prefs.data?.transactionAlerts ?? true} onChange={e => toggle("transactionAlerts", e.target.checked)} disabled={update.isPending} /> Demo-ledger adjustment alerts</label>
+      <label><input type="checkbox" checked={prefs.data?.transactionAlerts ?? true} onChange={e => toggle("transactionAlerts", e.target.checked)} disabled={update.isPending} /> Ledger adjustment alerts</label>
       <label><input type="checkbox" checked={prefs.data?.dailyTradingReports ?? true} onChange={e => toggle("dailyTradingReports", e.target.checked)} disabled={update.isPending} /> Daily activity summary</label>
       <label><input type="checkbox" checked={prefs.data?.adminMessages ?? true} onChange={e => toggle("adminMessages", e.target.checked)} disabled={update.isPending} /> Direct admin messages</label>
     </div>
