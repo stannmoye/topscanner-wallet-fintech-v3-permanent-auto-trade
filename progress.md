@@ -1,3 +1,21 @@
+## 2026-12-03 (style / theme) — Clean Light: opportunity pop-up re-skinned to the theme
+
+Owner: "Also the pop up in the white theme must also change like other theme also change." The customer opportunity pop-up
+(`.opportunity-reference-popup` / `.center-opportunity-toast` and its minimised `.opportunity-popup-dock`) ships with a
+fixed dark-navy palette that ignores the active theme, so under Clean Light it rendered as a dark panel on a white page.
+
+- **Fix** — appended a `:root[data-arb-theme="clean-light"]` override block to the END of `client/src/trading-experience.css`
+  (the pop-up's own stylesheet, loaded after `clean-light-theme.css`; the theme-scoped selectors also win on specificity).
+  Re-skinned: card, header (`reference-popup-head`/`live`/`close`/`minimize`), asset + symbol, metric/detail tiles,
+  `positive-card`, net total, route + provider flag/code, wallet, flow/window/drain, gold warning + green auto-status,
+  collapsed `opportunity-popup-details`, trade-id, ticker, expiry ring, action buttons (`reference-popup-execute`
+  green gradient / `dismiss`), connection pill, and the minimised dock. Palette: white surfaces, `#c7d2cb` borders,
+  forest-green accents (`#087a43`/`#075d35`), selective gold (`#e3b331`).
+- **Scope** — Clean Light only; no other theme affected. Visual only: no layout, content or behaviour change.
+- **Checks** — brace/paren balance verified (775/775 braces, 1127/1127 parens). Local `pnpm check` / `pnpm test` /
+  `pnpm build` remain unavailable in this sandbox (disk full, `node_modules` uninstalled); change is CSS-only.
+- **Commit** — see push to `main`. Live site reflects it only after redeploy.
+
 ## 2026-12-03 (style / theme) — Clean Light: 12 advanced visual polish passes
 
 Owner: "Let's add 12 more advanced css styling to the white theme." Appended a clearly-titled
