@@ -538,3 +538,54 @@
  background:linear-gradient(110deg,#087a43,#034d2d)!important;border:1px solid #056235!important;
  color:#fff!important;opacity:1!important;box-shadow:0 4px 13px rgba(5,98,53,.20)!important;
 }
+
+/* Bonus & promo-code panel + manual promo-code row.
+   The panel ships with a dark navy/teal palette, so on Clean Light's white rail
+   it read as a dim foreign block. These rules give it light surfaces, deep
+   forest-green accents and clearly visible, high-contrast controls. */
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-head-icon{
+ background:linear-gradient(140deg,#0a8f50,#075d35)!important;color:#fff!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-head strong{color:#101820!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-head small{color:#53616c!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus{
+ border:1px solid #a9d6bd!important;
+ background:linear-gradient(150deg,#f2faf5,#ffffff 74%)!important;
+ box-shadow:0 5px 16px -12px rgba(6,47,30,.5)!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus.is-blocked{opacity:.72!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-type{color:#075d35!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-remaining{background:#d9eddf!important;color:#075d35!important;border:1px solid #a9d6bd!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-remaining.is-empty{background:#fbe0dd!important;color:#a52e29!important;border-color:#e6b3ae!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-remaining.is-open{background:#e4eefb!important;color:#1c4f86!important;border-color:#b6d2e6!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-value{color:#022d1d!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-name{color:#26333d!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-desc{color:#53616c!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-code{border:1px dashed #087a43!important;background:#eaf3ed!important;color:#075d35!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-note{color:#8a6a12!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-expiry{color:#53616c!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-claim{
+ background:linear-gradient(135deg,#0a8f50,#075d35)!important;color:#fff!important;border:1px solid #056235!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-claim:disabled{background:#dfe6e1!important;color:#8a9790!important;border-color:#cdd8d2!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-hint{color:#53616c!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-message.is-success{background:#d9eddf!important;color:#075d35!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-message.is-error{background:#fbe0dd!important;color:#8f2018!important}
+
+/* Manual promo-code entry — the row the owner asked to be more visible. */
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-manual{
+ border:1px solid #087a43!important;color:#075d35!important;
+ background:linear-gradient(120deg,#eaf6ee,#f7fbf9)!important;
+ box-shadow:0 4px 14px -10px rgba(6,47,30,.55)!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-manual:focus-within{
+ border-color:#056235!important;box-shadow:0 0 0 3px rgba(8,122,67,.18)!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-manual input{
+ background:transparent!important;border:0!important;box-shadow:none!important;color:#101820!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-manual input::placeholder{color:#5a6a62!important;opacity:1!important}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-manual button{
+ background:linear-gradient(135deg,#0a8f50,#075d35)!important;color:#fff!important;border:1px solid #056235!important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .customer-rail-bonus-manual button:disabled{background:#dfe6e1!important;color:#8a9790!important;border-color:#cdd8d2!important;opacity:1!important}

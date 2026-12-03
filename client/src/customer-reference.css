@@ -1509,10 +1509,16 @@
 .customer-portal .customer-rail-bonus-expiry{font-size:8.5px;color:#8fb6c4}
 .customer-portal .customer-rail-bonus-claim{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border:0;border-radius:8px;background:linear-gradient(140deg,#10c9a0,#0a8fb0);color:#04211f;font-size:9px;font-weight:900;letter-spacing:.02em;cursor:pointer}
 .customer-portal .customer-rail-bonus-claim:disabled{cursor:not-allowed;background:rgba(120,160,175,.24);color:#b9d3da}
-.customer-portal .customer-rail-bonus-manual{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 9px;border:1px solid rgba(33,232,189,.22);border-radius:10px;background:rgba(4,20,34,.7);color:#8fb6c4}
-.customer-portal .customer-rail-bonus-manual input{flex:1 1 auto;min-width:0;border:0;background:transparent;color:#eaf4ff;font-size:10px;font-weight:700;letter-spacing:.05em;outline:none}
-.customer-portal .customer-rail-bonus-manual button{padding:4px 8px;border:0;border-radius:7px;background:#0d7f7a;color:#eafffb;font-size:9px;font-weight:800;cursor:pointer}
+.customer-portal .customer-rail-bonus-manual{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 9px;min-height:46px;border:1px solid rgba(33,232,189,.3);border-radius:12px;background:rgba(4,20,34,.7);color:#8fb6c4;transition:border-color .16s ease,box-shadow .16s ease}
+.customer-portal .customer-rail-bonus-manual:focus-within{border-color:rgba(49,235,193,.62);box-shadow:0 0 0 3px rgba(49,235,193,.16)}
+.customer-portal .customer-rail-bonus-manual>svg{flex:0 0 auto}
+.customer-portal .customer-rail-bonus-manual input{flex:1 1 130px;min-width:0;min-height:32px;border:0;background:transparent;color:#eaf4ff;font-size:12px;font-weight:700;letter-spacing:.04em;outline:none}
+.customer-portal .customer-rail-bonus-manual input::placeholder{color:#7fa6b3;opacity:1}
+.customer-portal .customer-rail-bonus-manual button{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:7px 15px;border:0;border-radius:9px;background:linear-gradient(135deg,#14d3a6,#0d7d9e);color:#04211f;font-size:12px;font-weight:900;letter-spacing:.02em;cursor:pointer;white-space:nowrap;transition:filter .16s ease,transform .12s ease}
+.customer-portal .customer-rail-bonus-manual button:hover:not(:disabled){filter:brightness(1.08)}
+.customer-portal .customer-rail-bonus-manual button:active:not(:disabled){transform:translateY(1px)}
 .customer-portal .customer-rail-bonus-manual button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:480px){.customer-portal .customer-rail-bonus-manual{gap:7px}.customer-portal .customer-rail-bonus-manual button{flex:1 1 100%}}
 .customer-portal .customer-rail-bonus-hint{margin:0;font-size:8.5px;color:#8fb6c4}
 .customer-portal .customer-rail-bonus-message{margin:0;padding:6px 8px;border-radius:8px;font-size:9px;font-weight:700;line-height:1.35}
 .customer-portal .customer-rail-bonus-message.is-success{background:rgba(49,235,193,.14);color:#8ff2d6}
@@ -2228,8 +2234,6 @@
 .customer-portal .customer-primary-rail .customer-rail-sound-toggle>span{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:1;min-width:0}
 .customer-portal .customer-primary-rail .customer-rail-sound-toggle strong{font-size:10px}
 .customer-portal .customer-primary-rail .customer-rail-sound-toggle small{color:#88a8b9;font-size:9px}
-.customer-portal .customer-primary-rail .customer-rail-audio-warning{display:grid;gap:6px;padding:8px;border:1px solid rgba(247,192,101,.26);border-radius:8px;background:rgba(74,48,15,.22);color:#e8d7b4;font-size:8px;line-height:1.4;overflow-wrap:anywhere}
-.customer-portal .customer-primary-rail .customer-rail-audio-warning button{justify-self:start;padding:4px 7px;border:1px solid rgba(247,192,101,.3);border-radius:6px;background:transparent;color:inherit;font-size:8px}
 .customer-portal .customer-primary-rail .customer-rail-sound-hint{display:inline-flex;align-items:center;gap:6px;justify-self:start;padding:6px 9px;border:1px solid rgba(124,231,194,.42);border-radius:8px;background:rgba(20,58,44,.34);color:#c7f5e4;font-size:9px;font-weight:700;overflow-wrap:anywhere;cursor:pointer}
 .customer-portal .customer-primary-rail .customer-rail-sound-hint svg{flex:0 0 auto}
 @media(max-width:760px){

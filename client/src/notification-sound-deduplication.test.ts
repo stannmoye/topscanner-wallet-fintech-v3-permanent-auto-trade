@@ -150,12 +150,11 @@ const css = readFileSync(new URL("./index.css", import.meta.url), "utf8");
     expect(controller).toContain("stopLoop();");
   });
 
-  it("shows accessible audio recovery guidance in both customer and admin settings", () => {
-    expect(app).toContain("className=\"customer-rail-audio-warning\" role=\"status\" aria-live=\"polite\"");
+  it("removes the customer audio warning container while keeping admin recovery guidance", () => {
+    expect(app).not.toContain("customer-rail-audio-warning");
+    expect(app).not.toContain("this blocked sound will not be replayed automatically");
+    expect(customerCss).not.toContain(".customer-primary-rail .customer-rail-audio-warning");
     expect(app).toContain("className=\"test-notice\" role=\"status\" aria-live=\"polite\"");
-    expect(app).toContain("this blocked sound will not be replayed automatically");
-    expect(customerCss).toContain(".customer-primary-rail .customer-rail-audio-warning");
-    expect(customerCss).toContain("overflow-wrap:anywhere");
   });
 
   it("surfaces a visible tap-to-enable-sound hint and reports the silent autoplay-unlock failure", () => {
