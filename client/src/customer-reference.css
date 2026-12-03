@@ -624,19 +624,75 @@
   white-space: nowrap;
 }
 
-/* These bands are the page header of the main column, so wherever the account rail is a
-   fixed sidebar they must clear it exactly like .portal-main does (194px offset). Otherwise
-   they float across the top of the rail and hide the left menu behind their higher z-index.
-   Below 901px the rail is an off-canvas drawer, so the bands stay full width there. */
+/* The top bands are the page header of the main column, so they must share ONE content
+   rail with .portal-page (which lives inside .portal-main past the fixed 194px account
+   sidebar and carries its own horizontal padding). When the bands use a different width or
+   padding they start on a different left edge than the dashboard panels below and the page
+   reads as misaligned. `--customer-content-inline-pad` mirrors the exact .portal-page inline
+   padding for the active theme so header bands and page content line up on every width. */
+.customer-portal {
+  --customer-content-inline-pad: clamp(16px, 2vw, 28px);
+}
+
 @media (min-width: 901px) {
   .customer-portal .customer-top-wallet-band,
-  .customer-portal .customer-top-workspace-menu,
   .customer-portal .customer-top-welcome-band,
   .customer-portal .customer-daily-offer-record-band {
     width: auto !important;
-    max-width: 1100px !important;
-    margin-left: calc(194px + max(0px, (100% - 194px - 1100px) / 2)) !important;
+    max-width: min(1320px, 100% - 194px) !important;
+    margin-left: calc(194px + max(0px, (100% - 194px - 1320px) / 2)) !important;
     margin-right: auto !important;
+    padding-inline: var(--customer-content-inline-pad) !important;
+  }
+
+  /* The workspace menu is itself a bordered card, so it is inset by the content padding
+     (via margin) instead of padded. That keeps its visible border on the same left edge as
+     the quick-action tiles, ledger panel and every other card on the page. */
+  .customer-portal .customer-top-workspace-menu {
+    width: auto !important;
+    max-width: calc(min(1320px, 100% - 194px) - 2 * var(--customer-content-inline-pad)) !important;
+    margin-left: calc(194px + max(0px, (100% - 194px - 1320px) / 2) + var(--customer-content-inline-pad)) !important;
+    margin-right: auto !important;
+  }
+}
+
+/* Below 901px the account rail is an off-canvas drawer, so the bands span the full viewport
+   and reproduce the page inset themselves: the .portal-main inline padding plus the
+   .portal-page inline padding for the active theme. */
+@media (max-width: 900px) and (min-width: 601px) {
+  .customer-portal {
+    --customer-mobile-content-pad: calc(clamp(12px, 2.6vw, 22px) + 16px);
+  }
+}
+
+@media (max-width: 600px) and (min-width: 381px) {
+  .customer-portal {
+    --customer-mobile-content-pad: calc(clamp(12px, 2.6vw, 22px) + 10px);
+  }
+}
+
+@media (max-width: 380px) {
+  .customer-portal {
+    --customer-mobile-content-pad: calc(clamp(12px, 2.6vw, 22px) + 8px);
+  }
+}
+
+@media (max-width: 900px) {
+  .customer-portal .customer-top-wallet-band,
+  .customer-portal .customer-top-welcome-band,
+  .customer-portal .customer-daily-offer-record-band {
+    width: auto !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-inline: var(--customer-mobile-content-pad) !important;
+  }
+
+  .customer-portal .customer-top-workspace-menu {
+    width: auto !important;
+    max-width: none !important;
+    margin-left: var(--customer-mobile-content-pad) !important;
+    margin-right: var(--customer-mobile-content-pad) !important;
   }
 }
 
