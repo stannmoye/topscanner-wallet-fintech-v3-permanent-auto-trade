@@ -92,6 +92,7 @@ import { exportOpportunityDeliveryRecords, getOpportunityDeliveryCustomer, getOp
 import { createAdminApiKey, getAdminApiOverview, listAdminApiCustomerOptions, listAdminApiKeys, listAdminApiRequests, listAdminApiWebhookDeliveries, revokeAdminApiKey, updateAdminApiKey } from "./customer-api/admin";
 import { getCustomerApiSettings, updateCustomerApiSettings, ApiAccessPolicyError } from "./customer-api/settings";
 import { ApiKeyError } from "./customer-api/keys";
+import { getCustomerBankDepositInstructions, listCustomerDepositReferences, regenerateDepositReference, listDepositReferenceHistory, createCustomerBankDeposit, listCustomerBankDeposits, cancelCustomerBankDeposit, getAdminBankDepositSettings, saveBankDepositSettings, saveBankDepositSlaHours, listAdminBankDeposits, resolveCustomerBankDeposit, getBankDepositAnalytics } from "./bankDeposits";
 
 /** Map customer-API domain validation failures onto a 400 for the admin console. */
 async function runApiAccessAction<T>(action: () => Promise<T>): Promise<T> {
@@ -1057,6 +1058,23 @@ export const appRouter = router({
     })).mutation(({ ctx, input }) => createCustomerPayoutRequest(ctx.user.id, input)),
     cancelPayoutRequest: protectedProcedure.input(z.object({ requestId: z.number().int().positive() }))
       .mutation(({ ctx, input }) => cancelCustomerPayoutRequest(ctx.user.id, input.requestId)),
+    // Bank-transfer deposits (USD / EUR / GBP). The customer sends money from
+    // their own bank account to the platform's receiving account, quoting the
+    // auto-generated reference. No card or third-party provider is involved.
+    depositBankDetails: protectedProcedure.input(z.object({ currency: z.enum(["USD", "EUR", "GBP"]) })).query(({ ctx, input }) => getCustomerBankDepositInstructions(ctx.user.id, input.currency)),
+    depositReferences: protectedProcedure.query(({ ctx }) => listCustomerDepositReferences(ctx.user.id)),
+    regenerateDepositReference: protectedProcedure.input(z.object({ currency: z.enum(["USD", "EUR", "GBP"]) })).mutation(({ ctx, input }) => regenerateDepositReference(ctx.user.id, input.currency)),
+    depositReferenceHistory: protectedProcedure.input(z.object({ limit: z.number().int().min(1).max(100).optional() }).optional()).query(({ ctx, input }) => listDepositReferenceHistory(ctx.user.id, input?.limit)),
+    createDeposit: protectedProcedure.input(z.object({
+      currency: z.enum(["USD", "EUR", "GBP"]),
+      amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+      customerReference: z.string().trim().min(4).max(120),
+      senderName: z.string().trim().max(160).optional(),
+      proofNote: z.string().trim().max(500).optional(),
+      idempotencyKey: z.string().trim().min(8).max(160),
+    })).mutation(({ ctx, input }) => createCustomerBankDeposit(ctx.user.id, input)),
+    bankDeposits: protectedProcedure.input(z.object({ cursor: z.string().regex(/^\d{1,20}$/).optional(), pageSize: z.number().int().min(1).max(100).optional() }).strict().optional()).query(({ ctx, input }) => listCustomerBankDeposits(ctx.user.id, input ?? {})),
+    cancelDeposit: protectedProcedure.input(z.object({ depositId: z.number().int().positive() })).mutation(({ ctx, input }) => cancelCustomerBankDeposit(ctx.user.id, input.depositId)),
     walletPreferences: protectedProcedure.query(({ ctx }) => getCustomerWalletPreferences(ctx.user.id)),
     updateWalletPreferences: protectedProcedure.input(z.object({ tradingCurrency: z.string().min(2).max(32).optional(), swapCurrency: z.string().min(2).max(32).optional(), autoTopUpEnabled: z.boolean().optional(), withdrawalWhitelistEnabled: z.boolean().optional() })).mutation(({ ctx, input }) => updateCustomerWalletPreferences(ctx.user.id, input)),
     personalDetails: protectedProcedure.query(({ ctx }) => getCustomerPersonalDetails(ctx.user.id)),
@@ -1757,6 +1775,41 @@ export const appRouter = router({
     }),
     withdrawalPins: adminProcedure.query(() => listCustomerWithdrawalPins()),
     clearWithdrawalPin: adminProcedure.input(z.object({ userId: z.number().int().positive() })).mutation(({ input }) => clearCustomerWithdrawalPin(input.userId)),
+    // Bank-transfer deposit desk: edit the banking details customers see per
+    // currency, review the deposit queue and credit a confirmed deposit.
+    bankDepositSettings: adminProcedure.query(() => getAdminBankDepositSettings()),
+    saveBankDepositSettings: adminProcedure.input(z.object({
+      currency: z.enum(["USD", "EUR", "GBP"]),
+      details: z.object({
+        accountName: z.string().max(2000).optional(),
+        bankName: z.string().max(2000).optional(),
+        bankCountry: z.string().max(2000).optional(),
+        bankAddress: z.string().max(2000).optional(),
+        accountNumber: z.string().max(2000).optional(),
+        iban: z.string().max(2000).optional(),
+        swiftBic: z.string().max(2000).optional(),
+        routingNumber: z.string().max(2000).optional(),
+        sortCode: z.string().max(2000).optional(),
+        network: z.string().max(2000).optional(),
+        instructions: z.union([z.array(z.string().max(500)).max(30), z.string().max(20000)]).optional(),
+        notes: z.union([z.array(z.string().max(500)).max(30), z.string().max(20000)]).optional(),
+      }),
+      limits: z.object({ minimumMinor: z.number().int().positive(), maximumMinor: z.number().int().positive() }),
+      referenceValidityDays: z.number().int().min(1).max(3650).optional(),
+      availability: z.object({ enabled: z.boolean(), note: z.string().max(300) }).optional(),
+      velocity: z.object({ dailyMinor: z.number().int().min(0), monthlyMinor: z.number().int().min(0) }).optional(),
+      presets: z.array(z.number().int().positive().max(Number.MAX_SAFE_INTEGER)).max(8).optional(),
+    })).mutation(({ ctx, input }) => saveBankDepositSettings(ctx.user.id, input as any)),
+    saveBankDepositSla: adminProcedure.input(z.object({ hours: z.number().int().min(1).max(720) })).mutation(({ ctx, input }) => saveBankDepositSlaHours(ctx.user.id, input.hours)),
+    bankDeposits: adminProcedure.input(z.object({ cursor: z.string().regex(/^\d{1,20}$/).optional(), pageSize: z.number().int().min(1).max(100).optional(), status: z.enum(["submitted", "processing", "credited", "declined", "cancelled"]).optional() }).strict().optional()).query(({ input }) => listAdminBankDeposits(input ?? {})),
+    resolveBankDeposit: adminProcedure.input(z.object({
+      depositId: z.number().int().positive(),
+      action: z.enum(["processing", "credited", "declined"]),
+      amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
+      externalReference: z.string().trim().max(160).optional(),
+      note: z.string().trim().min(3).max(1000),
+    })).mutation(({ ctx, input }) => resolveCustomerBankDeposit(ctx.user.id, input)),
+    bankDepositAnalytics: adminProcedure.query(() => getBankDepositAnalytics()),
     notifications: adminProcedure.query(({ctx})=>listNotifications(ctx.user.id)),
     markNotificationsRead: adminProcedure.input(z.object({id:z.number().int().positive().optional()}).optional()).mutation(({ctx,input})=>markCustomerNotificationsRead(ctx.user.id,input?.id)),
     notificationCategoryVisibility: adminProcedure.query(() => getNotificationCategoryVisibility()),

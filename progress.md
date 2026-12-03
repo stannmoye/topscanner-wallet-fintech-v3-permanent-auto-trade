@@ -1,3 +1,38 @@
+## 2026-12-04 (feat / deposits) — Bank-transfer deposits (USD / EUR / GBP) for the customer and admin portals
+
+Owner: "We will implement deposit … bank transfer deposit … euro, USD, pounds … admin can change the banking details that
+will appear on the customer side for each of the currencies … standard banking details for all countries with
+instructions … unique references for each customer … auto generated … customer can regenerate a new one from their portal
+… add like 6 more advanced features using your own idea."
+
+- **Model** — Bank transfer only; the platform never touches a card network or third-party provider. A customer sends
+  money from their own account to the platform's receiving account, quoting a unique auto-generated reference. The module
+  stores **intent + reconciliation only**; funds move solely through the authoritative `adjustCustomerBalance` ledger path.
+- **Currencies** — USD, EUR, GBP (`BANK_DEPOSIT_CURRENCIES`), enforced server-side and mirrored in the router and client.
+- **Admin console** — new **Finance → Bank Deposits** (`AdminBankDeposits.tsx`): edit per-currency receiving banking
+  details, sending instructions, caution notes, min/max limits, per-customer velocity caps, quick-amount presets and
+  per-currency availability; plus a reconciliation queue (processing / credit / decline) and USD analytics. Every value
+  is stored server-side in `appSettings` (`bankdeposit.*`); nothing is hard-coded.
+- **Customer panel** — new `BankDeposits.tsx` Deposit section: currency tabs, copyable banking field grid, ordered
+  instructions, unique reference display with **Regenerate**, quick-amount chips, velocity hints, deposit form, history and
+  a reference-rotation audit trail. Wallet tiles (ribbon + wallet card) route into it via `deposit-navigation.ts`.
+- **Unique references** — account-style `WB<CCY><10 digits>` generated per (customer, currency), stored in
+  `bank_deposit_references` with a UNIQUE key and duplicate-retry loop; the customer can rotate it in place (rotatedCount)
+  with an append-only `bank_deposit_reference_history` audit trail.
+- **Schema** — `drizzle/0139_bank_transfer_deposits.sql` + journal idx 103 (additive, `CREATE TABLE IF NOT EXISTS`),
+  also provisioned defensively at runtime by the memoized `ensureBankDepositSchema()`.
+- **Advanced features (own design, ~6)** — (1) per-customer velocity caps (daily/monthly, fail-closed); (2) quick-amount
+  presets; (3) per-currency availability pause with a custom customer-facing note; (4) review SLA + overdue flagging on
+  the admin queue; (5) reconciliation aids — reused-reference and same-amount-open duplicate flags; (6) reference
+  rotation validity/expiry advice and a rotation audit trail; plus admin-configurable limits and a USD analytics roll-up.
+- **Guards** — customer procedures are `protectedProcedure` and read only the caller's rows; every admin configuration
+  and resolution procedure is `adminProcedure`. Credits use `creditClassification: "qualifying_deposit"` with the durable
+  idempotency key `bank-deposit:<depositReference>`.
+- **Checks** — `npx tsc --noEmit` clean. New `server/bank-deposits.contract.test.ts` (12 tests) passes. Full
+  `vitest run`: 2215 passed, 42 skipped; the single failing file (`server/shared-form-dialog-contract.test.ts`) is
+  **pre-existing and unrelated** — it expects `placeholder="Jordan"` in `App.tsx`, which was already absent at HEAD.
+- **Commit** — see push to `main`. Live site reflects it only after redeploy.
+
 ## 2026-12-03 (style / theme) — Clean Light: opportunity pop-up re-skinned to the theme
 
 Owner: "Also the pop up in the white theme must also change like other theme also change." The customer opportunity pop-up

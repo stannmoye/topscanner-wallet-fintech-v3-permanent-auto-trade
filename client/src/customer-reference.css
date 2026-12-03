@@ -2963,6 +2963,29 @@
 @media (max-width: 390px) {
   .customer-portal .portal-main .wallet-card-withdraw { margin-top: 8px; padding: 7px 9px; font-size: 10px; }
 }
+/* Deposit action on eligible wallet tiles, routing to the bank-transfer deposit page. */
+.customer-portal .portal-main .wallet-card-deposit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  margin-top: 11px;
+  padding: 8px 10px;
+  border: 1px solid rgba(83, 190, 148, .3);
+  border-radius: 9px;
+  background: rgba(52, 168, 122, .14);
+  color: #cdeee0;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
+}
+.customer-portal .portal-main .wallet-card-deposit:hover { background: rgba(52, 168, 122, .22); border-color: rgba(83, 190, 148, .45); }
+.customer-portal .portal-main .wallet-card-deposit:focus-visible { outline: 2px solid rgba(83, 190, 148, .55); outline-offset: 2px; }
+@media (max-width: 390px) {
+  .customer-portal .portal-main .wallet-card-deposit { margin-top: 8px; padding: 7px 9px; font-size: 10px; }
+}
 
 /* ---- Customer statements centre ---- */
 .customer-statement{display:grid;gap:16px}

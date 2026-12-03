@@ -785,3 +785,29 @@ When an authorized administrator credits a customer through **Credit Customer**,
 ## Trading pop-up financial controls
 
 The Trade package editor must expose minimum/maximum configured payout rate, minimum/maximum trade duration, required capital or capital range, eligible wallet funding policy, FX/conversion evidence, and the package/display settings documented in `TRADING_POPUP_ADMIN_CONFIGURATION_MANUAL.md`. Rate values must support decimals and be stored as integer basis points; money uses minor units/decimal-safe arithmetic. Cross-wallet funding uses a fresh timestamped FX quote and an atomic all-or-none ledger operation. A policy-defined payout must be labelled as a configured/contractual return, not market-earned profit. Admin edits are audited/versioned and apply to future opportunities by default; already committed opportunities retain their snapshots.
+
+## Finance → Bank Deposits (bank-transfer deposits: USD / EUR / GBP)
+
+**Purpose:** Publish the receiving bank account and payment instructions each deposit currency shows its customers, apply deposit policy, and review the bank-transfer deposit queue. This is a bank-transfer-only deposit channel: the platform never touches a card network or a third-party payment provider.
+
+### Banking details (per currency)
+
+For each of USD, EUR and GBP the administrator edits the fields the customer must be told: account/beneficiary name, bank name, bank country, bank address, account number, IBAN, SWIFT/BIC, routing/ABA number, sort code, clearing network, ordered sending instructions (one per line), and caution notes (one per line). Values are stored server-side in the application settings registry (`bankdeposit.details`) and take precedence over the built-in standard defaults; a blank field falls back to the default so a required instruction can never disappear. The customer portal labels any currency whose fields still carry the `[Set …]` placeholder text.
+
+### Limits & availability
+
+Minimum and maximum deposit amounts (`bankdeposit.limits`), per-customer **velocity caps** (`bankdeposit.velocity`: a daily and a monthly cap; `0` means unlimited for that window), quick-amount **presets** (`bankdeposit.presets`), and a per-currency **availability** switch with a custom unavailable message (`bankdeposit.availability`). A deposit that would breach the min/max or either velocity cap is refused (fail closed) rather than queued. Five preset chips at most per currency.
+
+### Deposit policy
+
+**Deposit reference validity** in days (`bankdeposit.referenceValidityDays`) — how long an auto-generated reference is advised before rotation — and the **review SLA** in hours (`bankdeposit.slaHours`) used to flag open deposits overdue in the queue and on the dashboard.
+
+### Review queue
+
+Lists deposits with customer, amount, the customer's own bank reference, and status. Provides reconciliation aids: a **reused** flag when the same bank reference appears on more than one open deposit, a **same amount open** flag when two open deposits share a currency and amount, and an **overdue** flag when a deposit exceeds the review SLA. Actions: mark **processing**, **credit** (reconcile a short/over pay by entering the confirmed amount), or **decline**. Only **credit** moves funds, and only through the server's authoritative ledger path with classification `qualifying_deposit` and the durable idempotency key `bank-deposit:<depositReference>`. Declines never move funds and notify the customer with the administrator's note.
+
+### Customer side
+
+In the customer portal the **Deposit** section shows the currency tabs, the receiving account (copyable fields), the ordered sending instructions, and the customer's unique auto-generated deposit reference (account-style `WB<CCY><10 digits>`) with a **Regenerate** action. Rotating the reference updates it in place and records the change in an append-only reference history; the previous reference stops matching new deposits. The wallet Deposit buttons (balance ribbon and wallet card) open this section pre-set to the chosen currency. Recording a deposit is idempotent on the client key, so a retry cannot double-record it.
+
+

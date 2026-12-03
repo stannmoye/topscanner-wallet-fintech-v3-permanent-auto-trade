@@ -1,0 +1,114 @@
+/* Bank-transfer deposit desk — customer portal and admin console.
+   Uses the shared design tokens (with fallbacks) so the panel matches the
+   withdrawal (payout-requests) surface in every theme. */
+
+.bank-deposit-panel{margin:18px 0;padding:20px;border:1px solid var(--border-color,rgba(128,150,172,.28));border-radius:18px;background:var(--card-bg,rgba(13,28,44,.72));color:var(--text-color,inherit);box-shadow:0 12px 30px rgba(0,0,0,.08)}
+.bank-deposit-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.bank-deposit-heading h2{margin:5px 0 7px;font-size:20px;letter-spacing:-.02em}
+.bank-deposit-heading p{max-width:780px;margin:0;color:var(--muted-text,#8ba0b4);font-size:13px;line-height:1.6}
+.bank-deposit-eyebrow{display:block;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-color,#38bdf8)}
+.bank-deposit-refresh{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--border-color,rgba(128,150,172,.35));border-radius:9px;background:transparent;color:inherit;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.bank-deposit-refresh:disabled,.bank-deposit-regenerate:disabled,.bank-deposit-submit:disabled,.bank-deposit-cancel:disabled{opacity:.55;cursor:not-allowed}
+
+.bank-deposit-currency-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.bank-deposit-currency-tabs button{border:1px solid var(--border-color,rgba(128,150,172,.35));border-radius:999px;background:transparent;color:inherit;padding:8px 18px;font-size:12px;font-weight:800;letter-spacing:.04em;cursor:pointer}
+.bank-deposit-currency-tabs button.active{border-color:var(--accent-color,#38bdf8);background:color-mix(in srgb,var(--accent-color,#38bdf8) 16%,transparent);color:var(--accent-color,#38bdf8)}
+
+.bank-deposit-note,.bank-deposit-alert{display:flex;align-items:flex-start;gap:9px;padding:11px 13px;border:1px solid var(--border-color,rgba(128,150,172,.3));border-radius:10px;font-size:12px;line-height:1.5;color:var(--muted-text,#8ba0b4);background:var(--panel-bg,rgba(4,15,27,.25))}
+.bank-deposit-alert{color:#d9ad55;border-color:rgba(205,163,74,.35);background:rgba(150,105,20,.08)}
+.bank-deposit-alert span,.bank-deposit-note span{flex:1;min-width:0}
+.bank-deposit-alert button{border:1px solid currentColor;border-radius:7px;padding:5px 9px;background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer}
+.bank-deposit-alert.danger{color:#f0a5a5;border-color:rgba(220,120,120,.35);background:rgba(150,30,30,.08)}
+
+.bank-deposit-reference{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;margin-bottom:16px;border:1px solid var(--accent-color,#38bdf8);border-radius:14px;background:color-mix(in srgb,var(--accent-color,#38bdf8) 8%,transparent)}
+.bank-deposit-reference-value{display:block;margin:6px 0;font-size:22px;font-weight:900;letter-spacing:.06em;font-family:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;color:var(--accent-color,#38bdf8);overflow-wrap:anywhere}
+.bank-deposit-reference small{display:block;color:var(--muted-text,#8ba0b4);font-size:11px;line-height:1.5}
+.bank-deposit-regenerate{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border-color,rgba(128,150,172,.4));border-radius:9px;background:transparent;color:inherit;padding:9px 12px;font-size:12px;font-weight:800;cursor:pointer;flex:0 0 auto}
+
+.bank-deposit-details,.bank-deposit-instructions{margin-bottom:16px}
+.bank-deposit-details h3,.bank-deposit-instructions h3,.bank-deposit-history-heading h3{margin:0 0 10px;font-size:15px}
+.bank-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;padding:14px 16px;border:1px solid var(--border-color,rgba(128,150,172,.26));border-radius:12px;background:var(--panel-bg,rgba(4,15,27,.3))}
+.bank-detail-field{min-width:0}
+.bank-detail-label{display:block;color:var(--muted-text,#8ba0b4);font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.bank-detail-value{display:flex;align-items:center;gap:8px;margin-top:3px}
+.bank-detail-value>span{font-size:13px;overflow-wrap:anywhere}
+.bank-detail-mono{font-family:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;letter-spacing:.03em}
+.bank-detail-copy{margin-left:auto;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border-color,rgba(128,150,172,.35));border-radius:7px;background:transparent;color:var(--muted-text,#8ba0b4);padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer;flex:0 0 auto}
+.bank-detail-copy:hover{color:var(--accent-color,#38bdf8);border-color:var(--accent-color,#38bdf8)}
+
+.bank-deposit-instructions ol{margin:0;padding-left:20px;display:grid;gap:7px;font-size:13px;line-height:1.6}
+.bank-deposit-notes{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px}
+.bank-deposit-notes li{display:flex;align-items:flex-start;gap:8px;color:var(--muted-text,#8ba0b4);font-size:11px;line-height:1.55}
+.bank-deposit-notes li svg{flex:0 0 auto;margin-top:1px;color:var(--accent-color,#38bdf8)}
+
+.bank-deposit-presets{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.bank-deposit-presets button{border:1px dashed var(--border-color,rgba(128,150,172,.4));border-radius:999px;background:transparent;color:inherit;padding:6px 13px;font-size:12px;font-weight:750;cursor:pointer}
+.bank-deposit-presets button:disabled{opacity:.55;cursor:not-allowed}
+
+.bank-deposit-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px;border:1px solid var(--border-color,rgba(128,150,172,.22));border-radius:14px;background:var(--panel-bg,rgba(4,15,27,.35))}
+.bank-deposit-form-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.bank-deposit-form-field label{font-size:12px;font-weight:750}
+.bank-deposit-form-field input,.bank-deposit-form-field textarea{box-sizing:border-box;width:100%;min-width:0;border:1px solid var(--input-border,rgba(128,150,172,.4));border-radius:9px;padding:10px 11px;background:var(--input-bg,rgba(5,15,26,.6));color:var(--text-color,inherit);font:inherit;font-size:13px}
+.bank-deposit-form-field textarea{resize:vertical;line-height:1.5}
+.bank-deposit-form-field small{color:var(--muted-text,#8ba0b4);font-size:11px;line-height:1.45}
+.bank-deposit-error{color:#f0a5a5!important}
+.bank-deposit-warning{grid-column:1/-1;display:flex;align-items:flex-start;gap:9px;color:var(--muted-text,#8ba0b4);font-size:11px;line-height:1.55}
+.bank-deposit-warning svg{flex:0 0 auto;color:#d7a34b;margin-top:1px}
+.bank-deposit-feedback{grid-column:1/-1;padding:10px 12px;border:1px solid rgba(220,120,120,.3);border-radius:8px;color:#f0a5a5;background:rgba(150,30,30,.08);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.bank-deposit-feedback.success{border-color:rgba(60,180,130,.35);color:#6fd7ae;background:rgba(30,140,90,.08)}
+.bank-deposit-submit-row{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.bank-deposit-submit{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:9px;padding:11px 16px;background:var(--accent-color,#138bd1);color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+
+.bank-deposit-history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:23px 0 12px}
+.bank-deposit-empty{margin:0;padding:14px;border:1px dashed var(--border-color,rgba(128,150,172,.32));border-radius:9px;color:var(--muted-text,#8ba0b4);font-size:12px}
+.bank-deposit-error{color:#f0a5a5;font-size:12px}
+.bank-deposit-error button{margin-left:6px;border:1px solid currentColor;border-radius:7px;padding:4px 9px;background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer}
+.bank-deposit-list{display:grid;gap:10px}
+.bank-deposit-item{padding:13px;border:1px solid var(--border-color,rgba(128,150,172,.24));border-radius:12px;background:var(--panel-bg,rgba(4,15,27,.25))}
+.bank-deposit-item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.bank-deposit-item-top>div{min-width:0}
+.bank-deposit-item-top strong{display:block;font-size:14px}
+.bank-deposit-item-top small{display:block;margin-top:4px;color:var(--muted-text,#8ba0b4);font-size:10px;overflow-wrap:anywhere}
+.bank-deposit-status{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;font-size:10px;font-weight:800;text-align:right}
+.bank-deposit-status-submitted,.bank-deposit-status-processing{color:#d9ad55}
+.bank-deposit-status-credited{color:#58c79a}
+.bank-deposit-status-declined,.bank-deposit-status-cancelled{color:var(--muted-text,#8ba0b4)}
+.bank-deposit-item-details{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;color:var(--muted-text,#8ba0b4);font-size:11px}
+.bank-deposit-item p{margin:8px 0 0;color:var(--muted-text,#8ba0b4);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.bank-deposit-cancel{margin-top:12px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-color,rgba(128,150,172,.35));border-radius:9px;background:transparent;color:#e3a1a1;padding:8px 11px;font-size:11px;font-weight:800;cursor:pointer}
+.bank-deposit-ref-history{margin-top:18px;border-top:1px solid var(--border-color,rgba(128,150,172,.2));padding-top:12px}
+.bank-deposit-ref-history summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--muted-text,#8ba0b4)}
+.bank-deposit-ref-history ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:7px}
+.bank-deposit-ref-history li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bank-deposit-ref-history small{color:var(--muted-text,#8ba0b4);font-size:10px}
+
+/* Admin console surfaces */
+.bank-admin-grid{display:grid;gap:16px}
+.bank-admin-currency-card{padding:16px;border:1px solid var(--border-color,rgba(128,150,172,.28));border-radius:14px;background:var(--panel-bg,rgba(4,15,27,.3))}
+.bank-admin-currency-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.bank-admin-currency-head h3{margin:0;font-size:15px}
+.bank-admin-chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 10px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.bank-admin-chip.customized{color:#6fd7ae;background:rgba(30,140,90,.12)}
+.bank-admin-chip.default{color:var(--muted-text,#8ba0b4);background:rgba(128,150,172,.12)}
+.bank-admin-chip.disabled{color:#f0a5a5;background:rgba(150,30,30,.12)}
+.bank-admin-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+.bank-admin-fields label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:750;min-width:0}
+.bank-admin-fields input,.bank-admin-fields textarea{box-sizing:border-box;width:100%;border:1px solid var(--input-border,rgba(128,150,172,.4));border-radius:8px;padding:8px 10px;background:var(--input-bg,rgba(5,15,26,.6));color:var(--text-color,inherit);font:inherit;font-size:12px}
+.bank-admin-fields textarea{resize:vertical;line-height:1.5}
+.bank-admin-wide{grid-column:1/-1}
+.bank-admin-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.bank-admin-flash{padding:9px 12px;border-radius:8px;font-size:12px;border:1px solid var(--border-color,rgba(128,150,172,.3));background:var(--panel-bg,rgba(4,15,27,.3));color:var(--muted-text,#8ba0b4)}
+.bank-admin-flash.success{color:#6fd7ae;border-color:rgba(60,180,130,.35);background:rgba(30,140,90,.08)}
+.bank-admin-flash.error{color:#f0a5a5;border-color:rgba(220,120,120,.35);background:rgba(150,30,30,.08)}
+.bank-admin-flag{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:10px;font-weight:800;color:#d9ad55}
+.bank-admin-flag.danger{color:#f0a5a5}
+.bank-admin-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.bank-admin-metric{padding:13px 15px;border:1px solid var(--border-color,rgba(128,150,172,.24));border-radius:12px;background:var(--panel-bg,rgba(4,15,27,.25))}
+.bank-admin-metric span{display:block;color:var(--muted-text,#8ba0b4);font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.bank-admin-metric strong{display:block;margin-top:4px;font-size:20px}
+.bank-admin-metric small{display:block;margin-top:2px;color:var(--muted-text,#8ba0b4);font-size:10px}
+.bank-admin-toggle{margin-top:4px}
+.bank-admin-toggle button{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border-color,rgba(128,150,172,.4));border-radius:9px;background:transparent;color:var(--muted-text,#8ba0b4);padding:7px 12px;font-size:12px;font-weight:800;cursor:pointer}
+.bank-admin-toggle button.enabled{border-color:rgba(60,180,130,.45);color:#6fd7ae;background:rgba(30,140,90,.08)}
+
+@media(max-width:620px){.bank-deposit-panel{padding:14px}.bank-deposit-heading,.bank-deposit-reference{flex-direction:column;align-items:stretch}.bank-deposit-form,.bank-detail-grid,.bank-admin-fields{grid-template-columns:1fr}.bank-deposit-warning,.bank-deposit-feedback,.bank-deposit-submit-row,.bank-admin-wide{grid-column:auto}.bank-deposit-item-top,.bank-deposit-item-details{align-items:flex-start;flex-direction:column;gap:5px}.bank-deposit-status{justify-content:flex-start}}

@@ -77,6 +77,12 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
   ]},
   { id: "finance", label: "Finance", detail: "Wallets, ledger and asset controls", items: [
     { id: "wallet-ledger", target: "transactionReview", focus: "ledger", label: "Wallet & Ledger", detail: "Read-only wallet balances and transaction history", icon: WalletCards },
+    { id: "bank-deposits", target: "bankDeposits", label: "Bank Deposits", detail: "Publish the receiving bank account, instructions, limits and availability each currency shows, and review the bank-transfer deposit queue", icon: Landmark, children: [
+      { label: "Banking details", detail: "Per-currency receiving account, IBAN/SWIFT, instructions and caution notes" },
+      { label: "Limits & availability", detail: "Minimum/maximum, per-customer velocity caps, quick-amount presets and pause per currency" },
+      { label: "Review queue", detail: "Match a bank transfer, then mark processing, credit the wallet or decline" },
+      { label: "Deposit policy", detail: "Reference rotation validity and the review SLA used to flag overdue deposits" },
+    ]},
     { id: "credit-adjustment", target: "credit", label: "Credit Adjustment", detail: "Auditable wallet credit action", icon: CircleDollarSign },
     { id: "debit-adjustment", target: "debit", label: "Debit Adjustment", detail: "Validated wallet debit action", icon: ReceiptText },
     { id: "currencies-assets", target: "currencies", label: "Currencies & Assets", detail: "Currency registry and valuation rates", icon: Coins },
