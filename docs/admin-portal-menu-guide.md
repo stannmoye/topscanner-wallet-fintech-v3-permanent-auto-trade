@@ -800,14 +800,36 @@ Minimum and maximum deposit amounts (`bankdeposit.limits`), per-customer **veloc
 
 ### Deposit policy
 
-**Deposit reference validity** in days (`bankdeposit.referenceValidityDays`) — how long an auto-generated reference is advised before rotation — and the **review SLA** in hours (`bankdeposit.slaHours`) used to flag open deposits overdue in the queue and on the dashboard.
+**Deposit reference validity** in days (`bankdeposit.referenceValidityDays`) — how long an auto-generated reference is advised before rotation — the **review SLA** in hours (`bankdeposit.slaHours`) used to flag open deposits overdue in the queue and on the dashboard, the **auto-expiry window** in hours (`bankdeposit.expiryHours`; `0` disables it), and the per-currency **second-approval thresholds** (`bankdeposit.approvalThresholds`, minor units). The policy card edits all four in one place.
+
+### Auto-expiry
+
+An unconfirmed deposit left open past the auto-expiry window is swept on a monitored background worker (`bank-deposit-expiry`, running every 15 minutes) and moved to **cancelled**. Auto-expiry never moves funds — it only ends the intent — and it records an audit-trail event citing the configured window. Setting the window to `0` turns the sweep off, so no host is forced into a particular expiry policy.
 
 ### Review queue
 
 Lists deposits with customer, amount, the customer's own bank reference, and status. Provides reconciliation aids: a **reused** flag when the same bank reference appears on more than one open deposit, a **same amount open** flag when two open deposits share a currency and amount, and an **overdue** flag when a deposit exceeds the review SLA. Actions: mark **processing**, **credit** (reconcile a short/over pay by entering the confirmed amount), or **decline**. Only **credit** moves funds, and only through the server's authoritative ledger path with classification `qualifying_deposit` and the durable idempotency key `bank-deposit:<depositReference>`. Declines never move funds and notify the customer with the administrator's note.
 
+The header carries an **Export CSV** action that serialises the current queue (customer, currency, amount, references, status, proof and dispute columns, timestamps) using the same `bankDepositsToCsv` serializer the server tests exercise, so an exported file always matches what the console shows.
+
+### Maker–checker second approval
+
+Any deposit at or above the currency's configured second-approval threshold is held in **awaiting_approval** rather than credited directly. The first administrator requests credit; a **different** administrator must then complete the second step (**approve & credit** or **reject**). The server refuses a self-approval, and the pending second-approval count surfaces as its own analytics bucket.
+
+### Proof of payment
+
+The customer uploads the transfer receipt (image or PDF, up to the configured cap) from the deposit row. The browser asks a `protectedProcedure` to mint a scoped private storage key (`bank-deposit-proofs/<customerId>/<token>-<name>`), then `PUT`s the bytes to the matching upload endpoint; the server validates the MIME/extension/size policy, stores the object and records a SHA-256 of the bytes as tamper evidence. The administrator sees a **proof** link that streams the file through the owner-or-admin-gated `/storage/*` route (unknown private namespaces fail closed). Uploading or removing a proof records an audit event; a proof is evidence only and never itself moves funds.
+
+### Audit trail
+
+Every state transition, proof upload/removal, second-approval step, dispute and resolution is appended to `bank_deposit_events` with the acting party (customer or administrator). The **Trail** toggle on a queue row expands an append-only timeline in the admin console, and the customer's deposit row shows the same history. The trail is best-effort: a write failure is logged and never rolls back the operation it describes.
+
+### Customer disputes
+
+A customer can **Report an issue** against their own deposit with a note, which flags the row `disputed` (it still never moves funds). Disputed rows surface a dedicated analytics bucket and a **Resolve issue** action in the queue; the administrator closes the dispute with a resolution note, which records a `dispute_resolved` audit event and notifies the customer. Resolving a dispute changes no balances.
+
 ### Customer side
 
-In the customer portal the **Deposit** section shows the currency tabs, the receiving account (copyable fields), the ordered sending instructions, and the customer's unique auto-generated deposit reference (account-style `WB<CCY><10 digits>`) with a **Regenerate** action. Rotating the reference updates it in place and records the change in an append-only reference history; the previous reference stops matching new deposits. The wallet Deposit buttons (balance ribbon and wallet card) open this section pre-set to the chosen currency. Recording a deposit is idempotent on the client key, so a retry cannot double-record it.
+In the customer portal the **Deposit** section shows the currency tabs, the receiving account (copyable fields), the ordered sending instructions, and the customer's unique auto-generated deposit reference (account-style `WB<CCY><10 digits>`) with a **Regenerate** action. Rotating the reference updates it in place and records the change in an append-only reference history; the previous reference stops matching new deposits. The wallet Deposit buttons (balance ribbon and wallet card) open this section pre-set to the chosen currency. Recording a deposit is idempotent on the client key, so a retry cannot double-record it. Each deposit row offers **proof upload**, **Report issue** and an activity timeline, and the section offers **Export CSV**.
 
 

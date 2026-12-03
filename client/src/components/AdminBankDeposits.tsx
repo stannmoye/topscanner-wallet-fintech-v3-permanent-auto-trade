@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   BadgeCheck,
@@ -7,32 +7,41 @@ import {
   CheckCircle2,
   Clock3,
   Copy as CopyIcon,
+  Download,
+  Flag,
   Gauge,
+  History,
   Layers3,
+  Paperclip,
   RefreshCw,
   RotateCcw,
+  ShieldAlert,
   ShieldCheck,
   ToggleLeft,
   ToggleRight,
+  UserCheck,
   XCircle,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { BANK_DEPOSIT_CURRENCIES, type BankDepositCurrency } from "@shared/bank-deposits";
+import { BANK_DEPOSIT_CURRENCIES, BANK_DEPOSIT_EVENT_LABELS, bankDepositsToCsv, type BankDepositCurrency, type CsvColumn } from "@shared/bank-deposits";
 import "../bank-deposits.css";
 import { visibilityAwareRefetchInterval } from "../visibility-aware-polling";
 
 /**
  * Administrator console for bank-transfer deposits (USD / EUR / GBP).
  *
- * Two jobs in one surface:
+ * Three jobs in one surface:
  *  1. Edit the banking details, sending instructions, limits, per-customer
  *     velocity caps, quick-amount presets and per-currency availability the
  *     customer actually sees. Every value is stored server-side; nothing here
  *     is hard-coded.
- *  2. Review the deposit queue: match a customer's bank transfer against the
- *     platform's receiving account and either mark it processing, credit the
- *     customer's wallet through the ledger, or decline it. The credit itself is
- *     always performed by the authoritative ledger path on the server.
+ *  2. Set the deposit policy: review SLA, auto-expiry window, reference
+ *     validity and the per-currency maker–checker approval thresholds.
+ *  3. Review the deposit queue against the platform's receiving account: view a
+ *     customer's proof of payment, work a reported discrepancy, read the audit
+ *     trail, and either mark a deposit processing, credit it through the
+ *     ledger (or hold it for a second administrator), or decline it. The credit
+ *     itself is always performed by the authoritative ledger path on the server.
  */
 
 const CURRENCIES = BANK_DEPOSIT_CURRENCIES;
@@ -61,6 +70,7 @@ type CurrencySettings = {
   availability: { enabled: boolean; note: string };
   velocity: { dailyMinor: number; monthlyMinor: number };
   presets: number[];
+  approvalThresholdMinor: number;
 };
 
 type CurrencyDraft = {
@@ -94,25 +104,54 @@ type QueueItem = {
   customerReference: string;
   senderName: string | null;
   proofNote: string | null;
+  proofStorageKey: string | null;
+  proofFileName: string | null;
+  proofUploadedAt: string | null;
+  disputed: boolean;
+  disputeNote: string | null;
+  approvalRequestedBy: number | null;
   status: string;
   externalReference: string | null;
   resolutionNote: string | null;
   createdAt: string | null;
+  resolvedAt: string | null;
   customerName: string | null;
   customerEmail: string | null;
   duplicateReference: boolean;
   possibleDuplicateAmount: boolean;
   overdue: boolean;
+  hasProof: boolean;
+  requiresSecondApproval: boolean;
 };
+
+type ResolveAction = "processing" | "credited" | "declined" | "approved" | "rejected";
+type QueueStatus = "submitted" | "processing" | "awaiting_approval" | "credited" | "declined" | "cancelled";
 
 const STATUS_FILTERS = [
   { value: "", label: "All" },
   { value: "submitted", label: "Awaiting review" },
   { value: "processing", label: "Processing" },
+  { value: "awaiting_approval", label: "Awaiting 2nd approval" },
   { value: "credited", label: "Credited" },
   { value: "declined", label: "Declined" },
   { value: "cancelled", label: "Cancelled" },
 ] as const;
+
+const CSV_COLUMNS: CsvColumn[] = [
+  { key: "depositReference", label: "Deposit reference" },
+  { key: "currency", label: "Currency" },
+  { key: "amount", label: "Amount" },
+  { key: "customerReference", label: "Customer bank reference" },
+  { key: "senderName", label: "Sender name" },
+  { key: "status", label: "Status" },
+  { key: "customerName", label: "Customer" },
+  { key: "customerEmail", label: "Customer email" },
+  { key: "hasProof", label: "Proof attached" },
+  { key: "disputed", label: "Discrepancy" },
+  { key: "externalReference", label: "Bank reconciliation ref" },
+  { key: "createdAt", label: "Recorded at" },
+  { key: "resolvedAt", label: "Resolved at" },
+];
 
 function parseMajor(raw: string, scale = 2): number | null {
   const value = raw.trim();
@@ -140,11 +179,24 @@ function statusLabel(status: string): string {
   switch (status) {
     case "submitted": return "Awaiting review";
     case "processing": return "Processing";
+    case "awaiting_approval": return "Awaiting 2nd approval";
     case "credited": return "Credited";
     case "declined": return "Declined";
     case "cancelled": return "Cancelled";
     default: return status;
   }
+}
+
+function downloadCsv(filename: string, contents: string) {
+  const blob = new Blob([contents], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
 }
 
 function buildDraft(settings: CurrencySettings): CurrencyDraft {
@@ -173,6 +225,32 @@ function buildDraft(settings: CurrencySettings): CurrencyDraft {
 
 function splitLines(value: string): string[] {
   return value.split("\n").map((line) => line.trim()).filter(Boolean);
+}
+
+/** Lazy per-deposit audit trail, loaded only for the expanded row. */
+function DepositTimeline({ depositId }: { depositId: number }) {
+  const events = trpc.adminOperations.bankDepositEvents.useQuery({ depositId });
+  if (events.isLoading) return <p className="bank-deposit-timeline-empty" role="status">Loading audit trail…</p>;
+  if (events.isError) return <p className="bank-deposit-timeline-empty">The audit trail could not be loaded.</p>;
+  const rows = events.data || [];
+  if (!rows.length) return <p className="bank-deposit-timeline-empty">No events recorded yet.</p>;
+  return (
+    <ol className="bank-deposit-timeline">
+      {rows.map((event: any) => (
+        <li key={event.id}>
+          <span className="bank-deposit-timeline-dot" aria-hidden="true" />
+          <div>
+            <strong>{BANK_DEPOSIT_EVENT_LABELS[event.event] || event.event}</strong>
+            <small>
+              {event.createdAt ? new Date(event.createdAt).toLocaleString() : ""}
+              {event.actorType === "admin" ? " · deposit desk" : event.actorType === "system" ? " · automatic" : " · customer"}
+            </small>
+            {event.detail && <p>{event.detail}</p>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 function CurrencyEditor({ settings, onSaved }: { settings: CurrencySettings; onSaved: (message: string) => void }) {
@@ -298,44 +376,48 @@ function CurrencyEditor({ settings, onSaved }: { settings: CurrencySettings; onS
 }
 
 export function AdminBankDeposits() {
-  const utils = trpc.useUtils();
   const settingsQuery = trpc.adminOperations.bankDepositSettings.useQuery(undefined, { refetchOnWindowFocus: true });
   const analyticsQuery = trpc.adminOperations.bankDepositAnalytics.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(30_000, query.state.fetchFailureCount) });
 
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [flash, setFlash] = useState("");
   const queue = trpc.adminOperations.bankDeposits.useQuery(
-    statusFilter ? { status: statusFilter as "submitted" | "processing" | "credited" | "declined" | "cancelled" } : {},
+    statusFilter ? { status: statusFilter as QueueStatus } : {},
     { refetchInterval: (query) => visibilityAwareRefetchInterval(20_000, query.state.fetchFailureCount) },
   );
 
+  // Deposit policy draft (review SLA, expiry window, reference validity, approval thresholds).
   const [validityDaysText, setValidityDaysText] = useState("");
   const [slaHoursText, setSlaHoursText] = useState("");
+  const [expiryHoursText, setExpiryHoursText] = useState("");
+  const [thresholdsMajor, setThresholdsMajor] = useState<Record<Currency, string>>({ USD: "0.00", EUR: "0.00", GBP: "0.00" });
   useEffect(() => {
-    if (settingsQuery.data) {
-      setValidityDaysText(String(settingsQuery.data.referenceValidityDays));
-      setSlaHoursText(String(settingsQuery.data.slaHours));
-    }
-  }, [settingsQuery.data?.referenceValidityDays, settingsQuery.data?.slaHours]);
+    if (!settingsQuery.data) return;
+    setValidityDaysText(String(settingsQuery.data.referenceValidityDays));
+    setSlaHoursText(String(settingsQuery.data.slaHours));
+    setExpiryHoursText(String(settingsQuery.data.expiryHours));
+    const next: Record<Currency, string> = { USD: "0.00", EUR: "0.00", GBP: "0.00" };
+    for (const entry of settingsQuery.data.currencies as CurrencySettings[]) next[entry.currency] = majorFromMinor(entry.approvalThresholdMinor);
+    setThresholdsMajor(next);
+  }, [settingsQuery.data?.referenceValidityDays, settingsQuery.data?.slaHours, settingsQuery.data?.expiryHours, settingsQuery.data?.currencies]);
 
-  const saveSla = trpc.adminOperations.saveBankDepositSla.useMutation({ onError: (mutationError) => setFlash(mutationError.message) });
-  const saveCurrency = trpc.adminOperations.saveBankDepositSettings.useMutation();
+  const savePolicyMutation = trpc.adminOperations.saveBankDepositPolicy.useMutation({ onError: (mutationError) => setFlash(mutationError.message) });
 
   const savePolicy = async () => {
     const hours = Number(slaHoursText);
+    const expiry = Number(expiryHoursText);
     const days = Number(validityDaysText);
-    const base = settingsQuery.data?.currencies?.[0];
-    if (!base) return setFlash("Deposit settings are still loading.");
     if (!Number.isInteger(hours) || hours < 1 || hours > 720) return setFlash("The review SLA must be between 1 and 720 hours.");
+    if (!Number.isInteger(expiry) || expiry < 0 || expiry > 8760) return setFlash("The expiry window must be between 0 and 8760 hours (0 disables it).");
     if (!Number.isInteger(days) || days < 1 || days > 3650) return setFlash("Reference validity must be between 1 and 3650 days.");
+    const approvalThresholds: Partial<Record<Currency, number>> = {};
+    for (const currency of CURRENCIES) {
+      const minor = parseMajor(thresholdsMajor[currency]);
+      if (minor === null || minor < 0) return setFlash(`The ${currency} second-approval threshold must not be negative.`);
+      approvalThresholds[currency] = minor;
+    }
     try {
-      await saveSla.mutateAsync({ hours });
-      await saveCurrency.mutateAsync({
-        currency: base.currency,
-        details: base.details,
-        limits: base.limits,
-        referenceValidityDays: days,
-      });
+      await savePolicyMutation.mutateAsync({ slaHours: hours, expiryHours: expiry, referenceValidityDays: days, approvalThresholds });
       setFlash("Deposit policy saved.");
       void settingsQuery.refetch();
     } catch (mutationError) {
@@ -350,6 +432,8 @@ export function AdminBankDeposits() {
     if (!analytics) return [];
     return [
       { key: "pending", label: "Awaiting review", value: String(analytics.pendingCount), hint: `≈ $${Number(analytics.pendingUsdTotal || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })} pending` },
+      { key: "approval", label: "Awaiting 2nd approval", value: String(analytics.awaitingApprovalCount || 0), hint: "Held by maker–checker" },
+      { key: "disputed", label: "Open discrepancies", value: String(analytics.disputedCount || 0), hint: "Customer-reported" },
       { key: "overdue", label: `Overdue (> ${analytics.slaHours}h)`, value: String(analytics.overdueCount), hint: "Past the review SLA" },
       { key: "credited", label: "Credited (all time)", value: `$${Number(analytics.creditedUsdTotal || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`, hint: "USD equivalent credited" },
     ];
@@ -357,14 +441,18 @@ export function AdminBankDeposits() {
 
   // --- Review queue ---
   const [openRow, setOpenRow] = useState<number | null>(null);
-  const [rowAction, setRowAction] = useState<"processing" | "credited" | "declined">("credited");
+  const [rowAction, setRowAction] = useState<ResolveAction>("credited");
   const [rowAmount, setRowAmount] = useState("");
   const [rowExternal, setRowExternal] = useState("");
   const [rowNote, setRowNote] = useState("");
+  const [expandedRow, setExpandedRow] = useState<number | null>(null);
+  const [disputeForId, setDisputeForId] = useState<number | null>(null);
+  const [disputeNote, setDisputeNote] = useState("");
 
   const resolve = trpc.adminOperations.resolveBankDeposit.useMutation({
     onSuccess: (result) => {
-      setFlash(`Deposit ${result.deposit.depositReference} marked ${statusLabel(result.deposit.status).toLowerCase()}${result.ledgerId ? ` · ledger ${result.ledgerId}` : ""}.`);
+      const suffix = result.awaitingApproval ? " · held for a second approval" : result.ledgerId ? ` · ledger ${result.ledgerId}` : "";
+      setFlash(`Deposit ${result.deposit.depositReference} marked ${statusLabel(result.deposit.status).toLowerCase()}${suffix}.`);
       setOpenRow(null);
       setRowAmount("");
       setRowExternal("");
@@ -375,7 +463,18 @@ export function AdminBankDeposits() {
     onError: (mutationError) => setFlash(mutationError.message),
   });
 
-  const beginResolve = (item: QueueItem, action: "processing" | "credited" | "declined") => {
+  const resolveDispute = trpc.adminOperations.resolveBankDepositDispute.useMutation({
+    onSuccess: () => {
+      setFlash("Discrepancy resolved and recorded on the audit trail.");
+      setDisputeForId(null);
+      setDisputeNote("");
+      void queue.refetch();
+      void analyticsQuery.refetch();
+    },
+    onError: (mutationError) => setFlash(mutationError.message),
+  });
+
+  const beginResolve = (item: QueueItem, action: ResolveAction) => {
     setOpenRow(item.id);
     setRowAction(action);
     setRowAmount(majorFromMinor(item.amountMinor));
@@ -385,18 +484,38 @@ export function AdminBankDeposits() {
   };
 
   const submitResolve = (item: QueueItem) => {
+    const credits = rowAction === "credited" || rowAction === "approved";
     const amountMinor = parseMajor(rowAmount);
-    if (rowAction === "credited" && (amountMinor === null || amountMinor <= 0)) return setFlash("Enter the confirmed amount to credit.");
+    if (credits && (amountMinor === null || amountMinor <= 0)) return setFlash("Enter the confirmed amount to credit.");
     resolve.mutate({
       depositId: item.id,
       action: rowAction,
-      amountMinor: rowAction === "credited" ? amountMinor ?? undefined : undefined,
+      amountMinor: credits ? amountMinor ?? undefined : undefined,
       externalReference: rowExternal.trim() || undefined,
-      note: rowNote.trim() || (rowAction === "credited" ? "Bank transfer confirmed and credited." : rowAction === "declined" ? "Bank transfer not received." : "Marked processing."),
+      note: rowNote.trim() || (rowAction === "declined" || rowAction === "rejected" ? "Bank transfer not received." : rowAction === "processing" ? "Marked processing." : "Bank transfer confirmed and credited."),
     });
   };
 
   const queueItems = (queue.data?.items ?? []) as QueueItem[];
+
+  const exportCsv = () => {
+    const rows = queueItems.map((item) => ({
+      depositReference: item.depositReference,
+      currency: item.currency,
+      amount: formatAmount(item.amountMinor, item.currency),
+      customerReference: item.customerReference,
+      senderName: item.senderName || "",
+      status: statusLabel(item.status),
+      customerName: item.customerName || "",
+      customerEmail: item.customerEmail || "",
+      hasProof: item.hasProof ? "Yes" : "No",
+      disputed: item.disputed ? "Yes" : "No",
+      externalReference: item.externalReference || "",
+      createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : "",
+      resolvedAt: item.resolvedAt ? new Date(item.resolvedAt).toISOString() : "",
+    }));
+    downloadCsv(`deposit-queue-${new Date().toISOString().slice(0, 10)}.csv`, bankDepositsToCsv(rows, CSV_COLUMNS));
+  };
 
   return (
     <div className="arb-page portal-page admin-bank-deposits">
@@ -404,14 +523,14 @@ export function AdminBankDeposits() {
         <div>
           <div className="eyebrow">Finance · Deposit desk</div>
           <h1>Bank-transfer deposits</h1>
-          <p>Publish the receiving bank account and payment instructions each currency shows its customers, and review the pending deposit queue. Confirmed transfers are credited to the customer&apos;s wallet only through the ledger on the server.</p>
+          <p>Publish the receiving bank account and payment instructions each currency shows its customers, set the deposit policy, and review the pending deposit queue. Confirmed transfers are credited to the customer&apos;s wallet only through the ledger on the server.</p>
         </div>
         <button className="secondary-button" type="button" onClick={() => { void settingsQuery.refetch(); void queue.refetch(); void analyticsQuery.refetch(); }} disabled={settingsQuery.isFetching || queue.isFetching}>
           <RefreshCw size={14} /> Refresh
         </button>
       </header>
 
-      {flash && <div className={`bank-admin-flash ${/saved|marked|credited|processing/i.test(flash) ? "success" : "error"}`} role="status">{flash}</div>}
+      {flash && <div className={`bank-admin-flash ${/saved|marked|credited|processing|resolved/i.test(flash) ? "success" : "error"}`} role="status">{flash}</div>}
 
       {analytics && (
         <div className="bank-admin-metrics" role="list">
@@ -426,7 +545,7 @@ export function AdminBankDeposits() {
       )}
 
       <section className="settings-card" aria-label="Deposit policy">
-        <div className="api-access-section-heading"><h2>Deposit policy</h2><span className="admin-live-chip"><Gauge size={13} /> Reference rotation &amp; review SLA</span></div>
+        <div className="api-access-section-heading"><h2>Deposit policy</h2><span className="admin-live-chip"><Gauge size={13} /> Rotation, expiry &amp; dual approval</span></div>
         <div className="form-two">
           <label>Deposit reference validity (days)
             <input inputMode="numeric" value={validityDaysText} onChange={(event) => setValidityDaysText(event.target.value)} />
@@ -436,10 +555,22 @@ export function AdminBankDeposits() {
             <input inputMode="numeric" value={slaHoursText} onChange={(event) => setSlaHoursText(event.target.value)} />
             <small>Open deposits older than this are flagged overdue in the queue and counted on the dashboard.</small>
           </label>
+          <label>Auto-expiry window (hours, 0 = off)
+            <input inputMode="numeric" value={expiryHoursText} onChange={(event) => setExpiryHoursText(event.target.value)} />
+            <small>Unconfirmed deposits older than this are cancelled automatically by the background sweep.</small>
+          </label>
+        </div>
+        <div className="bank-admin-fields">
+          {CURRENCIES.map((currency) => (
+            <label key={currency}>Second-approval threshold ({currency}, 0 = single approver)
+              <input inputMode="decimal" value={thresholdsMajor[currency]} onChange={(event) => setThresholdsMajor((current) => ({ ...current, [currency]: event.target.value }))} />
+              <small>A credit at or above this amount is held for a different administrator to approve.</small>
+            </label>
+          ))}
         </div>
         <div className="bank-admin-actions">
-          <button className="primary-button" type="button" disabled={saveSla.isPending || saveCurrency.isPending} onClick={() => void savePolicy()}>
-            <Check size={14} /> {saveSla.isPending || saveCurrency.isPending ? "Saving…" : "Save policy"}
+          <button className="primary-button" type="button" disabled={savePolicyMutation.isPending} onClick={() => void savePolicy()}>
+            <Check size={14} /> {savePolicyMutation.isPending ? "Saving…" : "Save policy"}
           </button>
         </div>
       </section>
@@ -463,6 +594,7 @@ export function AdminBankDeposits() {
               </select>
             </label>
             <span className="admin-live-chip"><Clock3 size={13} /> {queueItems.length} {queueItems.length === 1 ? "deposit" : "deposits"}</span>
+            <button className="bank-deposit-export" type="button" disabled={!queueItems.length} onClick={exportCsv}><Download size={13} /> Export CSV</button>
           </div>
         </div>
 
@@ -478,42 +610,81 @@ export function AdminBankDeposits() {
               </thead>
               <tbody>
                 {queueItems.map((item) => {
-                  const open = item.status === "submitted" || item.status === "processing";
+                  const open = item.status === "submitted" || item.status === "processing" || item.status === "awaiting_approval";
+                  const awaiting = item.status === "awaiting_approval";
+                  const expanded = expandedRow === item.id;
                   return (
-                    <tr key={item.id}>
-                      <td>
-                        <strong>{item.customerName || item.customerEmail || `Customer ${item.userId}`}</strong>
-                        <small>{item.customerEmail || `ID ${item.userId}`}</small>
-                        <small>{item.createdAt ? new Date(item.createdAt).toLocaleString() : ""}</small>
-                      </td>
-                      <td>
-                        <strong>{formatAmount(item.amountMinor, item.currency)}</strong>
-                        {item.senderName && <small>Sender: {item.senderName}</small>}
-                        {item.possibleDuplicateAmount && <span className="bank-admin-flag"><CopyIcon size={11} /> same amount open</span>}
-                      </td>
-                      <td>
-                        <code>{item.customerReference}</code>
-                        {item.duplicateReference && <span className="bank-admin-flag"><CopyIcon size={11} /> reused</span>}
-                        {item.overdue && <span className="bank-admin-flag danger"><AlertTriangle size={11} /> overdue</span>}
-                        {item.proofNote && <small>{item.proofNote}</small>}
-                      </td>
-                      <td>
-                        <span className={`bank-deposit-status bank-deposit-status-${item.status}`}>{statusLabel(item.status)}</span>
-                        {item.externalReference && <small>Bank ref: {item.externalReference}</small>}
-                        {item.resolutionNote && <small>{item.resolutionNote}</small>}
-                      </td>
-                      <td>
-                        {open ? (
-                          <div className="admin-withdrawal-pin-row-actions">
-                            <button className="secondary-button" type="button" onClick={() => beginResolve(item, "processing")}>Processing</button>
-                            <button className="secondary-button" type="button" onClick={() => beginResolve(item, "credited")}><CheckCircle2 size={13} /> Credit</button>
-                            <button className="secondary-button admin-withdrawal-pin-reset" type="button" onClick={() => beginResolve(item, "declined")}><XCircle size={13} /> Decline</button>
-                          </div>
-                        ) : (
-                          <span className="admin-live-chip"><ShieldCheck size={13} /> Closed</span>
-                        )}
-                      </td>
-                    </tr>
+                    <Fragment key={item.id}>
+                      <tr>
+                        <td>
+                          <strong>{item.customerName || item.customerEmail || `Customer ${item.userId}`}</strong>
+                          <small>{item.customerEmail || `ID ${item.userId}`}</small>
+                          <small>{item.createdAt ? new Date(item.createdAt).toLocaleString() : ""}</small>
+                        </td>
+                        <td>
+                          <strong>{formatAmount(item.amountMinor, item.currency)}</strong>
+                          {item.senderName && <small>Sender: {item.senderName}</small>}
+                          {item.possibleDuplicateAmount && <span className="bank-admin-flag"><CopyIcon size={11} /> same amount open</span>}
+                        </td>
+                        <td>
+                          <code>{item.customerReference}</code>
+                          {item.duplicateReference && <span className="bank-admin-flag"><CopyIcon size={11} /> reused</span>}
+                          {item.overdue && <span className="bank-admin-flag danger"><AlertTriangle size={11} /> overdue</span>}
+                          {item.proofNote && <small>{item.proofNote}</small>}
+                          {item.hasProof && <div className="bank-admin-evidence"><a href={`/storage/${item.proofStorageKey}`} target="_blank" rel="noopener noreferrer"><Paperclip size={12} /> {item.proofFileName || "Proof of payment"}</a></div>}
+                          {item.disputed && <div className="bank-admin-disputed" role="status"><Flag size={12} /> <span>Discrepancy reported by the customer{item.disputeNote ? `: ${item.disputeNote}` : "."}</span></div>}
+                        </td>
+                        <td>
+                          <span className={`bank-deposit-status bank-deposit-status-${item.status}`}>{statusLabel(item.status)}</span>
+                          {item.requiresSecondApproval && !awaiting && <span className="bank-admin-approval-note"><UserCheck size={11} /> needs 2nd approval</span>}
+                          {item.externalReference && <small>Bank ref: {item.externalReference}</small>}
+                          {item.resolutionNote && <small>{item.resolutionNote}</small>}
+                        </td>
+                        <td>
+                          {open ? (
+                            <div className="admin-withdrawal-pin-row-actions">
+                              {awaiting ? (
+                                <>
+                                  <button className="secondary-button" type="button" onClick={() => beginResolve(item, "approved")}><CheckCircle2 size={13} /> Approve &amp; credit</button>
+                                  <button className="secondary-button admin-withdrawal-pin-reset" type="button" onClick={() => beginResolve(item, "rejected")}><XCircle size={13} /> Reject</button>
+                                </>
+                              ) : (
+                                <>
+                                  <button className="secondary-button" type="button" onClick={() => beginResolve(item, "processing")}>Processing</button>
+                                  <button className="secondary-button" type="button" onClick={() => beginResolve(item, "credited")}><CheckCircle2 size={13} /> Credit</button>
+                                  <button className="secondary-button admin-withdrawal-pin-reset" type="button" onClick={() => beginResolve(item, "declined")}><XCircle size={13} /> Decline</button>
+                                </>
+                              )}
+                              <button className="secondary-button" type="button" onClick={() => setExpandedRow(expanded ? null : item.id)}><History size={13} /> {expanded ? "Hide" : "Trail"}</button>
+                              {item.disputed && (
+                                <button className="secondary-button" type="button" onClick={() => { setDisputeForId(disputeForId === item.id ? null : item.id); setDisputeNote(""); }}><ShieldAlert size={13} /> Resolve issue</button>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="admin-withdrawal-pin-row-actions">
+                              <span className="admin-live-chip"><ShieldCheck size={13} /> Closed</span>
+                              <button className="secondary-button" type="button" onClick={() => setExpandedRow(expanded ? null : item.id)}><History size={13} /> {expanded ? "Hide" : "Trail"}</button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                      {(expanded || disputeForId === item.id) && (
+                        <tr>
+                          <td colSpan={5}>
+                            {disputeForId === item.id && (
+                              <div className="bank-deposit-dispute-form">
+                                <label htmlFor={`bank-admin-dispute-${item.id}`}>Resolution note (kept on the audit trail)</label>
+                                <textarea id={`bank-admin-dispute-${item.id}`} rows={2} maxLength={1000} value={disputeNote} onChange={(event) => setDisputeNote(event.target.value)} placeholder="What you found and how the discrepancy was settled." />
+                                <button type="button" disabled={resolveDispute.isPending || disputeNote.trim().length < 3} onClick={() => resolveDispute.mutate({ depositId: item.id, note: disputeNote.trim() })}>
+                                  {resolveDispute.isPending ? "Saving…" : "Resolve discrepancy"}
+                                </button>
+                              </div>
+                            )}
+                            {expanded && <DepositTimeline depositId={item.id} />}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -524,14 +695,18 @@ export function AdminBankDeposits() {
         {openRow !== null && (() => {
           const item = queueItems.find((entry) => entry.id === openRow);
           if (!item) return null;
+          const credits = rowAction === "credited" || rowAction === "approved";
+          const title = rowAction === "credited" ? "Credit" : rowAction === "approved" ? "Second-approval credit" : rowAction === "declined" || rowAction === "rejected" ? "Decline" : "Mark processing";
           return (
             <div className="bank-admin-currency-card" role="dialog" aria-label={`Resolve deposit ${item.depositReference}`}>
               <div className="bank-admin-currency-head">
-                <h3>{rowAction === "credited" ? "Credit" : rowAction === "declined" ? "Decline" : "Mark processing"} · {item.depositReference}</h3>
+                <h3>{title} · {item.depositReference}</h3>
                 <span className="bank-admin-chip default">{formatAmount(item.amountMinor, item.currency)}</span>
               </div>
+              {rowAction === "approved" && <p className="admin-ops-note" role="note"><UserCheck size={14} /> You are completing the second approval requested by another administrator. Confirming credits the customer through the ledger.</p>}
+              {rowAction === "credited" && item.requiresSecondApproval && <p className="admin-ops-note" role="note"><UserCheck size={14} /> This amount is at or above the second-approval threshold: confirming will hold it for a different administrator to approve.</p>}
               <div className="bank-admin-fields">
-                {rowAction === "credited" && (
+                {credits && (
                   <label>Confirmed amount ({item.currency})
                     <input inputMode="decimal" value={rowAmount} onChange={(event) => setRowAmount(event.target.value)} />
                     <small>Defaults to the requested amount. Reconcile a short or over payment here — the wallet is credited this amount through the ledger.</small>
@@ -546,7 +721,7 @@ export function AdminBankDeposits() {
               </div>
               <div className="bank-admin-actions">
                 <button className="primary-button" type="button" disabled={resolve.isPending} onClick={() => submitResolve(item)}>
-                  <Check size={14} /> {resolve.isPending ? "Saving…" : rowAction === "credited" ? "Credit wallet" : rowAction === "declined" ? "Decline deposit" : "Mark processing"}
+                  <Check size={14} /> {resolve.isPending ? "Saving…" : rowAction === "credited" ? "Credit wallet" : rowAction === "approved" ? "Approve & credit" : rowAction === "declined" || rowAction === "rejected" ? "Decline deposit" : "Mark processing"}
                 </button>
                 <button className="secondary-button" type="button" disabled={resolve.isPending} onClick={() => setOpenRow(null)}>Cancel</button>
               </div>
@@ -554,7 +729,7 @@ export function AdminBankDeposits() {
           );
         })()}
 
-        <p className="admin-ops-note" role="note"><ShieldCheck size={14} /> A credited deposit writes one immutable ledger entry (classified as a qualifying deposit) and notifies the customer. Declines never move funds.</p>
+        <p className="admin-ops-note" role="note"><ShieldCheck size={14} /> A credited deposit writes one immutable ledger entry (classified as a qualifying deposit) and notifies the customer. Amounts at or above the second-approval threshold are held for a different administrator. Declines never move funds.</p>
       </section>
 
       <p className="admin-policy-note" role="note"><Banknote size={14} /> Every value on this page is stored server-side and takes precedence over the built-in defaults. Customers see the receiving account, instructions and their unique auto-generated reference in the Deposit section of their portal.</p>

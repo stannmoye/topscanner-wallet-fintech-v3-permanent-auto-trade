@@ -5,12 +5,15 @@ const server = readFileSync(new URL("./bankDeposits.ts", import.meta.url), "utf8
 const shared = readFileSync(new URL("../shared/bank-deposits.ts", import.meta.url), "utf8");
 const router = readFileSync(new URL("./routers.ts", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../drizzle/0139_bank_transfer_deposits.sql", import.meta.url), "utf8");
+const proofMigration = readFileSync(new URL("../drizzle/0140_bank_deposit_proof_events.sql", import.meta.url), "utf8");
 const journal = readFileSync(new URL("../drizzle/meta/_journal.json", import.meta.url), "utf8");
 const customerUi = readFileSync(new URL("../client/src/components/BankDeposits.tsx", import.meta.url), "utf8");
 const adminUi = readFileSync(new URL("../client/src/components/AdminBankDeposits.tsx", import.meta.url), "utf8");
 const adminNav = readFileSync(new URL("../client/src/admin-navigation.ts", import.meta.url), "utf8");
 const appShell = readFileSync(new URL("../client/src/App.tsx", import.meta.url), "utf8");
 const depositNav = readFileSync(new URL("../client/src/deposit-navigation.ts", import.meta.url), "utf8");
+const coreIndex = readFileSync(new URL("./_core/index.ts", import.meta.url), "utf8");
+const localStorageRoutes = readFileSync(new URL("./_core/localStorageRoutes.ts", import.meta.url), "utf8");
 
 const createStart = server.indexOf("export async function createCustomerBankDeposit");
 const listStart = server.indexOf("export async function listCustomerBankDeposits");
@@ -129,8 +132,8 @@ describe("bank-transfer deposit contract", () => {
     expect(createService).toContain("usage.monthMinor + input.amountMinor > cap.monthlyMinor");
     expect(createService).toContain("would exceed your daily deposit limit");
     expect(createService).toContain("would exceed your monthly deposit limit");
-    // Velocity usage counts open and credited deposits only.
-    expect(server).toContain("status IN ('submitted','processing','credited')");
+    // Velocity usage counts open (including second-approval) and credited deposits only.
+    expect(server).toContain("status IN ('submitted','processing','awaiting_approval','credited')");
   });
 
   it("exposes customer-owned deposit procedures and admin-only configuration under the right guards", () => {
@@ -183,5 +186,116 @@ describe("bank-transfer deposit contract", () => {
     // Overdue is derived from the admin-configured SLA, not a hard-coded window.
     expect(server).toContain("NOW() - INTERVAL ? HOUR");
     expect(server).toContain("export async function readBankDepositSlaHours");
+  });
+
+  it("lets a customer attach a screenshot or PDF proof of payment through a scoped, owner-locked upload", () => {
+    // Shared policy the picker and the server agree on.
+    expect(shared).toContain("export const DEPOSIT_PROOF_ACCEPT = \"image/*,application/pdf\"");
+    expect(shared).toContain("export const DEPOSIT_PROOF_MAX_MB = 15");
+    expect(shared).toContain("export const DEPOSIT_PROOF_ALLOWED_MIME_TYPES");
+    // Server-side validation: proof policy, attachment gate, and a customer-scoped key.
+    expect(server).toContain("export function depositProofUploadPolicy");
+    expect(server).toContain("export function isAllowedDepositProofUpload");
+    expect(server).toContain("export function isValidDepositProofStorageKey");
+    expect(server).toContain("^bank-deposit-proofs\\/([1-9][0-9]*)\\/([a-f0-9]{48})-([A-Za-z0-9._-]{1,120})$");
+    expect(server).toContain("export async function getDepositProofAccess");
+    expect(server).toContain("export async function attachCustomerDepositProof");
+    expect(server).toContain("export async function removeCustomerDepositProof");
+    expect(server).toContain("function normalizeProofInput");
+    // Two-phase upload endpoints, mirroring the support-attachment pattern.
+    expect(coreIndex).toContain('app.post("/api/bank-deposits/proof/prepare-upload"');
+    expect(coreIndex).toContain('app.put("/api/bank-deposits/proof/upload", express.raw({ type: "*/*", limit: "20mb" })');
+    expect(coreIndex).toContain("bank-deposit-proofs/${user.id}/");
+    expect(coreIndex).toContain("writeStorageObject(key, req.body, mimeType)");
+    // Read authorization is owner-or-admin; anyone else is 404 (fail closed).
+    expect(localStorageRoutes).toContain('key.startsWith("bank-deposit-proofs/")');
+    expect(localStorageRoutes).toContain("getDepositProofAccess");
+    expect(localStorageRoutes).toContain('user.role !== "admin" && Number(proof.userId) !== Number(user.id)');
+    // Customer router + UI.
+    expect(router).toContain("attachDepositProof: protectedProcedure");
+    expect(router).toContain("removeDepositProof: protectedProcedure");
+    expect(customerUi).toContain("async function uploadDepositProofFile");
+    expect(customerUi).toContain("DEPOSIT_PROOF_ACCEPT");
+    // Tamper-evidence: the bytes are hashed client-side before the row is attached.
+    expect(customerUi).toContain("crypto.subtle.digest");
+  });
+
+  it("keeps an append-only audit trail of every deposit event", () => {
+    expect(server).toContain("CREATE TABLE IF NOT EXISTS bank_deposit_events");
+    expect(server).toContain("CREATE_EVENTS_TABLE_SQL");
+    expect(server).toContain("const DEPOSIT_COLUMN_MIGRATIONS");
+    expect(server).toContain("async function recordDepositEvent");
+    expect(server).toContain("export async function listDepositEvents");
+    // Additive, idempotent column migration: ER_DUP_FIELDNAME (1060) is swallowed.
+    expect(server).toContain("1060");
+    expect(proofMigration).toContain("CREATE TABLE IF NOT EXISTS `bank_deposit_events`");
+    expect(proofMigration).toContain("ALTER TABLE `bank_transfer_deposits`");
+    expect(proofMigration).toContain("ADD COLUMN IF NOT EXISTS `proofStorageKey`");
+    expect(journal).toContain('"tag": "0140_bank_deposit_proof_events"');
+    // Both portals can read the trail.
+    expect(router).toContain("depositEvents: protectedProcedure");
+    expect(router).toContain("bankDepositEvents: adminProcedure");
+    expect(customerUi).toContain("trpc.customer.depositEvents.useQuery");
+    expect(adminUi).toContain("trpc.adminOperations.bankDepositEvents.useQuery");
+  });
+
+  it("holds a large credit for a different administrator (maker–checker dual approval)", () => {
+    expect(server).toContain('export const BANK_DEPOSIT_APPROVAL_SETTING_KEY = "bankdeposit.approvalThresholds"');
+    expect(server).toContain("export async function readBankDepositApprovalThresholds");
+    expect(server).toContain("export async function saveBankDepositPolicy");
+    expect(server).toContain("A different administrator must complete the second approval.");
+    expect(server).toContain("SET status = 'awaiting_approval'");
+    expect(server).toContain("approvalRequestedBy");
+    expect(server).toContain('"approval_requested"');
+    // The router accepts the second-step actions and the policy mutation.
+    expect(router).toContain('action: z.enum(["processing", "credited", "declined", "approved", "rejected"])');
+    expect(router).toContain("saveBankDepositPolicy: adminProcedure");
+    expect(router).toContain('"awaiting_approval"');
+    // The admin console surfaces the approve/reject step and the threshold editor.
+    expect(adminUi).toContain("saveBankDepositPolicy.useMutation");
+    expect(adminUi).toContain('beginResolve(item, "approved")');
+    expect(adminUi).toContain('beginResolve(item, "rejected")');
+    expect(adminUi).toContain("Second-approval threshold");
+  });
+
+  it("auto-cancels unconfirmed deposits past the admin-configured expiry window", () => {
+    expect(server).toContain('export const BANK_DEPOSIT_EXPIRY_SETTING_KEY = "bankdeposit.expiryHours"');
+    expect(server).toContain("export async function readBankDepositExpiryHours");
+    expect(server).toContain("export async function sweepExpiredBankDeposits");
+    expect(server).toContain('"expired"');
+    // The sweep runs on the monitored worker loop, unref'd so it never pins the process.
+    expect(coreIndex).toContain('runMonitoredWorkerCycle("bank-deposit-expiry"');
+    expect(coreIndex).toContain("bankDepositExpiryTimer.unref()");
+    // The window is editable from the admin policy card.
+    expect(adminUi).toContain("Auto-expiry window");
+  });
+
+  it("lets a customer report a payment discrepancy and an admin resolve it without moving funds", () => {
+    expect(server).toContain("export async function reportDepositDiscrepancy");
+    expect(server).toContain("export async function resolveDepositDispute");
+    expect(server).toContain('"dispute_reported"');
+    expect(server).toContain('"dispute_resolved"');
+    // Resolving a dispute never touches the ledger; it only records the finding.
+    expect(server).toContain("SET disputed = 0, disputeNote = ?");
+    expect(router).toContain("disputeDeposit: protectedProcedure");
+    expect(router).toContain("resolveBankDepositDispute: adminProcedure");
+    expect(customerUi).toContain("trpc.customer.disputeDeposit.useMutation");
+    expect(adminUi).toContain("trpc.adminOperations.resolveBankDepositDispute.useMutation");
+  });
+
+  it("exports deposits to CSV from one shared, byte-identical serializer", () => {
+    expect(shared).toContain("export function bankDepositsToCsv");
+    expect(shared).toContain("export type CsvColumn");
+    expect(customerUi).toContain("bankDepositsToCsv");
+    expect(customerUi).toContain("Export CSV");
+    expect(adminUi).toContain("bankDepositsToCsv");
+    expect(adminUi).toContain("Export CSV");
+  });
+
+  it("counts the second-approval and discrepancy queues separately in analytics", () => {
+    expect(server).toContain("awaitingApprovalCount");
+    expect(server).toContain("disputedCount");
+    expect(adminUi).toContain("awaitingApprovalCount");
+    expect(adminUi).toContain("disputedCount");
   });
 });

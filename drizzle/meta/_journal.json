@@ -729,6 +729,13 @@
       "when": 1794484800021,
       "tag": "0139_bank_transfer_deposits",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1794484800022,
+      "tag": "0140_bank_deposit_proof_events",
+      "breakpoints": true
     }
   ]
 }

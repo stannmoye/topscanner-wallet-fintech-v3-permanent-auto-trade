@@ -1,13 +1,31 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { AlertCircle, CheckCircle2, ClipboardCopy, Clock3, RefreshCw, RotateCcw, Send, ShieldCheck, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, ClipboardCopy, Clock3, Download, Flag, History, Paperclip, RefreshCw, RotateCcw, Send, ShieldCheck, Trash2, XCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { bankDepositDetailFields, type BankDetailField } from "@shared/bank-deposits";
+import { BANK_DEPOSIT_EVENT_LABELS, DEPOSIT_PROOF_ACCEPT, bankDepositDetailFields, bankDepositsToCsv, type BankDetailField } from "@shared/bank-deposits";
 import "../bank-deposits.css";
 import { currentDepositCurrency } from "../deposit-navigation";
 import { visibilityAwareRefetchInterval } from "../visibility-aware-polling";
 
 const DEPOSIT_CURRENCIES = ["USD", "EUR", "GBP"] as const;
 type DepositCurrency = (typeof DEPOSIT_CURRENCIES)[number];
+
+type DepositProofMeta = {
+  storageKey: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  sha256?: string;
+};
+
+const CSV_COLUMNS = [
+  { key: "depositReference", label: "Deposit reference" },
+  { key: "currency", label: "Currency" },
+  { key: "amount", label: "Amount" },
+  { key: "customerReference", label: "Your bank reference" },
+  { key: "status", label: "Status" },
+  { key: "senderName", label: "Sender name" },
+  { key: "createdAt", label: "Recorded at" },
+];
 
 function newIdempotencyKey() {
   return globalThis.crypto?.randomUUID?.() || `deposit-${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -38,6 +56,7 @@ function depositStatusLabel(status: string) {
   switch (status) {
     case "submitted": return "Awaiting review";
     case "processing": return "Processing";
+    case "awaiting_approval": return "Awaiting second approval";
     case "credited": return "Credited";
     case "declined": return "Declined";
     case "cancelled": return "Cancelled";
@@ -47,8 +66,57 @@ function depositStatusLabel(status: string) {
 
 function depositStatusTone(status: string): "credited" | "open" | "closed" {
   if (status === "credited") return "credited";
-  if (status === "submitted" || status === "processing") return "open";
+  if (status === "submitted" || status === "processing" || status === "awaiting_approval") return "open";
   return "closed";
+}
+
+function isOpenStatus(status: string) {
+  return status === "submitted" || status === "processing" || status === "awaiting_approval";
+}
+
+/** Two-phase local upload: mint a scoped key, then PUT the bytes to it. */
+async function uploadDepositProofFile(file: File): Promise<DepositProofMeta> {
+  const mimeType = file.type || "application/octet-stream";
+  if (!/^image\//.test(mimeType) && mimeType !== "application/pdf") {
+    throw new Error("Attach a screenshot image or a PDF receipt of your transfer.");
+  }
+  const metaResponse = await fetch("/api/bank-deposits/proof/prepare-upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fileName: file.name, mimeType, sizeBytes: file.size }),
+  });
+  if (!metaResponse.ok) {
+    const detail = await metaResponse.json().catch(() => ({}));
+    throw new Error(detail?.error || "The upload could not be prepared.");
+  }
+  const meta = await metaResponse.json();
+  if (!meta?.uploadUrl || !meta?.storageKey) throw new Error("The upload details were incomplete.");
+  const uploadResponse = await fetch(meta.uploadUrl, { method: "PUT", headers: { "Content-Type": mimeType }, body: file });
+  if (!uploadResponse.ok) {
+    const detail = await uploadResponse.json().catch(() => ({}));
+    throw new Error(detail?.error || "The proof of payment could not be uploaded.");
+  }
+  let sha256: string | undefined;
+  try {
+    // Tamper-evidence: hash the bytes client-side so the desk can verify integrity.
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+    sha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  } catch {
+    sha256 = undefined;
+  }
+  return { storageKey: meta.storageKey, fileName: file.name, mimeType, sizeBytes: file.size, sha256 };
+}
+
+function downloadCsv(filename: string, contents: string) {
+  const blob = new Blob([contents], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
 }
 
 function CopyableField({ field }: { field: BankDetailField }) {
@@ -77,6 +145,33 @@ function CopyableField({ field }: { field: BankDetailField }) {
   );
 }
 
+/** Lazy audit-trail timeline for one deposit, loaded only while expanded. */
+function DepositActivity({ depositId, enabled }: { depositId: number; enabled: boolean }) {
+  const events = trpc.customer.depositEvents.useQuery({ depositId }, { enabled });
+  if (!enabled) return null;
+  if (events.isLoading) return <p className="bank-deposit-timeline-empty" role="status">Loading activity…</p>;
+  if (events.isError) return <p className="bank-deposit-timeline-empty">Activity could not be loaded.</p>;
+  const rows = events.data || [];
+  if (!rows.length) return <p className="bank-deposit-timeline-empty">No activity recorded yet.</p>;
+  return (
+    <ol className="bank-deposit-timeline">
+      {rows.map((event: any) => (
+        <li key={event.id}>
+          <span className="bank-deposit-timeline-dot" aria-hidden="true" />
+          <div>
+            <strong>{BANK_DEPOSIT_EVENT_LABELS[event.event] || event.event}</strong>
+            <small>
+              {event.createdAt ? new Date(event.createdAt).toLocaleString() : ""}
+              {event.actorType === "admin" ? " · deposit desk" : event.actorType === "system" ? " · automatic" : ""}
+            </small>
+            {event.detail && <p>{event.detail}</p>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function CustomerBankDeposits() {
   const [currency, setCurrency] = useState<DepositCurrency>(() => {
     const initial = currentDepositCurrency("USD").toUpperCase();
@@ -96,6 +191,13 @@ export function CustomerBankDeposits() {
   const [feedback, setFeedback] = useState("");
   const [receipt, setReceipt] = useState<any>(null);
 
+  const [formProof, setFormProof] = useState<DepositProofMeta | null>(null);
+  const [formProofBusy, setFormProofBusy] = useState(false);
+  const [busyDepositId, setBusyDepositId] = useState<number | null>(null);
+  const [expandedActivity, setExpandedActivity] = useState<number | null>(null);
+  const [disputeForId, setDisputeForId] = useState<number | null>(null);
+  const [disputeNote, setDisputeNote] = useState("");
+
   const regenerate = trpc.customer.regenerateDepositReference.useMutation({
     onSuccess: (row) => {
       setFeedback(`A new ${currency} deposit reference was generated: ${row.reference}. Update any saved payment details — the previous reference no longer matches.`);
@@ -114,6 +216,7 @@ export function CustomerBankDeposits() {
       setCustomerReference("");
       setProofNote("");
       setSenderName("");
+      setFormProof(null);
       setIdempotencyKey(newIdempotencyKey());
       void deposits.refetch();
     },
@@ -127,6 +230,10 @@ export function CustomerBankDeposits() {
     },
     onError: (error) => setFeedback(error.message),
   });
+
+  const attachProof = trpc.customer.attachDepositProof.useMutation();
+  const removeProof = trpc.customer.removeDepositProof.useMutation();
+  const disputeDeposit = trpc.customer.disputeDeposit.useMutation();
 
   const scale = useMemo(() => {
     const entry = (balances.data?.currencies || []).find((item: any) => String(item.code).toUpperCase() === currency);
@@ -144,7 +251,7 @@ export function CustomerBankDeposits() {
   const exceedsMonthly = Boolean(velocity && velocity.monthlyMinor > 0 && amountMinor !== null && velocity.usedMonthMinor + amountMinor > velocity.monthlyMinor);
   const amountValid = amountMinor !== null && amountMinor > 0 && !belowMinimum && !aboveMaximum && !exceedsDaily && !exceedsMonthly;
   const referenceValid = customerReference.trim().length >= 4;
-  const isBusy = createDeposit.isPending || cancelDeposit.isPending || regenerate.isPending;
+  const isBusy = createDeposit.isPending || cancelDeposit.isPending || regenerate.isPending || formProofBusy;
   const fields: BankDetailField[] = instructions.data?.details ? bankDepositDetailFields(instructions.data.details) : [];
   const depositItems = deposits.data?.items ?? [];
 
@@ -153,6 +260,65 @@ export function CustomerBankDeposits() {
     change();
     setIdempotencyKey(newIdempotencyKey());
     setFeedback("");
+  };
+
+  const pickFormProof = async (file: File) => {
+    setFormProofBusy(true);
+    setFeedback("");
+    try {
+      const proof = await uploadDepositProofFile(file);
+      setFormProof(proof);
+      setFeedback(`Attached ${proof.fileName}.`);
+    } catch (error: any) {
+      setFeedback(error?.message || "The proof could not be attached.");
+    } finally {
+      setFormProofBusy(false);
+    }
+  };
+
+  const attachProofFor = async (depositId: number, file: File) => {
+    setBusyDepositId(depositId);
+    setFeedback("");
+    try {
+      const proof = await uploadDepositProofFile(file);
+      await attachProof.mutateAsync({ depositId, ...proof });
+      setFeedback("Proof of payment attached.");
+      await deposits.refetch();
+    } catch (error: any) {
+      setFeedback(error?.message || "The proof could not be attached.");
+    } finally {
+      setBusyDepositId(null);
+    }
+  };
+
+  const removeProofFor = async (depositId: number) => {
+    setBusyDepositId(depositId);
+    setFeedback("");
+    try {
+      await removeProof.mutateAsync({ depositId });
+      setFeedback("Proof of payment removed.");
+      await deposits.refetch();
+    } catch (error: any) {
+      setFeedback(error?.message || "The proof could not be removed.");
+    } finally {
+      setBusyDepositId(null);
+    }
+  };
+
+  const submitDispute = async (depositId: number) => {
+    setBusyDepositId(depositId);
+    setFeedback("");
+    try {
+      await disputeDeposit.mutateAsync({ depositId, note: disputeNote.trim() });
+      setFeedback("Thank you — the deposit desk has been notified of the discrepancy and will investigate.");
+      setDisputeForId(null);
+      setDisputeNote("");
+      await deposits.refetch();
+    } catch (error: any) {
+      setFeedback(error?.message || "The discrepancy could not be reported.");
+    } finally {
+      setBusyDepositId(null);
+    }
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -165,8 +331,22 @@ export function CustomerBankDeposits() {
       customerReference: customerReference.trim(),
       senderName: senderName.trim() || undefined,
       proofNote: proofNote.trim() || undefined,
+      proof: formProof ?? undefined,
       idempotencyKey,
     });
+  };
+
+  const exportCsv = () => {
+    const rows = depositItems.map((deposit: any) => ({
+      depositReference: deposit.depositReference,
+      currency: deposit.currency,
+      amount: formatAmount(Number(deposit.amountMinor), deposit.currency, 2),
+      customerReference: deposit.customerReference,
+      status: depositStatusLabel(deposit.status),
+      senderName: deposit.senderName || "",
+      createdAt: deposit.createdAt ? new Date(deposit.createdAt).toISOString() : "",
+    }));
+    downloadCsv(`deposits-${new Date().toISOString().slice(0, 10)}.csv`, bankDepositsToCsv(rows, CSV_COLUMNS));
   };
 
   return (
@@ -271,8 +451,24 @@ export function CustomerBankDeposits() {
               <label htmlFor="bank-deposit-note">Proof / note (optional)</label>
               <textarea id="bank-deposit-note" rows={3} maxLength={500} value={proofNote} disabled={isBusy} placeholder="Any detail that helps us match your payment (e.g. the sending bank or value date)." onChange={(event) => changeFormValue(() => setProofNote(event.target.value))} />
             </div>
+            <div className="bank-deposit-form-field">
+              <label htmlFor="bank-deposit-proof">Proof of payment (optional)</label>
+              {formProof ? (
+                <div className="bank-deposit-proof-chip">
+                  <Paperclip size={14} />
+                  <span>{formProof.fileName}</span>
+                  <button type="button" disabled={isBusy} onClick={() => setFormProof(null)} aria-label="Remove attached proof"><Trash2 size={13} /></button>
+                </div>
+              ) : (
+                <label className="bank-deposit-proof-picker" htmlFor="bank-deposit-proof">
+                  <Paperclip size={14} /> {formProofBusy ? "Uploading…" : "Attach screenshot or PDF receipt"}
+                  <input id="bank-deposit-proof" type="file" accept={DEPOSIT_PROOF_ACCEPT} disabled={isBusy || !available} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void pickFormProof(file); }} />
+                </label>
+              )}
+              <small>Attach a screenshot or PDF of your transfer confirmation now, or add it later from your deposit history. Maximum 15 MB.</small>
+            </div>
             <div className="bank-deposit-warning"><AlertCircle size={16} /><span>Bank transfers only. Never send cash, cheques or a transfer from a third party. Record the deposit here so it can be expected and credited.</span></div>
-            {feedback && <div className={/^A new|^Deposit logged|^The deposit was/.test(feedback) ? "bank-deposit-feedback success" : "bank-deposit-feedback"} role="status">{feedback}</div>}
+            {feedback && <div className={/^A new|^Deposit logged|^The deposit was|^Attached|^Proof of payment|^Thank you/.test(feedback) ? "bank-deposit-feedback success" : "bank-deposit-feedback"} role="status">{feedback}</div>}
             <div className="bank-deposit-submit-row">
               <button className="bank-deposit-submit" type="submit" disabled={isBusy || !amountValid || !referenceValid}>
                 <Send size={15} /> {createDeposit.isPending ? "Recording…" : "I have sent / will send this transfer"}
@@ -282,11 +478,20 @@ export function CustomerBankDeposits() {
         </>
       )}
 
-      <div className="bank-deposit-history-heading"><h3>Deposit history</h3></div>
+      <div className="bank-deposit-history-heading">
+        <h3>Deposit history</h3>
+        {depositItems.length > 0 && (
+          <button className="bank-deposit-export" type="button" onClick={exportCsv}>
+            <Download size={14} /> Export CSV
+          </button>
+        )}
+      </div>
       {deposits.isLoading ? <p className="bank-deposit-empty" role="status">Loading deposit history…</p> : deposits.isError ? <div className="bank-deposit-error" role="alert">Deposit history could not be loaded. <button type="button" onClick={() => void deposits.refetch()}>Retry</button></div> : !depositItems.length ? <p className="bank-deposit-empty">No bank-transfer deposits have been recorded.</p> : (
         <div className="bank-deposit-list">
           {depositItems.map((deposit: any) => {
             const tone = depositStatusTone(deposit.status);
+            const open = isOpenStatus(deposit.status);
+            const rowBusy = busyDepositId === Number(deposit.id);
             return (
               <article className="bank-deposit-item" key={deposit.id}>
                 <div className="bank-deposit-item-top">
@@ -300,17 +505,63 @@ export function CustomerBankDeposits() {
                   <span>Your bank reference: {deposit.customerReference}</span>
                   <time>{deposit.createdAt ? new Date(deposit.createdAt).toLocaleString() : ""}</time>
                 </div>
+                {deposit.disputed && <div className="bank-deposit-disputed" role="status"><Flag size={13} /> Discrepancy reported — the deposit desk is investigating.</div>}
                 {deposit.resolutionNote && <p>Note: {deposit.resolutionNote}</p>}
-                {(deposit.status === "submitted" || deposit.status === "processing") && (
-                  <button className="bank-deposit-cancel" type="button" disabled={isBusy} onClick={() => { if (globalThis.confirm?.("Cancel this deposit record? Only do this if you have not sent the transfer.")) cancelDeposit.mutate({ depositId: Number(deposit.id) }); }}>
-                    <XCircle size={14} /> Cancel record
+
+                <div className="bank-deposit-item-proof">
+                  {deposit.proofStorageKey ? (
+                    <>
+                      <a className="bank-deposit-proof-link" href={`/storage/${deposit.proofStorageKey}`} target="_blank" rel="noopener noreferrer">
+                        <Paperclip size={13} /> {deposit.proofFileName || "Proof of payment"}
+                      </a>
+                      {open && (
+                        <button className="bank-deposit-proof-action" type="button" disabled={rowBusy} onClick={() => { if (globalThis.confirm?.("Remove the attached proof of payment?")) void removeProofFor(Number(deposit.id)); }}>
+                          <Trash2 size={13} /> Remove
+                        </button>
+                      )}
+                    </>
+                  ) : open ? (
+                    <label className={`bank-deposit-proof-picker small${rowBusy ? " is-busy" : ""}`}>
+                      <Paperclip size={13} /> {rowBusy ? "Uploading…" : "Upload proof"}
+                      <input type="file" accept={DEPOSIT_PROOF_ACCEPT} disabled={rowBusy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void attachProofFor(Number(deposit.id), file); }} />
+                    </label>
+                  ) : null}
+                </div>
+
+                <div className="bank-deposit-item-actions">
+                  {open && (
+                    <button className="bank-deposit-cancel" type="button" disabled={rowBusy} onClick={() => { if (globalThis.confirm?.("Cancel this deposit record? Only do this if you have not sent the transfer.")) cancelDeposit.mutate({ depositId: Number(deposit.id) }); }}>
+                      <XCircle size={14} /> Cancel record
+                    </button>
+                  )}
+                  <button className="bank-deposit-secondary" type="button" onClick={() => setExpandedActivity(expandedActivity === Number(deposit.id) ? null : Number(deposit.id))}>
+                    <History size={14} /> {expandedActivity === Number(deposit.id) ? "Hide activity" : "Activity"}
                   </button>
+                  {!deposit.disputed && deposit.status !== "cancelled" && (
+                    <button className="bank-deposit-secondary" type="button" disabled={rowBusy} onClick={() => { setDisputeForId(disputeForId === Number(deposit.id) ? null : Number(deposit.id)); setDisputeNote(""); }}>
+                      <Flag size={14} /> Report issue
+                    </button>
+                  )}
+                </div>
+
+                {disputeForId === Number(deposit.id) && (
+                  <div className="bank-deposit-dispute-form">
+                    <label htmlFor={`bank-deposit-dispute-${deposit.id}`}>Tell us what happened (e.g. you sent the transfer but it has not been credited)</label>
+                    <textarea id={`bank-deposit-dispute-${deposit.id}`} rows={3} maxLength={1000} value={disputeNote} disabled={rowBusy} onChange={(event) => setDisputeNote(event.target.value)} />
+                    <button type="button" disabled={rowBusy || disputeNote.trim().length < 10} onClick={() => void submitDispute(Number(deposit.id))}>
+                      {rowBusy ? "Sending…" : "Report discrepancy"}
+                    </button>
+                  </div>
                 )}
+
+                {expandedActivity === Number(deposit.id) && <DepositActivity depositId={Number(deposit.id)} enabled />}
               </article>
             );
           })}
         </div>
       )}
+
+      {receipt?.proofStorageKey && <p className="bank-deposit-empty">A proof of payment is attached to {receipt.depositReference}.</p>}
 
       {(referenceHistory.data || []).length > 0 && (
         <details className="bank-deposit-ref-history">

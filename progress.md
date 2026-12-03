@@ -1,3 +1,46 @@
+## 2026-12-04 (feat / deposits-2) — Bank-transfer deposits: proof of payment + 6 more advanced controls
+
+Owner: "Also add place where they can upload proof, also add 6 more features make it more advanced" — extending the
+bank-transfer deposit module (USD / EUR / GBP) with a proof-of-payment upload and six further controls.
+
+- **Proof of payment (feature 1)** — the customer uploads the transfer receipt (image or PDF, up to the configured cap)
+  from the deposit row. Two-phase scoped upload: a `protectedProcedure` mints a private key
+  `bank-deposit-proofs/<customerId>/<token>-<name>`, then the bytes are `PUT` to the matching endpoint
+  (`express.raw({ type: "*/*", limit: "20mb" })`). The server validates a shared MIME/extension/size policy, stores the
+  object and records a SHA-256 of the bytes as tamper evidence. The admin sees a **proof** link streamed through the
+  owner-or-admin-gated `/storage/*` route (unknown private namespaces fail closed). A proof is evidence only and never
+  moves funds.
+- **Audit-trail timeline (feature 2)** — append-only `bank_deposit_events` records every status change, proof
+  upload/removal, second-approval step, dispute and resolution with the acting party. A **Trail** toggle in the admin
+  queue and the customer's deposit row both render it. Best-effort: a write failure is logged and never rolls back the
+  operation it describes.
+- **Maker–checker second approval (feature 3)** — deposits at or above a per-currency **second-approval threshold**
+  (`bankdeposit.approvalThresholds`, minor units) are held in the new `awaiting_approval` status. The first
+  administrator requests credit; a **different** administrator must complete the second step (approve & credit / reject).
+  The server refuses a self-approval.
+- **Auto-expiry sweep (feature 4)** — a monitored worker (`bank-deposit-expiry`, registered in `WORKER_HEALTH_REGISTRY`,
+  running every 15 minutes, `timer.unref()`) cancels unconfirmed deposits left open past the admin-configured
+  `bankdeposit.expiryHours` window (`0` disables it). It never moves funds and records an audit event citing the window.
+- **Customer disputes (feature 5)** — a customer can **Report an issue** against their own deposit with a note, flagging
+  the row `disputed`. Administrators see a dedicated bucket and a **Resolve issue** action; resolving records a
+  `dispute_resolved` audit event and notifies the customer, and changes no balances.
+- **CSV export (feature 6)** — the admin queue (and the customer's own list) export through one shared serializer
+  `bankDepositsToCsv` in `shared/bank-deposits.ts`, so the file always matches what the console shows.
+- **Analytics** — added second-approval (`awaitingApprovalCount`) and open-discrepancy (`disputedCount`) buckets alongside
+  pending / overdue / credited.
+- **Schema** — `drizzle/0140_bank_deposit_proof_events.sql` + journal idx 104 creates `bank_deposit_events` and adds the
+  proof / dispute / approval columns (`ADD COLUMN IF NOT EXISTS`). The runtime `ensureBankDepositSchema()` and
+  `DEPOSIT_COLUMN_MIGRATIONS` (swallowing MySQL errno `1060`) keep hosts that only run the guarded main migrations
+  converged.
+- **Guards** — make no change to the money path: credits still flow only through `adjustCustomerBalance` with
+  classification `qualifying_deposit` and the durable idempotency key `bank-deposit:<depositReference>`. Everything new
+  (proof, dispute, expiry, second step) is evidence or intent only and never moves funds. Customer procedures remain
+  `protectedProcedure`; every configuration and resolution procedure is `adminProcedure`.
+- **Checks** — `npx tsc --noEmit` clean. `server/bank-deposits.contract.test.ts` extended to **19 tests**, all passing.
+  Full `vitest run`: 2222 passed, 42 skipped; the single failing file
+  (`server/shared-form-dialog-contract.test.ts`) is **pre-existing and unrelated** (already failing at HEAD).
+- **Commit** — see push to `main`. Live site reflects it only after redeploy.
+
 ## 2026-12-04 (feat / deposits) — Bank-transfer deposits (USD / EUR / GBP) for the customer and admin portals
 
 Owner: "We will implement deposit … bank transfer deposit … euro, USD, pounds … admin can change the banking details that

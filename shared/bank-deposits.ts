@@ -189,6 +189,67 @@ export const DEFAULT_BANK_DEPOSIT_PRESETS: Record<BankDepositCurrency, number[]>
 /** Default hours a deposit may sit awaiting review before it is flagged overdue. */
 export const DEFAULT_BANK_DEPOSIT_SLA_HOURS = 48;
 
+/**
+ * Default hours an unconfirmed deposit stays open before the automatic sweep
+ * cancels it. This protects the reconciliation queue from records a customer
+ * abandoned before actually sending the transfer. 0 disables the sweep.
+ */
+export const DEFAULT_BANK_DEPOSIT_EXPIRY_HOURS = 336;
+
+/**
+ * Per-currency dual-approval (maker–checker) thresholds, in minor units. A
+ * confirmed amount at or above the threshold is not credited by a single
+ * administrator: it is held for a second administrator to approve. 0 disables
+ * dual approval for that currency.
+ */
+export const DEFAULT_BANK_DEPOSIT_APPROVAL_THRESHOLDS: Record<BankDepositCurrency, number> = {
+  USD: 0,
+  EUR: 0,
+  GBP: 0,
+};
+
+/** Maximum size of a single proof-of-payment upload (megabytes). */
+export const DEPOSIT_PROOF_MAX_MB = 15;
+
+/** Accepted proof-of-payment content types. Screenshots/PDF receipts only. */
+export const DEPOSIT_PROOF_ALLOWED_MIME_TYPES = ["image/*", "application/pdf"] as const;
+
+/** Value for the file input `accept` attribute on the proof picker. */
+export const DEPOSIT_PROOF_ACCEPT = "image/*,application/pdf";
+
+/** Human labels for the deposit audit-trail events (shared by both portals). */
+export const BANK_DEPOSIT_EVENT_LABELS: Record<string, string> = {
+  submitted: "Deposit recorded",
+  proof_uploaded: "Proof of payment uploaded",
+  proof_removed: "Proof of payment removed",
+  processing: "Marked as processing",
+  approval_requested: "Held for a second approval",
+  approved: "Approved and credited",
+  rejected: "Second approval declined",
+  credited: "Credited to wallet",
+  declined: "Declined",
+  cancelled: "Cancelled by the customer",
+  dispute_reported: "Payment discrepancy reported",
+  dispute_resolved: "Payment discrepancy resolved",
+  expired: "Auto-cancelled after the expiry window",
+};
+
+export type CsvColumn = { key: string; label: string };
+
+/**
+ * Serialize deposit rows to CSV. Escaping is shared so the customer and admin
+ * portals export byte-identical files for the same data.
+ */
+export function bankDepositsToCsv(rows: Array<Record<string, unknown>>, columns: CsvColumn[]): string {
+  const escape = (value: unknown): string => {
+    const text = value == null ? "" : String(value);
+    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  const header = columns.map((column) => escape(column.label)).join(",");
+  const body = rows.map((row) => columns.map((column) => escape(row[column.key])).join(",")).join("\r\n");
+  return `${header}\r\n${body}`;
+}
+
 function clean(value: unknown): string {
   return String(value ?? "").replace(/\r\n/g, "\n").trim();
 }

@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { getSettlementEvidenceAccess, getTicketAttachmentAccess, getUserById } from "../db";
+import { getDepositProofAccess } from "../bankDeposits";
 import { getTenderBidDocumentAccess } from "../modules/tender/bidDocuments";
 import { readStorageObject } from "../storage";
 import { getLocalSessionFromRequest } from "./localAuth";
@@ -29,6 +30,14 @@ export function registerLocalStorageRoutes(app: Express) {
         if (key.startsWith("settlement-evidence/")) {
           const evidence = await getSettlementEvidenceAccess(key);
           if (user.role !== "admin" || !evidence) {
+            res.status(404).send("File not found");
+            return;
+          }
+        } else if (key.startsWith("bank-deposit-proofs/")) {
+          // A proof of payment is readable by the customer who uploaded it and by
+          // administrators; anyone else gets a 404 rather than a leak.
+          const proof = await getDepositProofAccess(key);
+          if (!proof || (user.role !== "admin" && Number(proof.userId) !== Number(user.id))) {
             res.status(404).send("File not found");
             return;
           }

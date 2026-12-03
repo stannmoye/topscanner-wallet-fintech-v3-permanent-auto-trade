@@ -48,6 +48,7 @@ import { ensureCustomerApiSchema } from "../customer-api/schema";
 import { registerCustomerApiRoutes } from "../customer-api/gateway";
 import { TENDER_INGEST_INTERVAL_MS, runTenderIngestCycle } from "../modules/tender/ingest";
 import { TENDER_BID_DOCUMENT_MAX_BYTES, TENDER_BID_DOCUMENT_MIME, getCustomerTenderBid, isValidTenderBidDocumentStorageKey, tenderBidDocumentStorageKey, validateTenderBidDocumentUpload } from "../modules/tender/bidDocuments";
+import { depositProofUploadPolicy, isAllowedDepositProofUpload, isValidDepositProofStorageKey, sweepExpiredBankDeposits } from "../bankDeposits";
 import { parse as parseCookieHeader } from "cookie";
 import { ensureIncidentLogSchema, purgeIncidentLog, recordIncident } from "../incident-log";
 import { ensureApiHealthSchema } from "./apiHealth";
@@ -62,6 +63,7 @@ const customerLoginRateLimit = createAuthRateLimiter({ windowMs: 15 * 60_000, ma
 const adminLoginRateLimit = createAuthRateLimiter({ windowMs: 15 * 60_000, max: 8, message: "Too many administrator login attempts. Try again later.", store: configuredAuthRateLimitStore, scope: "admin-login" });
 const supportAttachmentPrepareUploadRateLimit = createAuthRateLimiter({ windowMs: 60_000, max: 20, message: "Too many support attachment requests. Try again shortly.", store: configuredAuthRateLimitStore, scope: "support-attachment-prepare-upload" });
 const settlementEvidenceUploadRateLimit = createAuthRateLimiter({ windowMs: 60_000, max: 30, message: "Too many settlement evidence upload requests. Try again shortly.", store: configuredAuthRateLimitStore, scope: "settlement-evidence-upload" });
+const depositProofUploadRateLimit = createAuthRateLimiter({ windowMs: 60_000, max: 30, message: "Too many deposit proof upload requests. Try again shortly.", store: configuredAuthRateLimitStore, scope: "deposit-proof-upload" });
 const tenderBidDocumentPrepareUploadRateLimit = createAuthRateLimiter({ windowMs: 60_000, max: 20, message: "Too many bid document requests. Try again shortly.", store: configuredAuthRateLimitStore, scope: "tender-bid-document-prepare-upload" });
 const tenderBidDocumentUploadRateLimit = createAuthRateLimiter({ windowMs: 60_000, max: 30, message: "Too many bid document upload requests. Try again shortly.", store: configuredAuthRateLimitStore, scope: "tender-bid-document-upload" });
 const passwordResetRequestRateLimit = createAuthRateLimiter({ windowMs: 15 * 60_000, max: 5, message: "Too many password-reset requests. Try again later.", store: configuredAuthRateLimitStore, scope: "password-reset-request" });
@@ -444,6 +446,53 @@ async function startServer() {
       return res.status(500).json({ error: message });
     }
   });
+
+  app.post("/api/bank-deposits/proof/prepare-upload", depositProofUploadRateLimit, async (req, res) => {
+    try {
+      const user = await resolveLocalSupportUser(req, res);
+      if (!user) return;
+      const { fileName, mimeType, sizeBytes } = req.body ?? {};
+      if (typeof fileName !== "string" || typeof mimeType !== "string" || !Number.isSafeInteger(sizeBytes) || sizeBytes < 1) {
+        return res.status(400).json({ error: "A valid proof-of-payment file is required" });
+      }
+      const policy = depositProofUploadPolicy();
+      if (!isAllowedDepositProofUpload({ fileName, mimeType, sizeBytes })) {
+        return res.status(400).json({ error: `Proof rejected. Maximum ${policy.maxAttachmentMb} MB. Allowed: ${policy.allowedMimeTypes.join(", ")}` });
+      }
+      const safeName = String(fileName).replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120) || "proof";
+      const key = `bank-deposit-proofs/${user.id}/${randomBytes(24).toString("hex")}-${safeName}`;
+      res.set("Cache-Control", "no-store, private");
+      return res.json({ uploadUrl: `/api/bank-deposits/proof/upload?key=${encodeURIComponent(key)}`, storageKey: key, stableUrl: `/storage/${key}` });
+    } catch (error) {
+      console.error("[DepositProofUpload] Could not prepare local upload", error instanceof Error ? error.name : "UnknownError");
+      return res.status(503).json({ error: "Unable to prepare local upload. Please retry." });
+    }
+  });
+
+  app.put("/api/bank-deposits/proof/upload", express.raw({ type: "*/*", limit: "20mb" }), async (req, res) => {
+    try {
+      const user = await resolveLocalSupportUser(req, res);
+      if (!user) return;
+      const key = typeof req.query.key === "string" ? req.query.key : "";
+      if (!isValidDepositProofStorageKey(key, user.id)) return res.status(400).json({ error: "Invalid local storage key" });
+      if (!Buffer.isBuffer(req.body) || req.body.length < 1) return res.status(400).json({ error: "The uploaded file is empty" });
+      const mimeType = String(req.headers["content-type"] || "application/octet-stream").split(";", 1)[0].trim();
+      const fileName = /^bank-deposit-proofs\/[1-9][0-9]*\/[a-f0-9]{48}-([A-Za-z0-9._-]{1,120})$/.exec(key)?.[1] || "proof";
+      const policy = depositProofUploadPolicy();
+      if (!isAllowedDepositProofUpload({ fileName, mimeType, sizeBytes: req.body.length })) {
+        return res.status(400).json({ error: `Proof rejected. Maximum ${policy.maxAttachmentMb} MB. Allowed: ${policy.allowedMimeTypes.join(", ")}` });
+      }
+      await writeStorageObject(key, req.body, mimeType);
+      res.set("Cache-Control", "no-store, private");
+      return res.status(201).json({ success: true, storageKey: key });
+    } catch (error) {
+      console.error("[DepositProofUpload] Local disk write failed", error instanceof Error ? error.name : "UnknownError");
+      const errorCode = error && typeof error === "object" ? (error as NodeJS.ErrnoException).code : undefined;
+      const message = errorCode === "EEXIST" ? "Upload key already exists" : "Unable to save the proof of payment";
+      return res.status(500).json({ error: message });
+    }
+  });
+
   app.post("/api/admin/settlement-evidence/prepare-upload", settlementEvidenceUploadRateLimit, async (req, res) => {
     try {
       const user = await resolveLocalSupportUser(req, res);
@@ -758,6 +807,10 @@ async function startServer() {
     void runMiningCycle();
     const miningFeedTimer = registerWorkerInterval(() => { void runMonitoredWorkerCycle("mining-price-feeds", () => refreshMiningPriceFeeds()).then(result => console.log("[MiningFeeds] refreshed", result)).catch(error => console.error("[MiningFeeds]", error instanceof Error ? error.message : error)); }, 5 * 60_000, { jitterMs: 30_000 });
     miningFeedTimer.unref();
+    // Auto-expiry sweep: closes unconfirmed bank deposits past the admin-configured
+    // window so the reconciliation queue cannot grow without bound.
+    const bankDepositExpiryTimer = registerWorkerInterval(() => { void runMonitoredWorkerCycle("bank-deposit-expiry", () => sweepExpiredBankDeposits()).then((count) => { if (count > 0) console.log("[BankDeposits] auto-expired open deposits", count); }).catch(error => console.error("[BankDeposits]", error instanceof Error ? error.message : error)); }, 15 * 60_000, { jitterMs: 60_000 });
+    bankDepositExpiryTimer.unref();
     const popupRetentionTimer = registerWorkerInterval(() => { void runMonitoredWorkerCycle("popup-retention", () => runOpportunityRetention()).then(result => { if (result.expiredAssignments || result.deletedEvents || result.deletedDeliveryRows) console.log("[PopupRetention] expired generated assignments and archived old popup rows", result); }).catch(error => console.error("[PopupRetention]", error instanceof Error ? error.message : error)); }, 60 * 60_000, { jitterMs: 60_000 });
     popupRetentionTimer.unref();
     void runMonitoredWorkerCycle("popup-retention", () => runOpportunityRetention()).catch(error => console.error("[PopupRetention]", error instanceof Error ? error.message : error));

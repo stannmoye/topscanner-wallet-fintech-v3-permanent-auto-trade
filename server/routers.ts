@@ -92,7 +92,7 @@ import { exportOpportunityDeliveryRecords, getOpportunityDeliveryCustomer, getOp
 import { createAdminApiKey, getAdminApiOverview, listAdminApiCustomerOptions, listAdminApiKeys, listAdminApiRequests, listAdminApiWebhookDeliveries, revokeAdminApiKey, updateAdminApiKey } from "./customer-api/admin";
 import { getCustomerApiSettings, updateCustomerApiSettings, ApiAccessPolicyError } from "./customer-api/settings";
 import { ApiKeyError } from "./customer-api/keys";
-import { getCustomerBankDepositInstructions, listCustomerDepositReferences, regenerateDepositReference, listDepositReferenceHistory, createCustomerBankDeposit, listCustomerBankDeposits, cancelCustomerBankDeposit, getAdminBankDepositSettings, saveBankDepositSettings, saveBankDepositSlaHours, listAdminBankDeposits, resolveCustomerBankDeposit, getBankDepositAnalytics } from "./bankDeposits";
+import { getCustomerBankDepositInstructions, listCustomerDepositReferences, regenerateDepositReference, listDepositReferenceHistory, createCustomerBankDeposit, listCustomerBankDeposits, cancelCustomerBankDeposit, attachCustomerDepositProof, removeCustomerDepositProof, reportDepositDiscrepancy, listDepositEvents, getAdminBankDepositSettings, saveBankDepositSettings, saveBankDepositSlaHours, saveBankDepositPolicy, listAdminBankDeposits, resolveCustomerBankDeposit, resolveDepositDispute, getBankDepositAnalytics } from "./bankDeposits";
 
 /** Map customer-API domain validation failures onto a 400 for the admin console. */
 async function runApiAccessAction<T>(action: () => Promise<T>): Promise<T> {
@@ -1071,10 +1071,28 @@ export const appRouter = router({
       customerReference: z.string().trim().min(4).max(120),
       senderName: z.string().trim().max(160).optional(),
       proofNote: z.string().trim().max(500).optional(),
+      proof: z.object({
+        storageKey: z.string().trim().max(320),
+        fileName: z.string().trim().min(1).max(200),
+        mimeType: z.string().trim().min(1).max(120),
+        sizeBytes: z.number().int().positive(),
+        sha256: z.string().regex(/^[a-fA-F0-9]{64}$/).optional(),
+      }).optional(),
       idempotencyKey: z.string().trim().min(8).max(160),
     })).mutation(({ ctx, input }) => createCustomerBankDeposit(ctx.user.id, input)),
     bankDeposits: protectedProcedure.input(z.object({ cursor: z.string().regex(/^\d{1,20}$/).optional(), pageSize: z.number().int().min(1).max(100).optional() }).strict().optional()).query(({ ctx, input }) => listCustomerBankDeposits(ctx.user.id, input ?? {})),
     cancelDeposit: protectedProcedure.input(z.object({ depositId: z.number().int().positive() })).mutation(({ ctx, input }) => cancelCustomerBankDeposit(ctx.user.id, input.depositId)),
+    attachDepositProof: protectedProcedure.input(z.object({
+      depositId: z.number().int().positive(),
+      storageKey: z.string().trim().max(320),
+      fileName: z.string().trim().min(1).max(200),
+      mimeType: z.string().trim().min(1).max(120),
+      sizeBytes: z.number().int().positive(),
+      sha256: z.string().regex(/^[a-fA-F0-9]{64}$/).optional(),
+    }).strict()).mutation(({ ctx, input }) => attachCustomerDepositProof(ctx.user.id, input.depositId, input)),
+    removeDepositProof: protectedProcedure.input(z.object({ depositId: z.number().int().positive() }).strict()).mutation(({ ctx, input }) => removeCustomerDepositProof(ctx.user.id, input.depositId)),
+    disputeDeposit: protectedProcedure.input(z.object({ depositId: z.number().int().positive(), note: z.string().trim().min(10).max(1000) }).strict()).mutation(({ ctx, input }) => reportDepositDiscrepancy(ctx.user.id, input.depositId, input.note)),
+    depositEvents: protectedProcedure.input(z.object({ depositId: z.number().int().positive() }).strict()).query(({ ctx, input }) => listDepositEvents(input.depositId, ctx.user.id)),
     walletPreferences: protectedProcedure.query(({ ctx }) => getCustomerWalletPreferences(ctx.user.id)),
     updateWalletPreferences: protectedProcedure.input(z.object({ tradingCurrency: z.string().min(2).max(32).optional(), swapCurrency: z.string().min(2).max(32).optional(), autoTopUpEnabled: z.boolean().optional(), withdrawalWhitelistEnabled: z.boolean().optional() })).mutation(({ ctx, input }) => updateCustomerWalletPreferences(ctx.user.id, input)),
     personalDetails: protectedProcedure.query(({ ctx }) => getCustomerPersonalDetails(ctx.user.id)),
@@ -1801,14 +1819,26 @@ export const appRouter = router({
       presets: z.array(z.number().int().positive().max(Number.MAX_SAFE_INTEGER)).max(8).optional(),
     })).mutation(({ ctx, input }) => saveBankDepositSettings(ctx.user.id, input as any)),
     saveBankDepositSla: adminProcedure.input(z.object({ hours: z.number().int().min(1).max(720) })).mutation(({ ctx, input }) => saveBankDepositSlaHours(ctx.user.id, input.hours)),
-    bankDeposits: adminProcedure.input(z.object({ cursor: z.string().regex(/^\d{1,20}$/).optional(), pageSize: z.number().int().min(1).max(100).optional(), status: z.enum(["submitted", "processing", "credited", "declined", "cancelled"]).optional() }).strict().optional()).query(({ input }) => listAdminBankDeposits(input ?? {})),
+    saveBankDepositPolicy: adminProcedure.input(z.object({
+      slaHours: z.number().int().min(1).max(720).optional(),
+      expiryHours: z.number().int().min(0).max(8760).optional(),
+      referenceValidityDays: z.number().int().min(1).max(3650).optional(),
+      approvalThresholds: z.object({
+        USD: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+        EUR: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+        GBP: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+      }).strict().optional(),
+    }).strict()).mutation(({ ctx, input }) => saveBankDepositPolicy(ctx.user.id, input)),
+    bankDeposits: adminProcedure.input(z.object({ cursor: z.string().regex(/^\d{1,20}$/).optional(), pageSize: z.number().int().min(1).max(100).optional(), status: z.enum(["submitted", "processing", "awaiting_approval", "credited", "declined", "cancelled"]).optional() }).strict().optional()).query(({ input }) => listAdminBankDeposits(input ?? {})),
     resolveBankDeposit: adminProcedure.input(z.object({
       depositId: z.number().int().positive(),
-      action: z.enum(["processing", "credited", "declined"]),
+      action: z.enum(["processing", "credited", "declined", "approved", "rejected"]),
       amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
       externalReference: z.string().trim().max(160).optional(),
       note: z.string().trim().min(3).max(1000),
     })).mutation(({ ctx, input }) => resolveCustomerBankDeposit(ctx.user.id, input)),
+    resolveBankDepositDispute: adminProcedure.input(z.object({ depositId: z.number().int().positive(), note: z.string().trim().min(3).max(1000) }).strict()).mutation(({ ctx, input }) => resolveDepositDispute(ctx.user.id, input.depositId, input.note)),
+    bankDepositEvents: adminProcedure.input(z.object({ depositId: z.number().int().positive() }).strict()).query(({ input }) => listDepositEvents(input.depositId)),
     bankDepositAnalytics: adminProcedure.query(() => getBankDepositAnalytics()),
     notifications: adminProcedure.query(({ctx})=>listNotifications(ctx.user.id)),
     markNotificationsRead: adminProcedure.input(z.object({id:z.number().int().positive().optional()}).optional()).mutation(({ctx,input})=>markCustomerNotificationsRead(ctx.user.id,input?.id)),
