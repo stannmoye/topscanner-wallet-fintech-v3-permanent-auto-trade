@@ -241,45 +241,57 @@ seed is never written to disk by any code path.
 
 ---
 
-### Stage 4 — Program A: Deposit Service (customer + admin portal)
+### Stage 4 — Program A: Deposit Service (customer + admin portal) — ✅ DONE
 
 **Goal:** Customers see permanent addresses; admin configures and credits.
 
+**Status:** Implemented and merged on `main`. Delivered procedure names differ
+slightly from the sketch above and are the authoritative names now:
+
+- Customer router (protected): `customer.cryptoDepositAddresses`,
+  `customer.cryptoDepositSettings`, `customer.cryptoDeposits`,
+  `customer.cryptoDepositEvents`.
+- Admin router (`adminProcedure`): `adminOperations.cryptoDepositSettings`,
+  `saveCryptoDepositSettings`, `cryptoDeposits`, `recordCryptoDeposit`,
+  `creditCryptoDeposit`, `dismissCryptoDeposit`, `cryptoDepositEvents`,
+  `cryptoDepositAnalytics`.
+
 **Customer side (read-only, no keys):**
 
-- [ ] tRPC `cryptoDeposits.myAddresses` (protected): get-or-create the permanent
+- [x] `customer.cryptoDepositAddresses` (protected): get-or-create the permanent
       address per enabled chain. Idempotent under retry (`UNIQUE(userId,chain)`;
-      on duplicate, return the existing row).
-- [ ] tRPC `cryptoDeposits.settings`: enabled chains + per-chain minimum (so the
+      on duplicate, return the existing row). In-memory rate guard on creation.
+- [x] `customer.cryptoDepositSettings`: enabled chains + per-chain minimum (so the
       UI can show the QR/address, min, confirmations still required).
-- [ ] tRPC `cryptoDeposits.myDeposits`: paginated history with status.
-- [ ] Rate-limit address creation per user (reuse `server/_core/adminRateLimit.ts`
-      style guard) to stop address exhaustion.
-- [ ] Customer UI: addresses shown with QR + copy, "does not expire", min deposit,
+- [x] `customer.cryptoDeposits`: paginated history with status.
+- [x] Rate guard on address creation per user to stop address exhaustion.
+- [x] Customer UI: addresses shown with QR + copy, "does not expire", min deposit,
       confirmation note. **No withdraw button.**
 
 **Admin side:**
 
-- [ ] Admin nav item **Crypto Deposits** beside **Bank Deposits**
+- [x] Admin nav item **Crypto Deposits** beside **Bank Deposits**
       (`client/src/admin-navigation.ts`).
-- [ ] Admin screen: toggle chains on/off, set **minimum per wallet**,
+- [x] Admin screen: toggle chains on/off, set **minimum per wallet**,
       confirmations, USDT contract, watcher poll policy — persisted via
       `setAppSetting`.
-- [ ] Deposit queue: list detected deposits (`detected → confirmed → credited`),
+- [x] Deposit queue: list detected deposits (`detected → confirmed → credited`),
       filter by chain/status/customer, CSV export.
-- [ ] **Manual credit action** → `adjustCustomerBalance(...)` with
+- [x] **Manual credit action** → `adjustCustomerBalance(...)` with
       `creditClassification:"qualifying_deposit"`, unique idempotency key per
       deposit; records `creditedLedgerId`, `creditedBy`, audit event.
-- [ ] Per-deposit timeline (audit events), like the bank-deposit timeline.
-- [ ] Contract test: **no withdraw route** exists in the crypto deposit surface;
-      credit is idempotent; credit persists before notification.
+- [x] Per-deposit timeline (audit events), like the bank-deposit timeline.
+- [x] Contract test: **no withdraw route** exists in the crypto deposit surface;
+      credit is idempotent; credit persists before notification; no seed/private
+      key in the service or either web console
+      (`server/crypto-deposits-security.contract.test.ts`).
 
 **Files:** `server/cryptoDeposits.ts` (reads/writes), `server/routers.ts`,
-`client/src/components/AdminCryptoDeposits.tsx`, `client/src/crypto-deposits.css`,
-customer deposit UI in the wallet/deposit area, tests.
+`client/src/components/AdminCryptoDeposits.tsx`, `client/src/components/CryptoDeposits.tsx`,
+`client/src/crypto-deposits.css`, customer deposit UI in the wallet/deposit area, tests.
 
 **Acceptance:** a testnet deposit can be detected and manually credited to the
-customer's wallet exactly once; `pnpm check` + `pnpm build` clean.
+customer's wallet exactly once; `pnpm check` + `pnpm build` clean. ✅
 
 **Depends on:** Stage 3.
 

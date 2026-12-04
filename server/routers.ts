@@ -95,6 +95,11 @@ import { createAdminApiKey, getAdminApiOverview, listAdminApiCustomerOptions, li
 import { getCustomerApiSettings, updateCustomerApiSettings, ApiAccessPolicyError } from "./customer-api/settings";
 import { ApiKeyError } from "./customer-api/keys";
 import { getCustomerBankDepositInstructions, listCustomerDepositReferences, regenerateDepositReference, listDepositReferenceHistory, createCustomerBankDeposit, listCustomerBankDeposits, cancelCustomerBankDeposit, attachCustomerDepositProof, removeCustomerDepositProof, reportDepositDiscrepancy, listDepositEvents, getAdminBankDepositSettings, saveBankDepositSettings, saveBankDepositSlaHours, saveBankDepositPolicy, listAdminBankDeposits, resolveCustomerBankDeposit, resolveDepositDispute, getBankDepositAnalytics } from "./bankDeposits";
+// Crypto deposits (BTC / ETH / USDT). Watch-only: the platform can derive a
+// customer's permanent address but can never spend. Nothing auto-credits — an
+// administrator credits each detected payment manually, and sweeping is done
+// offline outside this program.
+import { listCustomerCryptoDepositAddresses, getCryptoDepositSettings, listCustomerCryptoDeposits, listAdminCryptoDeposits, listCryptoDepositEvents, saveCryptoDepositSettings, recordCryptoDepositAsAdmin, creditCryptoDeposit, dismissCryptoDeposit, getCryptoDepositAnalytics } from "./cryptoDeposits";
 
 /** Map customer-API domain validation failures onto a 400 for the admin console. */
 async function runApiAccessAction<T>(action: () => Promise<T>): Promise<T> {
@@ -1117,6 +1122,13 @@ export const appRouter = router({
     removeDepositProof: protectedProcedure.input(z.object({ depositId: z.number().int().positive() }).strict()).mutation(({ ctx, input }) => removeCustomerDepositProof(ctx.user.id, input.depositId)),
     disputeDeposit: protectedProcedure.input(z.object({ depositId: z.number().int().positive(), note: z.string().trim().min(10).max(1000) }).strict()).mutation(({ ctx, input }) => reportDepositDiscrepancy(ctx.user.id, input.depositId, input.note)),
     depositEvents: protectedProcedure.input(z.object({ depositId: z.number().int().positive() }).strict()).query(({ ctx, input }) => listDepositEvents(input.depositId, ctx.user.id)),
+    // Crypto deposits (BTC / ETH / USDT). Each customer gets one permanent,
+    // non-expiring address per enabled chain, derived watch-only from the
+    // platform public key. There is intentionally no withdrawal route here.
+    cryptoDepositAddresses: protectedProcedure.query(({ ctx }) => listCustomerCryptoDepositAddresses(ctx.user.id)),
+    cryptoDepositSettings: protectedProcedure.query(() => getCryptoDepositSettings()),
+    cryptoDeposits: protectedProcedure.input(z.object({ cursor: z.string().regex(/^\d{1,20}$/).optional(), pageSize: z.number().int().min(1).max(100).optional() }).strict().optional()).query(({ ctx, input }) => listCustomerCryptoDeposits(ctx.user.id, input ?? {})),
+    cryptoDepositEvents: protectedProcedure.input(z.object({ depositId: z.number().int().positive() }).strict()).query(({ ctx, input }) => listCryptoDepositEvents(input.depositId, ctx.user.id)),
     walletPreferences: protectedProcedure.query(({ ctx }) => getCustomerWalletPreferences(ctx.user.id)),
     updateWalletPreferences: protectedProcedure.input(z.object({ tradingCurrency: z.string().min(2).max(32).optional(), swapCurrency: z.string().min(2).max(32).optional(), autoTopUpEnabled: z.boolean().optional(), withdrawalWhitelistEnabled: z.boolean().optional() })).mutation(({ ctx, input }) => updateCustomerWalletPreferences(ctx.user.id, input)),
     personalDetails: protectedProcedure.query(({ ctx }) => getCustomerPersonalDetails(ctx.user.id)),
@@ -1864,6 +1876,40 @@ export const appRouter = router({
     resolveBankDepositDispute: adminProcedure.input(z.object({ depositId: z.number().int().positive(), note: z.string().trim().min(3).max(1000) }).strict()).mutation(({ ctx, input }) => resolveDepositDispute(ctx.user.id, input.depositId, input.note)),
     bankDepositEvents: adminProcedure.input(z.object({ depositId: z.number().int().positive() }).strict()).query(({ input }) => listDepositEvents(input.depositId)),
     bankDepositAnalytics: adminProcedure.query(() => getBankDepositAnalytics()),
+    // Crypto deposit desk (BTC / ETH / USDT). The administrator owns every
+    // setting, reviews detected payments and credits them manually. Sweeping is
+    // deliberately absent: it is performed offline and can never be triggered
+    // from this portal, so a compromise here cannot move funds out.
+    cryptoDepositSettings: adminProcedure.query(() => getCryptoDepositSettings()),
+    saveCryptoDepositSettings: adminProcedure.input(z.object({
+      chains: z.object({
+        BTC: z.object({ enabled: z.boolean().optional(), minimumMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(), confirmations: z.number().int().min(1).max(100).optional() }).strict().optional(),
+        ETH: z.object({ enabled: z.boolean().optional(), minimumMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(), confirmations: z.number().int().min(1).max(100).optional() }).strict().optional(),
+        USDT: z.object({ enabled: z.boolean().optional(), minimumMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(), confirmations: z.number().int().min(1).max(100).optional() }).strict().optional(),
+      }).strict().optional(),
+      usdtContract: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional(),
+      watchPolicy: z.object({
+        activeIntervalSeconds: z.number().int().min(15).max(86_400).optional(),
+        quietIntervalSeconds: z.number().int().min(60).max(604_800).optional(),
+        quietAfterHours: z.number().int().min(1).max(8_760).optional(),
+      }).strict().optional(),
+    }).strict()).mutation(({ ctx, input }) => saveCryptoDepositSettings(ctx.user.id, input)),
+    cryptoDeposits: adminProcedure.input(z.object({ cursor: z.string().regex(/^\d{1,20}$/).optional(), pageSize: z.number().int().min(1).max(100).optional(), status: z.enum(["detected", "confirmed", "credited", "dismissed"]).optional(), chain: z.enum(["BTC", "ETH", "USDT"]).optional(), userId: z.number().int().positive().optional() }).strict().optional()).query(({ input }) => listAdminCryptoDeposits(input ?? {})),
+    recordCryptoDeposit: adminProcedure.input(z.object({
+      userId: z.number().int().positive(),
+      chain: z.enum(["BTC", "ETH", "USDT"]),
+      txHash: z.string().trim().min(10).max(120),
+      logIndex: z.number().int().min(0).optional(),
+      amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+      confirmations: z.number().int().min(0).max(1_000_000).optional(),
+      blockNumber: z.number().int().positive().optional(),
+      fromAddress: z.string().trim().max(120).optional(),
+      tokenContract: z.string().trim().max(80).optional(),
+    }).strict()).mutation(({ ctx, input }) => recordCryptoDepositAsAdmin(ctx.user.id, input)),
+    creditCryptoDeposit: adminProcedure.input(z.object({ depositId: z.number().int().positive(), amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(), note: z.string().trim().min(3).max(1000) }).strict()).mutation(({ ctx, input }) => creditCryptoDeposit(ctx.user.id, input)),
+    dismissCryptoDeposit: adminProcedure.input(z.object({ depositId: z.number().int().positive(), note: z.string().trim().min(3).max(1000) }).strict()).mutation(({ ctx, input }) => dismissCryptoDeposit(ctx.user.id, input)),
+    cryptoDepositEvents: adminProcedure.input(z.object({ depositId: z.number().int().positive() }).strict()).query(({ input }) => listCryptoDepositEvents(input.depositId)),
+    cryptoDepositAnalytics: adminProcedure.query(() => getCryptoDepositAnalytics()),
     notifications: adminProcedure.query(({ctx})=>listNotifications(ctx.user.id)),
     markNotificationsRead: adminProcedure.input(z.object({id:z.number().int().positive().optional()}).optional()).mutation(({ctx,input})=>markCustomerNotificationsRead(ctx.user.id,input?.id)),
     notificationCategoryVisibility: adminProcedure.query(() => getNotificationCategoryVisibility()),

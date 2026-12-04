@@ -1,3 +1,51 @@
+## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 4 (deposit service: customer + admin portal)
+
+Continues the staged build (`docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md`). Stage 4 turns the watch-only key material from
+Stage 3 into a usable deposit service. **Nothing auto-credits and nothing can move funds out** — an administrator credits
+each detected payment manually through the ledger, and sweeping to the treasury/BitPay wallet stays offline.
+
+**`server/cryptoDeposits.ts`** — the internet-facing deposit module (no keys, no send path):
+- Settings get/save (`getCryptoDepositSettings` / `saveCryptoDepositSettings`): per-chain enabled flag, **minimum deposit
+  per wallet**, required confirmations, accepted USDT contract, watcher poll policy — persisted via app settings.
+- `getOrCreateCryptoDepositAddress(userId, chain)` — idempotent permanent address: takes the next index from the atomic
+  `nextDerivationIndex`, derives via `deriveAddressFromBundle`, stores `UNIQUE(userId,chain)` forever; an in-memory guard
+  rate-limits creation so addresses cannot be exhausted.
+- `listCustomerCryptoDepositAddresses` / `listCustomerCryptoDeposits` / `listCryptoDepositEvents` — read surface.
+- `recordCryptoDeposit` / `recordCryptoDepositAsAdmin` / `notifyAdminsOfCryptoDeposit` — record a payment idempotently
+  (`UNIQUE(chain,txHash,logIndex)`) and notify admins; **detection never credits**.
+- `creditCryptoDeposit(adminId, …)` — the single spend path: converts on-chain minor units to the wallet scale
+  (`convertChainMinorToWalletMinor`; ETH wei→scale 8, USDT 6, BTC 8), then credits through `adjustCustomerBalance` with a
+  per-deposit idempotency key `crypto-deposit:<id>`. Persists status/`creditedBy`/`creditedLedgerId` and the audit event
+  **before** the customer notification (a failed notification is caught and never doubles the credit).
+- `dismissCryptoDeposit`, `listAdminCryptoDeposits`, `getCryptoDepositAnalytics`, `ensureCryptoDepositSchema`.
+
+**`server/routers.ts`** — customer procedures `cryptoDepositAddresses`, `cryptoDepositSettings`, `cryptoDeposits`,
+`cryptoDepositEvents`; admin procedures `cryptoDepositSettings`, `saveCryptoDepositSettings`, `cryptoDeposits`,
+`recordCryptoDeposit`, `creditCryptoDeposit`, `dismissCryptoDeposit`, `cryptoDepositEvents`, `cryptoDepositAnalytics`.
+No withdraw/send/sweep procedure exists anywhere in the crypto surface.
+
+**Client UI** — `client/src/components/CryptoDeposits.tsx` (customer: permanent address + QR `qrcode.react` + copy + min +
+confirmation note; **no withdraw button**), `client/src/components/AdminCryptoDeposits.tsx` (admin: chain settings, USDT
+contract, review queue, manual-credit + dismiss modals, timeline, CSV, analytics; a prominent note that sweeping is
+**offline-only**), `client/src/crypto-deposits.css`, nav item **Crypto Deposits** in `client/src/admin-navigation.ts`, and
+`App.tsx` wiring (customer deposit section + `cryptoDeposits` admin section). Added dependency `qrcode.react@4.2.0` (QR is
+rendered client-side; the address never leaves the browser).
+
+**Tests** — `server/crypto-deposits-security.contract.test.ts` (6): no customer/web send path; no seed/mnemonic/private
+key in the service or either console; credit uses the ledger with a per-deposit idempotency key; ledger + status persist
+before the notification; detection notifies admins without crediting; credit/dismiss are admin-only and audited.
+
+Verification:
+
+- `pnpm check` — clean.
+- `pnpm vitest run server/crypto-deposits.contract.test.ts server/crypto-deposit-keys.contract.test.ts
+  client/src/lib/crypto-deposits.test.ts server/crypto-deposits-security.contract.test.ts` — **37/37 passed**.
+- `pnpm build` — succeeded.
+
+Next step: **Stage 5** — the watcher `server/cryptoDepositsWatcher.ts` (BTC via mempool.space/Blockstream, ETH+USDT via
+Alchemy, tiered polling, idempotent detection, `detected → confirmed`, admin notification on first sight, fail-closed),
+plus watcher health in the admin console and a 10,000-address load harness. See the plan for Stage 5+.
+
 ## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 3 (watch-only keys + SSH key CLI)
 
 Continues the staged build (`docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md`). Stage 3 makes the server able to derive
