@@ -1,3 +1,47 @@
+## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 1 (shared model) + Stage 2 (additive schema)
+
+Owner: "Let's proceed" — beginning implementation of the approved crypto-deposit plan
+(`docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md`). This increment covers **Stages 1–2 only**; no detection, no crediting and no
+sweep path yet.
+
+**Stage 1 — shared, framework-free model** (`shared/crypto-deposits.ts`, `client/src/lib/crypto-deposits.test.ts`)
+
+- `CRYPTO_DEPOSIT_CHAINS = ["BTC","ETH","USDT"]`; `normalizeCryptoDepositChain` rejects anything else.
+- `CRYPTO_DEPOSIT_CHAIN_META` per chain: label, network label, asset type (`crypto`/`token`), wallet code, decimals
+  (BTC 8 / ETH 18 / USDT 6), default confirmations (BTC 3 / ETH + USDT 12), default minimum in minor units, address +
+  tx-hash patterns, explorer base, address hint; USDT carries the canonical ERC-20 `tokenContract`
+  (`DEFAULT_USDT_CONTRACT`).
+- Validators: `isCryptoDepositChain`, `isValidCryptoAddress`, `normalizeCryptoAddress` (BTC case-preserved; EVM
+  lower-cased), `isValidCryptoTxHash`, `cryptoDepositExplorerUrl`.
+- Integer-only money maths: `formatChainAmount` / `parseChainAmount` (returns `null` on bad input — never throws).
+- Statuses `detected → confirmed → credited | dismissed` and `CRYPTO_DEPOSIT_EVENT_LABELS`; `cryptoDepositsToCsv`.
+- No server/key/network imports — safe to bundle into the Vite client.
+
+**Stage 2 — additive schema module** (`server/cryptoDeposits.ts`, `drizzle/0142_crypto_deposits.sql`)
+
+- Memoized `ensureCryptoDepositSchema()` using `getRawDbPool()` + `CREATE TABLE IF NOT EXISTS` (same pattern as
+  `server/bankDeposits.ts`), safe to replay on every boot.
+- Four tables: `crypto_deposit_addresses` (one permanent address per user/chain — unique `(userId, chain)` and
+  `(chain, address)`), `crypto_deposit_derivation_counters`, `crypto_deposits` (unique `(chain, txHash, logIndex)` so a
+  payment can never be recorded or credited twice), `crypto_deposit_audit_events`.
+- Admin-tunable setting keys (defaults in code, live values from the admin portal): `cryptodeposit.chainsEnabled`,
+  `cryptodeposit.minimums`, `cryptodeposit.confirmations`, `cryptodeposit.usdtContract`, `cryptodeposit.watchPolicy`.
+- **No private key / mnemonic / xprv / broadcast path** is present or permitted in this module (asserted by the contract test).
+- Registered the migration in `drizzle/meta/_journal.json` (idx 106, tag `0142_crypto_deposits`) and in
+  `scripts/apply-portal-migrations.mjs`; appended the four tables to `drizzle/schema.ts`.
+
+Verification (exact-SHA evidence to be recorded on `main`):
+
+- `pnpm check` — clean.
+- `pnpm vitest run client/src/lib/crypto-deposits.test.ts server/crypto-deposits.contract.test.ts` — **15/15 passed**
+  (9 shared-model + 6 contract).
+- `pnpm build` — succeeded (vite + esbuild).
+
+Next step: **Stage 3** — watch-only key material + SSH key CLI (`scripts/crypto-deposit-keys.mjs`,
+`server/cryptoDepositsWatchOnly.ts`); this is the first stage that adds key-derivation libraries (`bip32`/`bitcoinjs-lib`,
+`@scure/bip39`, `ethers`/`viem`). Then Stage 4 (customer + admin deposit UI, manual credit), Stage 5 (watcher), Stage 6
+(offline SSH sweeper), Stages 7–9 (hardening, testing, ops). No secrets, seeds or keys are committed.
+
 ## 2026-12-04 (feat / crypto-deposits-plan) — Crypto deposits (BTC / ETH / USDT): staged development plan + system documentation
 
 Owner: "This is our next development for Bitcoin, usdt, ethereum for customers to be able to deposit" — planning increment.

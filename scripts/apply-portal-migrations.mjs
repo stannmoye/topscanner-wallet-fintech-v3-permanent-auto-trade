@@ -86,6 +86,10 @@ const migrationFiles = [
   // their versioned blocks/theme and the append-only content audit trail.
   // Idempotent/additive (CREATE TABLE IF NOT EXISTS), safe to replay.
   "0141_content_publishing.sql",
+  // Crypto deposits (BTC / ETH / USDT) — permanent per-customer watch-only
+  // deposit addresses, the derivation counters, the detected-deposit queue and
+  // the append-only audit trail. Idempotent/additive, safe to replay.
+  "0142_crypto_deposits.sql",
   // 0101/0102 are canonical Drizzle-journal migrations. They must not be
   // replayed by this legacy portal tracker after guarded-main-migrate.
 ];
@@ -97,6 +101,7 @@ const targetTables = [
   "mining_economics_versions", "mining_packages", "mining_customer_packages", "payout_requests", "customer_totp_authenticators",
   "privacy_policy_versions", "privacy_requests", "privacy_request_events", "privacy_audit_events",
   "content_pages", "content_page_versions", "content_audit_events",
+  "crypto_deposit_addresses", "crypto_deposit_derivation_counters", "crypto_deposits", "crypto_deposit_audit_events",
 ];
 const baselineReviewed = process.argv.includes("--baseline-reviewed");
 let url;

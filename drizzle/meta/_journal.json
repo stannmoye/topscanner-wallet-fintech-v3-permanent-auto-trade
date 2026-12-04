@@ -743,6 +743,13 @@
       "when": 1794484800023,
       "tag": "0141_content_publishing",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1794484800024,
+      "tag": "0142_crypto_deposits",
+      "breakpoints": true
     }
   ]
 }

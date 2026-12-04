@@ -2044,3 +2044,99 @@ export const contentAuditEvents = mysqlTable("content_audit_events", {
 
 export type ContentAuditEventRow = typeof contentAuditEvents.$inferSelect;
 export type InsertContentAuditEventRow = typeof contentAuditEvents.$inferInsert;
+
+/**
+ * Crypto deposits (BTC / ETH / USDT).
+ *
+ * `cryptoDepositAddresses` holds one permanent, non-expiring deposit address per
+ * customer per chain, derived from the platform's watch-only public key (xpub);
+ * no private key or seed is stored. `cryptoDepositDerivationCounters` allocates
+ * the next derivation index per chain atomically. `cryptoDeposits` records every
+ * detected on-chain payment, its confirmations and the administrator's manual
+ * credit outcome — a detected payment never auto-credits. `cryptoDepositAuditEvents`
+ * is the append-only administrator audit trail.
+ */
+export const cryptoDepositAddresses = mysqlTable("crypto_deposit_addresses", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  /** Chain code: BTC, ETH or USDT. */
+  chain: varchar("chain", { length: 8 }).notNull(),
+  /** HD derivation index this address was generated from. */
+  derivationIndex: int("derivationIndex").notNull(),
+  address: varchar("address", { length: 120 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  userChainUnique: uniqueIndex("crypto_deposit_addresses_user_chain").on(table.userId, table.chain),
+  chainAddressUnique: uniqueIndex("crypto_deposit_addresses_chain_address").on(table.chain, table.address),
+  chainIndexIdx: index("crypto_deposit_addresses_chain_index").on(table.chain, table.derivationIndex),
+}));
+
+export type CryptoDepositAddressRow = typeof cryptoDepositAddresses.$inferSelect;
+export type InsertCryptoDepositAddressRow = typeof cryptoDepositAddresses.$inferInsert;
+
+export const cryptoDepositDerivationCounters = mysqlTable("crypto_deposit_derivation_counters", {
+  chain: varchar("chain", { length: 8 }).primaryKey(),
+  nextIndex: int("nextIndex").notNull().default(0),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type CryptoDepositDerivationCounterRow = typeof cryptoDepositDerivationCounters.$inferSelect;
+
+export const cryptoDeposits = mysqlTable("crypto_deposits", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  chain: varchar("chain", { length: 8 }).notNull(),
+  address: varchar("address", { length: 120 }).notNull(),
+  /** On-chain transaction hash (self-contained idempotency key with chain + logIndex). */
+  txHash: varchar("txHash", { length: 80 }).notNull(),
+  /** ERC-20 transfer log index within the transaction; 0 for native coins. */
+  logIndex: int("logIndex").notNull().default(0),
+  /** Amount received, in the chain's minor units. */
+  amountMinor: bigint("amountMinor", { mode: "number" }).notNull(),
+  confirmations: int("confirmations").notNull().default(0),
+  requiredConfirmations: int("requiredConfirmations").notNull().default(0),
+  blockNumber: bigint("blockNumber", { mode: "number" }),
+  fromAddress: varchar("fromAddress", { length: 120 }),
+  tokenContract: varchar("tokenContract", { length: 80 }),
+  /** detected → confirmed → credited | dismissed. */
+  status: varchar("status", { length: 16 }).notNull().default("detected"),
+  detectedAt: timestamp("detectedAt").defaultNow().notNull(),
+  confirmedAt: timestamp("confirmedAt"),
+  creditedAt: timestamp("creditedAt"),
+  creditedBy: int("creditedBy"),
+  /** The wallet-ledger entry created by the administrator's manual credit. */
+  creditedLedgerId: int("creditedLedgerId"),
+  creditedUsdMinor: bigint("creditedUsdMinor", { mode: "number" }),
+  dismissedAt: timestamp("dismissedAt"),
+  dismissedBy: int("dismissedBy"),
+  note: varchar("note", { length: 500 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  chainTxLogUnique: uniqueIndex("crypto_deposits_chain_tx_log").on(table.chain, table.txHash, table.logIndex),
+  statusIdx: index("crypto_deposits_status_idx").on(table.status, table.id),
+  userIdx: index("crypto_deposits_user_idx").on(table.userId, table.id),
+  addressIdx: index("crypto_deposits_address_idx").on(table.chain, table.address, table.id),
+}));
+
+export type CryptoDepositRow = typeof cryptoDeposits.$inferSelect;
+export type InsertCryptoDepositRow = typeof cryptoDeposits.$inferInsert;
+
+export const cryptoDepositAuditEvents = mysqlTable("crypto_deposit_audit_events", {
+  id: int("id").autoincrement().primaryKey(),
+  depositId: int("depositId"),
+  userId: int("userId"),
+  actorType: varchar("actorType", { length: 16 }).notNull(),
+  actorId: int("actorId"),
+  event: varchar("event", { length: 40 }).notNull(),
+  detail: varchar("detail", { length: 1000 }),
+  metadataJson: text("metadataJson"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  depositIdx: index("crypto_deposit_audit_events_deposit").on(table.depositId, table.id),
+  eventIdx: index("crypto_deposit_audit_events_event").on(table.event, table.id),
+}));
+
+export type CryptoDepositAuditEventRow = typeof cryptoDepositAuditEvents.$inferSelect;
+export type InsertCryptoDepositAuditEventRow = typeof cryptoDepositAuditEvents.$inferInsert;
