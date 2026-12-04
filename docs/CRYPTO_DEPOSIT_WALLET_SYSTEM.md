@@ -295,6 +295,20 @@ Everything marked **(automated)** already runs in the test suite / CI; everythin
 marked **(operator)** is performed by hand against a live test network and the
 result is recorded.
 
+**Pre-flight (environment).** Confirm on the host before any drill:
+
+- [ ] The database is reachable (`DATABASE_URL`) and its schema is migrated.
+- [ ] The **watch-only xpub bundle** for the target network is imported
+      (`crypto:keys import`) and `crypto:keys verify` prints `verify OK`.
+- [ ] `CRYPTO_DEPOSIT_BTC_API` and `CRYPTO_DEPOSIT_ALCHEMY_URL` point at the
+      **drill** network (signet/testnet4, Sepolia) — never mainnet during drills.
+- [ ] The offline sweeper has `SWEEPER_PASSWORD`, `SWEEPER_TOTP_SECRET`, a
+      protected `SWEEPER_CONFIG_FILE` and `SWEEPER_REQUIRE_HARDENING=1`.
+- [ ] Detection is enabled (`CRYPTO_DEPOSIT_WATCH_DISABLED` unset or `0`).
+
+The exact variable names and ready-to-fill testnet values live in
+[`.env.example`](../.env.example); this document explains the procedure.
+
 ### 9.1 Automated checks (run in CI)
 
 These run offline on every commit (`pnpm test`) and need no network or funds:

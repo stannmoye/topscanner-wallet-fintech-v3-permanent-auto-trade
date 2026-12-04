@@ -1,3 +1,23 @@
+## 2026-12-04 (main) — Crypto deposits: operator drill kit (env template + pre-flight checklist)
+
+Prepares the operator-facing assets for the live Stage 8 drills — the only work
+left, which needs a network and a real host (signet/testnet4, Sepolia, tiny mainnet).
+
+- **`.env.example`** — new "Crypto deposits (BTC / ETH / USDT)" section documenting
+  every variable the feature reads: the web watcher (`CRYPTO_DEPOSIT_BTC_API`,
+  `CRYPTO_DEPOSIT_ALCHEMY_URL`, `CRYPTO_DEPOSIT_WATCH_DISABLED`,
+  `CRYPTO_DEPOSIT_WATCH_MAX_PER_CYCLE`, `CRYPTO_DEPOSIT_XPUB_FILE`) and the offline
+  sweeper (`SWEEPER_CONFIG_FILE`, `SWEEPER_PASSWORD`, `SWEEPER_TOTP_SECRET`,
+  `SWEEPER_GAS_ADDRESS`, `SWEEPER_PORT`, `SWEEPER_BTC_API`, `SWEEPER_ALCHEMY_URL`,
+  `SWEEPER_USDT_CONTRACT`, `SWEEPER_ETH_CHAIN_ID`, `SWEEPER_REQUIRE_HARDENING`),
+  with mainnet / signet / testnet4 / Sepolia values and the default USDT contract.
+- **`docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` §9** — new **Pre-flight (environment)**
+  checklist ahead of the drill steps, linking to `.env.example`.
+
+Verification: `.env.example` change is additive (no `SMTP_` / `MAIL_PROVIDER=`);
+`pnpm vitest run crypto sweeper` — 124/124 pass. Docs/env only — no source or
+build change, so `pnpm check`/`pnpm build` are unaffected.
+
 ## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 9 (operations & documentation)
 
 Closes the staged build. Stage 9 is the operations/documentation layer so the feature can be run and handed over.
