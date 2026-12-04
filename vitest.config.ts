@@ -17,6 +17,7 @@ export default defineConfig({
     include: [
       "server/**/*.test.ts",
       "server/**/*.spec.ts",
+      "sweeper/**/*.test.ts",
       "client/src/contexts/theme-policy.test.ts",
       "client/src/notification-sound-*.test.ts",
       "client/src/lib/**/*.test.ts",

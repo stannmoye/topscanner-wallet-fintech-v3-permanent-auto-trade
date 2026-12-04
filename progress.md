@@ -1,3 +1,57 @@
+## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 6 (Program B — offline sweeper)
+
+Continues the staged build (`docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md`). Stage 6 adds **Program B**: a separate,
+loopback-only process that moves deposit-address funds to the platform **BitPay** wallet. It is the only component that
+ever holds the seed, and only for the duration of one sweep. The web portal still has **no sweep control**; sweeping
+stays offline via an SSH tunnel with password + TOTP.
+
+**`sweeper/`** (its own program, started with `pnpm sweeper`):
+- `config.ts` — protected BitPay config file (mode 0600, outside the web root; `SWEEPER_CONFIG_FILE`) holding the BTC
+  and ETH destinations and `network`. `destinationFor` routes USDT to the ETH destination. The allow-list is enforced
+  **in code** (`assertDestinationsAllowed`), not just the UI; `destinationChallenge`/`confirmDestination` implement the
+  retype-first/last-6 step.
+- `shared.ts`, `chains.ts` — shared types + provider/chain-id wiring. `resolveSweeperChainEnv` fails closed (Alchemy URL
+  required; a `SWEEPER_ETH_CHAIN_ID` that disagrees with `network` is rejected).
+- `seed.ts` — BIP39 validation, derivation mirroring `server/cryptoDepositsWatchOnly.ts` (BTC BIP84, ETH/USDT BIP44),
+  `verifySeed`/`verifySeedWithKeys` (derive-and-verify), and `wipeBytes`/`wipeKeys` memory hygiene.
+- `balances.ts` — **live** chain reads (BTC UTXO + fee rate, ETH balance, USDT balanceOf, gas price, nonce) with pure
+  parsers and an injectable fetch; the sweeper never trusts Program A's numbers.
+- `plan.ts` — pure `buildSweepPlan`/`summarizePlan`: BTC dust handling, ETH minimum-after-gas, USDT gas top-up
+  affordability, and an advisory leftover-ETH line.
+- `sign.ts` — offline signing: BTC bitcoinjs v7 PSBT with a custom signer built from ethers v6 `SigningKey` (no extra ECC
+  dependency); EVM ethers v6 legacy type-0; ERC-20 `transfer` calldata.
+- `auth.ts` — password + TOTP reusing `server/modules/totp.ts`; **single-use TOTP counter** (replay protection) and a
+  failure lockout; in-memory sessions only.
+- `broadcast.ts` — BTC (mempool.space) and EVM (`eth_sendRawTransaction`) broadcast, fail-closed on a malformed reply.
+- `sweep.ts` — `executeSweep`: (1) enforce the allow-list, (2) derive-and-verify (a **single mismatch aborts with nothing
+  sent**), (3) sign + broadcast every ready line, (4) **wipe the derived keys in `finally`**. USDT does gas top-up → wait
+  → transfer; leftover ETH is deferred, never sent blind.
+- `server.ts` — loopback-only HTTP surface (`startSweeperServer` binds `127.0.0.1`; non-loopback `Host` rejected) with
+  login/logout, dashboard (live balances), preview and sweep; a thin shell over a `SweeperController`.
+- `index.ts` — entry point wiring config + reader + read-only `crypto_deposit_addresses` list + auth; logs only
+  non-secret facts.
+
+**Tooling/guards** — `tsconfig.json` includes `sweeper/**`; `vitest.config.ts` runs `sweeper/**/*.test.ts`;
+`package.json` adds `pnpm sweeper`; `.gitignore` excludes `.crypto-deposit/` and `*.sweeper.json`.
+
+**Tests** — `sweeper/sweeper.test.ts` (24) and `sweeper/server.test.ts` (6): config parse/allow-list, chain-env
+fail-closed, parsers, planner (dust / sub-minimum ETH / USDT gas), auth (TOTP replay + lockout), seed verify, BTC sign
+roundtrip, **wrong seed aborts with nothing broadcast**, correct seed signs + broadcasts only to the configured
+destinations, USDT gas→transfer ordering, and a no-seed-leak scan of the outcome.
+
+**Docs** — updated `docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md` (Stage 6 boxes ticked) and
+`docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` (concrete sweeper runbook: SSH tunnel, env vars, protected config example).
+
+Verification:
+
+- `pnpm check` — clean.
+- `pnpm vitest run server/crypto-deposits.contract.test.ts server/crypto-deposit-keys.contract.test.ts
+  server/crypto-deposits-security.contract.test.ts server/cryptoDepositsWatcher.test.ts sweeper/` — **82/82 passed**.
+- `pnpm build` — succeeded.
+
+Next step: **Stage 7** — security hardening (seed-free guarantee tests, no core dumps/swap, on-chain amount caps, reorg
+handling, admin action audit, monitoring). Then **Stage 8** testnet/signet + Sepolia drills before real funds.
+
 ## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 5 (watcher — automated detection)
 
 Continues the staged build (`docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md`). Stage 5 adds a background watcher that **notices

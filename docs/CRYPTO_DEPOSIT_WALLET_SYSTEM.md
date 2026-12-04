@@ -170,6 +170,48 @@ holding a little ETH**. During a sweep the sweeper sends a little gas to the
 address, moves the USDT, then moves any leftover ETH back. This gas wallet uses a
 **different seed** from the deposit seed.
 
+### Running the sweeper (runbook)
+
+The sweeper is its own process (`sweeper/`, started with `pnpm sweeper`). It binds
+to `127.0.0.1` only, so reach it through an SSH tunnel from your own computer:
+
+```bash
+# on your computer
+ssh -N -L 8787:127.0.0.1:8787 user@server     # then open http://127.0.0.1:8787
+```
+
+Server-side environment (keep secrets out of shell history where possible):
+
+| Variable | Purpose |
+| --- | --- |
+| `SWEEPER_CONFIG_FILE` | Path to the protected JSON (default `.crypto-deposit/sweeper.json`, mode `0600`). Holds the BitPay **BTC** and **ETH** addresses and the `network`. |
+| `SWEEPER_PASSWORD` | The sweeper login password. |
+| `SWEEPER_TOTP_SECRET` | The base32 authenticator secret (the same 2FA as the admin portal). |
+| `SWEEPER_GAS_ADDRESS` | Public address of the USDT gas wallet (used to show whether a top-up is affordable). |
+| `SWEEPER_BTC_API` / `SWEEPER_ALCHEMY_URL` | Chain data/broadcast endpoints (fall back to the web watcher's `CRYPTO_DEPOSIT_*` values). |
+| `SWEEPER_USDT_CONTRACT` / `SWEEPER_ETH_CHAIN_ID` | Optional USDT contract / EVM chain id (a chain id that disagrees with `network` is rejected). |
+| `DATABASE_URL` | Read-only access used to load the stored addresses for derive-and-verify. |
+
+Example protected config file (`.crypto-deposit/sweeper.json`, `chmod 600`):
+
+```json
+{
+  "version": 1,
+  "network": "mainnet",
+  "walletLabel": "BitPay treasury",
+  "destinations": {
+    "BTC": "bc1q…",
+    "ETH": "0x…"
+  }
+}
+```
+
+The sweep itself: log in (password + 2FA), open the preview, **retype the first and
+last 6 characters** of the BTC and ETH destinations, then type the deposit seed
+(and the gas wallet key for USDT). The helper derives every address from the seed,
+compares them to the database, and **aborts if anything does not match**. On
+success it broadcasts, prints the transaction IDs, and wipes the seed from memory.
+
 ---
 
 ## 7. Keys and moving the server (SSH commands)

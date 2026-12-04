@@ -1,6 +1,9 @@
 dist/
 node_modules/
 logs/
+# Offline crypto key material and the sweeper's protected config (never commit).
+.crypto-deposit/
+*.sweeper.json
 __pycache__/
 *.pyc
 financial-execution-on-files.zip

@@ -338,33 +338,56 @@ address load test completes within the poll budget. ✅
 **Goal:** Move funds from deposit addresses to BitPay, under the admin's control,
 with zero web exposure.
 
-- [ ] Separate process, binds to `127.0.0.1` only; reached via **SSH tunnel**.
-- [ ] Login: **password + TOTP** (reuse the existing TOTP facilities).
-- [ ] Dashboard: every address holding money, with balances read **live from the
+- [x] Separate process, binds to `127.0.0.1` only; reached via **SSH tunnel**.
+      (`sweeper/server.ts` `startSweeperServer` hard-codes the loopback bind and
+      rejects any non-loopback `Host` header.)
+- [x] Login: **password + TOTP** (reuse the existing TOTP facilities).
+      (`sweeper/auth.ts` reuses `server/modules/totp.ts`, adds single-use TOTP
+      replay protection and a failure lockout.)
+- [x] Dashboard: every address holding money, with balances read **live from the
       chain** (does **not** trust Program A's numbers).
-- [ ] Destination from a **protected config file** (not the web page): BTC and
+      (`sweeper/balances.ts` + `sweeper/index.ts`; the DB is only read for the
+      address list.)
+- [x] Destination from a **protected config file** (not the web page): BTC and
       ETH BitPay addresses. The page displays them; the admin must retype the
       **first and last 6 characters** of each before any send.
-- [ ] Sweep flow:
-  1. [ ] Log in, choose what to sweep.
-  2. [ ] Review a preview of every transaction and fee.
-  3. [ ] Type the **deposit seed** (and, for USDT, the **gas wallet key**).
-  4. [ ] **Derive-and-verify**: the sweeper derives all addresses from the typed
+      (`sweeper/config.ts`: `loadSweeperConfig` enforces file mode 0600;
+      `destinationChallenge`/`confirmDestination`; `assertDestinationsAllowed`
+      enforces the allow-list in code.)
+- [x] Sweep flow:
+  1. [x] Log in, choose what to sweep.
+  2. [x] Review a preview of every transaction and fee. (`sweeper/plan.ts`
+         `buildSweepPlan` / `summarizePlan`.)
+  3. [x] Type the **deposit seed** (and, for USDT, the **gas wallet key**).
+  4. [x] **Derive-and-verify**: the sweeper derives all addresses from the typed
          seed and compares them to the DB. **Any single mismatch aborts and sends
-         nothing.**
-  5. [ ] Launch a **one-time helper** that signs and broadcasts, wipes the seed
-         from memory, and exits.
-  6. [ ] Show the transaction IDs; confirm arrival in the BitPay Wallet.
-- [ ] **USDT gas**: the sweeper sends a little ETH from the gas wallet to the
-      address, transfers USDT, then sweeps any leftover ETH.
-- [ ] **No sweep control exists anywhere in the web portal.**
+         nothing.** (`sweeper/seed.ts` `verifySeed`/`verifySeedWithKeys`;
+         `sweeper/sweep.ts` `executeSweep` returns `status: "aborted"`.)
+  5. [x] Launch a **one-time helper** that signs and broadcasts, wipes the seed
+         from memory, and exits. (`sweeper/sign.ts` signs offline; `sweeper/
+         broadcast.ts` broadcasts; `executeSweep` wipes its derived keys in a
+         `finally`.)
+  6. [x] Show the transaction IDs; confirm arrival in the BitPay Wallet.
+         (`sweeper/index.ts` logs the plan + returned tx ids.)
+- [x] **USDT gas**: the sweeper sends a little ETH from the gas wallet to the
+      address, transfers USDT, then sweeps any leftover ETH. (`sweeper/sweep.ts`
+      gas-top-up → wait → `transfer`; leftover ETH is a deferred advisory line.)
+- [x] **No sweep control exists anywhere in the web portal.**
+      (Verified: the only crypto "sweep" mentions in `server/` and `client/src`
+      are documentation text stating sweeping is offline-only; the bank-deposit
+      "sweep" is an unrelated expiry job.)
 
-**Files:** `sweeper/` (or `scripts/sweeper/`), protected config, tests.
+**Files:** `sweeper/` (config, shared, seed, balances, plan, sign, auth,
+broadcast, sweep, server, index), protected config, tests
+(`sweeper/sweeper.test.ts`, `sweeper/server.test.ts`).
 
-**Acceptance:** a wrong seed aborts with nothing sent; a correct seed sweeps on
-testnet; the process leaves no seed in memory/files after exit.
+**Acceptance:** a wrong seed aborts with nothing sent (test: "ABORTS with nothing
+sent when the seed does not match the stored addresses"); a correct seed sweeps on
+testnet (sign/broadcast path covered by tests and a signet/testnet drill in Stage
+8); the process leaves no seed in memory/files after exit (`executeSweep` wipes its
+keys in `finally`; the outcome is scanned for the seed in tests).
 
-**Depends on:** Stage 3 (derivation/verify).
+**Depends on:** Stage 3 (derivation/verify). ✅
 
 ---
 
