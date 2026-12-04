@@ -648,3 +648,21 @@
 }
 :root[data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-hint,
 :root[data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-message{font-size:10px!important;line-height:1.45!important}
+
+/* Owner request: the promo-code entry must be unmistakably a typing field.
+   Render the input as a solid white field with black text in every theme so a
+   customer instantly sees where to type the code, instead of a transparent
+   field that blends into the surrounding panel. Declared after the rail-level
+   bonus rules above and at matching specificity so it wins in every theme. */
+:root[data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual{
+  border:1px solid #0a5a5f!important;background:#ffffff!important;color:#101820!important;
+  box-shadow:0 4px 14px -10px rgba(6,47,30,.45)!important;
+}
+:root[data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual:focus-within{
+  border-color:#056235!important;box-shadow:0 0 0 3px rgba(8,122,67,.22)!important;
+}
+:root[data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual>svg{color:#0a5a5f!important}
+:root[data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-stack .customer-rail-bonus-manual input[type="text"]{
+  background:#ffffff!important;border:0!important;box-shadow:none!important;color:#101820!important;caret-color:#101820!important;
+}
+:root[data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-stack .customer-rail-bonus-manual input[type="text"]::placeholder{color:#6b7280!important;opacity:1!important}
