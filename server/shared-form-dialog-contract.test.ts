@@ -73,8 +73,8 @@ describe("shared form and dialog interaction contracts", () => {
   it("validates customer signup and sign-in fields before making auth requests", () => {
     expect(app).toContain('if(mode==="signup"&&(!form.firstName.trim()||!form.lastName.trim()||!emailIsValid||form.password.length<12))');
     expect(app).toContain('if(mode==="signin"&&(!emailIsValid||!form.password))');
-    expect(app).toContain('placeholder="Jordan" required aria-invalid={Boolean(error && mode==="signup" && !form.firstName.trim())}');
-    expect(app).toContain('placeholder="Davis" required aria-invalid={Boolean(error && mode==="signup" && !form.lastName.trim())}');
+    expect(app).toContain('autoComplete="given-name" required aria-invalid={Boolean(error && mode==="signup" && !form.firstName.trim())}');
+    expect(app).toContain('autoComplete="family-name" required aria-invalid={Boolean(error && mode==="signup" && !form.lastName.trim())}');
     expect(app).toContain('autoComplete="email" required aria-invalid={Boolean(error && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(form.email.trim()))}');
     expect(app).toContain('required minLength={mode==="signup" ? 12 : 1}');
     expect(app).toContain("password of at least 12 characters");

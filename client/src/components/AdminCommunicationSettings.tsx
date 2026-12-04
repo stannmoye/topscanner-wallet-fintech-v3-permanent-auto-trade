@@ -99,11 +99,11 @@ export function AdminCommunicationSettings() {
         </div>
         <div className="communication-form-grid">
           <label className="communication-field">Support display name
-            <input value={draft.whatsapp.displayName} maxLength={120} onChange={event => patchDraft(current => ({ ...current, whatsapp: { ...current.whatsapp, displayName: event.target.value } }))} placeholder="Arbitrade Support" />
+            <input value={draft.whatsapp.displayName} maxLength={120} onChange={event => patchDraft(current => ({ ...current, whatsapp: { ...current.whatsapp, displayName: event.target.value } }))} />
             <small>Displayed beside the customer contact action.</small>
           </label>
           <label className="communication-field">International WhatsApp number
-            <input type="tel" value={draft.whatsapp.phoneNumber} maxLength={24} onChange={event => patchDraft(current => ({ ...current, whatsapp: { ...current.whatsapp, phoneNumber: event.target.value } }))} aria-invalid={draft.whatsapp.enabled && !phoneIsValid} placeholder="+2348012345678" autoComplete="off" />
+            <input type="tel" value={draft.whatsapp.phoneNumber} maxLength={24} onChange={event => patchDraft(current => ({ ...current, whatsapp: { ...current.whatsapp, phoneNumber: event.target.value } }))} aria-invalid={draft.whatsapp.enabled && !phoneIsValid} autoComplete="off" />
             <small>Include the country calling code. Spaces, brackets and hyphens are accepted.</small>
             {draft.whatsapp.enabled && !phoneIsValid && <span className="communication-field-error">Enter a valid international number before enabling this contact.</span>}
           </label>

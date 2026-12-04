@@ -1,3 +1,40 @@
+## 2026-12-04 (main) — Auth form cleanup: styled sign-up, no redundant/hardcoded placeholders, password reveal
+
+Fixes the customer sign-up form styling and the stale "Jordan Davis" contract
+expectation, removes redundant/hardcoded placeholder data, and lets users reveal
+the password they are typing.
+
+- **`client/src/App.tsx` `CustomerAuth`** — the sign-up first/last name inputs are
+  now wrapped in the same bordered `.input-with-icon` box as the email/password
+  fields (no longer bare inputs), with `autoComplete="given-name"`/`"family-name"`.
+  Removed the redundant sample placeholders that duplicated the labels or
+  hardcoded values (`"First name"`, `"Last name"`, `"name@yourdomain.com"`,
+  `"At least 12 characters"`). Added a show/hide password toggle
+  (`type={showPassword?"text":"password"}` + an `.input-action` button with
+  `aria-label`/`aria-pressed`).
+- **`client/src/App.tsx` `AdminAuth`** — same reveal toggle added to the
+  administrator password field for consistency; no placeholder was present.
+- **`client/src/index.css`** — added `.input-action` reveal-button styling
+  (24×24 grid button, hover/focus-visible states) bridged to the theme tokens.
+- **`client/src/components/KycCenter.tsx`** — removed the hardcoded sample
+  placeholders (`"Paste token"`, `"+44 7000 000000"`, `"6-digit code"`,
+  `"London"`, `"Street and building number"`, `"Stored as a protected hash"`),
+  adding `aria-label`/`autoComplete` hints instead, and removed the prefilled
+  override reason (`useState("Manual compliance review completed")` → `""`).
+- **`client/src/components/AdminCommunicationSettings.tsx`** — removed the two
+  fabricated sample placeholders (`"Arbitrade Support"`, `"+2348012345678"`).
+- **`server/shared-form-dialog-contract.test.ts`** — updated the stale
+  `placeholder="Jordan"`/`"Davis"` assertions to the live
+  `autoComplete="given-name"`/`"family-name"` fragments (the `Jordan Davis`
+  heading itself comes from mocked customer API data, not hardcoded UI).
+- **`scripts/stage2-browser-acceptance.cjs`** — the customer password locator is
+  now `getByLabel("Password", { exact: true })` so the new reveal button's
+  `aria-label="Show password"` cannot collide with the field lookup.
+
+Verification: `pnpm check` clean; `pnpm build` succeeds; full `pnpm test` —
+2364 passed (previously the `shared-form-dialog-contract` failure was the only
+failure; it is now fixed).
+
 ## 2026-12-04 (main) — Dedicated deposit page per currency (no more mixed content)
 
 The deposit section rendered the fiat panel (USD/EUR/GBP bank transfer) and the

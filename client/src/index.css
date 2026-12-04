@@ -953,3 +953,7 @@ button,a,[role=button]{-webkit-tap-highlight-color:transparent}button{position:r
 .insufficient-balance-alert strong{display:block;font-size:1.05rem;color:#fbbf24;margin-bottom:6px}
 .insufficient-balance-alert .shortfall{font-size:1.35rem;font-weight:800;color:#fef3c7;margin:8px 0}
 .insufficient-balance-alert p{margin:0;opacity:.92;line-height:1.45}
+/* Customer authentication password reveal toggle */
+.input-action{display:grid;place-items:center;flex:none;width:24px;height:24px;padding:0;border-radius:6px;background:transparent;color:#7590a0;margin-left:auto;cursor:pointer}
+.input-action:hover{color:#d9e6eb}
+.input-action:focus-visible{outline:2px solid var(--brand-accent,#7ce7c2);outline-offset:1px}

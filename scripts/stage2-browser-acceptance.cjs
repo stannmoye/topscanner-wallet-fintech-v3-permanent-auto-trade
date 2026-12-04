@@ -1229,7 +1229,7 @@ async function runCustomerAuthFormInteractionCheck(browser) {
     const firstName = page.getByLabel("First name");
     const lastName = page.getByLabel("Last name");
     const email = page.getByLabel("Email address");
-    const password = page.getByLabel("Password");
+    const password = page.getByLabel("Password", { exact: true });
     const submit = page.getByRole("button", { name: /Register customer account/ });
     const fieldsFound = await Promise.all([
       firstName.isVisible(),
