@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import process from "node:process";
 import { ensureSessionSecret } from "./session-secret.mjs";
 import { classifyMainMigrationPreflight, loadExpectedMainMigrationHistory, validateMainMigrationHistory } from "./main-migration-preflight.mjs";
+import { PROFILE_APP_CRYPTO, evaluateCryptoReadiness, formatCryptoReadiness, parseProfileValue, resolveProfile } from "./install-profile.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const fresh = process.argv.includes("--fresh-install");
@@ -106,6 +107,17 @@ if (!mode) fail("Choose exactly one mode: --fresh-install or --existing-database
 if (mode === "existing" && !process.argv.includes("--confirm-existing-migrations")) {
   fail("Existing-database mode applies forward database migrations. Verify a current restorable backup exists, inspect DATABASE_URL, then rerun with --existing-database --confirm-existing-migrations.");
 }
+function readProfileFlag(argv) {
+  const inline = argv.find((argument) => argument.startsWith("--profile="));
+  if (inline) return inline.slice("--profile=".length);
+  const index = argv.indexOf("--profile");
+  if (index !== -1) return argv[index + 1] || "";
+  return "";
+}
+const profileFlag = readProfileFlag(process.argv);
+if (profileFlag && !parseProfileValue(profileFlag)) {
+  fail("Unknown --profile value. Use --profile=app (application only) or --profile=app-crypto (application + crypto deposits).", 2);
+}
 if (process.env.NODE_ENV !== "production") fail("NODE_ENV must be production; load the installer-generated .env first.");
 if (Number(process.versions.node.split(".")[0]) < 20) {
   fail("Node.js 20 or newer is required. Detected " + process.versions.node + ".");
@@ -179,6 +191,26 @@ if (mode === "fresh") {
   if (email === customerEmail) fail("Administrator and customer accounts must use different email addresses.");
   if (password === customerPassword) fail("Administrator and customer passwords must be different.");
 }
+
+const resolvedProfile = resolveProfile({
+  cli: profileFlag,
+  env: process.env.INSTALL_PROFILE || "",
+  bootstrap: bootstrap.profile || "",
+});
+const profile = resolvedProfile.profile;
+const bootstrapProfile = parseProfileValue(bootstrap.profile || "");
+if (bootstrapProfile && resolvedProfile.profile !== bootstrapProfile && (profileFlag || process.env.INSTALL_PROFILE)) {
+  fail("The selected installation profile does not match the profile saved by the web wizard.");
+}
+let cryptoReadiness = null;
+if (profile === PROFILE_APP_CRYPTO) {
+  cryptoReadiness = evaluateCryptoReadiness(process.env, { root });
+  if (!cryptoReadiness.ready && (process.argv.includes("--require-crypto") || process.env.CRYPTO_REQUIRE_READY === "1")) {
+    for (const line of formatCryptoReadiness(cryptoReadiness)) console.error(line);
+    fail("--require-crypto was requested, but required crypto deposit settings are missing. Provide them (see installer/INSTALLATION_GUIDE.md) or install without --require-crypto.");
+  }
+}
+console.log("[installer] Installation profile: " + profile + " (from " + resolvedProfile.source + ").");
 
 try {
   const sessionSecret = await ensureSessionSecret({ root, env: process.env });
@@ -344,6 +376,19 @@ if (mode === "fresh") {
   runPnpm(["build"]);
 }
 
+if (profile === PROFILE_APP_CRYPTO) {
+  await setStage("crypto-readiness");
+  const readiness = cryptoReadiness ?? evaluateCryptoReadiness(process.env, { root });
+  for (const line of formatCryptoReadiness(readiness)) console.log(line);
+  if (!readiness.ready) {
+    console.log("[installer] The application is installed. The crypto deposit watcher stays idle until the items above are provided; this is expected until you finish the offline key ceremony.");
+  }
+  console.log("[installer] Crypto next steps (run from the private application root):");
+  console.log("[installer]   pnpm crypto:keys generate   # offline; writes the watch-only xpub bundle (never a seed)");
+  console.log("[installer]   pnpm crypto:drills         # guided, read-only testnet verification");
+  console.log("[installer]   see installer/INSTALLATION_GUIDE.md and docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md");
+}
+
 await setStage("finalizing-installation");
 await writeFile(lockPath, new Date().toISOString() + "\n", { mode: 0o600, flag: "wx" });
 try {
@@ -356,4 +401,7 @@ await unlink(progressPath);
 console.log("\n[installer] Installation steps completed.");
 console.log("[installer] Start/restart the Node.js application, then run: pnpm installer:verify");
 console.log("[installer] Configure and test email after admin sign-in: Communications → Email & SMTP Settings.");
+if (profile === PROFILE_APP_CRYPTO) {
+  console.log("[installer] Crypto deposits: generate the watch-only xpub bundle offline with 'pnpm crypto:keys generate', verify with 'pnpm crypto:drills', then follow installer/INSTALLATION_GUIDE.md.");
+}
 console.log("[installer] Remove or rename the public installer directory after confirming the application works.");

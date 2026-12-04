@@ -1,3 +1,70 @@
+## 2026-12-04 (main) — Unified installer: App-only vs App + crypto deposits profile
+
+The user asked whether the existing application installer and the wallet setup
+should be merged into one well-designed installer with an option to install the
+app alone or the app with the crypto deposit wallet, plus a detailed
+how-to-obtain-every-requirement guide. Decision: **unify the entry point via an
+explicit profile step** on the one guarded engine (not a second wizard), because
+the fresh-vs-existing DB guard and the bootstrap/lock guardrails already exist
+and must not be duplicated. Hard rule kept intact: the **browser wizard never
+collects a seed / private key / xpub** — the offline `pnpm crypto:keys` ceremony
+and the SSH-tunneled sweeper stay separate.
+
+- **`installer/install-profile.mjs`** (new) — pure profile module:
+  `PROFILE_APP="app"` / `PROFILE_APP_CRYPTO="app-crypto"`, `PROFILE_VALUES`,
+  `PROFILE_LABELS`, `CRYPTO_WATCH_REQUIREMENTS` (BTC API url, Alchemy url, xpub
+  file), `DEFAULT_XPUB_PATH=".crypto-deposit/xpub.json"`, `parseProfileValue`,
+  `resolveProfile({cli,env,bootstrap})` (precedence CLI > env > wizard bootstrap
+  > default `app`), `isCryptoProfile`, `cryptoRequirementStatus`,
+  `evaluateCryptoReadiness`, `formatCryptoReadiness`.
+- **`installer/run-install.mjs`** — profile-aware engine: `readProfileFlag(argv)`,
+  profile resolution + `bootstrapProfile` mismatch guard (refuses when CLI/env
+  profile disagrees with the wizard-saved profile), `--require-crypto` /
+  `CRYPTO_REQUIRE_READY` fail-closed gate, new `setStage("crypto-readiness")`
+  block, and a crypto next-step message.
+- **`installer/install.sh`** — parses `--profile=*` / `--profile` / `--require-crypto`,
+  validates the value, and delegates via `CMD_ARGS`.
+- **`installer/index.php`** — browser wizard gains a Mission 01 "Installation
+  profile" `<select>` (`install_profile`) with an `app-crypto` note, server-side
+  validation, writes `INSTALL_PROFILE` to `.env`, persists `profile` into
+  `.installer-bootstrap.json`, and the success notice appends `--profile=app-crypto`
+  plus the offline key-ceremony paragraph. No seed/xpub field is ever collected.
+- **`installer/INSTALLATION_GUIDE.md`** (new) — the full how-to-obtain-every-requirement
+  guide: §0 the two front doors (cPanel vs VPS, "do not run both"); §1 each
+  requirement and how to get it (server software incl. the exact NodeSource
+  commands `--install-missing` runs; external accounts/keys — BTC REST, Alchemy
+  free tier, offline xpub bundle, BitPay destination addresses, DNS; optional AI
+  /image/transcription/maps/tender keys); §2 Path A cPanel wizard (three missions
+  incl. the profile step) + trusted-proxy note; §3 Path B VPS; §4 stage-by-stage
+  engine walkthrough; §5 the worker table with intervals; §6 env var reference
+  (core + crypto); §7 the app-crypto offline key ceremony (generate/import/verify,
+  watcher endpoints, readiness, sweeper runbook + `SWEEPER_*` table + `sweeper.json`
+  example, drills, hardening checklist); §8 verify/health; §9 troubleshooting/recovery;
+  §10 sign-off checklist.
+- **`installer/README.md`** — "New to this?" pointer to the new guide + a
+  "## Installation profiles" section (table, precedence, `--require-crypto`,
+  security rule); wrapper/engine examples updated to include `--profile=app`.
+- **`installer/install-profile.test.mjs`** (new, 18 tests) — unit tests for the
+  profile module plus contract tests over the engine source, the shell wrapper,
+  and the wizard (asserts the profile select, `INSTALL_PROFILE` env write, and
+  **negative** assertions that the wizard exposes no seed/xpub field).
+- **`installer/run-install-recovery-guard.test.mjs`** — `makeFixture()` now also
+  copies `install-profile.mjs` into the temp fixture (the new engine import).
+
+Verification:
+
+- `pnpm check` — clean.
+- `pnpm build` — succeeded (`dist/index.js` 3.0mb).
+- `pnpm vitest run --config vitest.installer.config.ts installer/` — **127 passed**;
+  the single failure is the **pre-existing, unrelated**
+  `installer/migration-recovery-status.test.mjs`.
+- Full `pnpm vitest run` — **2,363 passed / 42 skipped**; the single failure is
+  the **pre-existing, unrelated** `server/shared-form-dialog-contract.test.ts`.
+- `php -l installer/index.php` — no syntax errors.
+- Still operator-run (Stage 8 live drills, needs a real host): signet/testnet4 +
+  Sepolia full flows, real-host failure drills, 10,000+ address load test,
+  tiny→controlled mainnet rollout, exact-SHA GitHub Actions evidence.
+
 ## 2026-12-04 (main) — Crypto deposits: guided setup & drill runner (`pnpm crypto:drills`)
 
 Adds a heavily narrated, beginner-friendly run script so an operator (or a

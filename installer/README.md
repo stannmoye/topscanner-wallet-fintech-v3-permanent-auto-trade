@@ -1,5 +1,20 @@
 # Arbitrade installation and deployment
 
+> **New to this?** Start with [INSTALLATION_GUIDE.md](./INSTALLATION_GUIDE.md) — the complete end-to-end guide that explains how to obtain every requirement (server software and external keys/APIs notch by notch), the App-only vs App + crypto profile choice, and every background worker.
+
+## Installation profiles
+
+There is **one installer** with an explicit profile step, not two separate wizards. Choose it in the browser wizard and/or with `--profile`:
+
+| Profile | Installs | When |
+| --- | --- | --- |
+| `app` (default) | The Arbitrade application only. | No on-chain crypto deposits. |
+| `app-crypto` | The application **plus** wiring and readiness checks for the BTC / ETH / USDT deposit wallet (in-process watcher) and guidance for the offline sweeper. | This deployment watches on-chain BTC / ETH / USDT deposits. |
+
+The profile may be supplied on the command line (`--profile=app|app-crypto`, highest precedence), via the `INSTALL_PROFILE` environment variable the wizard writes, or from the wizard's saved bootstrap. If the CLI/environment profile disagrees with the wizard's saved profile, the installer refuses to run. `--require-crypto` (only valid with `--profile=app-crypto`) makes the installer fail if the crypto watcher settings are still missing.
+
+**Security rule:** the browser wizard never collects a seed, a private key, or the watch-only xpub bundle. The seed is generated offline and only public watch-only keys ever touch the server. See [INSTALLATION_GUIDE.md §7](./INSTALLATION_GUIDE.md#7-app--crypto-the-offline-key-ceremony).
+
 ## Authenticator encryption key
 
 For a fresh installation, the wizard generates a stable 32-byte `TOTP_ENCRYPTION_KEY` automatically. Keep the private `.env` file backed up securely and do not rotate this key casually; enrolled authenticator secrets cannot be decrypted after key loss. For an existing database, restore the original key from the prior deployment's protected environment instead of generating a replacement, or existing authenticator enrollments may become unreadable.
@@ -66,29 +81,31 @@ The worker uses a durable, indexed queue populated transactionally with qualifyi
 6. From the private application terminal, run exactly one matching command. You may call the canonical Node installer directly as shown below, or use the shell wrapper with the same explicit mode flags:
 
 ```bash
-bash installer/install.sh --fresh-install
+bash installer/install.sh --fresh-install --profile=app
 ```
 
 For an already-imported database, use:
 
 ```bash
-bash installer/install.sh --existing-database --confirm-existing-migrations
+bash installer/install.sh --existing-database --confirm-existing-migrations --profile=app
 ```
+
+Add `--profile=app-crypto` (and optionally `--require-crypto`) to prepare the BTC / ETH / USDT deposit wallet.
 
 The wrapper checks Node.js 20+, pnpm 10.18.x, the private `.env`, and the wizard bootstrap, then delegates to `installer/run-install.mjs`. It does not bypass the staged installer's database inventory, lock, migration, or backup-confirmation safeguards. On supported Debian/Ubuntu hosts, `--install-missing` configures the NodeSource Node.js 22 repository and installs pnpm 10.18.x when run as root. This changes APT repository configuration and installs system packages, so use it only on a VPS you administer; do not use it on cPanel/shared hosting.
 
 
 ~~~bash
-node installer/run-install.mjs --fresh-install
+node installer/run-install.mjs --fresh-install --profile=app
 ~~~
 
    Fresh database.
 
 ~~~bash
-node installer/run-install.mjs --existing-database --confirm-existing-migrations
+node installer/run-install.mjs --existing-database --confirm-existing-migrations --profile=app
 ~~~
 
-   Existing database already restored.
+   Existing database already restored. Add `--profile=app-crypto` to also prepare the BTC / ETH / USDT deposit wallet.
 
    The script validates Node.js, pnpm, configuration, database connectivity, and database state before installing locked dependencies and building. It writes a private `installer/.install-in-progress.json` marker before dependency installation and updates the current stage before each migration/build/admin step. If a command fails or the process is interrupted, the marker remains and blocks a blind rerun; review the saved stage, private terminal output, backup, and migration state before an administrator deliberately clears the marker for recovery. It re-reads the current database table inventory and compares it with the inventory captured by the browser wizard; if the target database has changed, it stops before migrations and asks you to verify the target and rerun the wizard. Fresh mode requires the captured and current database to be empty, applies the initial schema, and creates the administrator. Existing mode requires explicit browser backup/import confirmation and the CLI confirmation flag because it applies forward migrations. It runs the main Drizzle migrations, portal migrations, and idempotent mining migrations/package-rate migration; it does not import a dump or create a replacement administrator. Reward processing is not automatically enabled.
 

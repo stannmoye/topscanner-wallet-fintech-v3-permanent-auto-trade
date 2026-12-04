@@ -5,17 +5,22 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 INSTALL_MISSING=0
 MODE=""
 CONFIRM_EXISTING=0
+PROFILE=""
+REQUIRE_CRYPTO=0
 
 usage() {
   cat <<'HELP'
 Usage:
-  ./installer/install.sh --fresh-install [--install-missing]
-  ./installer/install.sh --existing-database --confirm-existing-migrations [--install-missing]
+  ./installer/install.sh --fresh-install [--profile=app|app-crypto] [--install-missing]
+  ./installer/install.sh --existing-database --confirm-existing-migrations [--profile=app|app-crypto] [--install-missing]
 
 Options:
   --fresh-install                  Install into a database verified empty by the protected wizard.
   --existing-database              Apply forward migrations to an imported existing database.
   --confirm-existing-migrations    Explicit confirmation for existing-database migrations.
+  --profile=app                    Install the application only (default).
+  --profile=app-crypto             Also prepare the BTC / ETH / USDT deposit wallet.
+  --require-crypto                 With --profile=app-crypto, fail if crypto settings are still missing.
   --install-missing                Install Node.js 22 and pnpm 10.18.x on Debian/Ubuntu as root.
   --help, -h                       Show this help.
 
@@ -40,6 +45,9 @@ for arg in "$@"; do
       MODE="existing"
       ;;
     --confirm-existing-migrations) CONFIRM_EXISTING=1 ;;
+    --profile=*) PROFILE="${arg#--profile=}" ;;
+    --profile) fail "Use --profile=app or --profile=app-crypto." ;;
+    --require-crypto) REQUIRE_CRYPTO=1 ;;
     --install-missing) INSTALL_MISSING=1 ;;
     --help|-h) usage; exit 0 ;;
     *) fail "Unknown option: $arg" ;;
@@ -52,6 +60,13 @@ if [[ "$MODE" == "fresh" && "$CONFIRM_EXISTING" == 1 ]]; then
 fi
 if [[ "$MODE" == "existing" && "$CONFIRM_EXISTING" != 1 ]]; then
   fail "Existing-database mode requires --confirm-existing-migrations."
+fi
+case "$PROFILE" in
+  ""|app|app-crypto) ;;
+  *) fail "Unknown --profile value: $PROFILE (use --profile=app or --profile=app-crypto)." ;;
+esac
+if [[ "$REQUIRE_CRYPTO" == 1 && "$PROFILE" != "app-crypto" ]]; then
+  fail "--require-crypto is only valid with --profile=app-crypto."
 fi
 [[ -f "$ROOT/package.json" && -f "$ROOT/pnpm-lock.yaml" ]] || fail "Run this script from a complete Arbitrade repository checkout."
 
@@ -123,7 +138,10 @@ pnpm --version | grep -Eq '^10\.18\.' || fail "pnpm 10.18.x is required."
 cd "$ROOT"
 say "Delegating to the canonical staged installer; database safety checks remain enabled."
 if [[ "$MODE" == "fresh" ]]; then
-  exec env NODE_ENV=production node "$ROOT/installer/run-install.mjs" --fresh-install
+  CMD_ARGS=(--fresh-install)
 else
-  exec env NODE_ENV=production node "$ROOT/installer/run-install.mjs" --existing-database --confirm-existing-migrations
+  CMD_ARGS=(--existing-database --confirm-existing-migrations)
 fi
+if [[ -n "$PROFILE" ]]; then CMD_ARGS+=("--profile=$PROFILE"); fi
+if [[ "$REQUIRE_CRYPTO" == 1 ]]; then CMD_ARGS+=(--require-crypto); fi
+exec env NODE_ENV=production node "$ROOT/installer/run-install.mjs" "${CMD_ARGS[@]}"
