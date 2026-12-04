@@ -823,10 +823,11 @@ async function buildCatalogue(): Promise<TreasuryBondCatalogue> {
   };
 }
 
-/** Return the live catalogue, reusing the in-memory cache for ten minutes. */
-export async function getTreasuryBondCatalogue(options: { force?: boolean } = {}): Promise<TreasuryBondCatalogue> {
-  const now = Date.now();
-  if (!options.force && cache && cache.expiresAt > now) return cache.value;
+/**
+ * Rebuild (or join an in-flight rebuild of) the catalogue. De-duplicated so a
+ * login-time warm-up and a customer request never double-fetch upstream.
+ */
+function refreshTreasuryBondCatalogue(): Promise<TreasuryBondCatalogue> {
   if (inflight) return inflight;
   inflight = (async () => {
     try {
@@ -840,6 +841,22 @@ export async function getTreasuryBondCatalogue(options: { force?: boolean } = {}
     }
   })();
   return inflight;
+}
+
+/**
+ * Return the live catalogue. Reads are served instantly: a fresh cache (ten
+ * minutes) is returned as-is, and a *stale* cache is returned immediately while
+ * a background rebuild refreshes it — so switching desks never blocks on the
+ * upstream sources. Only a cold cache (no data at all) awaits a rebuild.
+ */
+export async function getTreasuryBondCatalogue(options: { force?: boolean } = {}): Promise<TreasuryBondCatalogue> {
+  const now = Date.now();
+  if (!options.force && cache) {
+    if (cache.expiresAt > now) return cache.value;
+    void refreshTreasuryBondCatalogue().catch(() => undefined); // stale-while-revalidate
+    return cache.value;
+  }
+  return refreshTreasuryBondCatalogue();
 }
 
 /** Look up a single instrument by its stable id, using the live catalogue. */

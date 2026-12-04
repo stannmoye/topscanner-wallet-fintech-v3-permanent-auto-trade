@@ -944,10 +944,11 @@ async function buildCatalogue(): Promise<CarbonInvestmentCatalogue> {
   };
 }
 
-/** Return the live catalogue, reusing the in-memory cache for ten minutes. */
-export async function getCarbonInvestmentCatalogue(options: { force?: boolean } = {}): Promise<CarbonInvestmentCatalogue> {
-  const now = Date.now();
-  if (!options.force && cache && cache.expiresAt > now) return cache.value;
+/**
+ * Rebuild (or join an in-flight rebuild of) the catalogue. De-duplicated so a
+ * login-time warm-up and a customer request never double-fetch upstream.
+ */
+function refreshCarbonInvestmentCatalogue(): Promise<CarbonInvestmentCatalogue> {
   if (inflight) return inflight;
   inflight = (async () => {
     try {
@@ -959,6 +960,22 @@ export async function getCarbonInvestmentCatalogue(options: { force?: boolean } 
     }
   })();
   return inflight;
+}
+
+/**
+ * Return the live catalogue. Reads are served instantly: a fresh cache (ten
+ * minutes) is returned as-is, and a *stale* cache is returned immediately while
+ * a background rebuild refreshes it — so switching desks never blocks on the
+ * upstream sources. Only a cold cache (no data at all) awaits a rebuild.
+ */
+export async function getCarbonInvestmentCatalogue(options: { force?: boolean } = {}): Promise<CarbonInvestmentCatalogue> {
+  const now = Date.now();
+  if (!options.force && cache) {
+    if (cache.expiresAt > now) return cache.value;
+    void refreshCarbonInvestmentCatalogue().catch(() => undefined); // stale-while-revalidate
+    return cache.value;
+  }
+  return refreshCarbonInvestmentCatalogue();
 }
 
 /** Look up a single discovery opportunity by its stable id. */

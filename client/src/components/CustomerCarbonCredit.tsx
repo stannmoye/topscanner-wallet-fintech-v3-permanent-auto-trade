@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { useProgressiveList } from "@/hooks/useProgressiveList";
 import { visibilityAwareRefetchInterval } from "@/visibility-aware-polling";
 import {
   AlertTriangle, BadgeCheck, CalendarClock, Check, CircleHelp, Coins, Compass,
@@ -306,6 +307,15 @@ export function CustomerCarbonCredit({ push }: { push: (message: string) => void
     });
     return sorted;
   }, [opportunities, query, region, type, standard, status, sector, territory, fundableOnly, watchlistOnly, watchlist, sort]);
+
+  // Progressive render: paint the first 50 matches immediately, reveal the rest on demand.
+  const {
+    visible: visibleProjects,
+    remaining: remainingProjects,
+    hasMore: hasMoreProjects,
+    loadMore: loadMoreProjects,
+    showAll: showAllProjects,
+  } = useProgressiveList(filtered, { resetKey: `${query}|${region}|${type}|${standard}|${status}|${sector}|${territory}|${fundableOnly}|${watchlistOnly}|${sort}` });
 
   const regionCounts = useMemo(() => {
     const counts = new Map<CarbonRegion, number>();
@@ -656,7 +666,11 @@ export function CustomerCarbonCredit({ push }: { push: (message: string) => void
         <span className="cc-chip"><BadgeCheck size={12}/> {opportunities.filter((item) => item.verificationStatus === "VERIFIED").length} verified · {opportunities.filter((item) => item.verificationStatus === "REFERENCE").length} reference</span>
       </div>
       {!filtered.length && !market.isLoading && <div className="cc-empty"><CircleHelp size={16}/> No carbon projects match the current filters.</div>}
-      {filtered.length > 0 && <div className="cc-pinboard">{filtered.map(renderPinCard)}</div>}
+      {filtered.length > 0 && <div className="cc-pinboard">{visibleProjects.map(renderPinCard)}</div>}
+      {hasMoreProjects && <div className="cc-pinboard-more">
+        <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={loadMoreProjects}>Show 50 more <small>{remainingProjects} remaining</small></button>
+        <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={showAllProjects}>Show all {filtered.length}</button>
+      </div>}
     </section>}
 
     {tab === "positions" && <section className="cc-section" aria-label="Your carbon credit positions">

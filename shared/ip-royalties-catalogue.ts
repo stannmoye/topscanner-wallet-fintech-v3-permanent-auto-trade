@@ -873,15 +873,10 @@ async function buildCatalogue(): Promise<IpRoyaltiesCatalogue> {
 }
 
 /**
- * The discovery catalogue for the desk. Public registers describe works,
- * ownership and licence identity, so the discovery layer contributes cited
- * records with no dated economics; administrator dossiers enrich them. Every
- * cited record remains open for funding. This is intentional and honest —
- * nothing is invented.
+ * Rebuild (or join an in-flight rebuild of) the catalogue. De-duplicated so a
+ * login-time warm-up and a customer request never double-fetch upstream.
  */
-export async function getIpRoyaltiesCatalogue(options: { force?: boolean } = {}): Promise<IpRoyaltiesCatalogue> {
-  const now = Date.now();
-  if (!options.force && catalogueCache && catalogueCache.expiresAt > now) return catalogueCache.value;
+function refreshIpRoyaltiesCatalogue(): Promise<IpRoyaltiesCatalogue> {
   if (catalogueInflight) return catalogueInflight;
   catalogueInflight = (async () => {
     try {
@@ -893,6 +888,28 @@ export async function getIpRoyaltiesCatalogue(options: { force?: boolean } = {})
     }
   })();
   return catalogueInflight;
+}
+
+/**
+ * The discovery catalogue for the desk. Public registers describe works,
+ * ownership and licence identity, so the discovery layer contributes cited
+ * records with no dated economics; administrator dossiers enrich them. Every
+ * cited record remains open for funding. This is intentional and honest —
+ * nothing is invented.
+ *
+ * Reads are served instantly: a fresh cache (ten minutes) is returned as-is,
+ * and a *stale* cache is returned immediately while a background rebuild
+ * refreshes it — so switching desks never blocks on the upstream sources. Only
+ * a cold cache (no data at all) awaits a rebuild.
+ */
+export async function getIpRoyaltiesCatalogue(options: { force?: boolean } = {}): Promise<IpRoyaltiesCatalogue> {
+  const now = Date.now();
+  if (!options.force && catalogueCache) {
+    if (catalogueCache.expiresAt > now) return catalogueCache.value;
+    void refreshIpRoyaltiesCatalogue().catch(() => undefined); // stale-while-revalidate
+    return catalogueCache.value;
+  }
+  return refreshIpRoyaltiesCatalogue();
 }
 
 /** Look up a discovery right by id. */

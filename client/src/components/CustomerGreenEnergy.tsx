@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { useProgressiveList } from "@/hooks/useProgressiveList";
 import { visibilityAwareRefetchInterval } from "@/visibility-aware-polling";
 import {
   AlertTriangle, BadgeCheck, CalendarClock, Check, CircleHelp, Coins, Compass,
@@ -306,6 +307,15 @@ export function CustomerGreenEnergy({ push }: { push: (message: string) => void 
     });
     return sorted;
   }, [opportunities, query, region, type, standard, status, sector, territory, fundableOnly, watchlistOnly, watchlist, sort]);
+
+  // Progressive render: paint the first 50 matches immediately, reveal the rest on demand.
+  const {
+    visible: visibleProjects,
+    remaining: remainingProjects,
+    hasMore: hasMoreProjects,
+    loadMore: loadMoreProjects,
+    showAll: showAllProjects,
+  } = useProgressiveList(filtered, { resetKey: `${query}|${region}|${type}|${standard}|${status}|${sector}|${territory}|${fundableOnly}|${watchlistOnly}|${sort}` });
 
   const regionCounts = useMemo(() => {
     const counts = new Map<GreenEnergyRegion, number>();
@@ -656,7 +666,11 @@ export function CustomerGreenEnergy({ push }: { push: (message: string) => void 
         <span className="ge-chip"><BadgeCheck size={12}/> {opportunities.filter((item) => item.verificationStatus === "VERIFIED").length} verified · {opportunities.filter((item) => item.verificationStatus === "REFERENCE").length} reference</span>
       </div>
       {!filtered.length && !market.isLoading && <div className="ge-empty"><CircleHelp size={16}/> No green energy projects match the current filters.</div>}
-      {filtered.length > 0 && <div className="ge-pinboard">{filtered.map(renderPinCard)}</div>}
+      {filtered.length > 0 && <div className="ge-pinboard">{visibleProjects.map(renderPinCard)}</div>}
+      {hasMoreProjects && <div className="ge-pinboard-more">
+        <button type="button" className="ge-btn ge-btn--ghost ge-btn--sm" onClick={loadMoreProjects}>Show 50 more <small>{remainingProjects} remaining</small></button>
+        <button type="button" className="ge-btn ge-btn--ghost ge-btn--sm" onClick={showAllProjects}>Show all {filtered.length}</button>
+      </div>}
     </section>}
 
     {tab === "positions" && <section className="ge-section" aria-label="Your green energy positions">

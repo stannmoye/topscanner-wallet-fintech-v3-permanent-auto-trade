@@ -44,6 +44,7 @@ import { isValidSettlementEvidenceStorageKey, settlementEvidenceStorageKey, vali
 import { normalizeVisitorKey, recordAnalyticsEvent, ensureVisitorAnalyticsSchema, VISITOR_COOKIE } from "../site-analytics";
 import { ensureSignInActivitySchema, purgeSignInActivity, recordSignInActivity } from "../sign-in-activity";
 import { ensureExampleLendingDesk } from "../lendingDossiers";
+import { warmCustomerDeskCatalogues } from "../deskCatalogueWarmup";
 import { ensureCustomerApiSchema } from "../customer-api/schema";
 import { registerCustomerApiRoutes } from "../customer-api/gateway";
 import { TENDER_INGEST_INTERVAL_MS, runTenderIngestCycle } from "../modules/tender/ingest";
@@ -277,6 +278,7 @@ async function startServer() {
       const user = await createLocalCustomer({ email, passwordHash: passwordHash(password), name: `${firstName || ""} ${lastName || ""}`.trim() || email, firstName: firstName || undefined, lastName: lastName || undefined });
       const device = await registerLoginDevice(req, user.id, req.body?.device);
       setLocalSession(req, res, user, device.deviceKey);
+      warmCustomerDeskCatalogues();
       recordAuthAnalytics(req, res, "signup", user.id, "customer");
       recordSignInActivityEvent(req, user, "signup", "customer", device.deviceName);
       void requestEmailVerification(user.id).catch(error => console.error("[Email] Registration verification enqueue failed:", error instanceof Error ? error.name : "UnknownError"));
@@ -302,6 +304,7 @@ async function startServer() {
       const device = await registerLoginDevice(req, user.id, req.body?.device);
       if (device.blocked) return res.status(403).json({ error: "This device has been blocked for this account. If you believe this is a mistake, contact support or ask an administrator to restore access." });
       setLocalSession(req, res, user, device.deviceKey);
+      warmCustomerDeskCatalogues();
       recordAuthAnalytics(req, res, "login", user.id, "customer");
       recordSignInActivityEvent(req, user, "login", "customer", device.deviceName);
       await openTransactionConsoleSession(req, res, user.id);
@@ -322,6 +325,7 @@ async function startServer() {
       const device = await registerLoginDevice(req, user.id, req.body?.device);
       if (device.blocked) return res.status(403).json({ error: "This device has been blocked for this account. If you believe this is a mistake, contact support or ask an administrator to restore access." });
       setLocalSession(req, res, user, device.deviceKey);
+      warmCustomerDeskCatalogues();
       recordAuthAnalytics(req, res, "login", user.id, "admin");
       recordSignInActivityEvent(req, user, "login", "admin", device.deviceName);
       await openTransactionConsoleSession(req, res, user.id);

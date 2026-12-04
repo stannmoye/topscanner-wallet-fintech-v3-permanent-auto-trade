@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { trpc } from "@/lib/trpc";
+import { useProgressiveList } from "@/hooks/useProgressiveList";
 import { visibilityAwareRefetchInterval } from "@/visibility-aware-polling";
 import { findCountry, flagFor } from "@shared/country-options";
 import {
@@ -374,6 +375,15 @@ export function CustomerTreasuryBond({ push }: { push: (message: string) => void
     return sorted;
   }, [instruments, query, category, region, tenor, sort, onlyWatch, watchlist.ids]);
 
+  // Progressive render: paint the first 50 matches immediately, reveal the rest on demand.
+  const {
+    visible: visibleInstruments,
+    remaining: remainingInstruments,
+    hasMore: hasMoreInstruments,
+    loadMore: loadMoreInstruments,
+    showAll: showAllInstruments,
+  } = useProgressiveList(filtered, { resetKey: `${query}|${category}|${region}|${tenor}|${sort}|${onlyWatch}` });
+
   const bestYield = instruments.reduce((best, i) => (i.couponRatePct > best.couponRatePct ? i : best), instruments[0]);
   const averageYield = instruments.length ? instruments.reduce((sum, i) => sum + i.couponRatePct, 0) / instruments.length : 0;
   const countryCount = new Set(instruments.map((i) => i.country)).size;
@@ -551,7 +561,7 @@ export function CustomerTreasuryBond({ push }: { push: (message: string) => void
       {instruments.length > 0 && !filtered.length && <div className="tb-empty-inline"><Info size={15}/> No instruments match the current filters. Try clearing the search or widening the filters.</div>}
 
       <div className="tb-grid">
-        {filtered.map((instrument) => {
+        {visibleInstruments.map((instrument) => {
           const isWatched = watchlist.has(instrument.id);
           const inCompare = compare.includes(instrument.id);
           const view = economicsView(instrument);
@@ -600,6 +610,11 @@ export function CustomerTreasuryBond({ push }: { push: (message: string) => void
           </article>;
         })}
       </div>
+
+      {hasMoreInstruments && <div className="tb-grid-more">
+        <button type="button" className="secondary-button" onClick={loadMoreInstruments}>Show 50 more <small>{remainingInstruments} remaining</small></button>
+        <button type="button" className="text-button" onClick={showAllInstruments}>Show all {filtered.length}</button>
+      </div>}
     </section>
 
     <section className="tb-portfolio" aria-label="Your treasury bond portfolio">

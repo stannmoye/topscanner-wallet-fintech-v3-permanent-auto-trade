@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { useProgressiveList } from "@/hooks/useProgressiveList";
 import { visibilityAwareRefetchInterval } from "@/visibility-aware-polling";
 import {
   Activity, AlertTriangle, ArrowLeft, BadgePercent, Banknote, Building2, Check, CircleHelp, Coins,
@@ -260,6 +261,15 @@ export function CustomerLending({ push, sound, soundSettings }: { push: (message
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loans, search, typeFilter, sectorFilter, regionFilter, sort, now]);
 
+  // Progressive render: paint the first 50 matches immediately, reveal the rest on demand.
+  const {
+    visible: visibleLoans,
+    remaining: remainingLoans,
+    hasMore: hasMoreLoans,
+    loadMore: loadMoreLoans,
+    showAll: showAllLoans,
+  } = useProgressiveList(filtered, { resetKey: `${search}|${typeFilter}|${sectorFilter}|${regionFilter}|${sort}` });
+
   const selected = useMemo(() => loans.find((loan) => loan.id === selectedId) ?? null, [loans, selectedId]);
 
   // ---- Bid modal ----------------------------------------------------------
@@ -438,8 +448,12 @@ export function CustomerLending({ push, sound, soundSettings }: { push: (message
       onClose={() => setSelectedId(null)} onBid={() => openBid(selected)} onFund={() => openFund(selected)} onWithdraw={doWithdraw} withdrawing={withdrawBid.isPending} />}
 
     {!loading && tab === "auctions" && <div className="lend-board">
-      {filtered.map(renderLoanCard)}
+      {visibleLoans.map(renderLoanCard)}
       {!filtered.length && <div className="lend-empty"><Gavel size={20} /><strong>No loans match your filters.</strong><span>Try clearing the search, or check back when the administrator publishes the next auction.</span></div>}
+      {hasMoreLoans && <div className="lend-board-more">
+        <button type="button" className="secondary-button" onClick={loadMoreLoans}>Show 50 more <small>{remainingLoans} remaining</small></button>
+        <button type="button" className="text-button" onClick={showAllLoans}>Show all {filtered.length}</button>
+      </div>}
     </div>}
 
     {!loading && tab === "watchlist" && <div className="lend-board">

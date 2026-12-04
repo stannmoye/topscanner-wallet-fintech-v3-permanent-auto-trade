@@ -1,3 +1,38 @@
+## 2026-12-04 (main) — Faster desk switching: sign-in warm-up + stale-while-revalidate + progressive render
+
+The owner reported that switching between the ten customer investment menus
+(Tender Bid, Treasury Bond, Cooperate Dept, Litigation Funds, IP Royalties,
+Music Royalties, Agro Investment, Carbon Credit, Green Energy, Lending) paid a
+slow upstream rebuild each time. Root cause: every desk catalogue is built from
+free public APIs and cached in memory for ten minutes; a cold or expired cache
+blocked the request on the full build. Fix is three coordinated changes that
+keep the first screenful instant without overloading the server or upstream:
+
+- **`server/deskCatalogueWarmup.ts`** (new) — fire-and-forget prefetch of all ten
+  desk catalogues fired on every sign-in (`POST /api/customer/register`,
+  `POST /api/customer/login`, `POST /api/admin/login` in
+  `server/_core/index.ts`). Deliberately gentle: at most 2 desks concurrent, a
+  5-minute cooldown, in-flight de-duplication, and every failure is logged then
+  swallowed — a warm-up can never block or fail a login.
+- **Stale-while-revalidate across the nine shared catalogues** (`treasury-bond`,
+  `cooperate-dept`, `litigation-funds`, `ip-royalties`, `music-royalties`,
+  `agro-investment`, `carbon-credit`, `green-energy`, `lending`). Each
+  `getXCatalogue` now returns the cached value immediately even past its TTL and
+  kicks off a background rebuild (de-duplicated by a module-level `inflight`
+  promise) instead of blocking on it; only a genuinely cold cache waits. No
+  asserted export signatures changed.
+- **`client/src/hooks/useProgressiveList.ts`** (new) + `CustomerTreasuryBond`,
+  `CustomerCarbonCredit`, `CustomerGreenEnergy`, `CustomerLending` — render the
+  first 50 rows and reveal 50 more per click / "Show all", resetting when the
+  filter or search key changes. The five desks that already paginate
+  (CooperateDept, LitigationFunds, IPRoyalties, MusicRoyalties, AgroInvestment)
+  were left as-is since they already cap rendered rows.
+
+Verification: `pnpm check` clean; 12 contract test files / **146 tests passed**
+(carbon-credit, green-energy, lending, treasury-instruments, country-options,
+sector-art-desk-wiring, desk-economics-console, cooperate-dept, litigation-funds,
+music-royalties, agro-investment, ip-royalties).
+
 ## 2026-12-04 (main) — Unified installer: App-only vs App + crypto deposits profile
 
 The user asked whether the existing application installer and the wallet setup
