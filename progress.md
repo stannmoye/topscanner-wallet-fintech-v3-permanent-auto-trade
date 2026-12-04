@@ -1,3 +1,36 @@
+## 2026-12-04 (main) — Desk session primer: first 20 rows of every menu ready on sign-in
+
+Follow-up to the sign-in warm-up. Warm catalogues still cost a full catalogue
+round-trip the *first* time each of the ten menus is opened, so this increment
+seeds each menu with its **first 20 rows** the moment the customer workspace
+mounts, then keeps streaming the rest when the customer actually switches to it.
+
+- **`server/deskHeads.ts`** (new) — `buildCustomerDeskHeads(userId)` reads each
+  desk's own dashboard reader (`getTreasuryBondDashboard`, `getCooperateDeptDashboard`,
+  `getLitigationFundsDashboard`, `getIpRoyaltiesDashboard`, `getMusicRoyaltiesDashboard`,
+  `getAgroInvestmentDashboard`, `getCarbonInvestmentDashboard`,
+  `getGreenEnergyInvestmentDashboard`, `getLendingDesk`), trims each dashboard's
+  list field to its first **`DESK_HEAD_ROWS = 20`** rows and returns a map keyed
+  by desk. Bounded at **`HEAD_CONCURRENCY = 3`**; a desk whose read fails is simply
+  omitted and loads normally when opened. Tender is excluded — it already has its
+  native `overviewHead`/`deskPage` stream.
+- **`server/routers.ts`** — new `customer.deskHeads` protected query
+  (`buildCustomerDeskHeads(ctx.user.id)`).
+- **`client/src/lib/customer-desk-primer.ts`** (new) — `primeCustomerDeskSession(utils)`
+  fetches `customer.deskHeads` **once per session** and stores each desk's head in
+  its menu query cache via `setData(undefined, head, { updatedAt: 0 })` — stored
+  deliberately **stale**, so opening a menu paints instantly from the 20 seeded
+  rows and the desk's own full-catalogue fetch (90s poll / progressive render)
+  replaces it. Never throws; a failure just leaves the normal load path.
+- **`client/src/App.tsx`** — `CustomerWorkspace` now calls
+  `useEffect(()=>{void primeCustomerDeskSession(utils);},[utils])`, so the primer
+  runs on sign-in and on a restored session.
+
+Verification: `pnpm check` clean; full `pnpm test` — 2363 passed. (One
+pre-existing failure in `shared-form-dialog-contract.test.ts` is unrelated: it
+asserts an old signup placeholder `"Jordan"`/`"Davis"` that was already absent
+from `App.tsx` before this change.)
+
 ## 2026-12-04 (main) — Transaction console: real-data feed, mining rewards, execution report
 
 The owner asked for the customer transaction console to show **only real data** as
