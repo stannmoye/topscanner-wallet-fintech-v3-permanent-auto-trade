@@ -25,7 +25,7 @@ describe("Privacy Centre migration and installation contract", () => {
     }
     expect(sql).toContain("WHERE NOT EXISTS");
     expect(sql).toContain("'published'");
-    expect(sql).toContain("'1.0'");
+    expect(sql).toContain("'NOTICE-SEED-0001'");
     for (const column of ["controllerName", "controllerAddress", "privacyContact", "applicableJurisdiction"]) expect(sql).toContain("`" + column + "`");
     expect(sql).not.toMatch(/\bDROP\s+TABLE\b/i);
     expect(sql).not.toMatch(/\bTRUNCATE\b/i);

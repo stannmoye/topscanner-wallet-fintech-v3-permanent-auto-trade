@@ -11,6 +11,7 @@ import {
   Clock3,
   Coins,
   Cpu,
+  Inbox,
   FileCheck2,
   FileClock,
   FileText,
@@ -241,7 +242,6 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
   { id: "platform-configuration", label: "Platform Configuration", detail: "Signup, security and shared preferences", items: [
     { id: "signup-onboarding", target: "signup", label: "Signup & Onboarding", detail: "Signup rules, gates and jurisdiction matrix", icon: Globe2 },
     { id: "security-policies", target: "policies", label: "Security Policies", detail: "KYC, withdrawals, 2FA and facial defaults", icon: ShieldCheck },
-    { id: "privacy-management", target: "privacyManagement", label: "Privacy Management", detail: "Publish privacy notices and review customer privacy requests", icon: FileText },
     { id: "general-settings", target: "settings", label: "General Settings", detail: "Shared operational settings", icon: Settings2 },
     { id: "sound-notifications", target: "sound", label: "Sound & Notifications", detail: "Notification sound and preference controls", icon: Bell },
     { id: "branding-identity", target: "branding", label: "Branding & Identity", detail: "Brand and identity presentation", icon: Settings2 },
@@ -267,6 +267,12 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
     { id: "publish-risk-disclosure", target: "publishRiskDisclosure", label: "Risk Disclosure", detail: "Author the important-risks page for the Risk Disclosure drawer menu", icon: ShieldAlert },
     { id: "publish-legal-documents", target: "publishLegalDocuments", label: "Legal Documents", detail: "Author terms, policies and formal notices for the Legal Documents drawer menu", icon: Scale },
     { id: "publish-news-updates", target: "publishNewsUpdates", label: "News & Updates", detail: "Author platform announcements and release notes for the News & Updates drawer menu", icon: Newspaper },
+    { id: "publish-privacy-notice", target: "publishPrivacyNotice", label: "Privacy Notice", detail: "Author and publish the customer Privacy Notice shown in the Privacy Centre — the notice customers read is exactly what is stored here", icon: Scale, children: [
+      { label: "Notice editor", detail: "Write the structured sections or paste reviewed HTML notice content" },
+      { label: "Preview & publish", detail: "Sandboxed preview, then publish to replace the live customer notice" },
+      { label: "Publication history", detail: "Each published notice with the date it replaced the previous one" },
+    ]},
+    { id: "publish-privacy-requests", target: "publishPrivacyRequests", label: "Privacy Requests", detail: "Review customer privacy rights requests, update their status and keep the recorded history", icon: Inbox },
   ]},
   { id: "bonuses", label: "Bonus & Promo Codes", detail: "Mint universal or single-use promo codes, credit or percentage rewards, bulk batches and the customer banner", items: [
     { id: "bonus-programme", target: "bonuses", label: "Bonus Programme", detail: "Design, schedule and publish bonus codes with expiry, budgets and the customer banner policy", icon: Gift, children: [

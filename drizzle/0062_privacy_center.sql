@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS `privacy_audit_events` (
 INSERT INTO `privacy_policy_versions`
   (`versionLabel`, `title`, `summary`, `controllerName`, `controllerAddress`, `privacyContact`, `applicableJurisdiction`, `sectionsJson`, `status`, `effectiveAt`, `publishedAt`)
 SELECT
-  '1.0',
+  'NOTICE-SEED-0001',
   'Privacy Notice',
   'How information is handled across account services, financial records, security and customer rights.',
   'Not configured',

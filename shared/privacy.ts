@@ -6,7 +6,6 @@ export type PrivacyPolicySection = {
 
 export type PrivacyPolicyDocument = {
   id: number;
-  versionLabel: string;
   title: string;
   summary: string;
   controllerName: string;
@@ -112,12 +111,6 @@ const PRIVACY_REQUEST_TRANSITIONS: Record<PrivacyRequestStatus, readonly Privacy
 
 export function canTransitionPrivacyRequest(from: PrivacyRequestStatus, to: PrivacyRequestStatus): boolean {
   return from === to || PRIVACY_REQUEST_TRANSITIONS[from].includes(to);
-}
-
-export function nextPrivacyVersion(current: string | null | undefined): string {
-  const match = /^(\d+)\.(\d+)$/.exec(String(current || ""));
-  if (!match) return "1.0";
-  return match[1] + "." + String(Number(match[2]) + 1);
 }
 
 export function privacyRequestStatusLabel(status: PrivacyRequestStatus): string {

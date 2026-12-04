@@ -12,7 +12,6 @@ import {
   Inbox,
   LoaderCircle,
   LockKeyhole,
-  MessageSquareText,
   Plus,
   Save,
   Search,
@@ -30,7 +29,6 @@ import {
   PRIVACY_REQUEST_TYPES,
   canTransitionPrivacyRequest,
   countPrivacyRequestsByStatus,
-  nextPrivacyVersion,
   privacyRequestAgeDays,
   privacyRequestAgingBand,
   privacyRequestAgingLabel,
@@ -65,7 +63,7 @@ function formatAdminDate(value: Date | string | null | undefined): string {
 
 const starterSummary = "How information is handled across account services, financial records, security and customer rights.";
 
-export function AdminPrivacyManagement() {
+export function AdminPrivacyManagement({ view }: { view: "notice" | "requests" }) {
   const policyState = trpc.adminOperations.privacyPolicyState.useQuery(undefined, { retry: 3, staleTime: 15000, refetchInterval: (query) => visibilityAwareRefetchInterval(60000, query.state.fetchFailureCount), refetchOnWindowFocus: false });
   const [requestFilter, setRequestFilter] = useState<"all" | PrivacyRequestStatus>("all");
   const [queueQuery, setQueueQuery] = useState("");
@@ -221,7 +219,7 @@ export function AdminPrivacyManagement() {
     setEditorInitialized(true);
     resetEditorTouched();
     setPublicationReviewed(false);
-    setNotice("Loaded the latest saved version. Unsaved editor changes have been discarded.");
+    setNotice("Loaded the latest saved notice. Unsaved editor changes have been discarded.");
   };
 
   const handlePublish = async () => {
@@ -240,12 +238,12 @@ export function AdminPrivacyManagement() {
         htmlContent,
       });
       setDraftId(saved.draftId);
-      const result = await publishPolicy.mutateAsync({ draftId: saved.draftId, reviewAcknowledged: true });
+      await publishPolicy.mutateAsync({ draftId: saved.draftId, reviewAcknowledged: true });
       setPublicationReviewed(false);
       resetEditorTouched();
       setDraftId(undefined);
       await refreshPolicy();
-      setNotice("Privacy Notice v" + result.versionLabel + " is published. The previous published version has been archived for historical reference.");
+      setNotice("The Privacy Notice is published. The notice customers read is now exactly what is stored here, and the previously published notice has been archived.");
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "The privacy notice could not be published.");
     }
@@ -354,8 +352,10 @@ export function AdminPrivacyManagement() {
       <div className="portal-page-top privacy-page-top">
         <div>
           <div className="eyebrow">Governance &amp; compliance · Privacy</div>
-          <h1>Privacy Management</h1>
-          <p>Publish controlled privacy notices and review customer rights requests without exposing unrelated account controls.</p>
+          <h1>{view === "notice" ? "Privacy Notice" : "Privacy Requests"}</h1>
+          <p>{view === "notice"
+            ? "Author and publish the customer Privacy Notice. The notice customers read in the Privacy Centre is exactly what is stored and published here."
+            : "Review customer privacy rights requests, update their status and keep the recorded history without exposing unrelated account controls."}</p>
         </div>
         <span className="privacy-top-chip"><ShieldCheck size={14} /> Administrator workspace</span>
       </div>
@@ -363,16 +363,22 @@ export function AdminPrivacyManagement() {
       {notice && <div className="privacy-inline-notice is-success" role="status" aria-live="polite"><CheckCircle2 size={16} /><span>{notice}</span></div>}
       {error && <div className="privacy-inline-notice is-error" role="alert"><AlertCircle size={16} /><span>{error}</span></div>}
 
-      <div className="privacy-overview-grid privacy-admin-overview">
-        <div className="privacy-overview-card"><span className="privacy-overview-icon"><FileText size={17} /></span><span className="privacy-overview-label">Published version</span><strong>{published?.versionLabel || "Not published"}</strong><small>{published ? "Published " + formatAdminDate(published.publishedAt) : "A notice needs to be published."}</small></div>
-        <div className="privacy-overview-card"><span className="privacy-overview-icon"><FileClock size={17} /></span><span className="privacy-overview-label">Draft status</span><strong>{draft ? "Draft available" : "No draft"}</strong><small>{draft ? "Last saved " + formatAdminDate(draft.updatedAt) : "Start a new revision below."}</small></div>
-        <div className="privacy-overview-card"><span className="privacy-overview-icon"><Inbox size={17} /></span><span className="privacy-overview-label">Open requests</span><strong>{requestQueue.isLoading ? "…" : queueGroupCounts.open}</strong><small>{queueGroupCounts.total} total · {queueGroupCounts.closed} closed</small></div>
-      </div>
+      {view === "notice" && <div className="privacy-overview-grid privacy-admin-overview">
+        <div className="privacy-overview-card"><span className="privacy-overview-icon"><FileText size={17} /></span><span className="privacy-overview-label">Published notice</span><strong>{published ? "Published" : "Not published"}</strong><small>{published ? "Published " + formatAdminDate(published.publishedAt) : "A notice needs to be published."}</small></div>
+        <div className="privacy-overview-card"><span className="privacy-overview-icon"><FileClock size={17} /></span><span className="privacy-overview-label">Draft status</span><strong>{draft ? "Draft available" : "No draft"}</strong><small>{draft ? "Last saved " + formatAdminDate(draft.updatedAt) : "Start a new draft below."}</small></div>
+        <div className="privacy-overview-card"><span className="privacy-overview-icon"><Clock3 size={17} /></span><span className="privacy-overview-label">Effective date</span><strong>{published ? formatAdminDate(published.effectiveAt) : "Not available"}</strong><small>{published ? "Shown to customers with the published notice." : "Set automatically when a notice is published."}</small></div>
+      </div>}
 
-      <section className="privacy-admin-panel" aria-labelledby="privacy-admin-editor">
+      {view === "requests" && <div className="privacy-overview-grid privacy-admin-overview">
+        <div className="privacy-overview-card"><span className="privacy-overview-icon"><Inbox size={17} /></span><span className="privacy-overview-label">Open requests</span><strong>{requestQueue.isLoading ? "…" : queueGroupCounts.open}</strong><small>Awaiting review or customer action</small></div>
+        <div className="privacy-overview-card"><span className="privacy-overview-icon"><FileClock size={17} /></span><span className="privacy-overview-label">All requests</span><strong>{requestQueue.isLoading ? "…" : queueGroupCounts.total}</strong><small>Every request recorded for customers</small></div>
+        <div className="privacy-overview-card"><span className="privacy-overview-icon"><Archive size={17} /></span><span className="privacy-overview-label">Closed requests</span><strong>{requestQueue.isLoading ? "…" : queueGroupCounts.closed}</strong><small>Completed, declined or cancelled</small></div>
+      </div>}
+
+      {view === "notice" && <section className="privacy-admin-panel" aria-labelledby="privacy-admin-editor">
         <div className="privacy-admin-panel-heading">
           <div className="privacy-admin-heading-icon"><FileText size={19} /></div>
-          <div><span className="eyebrow">CONTROLLED PUBLICATION</span><h2 id="privacy-admin-editor">Privacy Notice editor</h2><p>Edits are saved as a draft. Publication creates a new immutable version and archives the previous published notice.</p></div>
+          <div><span className="eyebrow">CONTROLLED PUBLICATION</span><h2 id="privacy-admin-editor">Privacy Notice editor</h2><p>Edits are saved as a draft. Publication replaces the live customer notice and archives the previously published notice.</p></div>
         </div>
         {policyState.isLoading && <div className="privacy-loading-panel" role="status"><LoaderCircle size={17} className="privacy-loading-icon" /> Loading current policy state… You can edit fields while loading; local changes will be preserved.</div>}
         {policyState.isError && !policyState.data && <div className="privacy-inline-notice is-error" role="alert"><AlertCircle size={16} /><span>The saved policy state could not be loaded. You can keep editing, but saving and publishing stay disabled until the state loads. Retry to load it.</span><button type="button" className="privacy-secondary-button" onClick={() => void policyState.refetch()} disabled={policyState.isFetching}>{policyState.isFetching ? "Retrying…" : "Retry loading"}</button></div>}
@@ -393,7 +399,7 @@ export function AdminPrivacyManagement() {
               </label>
               {hasHtmlNotice && <div className="privacy-html-preview-wrap"><div className="privacy-section-editor-heading"><strong>HTML preview</strong><span>Sandboxed preview · scripts disabled</span></div><iframe className="privacy-html-preview-frame" title="Privacy notice HTML preview" sandbox="" srcDoc={buildPrivacyHtmlDocument(htmlContent)} /></div>}
             </div>
-            <div className="privacy-section-editor-heading"><div><strong>Structured notice sections</strong><span>{sections.length} sections · used when raw HTML is empty</span></div><div className="privacy-section-editor-actions"><span className="privacy-version-preview">Next version: {nextPrivacyVersion(published?.versionLabel)}</span><button type="button" className="privacy-secondary-button privacy-add-section" onClick={addSection} disabled={sections.length >= 16 || saveDraft.isPending || publishPolicy.isPending}><Plus size={14} /> Add section</button></div></div>
+            <div className="privacy-section-editor-heading"><div><strong>Structured notice sections</strong><span>{sections.length} sections · used when raw HTML is empty</span></div><div className="privacy-section-editor-actions"><button type="button" className="privacy-secondary-button privacy-add-section" onClick={addSection} disabled={sections.length >= 16 || saveDraft.isPending || publishPolicy.isPending}><Plus size={14} /> Add section</button></div></div>
             <div className="privacy-section-editor-list">
               {sections.map((section, index) => {
                 const open = expandedSection === section.id;
@@ -413,16 +419,16 @@ export function AdminPrivacyManagement() {
               <div className="privacy-publish-warning"><LockKeyhole size={15} /><span>Complete the responsible organization and privacy contact details, then review the notice for accuracy, actual provider relationships, applicable jurisdictions and the effective date. Publication does not itself certify legal compliance.</span></div>
               <label className="privacy-review-acknowledgement"><input type="checkbox" checked={publicationReviewed} onChange={(event) => setPublicationReviewed(event.target.checked)} disabled={saveDraft.isPending || publishPolicy.isPending} /><span><strong>Publication review confirmed</strong><small>I have reviewed the notice, confirmed the responsible legal organization and privacy contact, and checked the services described, applicable jurisdictions, and effective date.</small></span></label>
               <div className="privacy-form-actions">
-                <button type="button" className="privacy-secondary-button" onClick={() => void handleReloadSavedVersion()} disabled={!policyState.data || policyState.isFetching || saveDraft.isPending || publishPolicy.isPending}><History size={14} /> Reload saved version</button>
+                <button type="button" className="privacy-secondary-button" onClick={() => void handleReloadSavedVersion()} disabled={!policyState.data || policyState.isFetching || saveDraft.isPending || publishPolicy.isPending}><History size={14} /> Reload saved notice</button>
                 <button type="button" className="privacy-secondary-button" onClick={() => void handleSaveDraft()} disabled={!policyState.data || !canPublish || saveDraft.isPending || publishPolicy.isPending}><Save size={15} /> {saveDraft.isPending ? "Saving…" : "Save draft"}</button>
                 <button type="button" className="privacy-primary-button" onClick={() => void handlePublish()} disabled={!policyState.data || !canPublish || !publicationReviewed || saveDraft.isPending || publishPolicy.isPending}><Send size={15} /> {publishPolicy.isPending ? "Publishing…" : "Publish notice"}</button>
               </div>
             </div>
           </fieldset>
         </>
-      </section>
+      </section>}
 
-      <section className="privacy-admin-panel" aria-labelledby="privacy-admin-queue">
+      {view === "requests" && <section className="privacy-admin-panel" aria-labelledby="privacy-admin-queue">
         <div className="privacy-admin-panel-heading">
           <div className="privacy-admin-heading-icon"><Users size={19} /></div>
           <div><span className="eyebrow">CUSTOMER RIGHTS WORKFLOW</span><h2 id="privacy-admin-queue">Privacy request queue</h2><p>Customer requests are distinct from generic support tickets and account-closure decisions. Internal review notes are never shown to the customer.</p></div>
@@ -516,18 +522,18 @@ export function AdminPrivacyManagement() {
               </>}
           </div>
         </div>
-      </section>
+      </section>}
 
-      <section className="privacy-admin-panel" aria-labelledby="privacy-admin-history">
-        <div className="privacy-admin-panel-heading"><div className="privacy-admin-heading-icon"><Archive size={18} /></div><div><span className="eyebrow">ACCOUNTABILITY</span><h2 id="privacy-admin-history">Publication history &amp; audit events</h2><p>Published versions are retained for reference, alongside administrative records of policy and request changes.</p></div></div>
+      {view === "notice" && <section className="privacy-admin-panel" aria-labelledby="privacy-admin-history">
+        <div className="privacy-admin-panel-heading"><div className="privacy-admin-heading-icon"><Archive size={18} /></div><div><span className="eyebrow">ACCOUNTABILITY</span><h2 id="privacy-admin-history">Publication history &amp; audit events</h2><p>Every published notice is retained for reference, alongside administrative records of policy and request changes.</p></div></div>
         {policyState.isLoading ? <div className="privacy-loading-panel" role="status">Loading audit history…</div> :
           <div className="privacy-admin-history-grid">
-            <div><h3><History size={15} /> Published versions</h3>{(policyState.data?.versions || []).length === 0 ? <p className="privacy-muted-copy">No published history found.</p> : (policyState.data?.versions || []).map((version) => <div className="privacy-admin-history-row" key={version.id}><span><FileText size={15} /></span><div><strong>{version.title} · v{version.versionLabel}</strong><small>Published {formatAdminDate(version.publishedAt)}</small></div><span className={"privacy-status-pill " + (version.status === "published" ? "privacy-status-in_review" : "privacy-status-cancelled")}>{version.status}</span></div>)}</div>
+            <div><h3><History size={15} /> Published notices</h3>{(policyState.data?.versions || []).length === 0 ? <p className="privacy-muted-copy">No published history found.</p> : (policyState.data?.versions || []).map((version) => <div className="privacy-admin-history-row" key={version.id}><span><FileText size={15} /></span><div><strong>{version.title}</strong><small>Published {formatAdminDate(version.publishedAt)}</small></div><span className={"privacy-status-pill " + (version.status === "published" ? "privacy-status-in_review" : "privacy-status-cancelled")}>{version.status}</span></div>)}</div>
             <div><h3><LockKeyhole size={15} /> Recent audit events</h3>{(policyState.data?.recentAudit || []).length === 0 ? <p className="privacy-muted-copy">No privacy-specific administrative events are recorded yet.</p> : (policyState.data?.recentAudit || []).slice(0, 20).map((event) => <div className="privacy-admin-audit-row" key={event.id}><span className="privacy-audit-marker" /><div><strong>{event.action.replaceAll(".", " ")}</strong><small>{event.entityType}{event.entityId ? " · " + event.entityId : ""} · {formatAdminDate(event.createdAt)}</small></div></div>)}</div>
           </div>}
-      </section>
+      </section>}
 
-      <div className="privacy-footer-note"><LockKeyhole size={14} /><span>Policy content and request decisions are persisted in dedicated database tables. Publication and review writes are restricted to administrator procedures and recorded in the privacy audit log.</span></div>
+      <div className="privacy-footer-note"><LockKeyhole size={14} /><span>Notice content and request decisions are persisted in dedicated database tables. Publication and review writes are restricted to administrator procedures and recorded in the privacy audit log.</span></div>
     </div>
   );
 }

@@ -15,7 +15,7 @@ describe("Privacy Centre end-to-end source contracts", () => {
     expect(router).toContain("updatePrivacyRequest: adminProcedure.input");
   });
 
-  it("publishes a single current version and retains prior versions for customer history", async () => {
+  it("publishes a single current notice and archives the previously published notice", async () => {
     const service = await read("../server/privacy.ts");
     expect(service).toContain('where(eq(privacyPolicyVersions.status, "published"))');
     expect(service).toContain('inArray(privacyPolicyVersions.status, ["published", "archived"])');
@@ -35,10 +35,12 @@ describe("Privacy Centre end-to-end source contracts", () => {
     expect(service).toContain("canTransitionPrivacyRequest(row.status, input.status)");
   });
 
-  it("renders the published notice and connects customer history, downloads and request actions", async () => {
+  it("renders only the published notice and connects downloads and request actions", async () => {
     const customer = await read("../client/src/components/CustomerPrivacyCenter.tsx");
     expect(customer).toContain("trpc.privacy.currentPolicy.useQuery");
-    expect(customer).toContain("trpc.privacy.policyHistory.useQuery");
+    expect(customer).not.toContain("policyHistory");
+    expect(customer).not.toContain("versionLabel");
+    expect(customer).toContain('PUBLISHED NOTICE');
     expect(customer).toContain("trpc.privacy.myRequests.useQuery");
     expect(customer).toContain("buildPrivacyHtmlDocument(viewedPolicy.htmlContent)");
     expect(customer).toContain("createPrivacyNoticePdf(viewedPolicy)");
@@ -56,6 +58,7 @@ describe("Privacy Centre end-to-end source contracts", () => {
     expect(admin).toContain("disabled={!policyState.data || !canPublish || !publicationReviewed");
     expect(admin).toContain('markEditorFieldTouched("htmlContent")');
     expect(admin).toContain("updateRequest.mutateAsync");
+    expect(admin).not.toContain("versionLabel");
   });
 
   it("surfaces a customer account snapshot to the customer and to administrators reviewing a request", async () => {

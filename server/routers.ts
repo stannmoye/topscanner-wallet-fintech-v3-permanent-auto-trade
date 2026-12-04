@@ -808,7 +808,7 @@ export const appRouter = router({
           await Promise.allSettled(admins.map((admin) => createNotification(
             admin.id,
             "New privacy request",
-            "A customer submitted privacy request " + result.requestReference + ". Open Privacy Management to review it.",
+            "A customer submitted privacy request " + result.requestReference + ". Open Privacy Requests under the Publish menu to review it.",
             {
               eventKey: "privacy-request-received:" + result.requestReference + ":" + admin.id,
               category: "account",

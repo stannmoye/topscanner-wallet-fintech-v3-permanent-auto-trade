@@ -11,7 +11,6 @@ import {
 } from "../drizzle/schema";
 import {
   canTransitionPrivacyRequest,
-  nextPrivacyVersion,
   privacyRequestStatusMessage,
   type PrivacyPolicySection,
   type PrivacyRequestStatus,
@@ -40,7 +39,6 @@ function parseSections(value: string): PrivacyPolicySection[] {
 function asCustomerPolicy(row: typeof privacyPolicyVersions.$inferSelect) {
   return {
     id: row.id,
-    versionLabel: row.versionLabel,
     title: row.title,
     summary: row.summary,
     controllerName: row.controllerName,
@@ -221,21 +219,19 @@ export async function publishPrivacyPolicy(adminId: number, draftId: number, rev
         draft.privacyContact.trim().length < 5 || (!htmlContent.trim() && sections.some((section) => section.title.trim().length < 3 || section.body.trim().length < 40))) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "The draft is incomplete. Confirm the responsible organization and privacy contact, then provide either complete HTML notice content or at least six complete structured sections before publication." });
     }
-    const latest = (await tx.select().from(privacyPolicyVersions).where(inArray(privacyPolicyVersions.status, ["published", "archived"]))
-      .orderBy(desc(privacyPolicyVersions.publishedAt), desc(privacyPolicyVersions.id)).limit(1))[0];
-    const nextVersion = nextPrivacyVersion(latest?.versionLabel);
+    const publishedReference = "NOTICE-" + randomBytes(7).toString("hex");
     const now = new Date();
     await tx.update(privacyPolicyVersions).set({ status: "archived" }).where(eq(privacyPolicyVersions.status, "published"));
-    await tx.update(privacyPolicyVersions).set({ versionLabel: nextVersion, status: "published", effectiveAt: now, publishedAt: now, publishedBy: adminId })
+    await tx.update(privacyPolicyVersions).set({ versionLabel: publishedReference, status: "published", effectiveAt: now, publishedAt: now, publishedBy: adminId })
       .where(and(eq(privacyPolicyVersions.id, draftId), eq(privacyPolicyVersions.status, "draft")));
     await tx.insert(privacyAuditEvents).values({
       actorUserId: adminId,
       action: "policy.published",
       entityType: "privacy_policy_version",
       entityId: String(draftId),
-      metadataJson: JSON.stringify({ versionLabel: nextVersion, sectionCount: sections.length, htmlContentLength: htmlContent.length, reviewAcknowledged }),
+      metadataJson: JSON.stringify({ noticeReference: publishedReference, sectionCount: sections.length, htmlContentLength: htmlContent.length, reviewAcknowledged }),
     });
-    return { success: true, versionLabel: nextVersion, publishedAt: now };
+    return { success: true, publishedAt: now };
   });
 }
 

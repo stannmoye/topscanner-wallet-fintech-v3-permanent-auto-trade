@@ -1,3 +1,58 @@
+## 2026-12-04 (main) — Privacy Notice published by admin under the Publish menu; no software version labels
+
+The Privacy Centre now shows exactly the notice the administrator publishes and
+stores — no software version numbers anywhere — and privacy is published the
+same way every other content menu is: one Publish command centre with separate
+sub-pages.
+
+- **`client/src/admin-navigation.ts`** — removed the standalone
+  `privacy-management` item from `platform-configuration`; added two entries to
+  the existing `publish` group: `publish-privacy-notice` ("Privacy Notice",
+  scale icon) and `publish-privacy-requests` ("Privacy Requests", inbox icon).
+- **`client/src/App.tsx`** — dropped `"privacyManagement"` from
+  `ADMIN_SECTIONS`; renders `AdminPrivacyManagement view="notice"` for
+  `publishPrivacyNotice` and `view="requests"` for `publishPrivacyRequests`
+  (both lazy + Suspense), so the two sub-menus are separate pages under the one
+  Publish menu.
+- **`client/src/components/AdminPrivacyManagement.tsx`** — now takes a `view`
+  prop (`"notice" | "requests"`): the notice editor + publication history render
+  only for `view === "notice"`; the request queue + request detail render only
+  for `view === "requests"`. Removed the version picker, the "Next version"
+  preview and every `v{versionLabel}` label; publishing replaces the live
+  customer notice and archives the previous one.
+- **`client/src/components/CustomerPrivacyCenter.tsx`** — removed the version
+  history query, the version picker/notice-history cards, the historical-version
+  banner and the "Version X" meta. The page renders only the admin-published
+  notice (`viewedPolicy = policy.data`) with an effective/published date, a
+  `PUBLISHED NOTICE` live mark, and version-free download filename/PDF/iframe
+  titles.
+- **`shared/privacy.ts` / `server/privacy.ts`** — dropped `versionLabel` from
+  `PrivacyPolicyDocument` and removed `nextPrivacyVersion`. Because the
+  `versionLabel` column is `NOT NULL UNIQUE`, publishing now writes an opaque
+  internal reference (`NOTICE-<hex>`, never displayed) and the audit metadata
+  uses `noticeReference`; the customer payload no longer carries a version.
+- **`client/src/lib/privacyNoticePdf.ts`** — removed the "Version …" line and
+  the version fragment in the PDF Info Subject.
+- **`drizzle/0062_privacy_center.sql`** — seed `versionLabel` `'1.0'` →
+  `'NOTICE-SEED-0001'` (internal only).
+- **`client/src/components/privacy-center.css`** — removed all dead
+  version/history classes and renamed `.privacy-hero-version`→
+  `.privacy-hero-notice`, `.privacy-version-date`→`.privacy-effective-date`.
+- **`server/routers.ts`** — the admin privacy-request notification now points to
+  "Privacy Requests under the Publish menu".
+- **Tests** — `server/privacy.test.ts` (removed the versioning block),
+  `client/src/lib/privacyNoticePdf.test.ts` (dropped the `versionLabel`
+  fixture), `scripts/privacy-migration-safety.test.mjs` (new seed),
+  `scripts/privacy-workflow-contract.test.mjs` (customer test now asserts the
+  absence of `policyHistory`/`versionLabel` and the presence of
+  `PUBLISHED NOTICE`; admin test asserts no `versionLabel`).
+
+Verification: `pnpm check` clean; `pnpm build` succeeds; full `pnpm test` —
+2362 passed / 42 skipped; focused privacy + admin-navigation suites and the
+installer-config privacy scripts all green. The 5 remaining installer-config
+failures are pre-existing migration-journal tag assertions (confirmed by
+re-running them with these changes stashed), unrelated to privacy.
+
 ## 2026-12-04 (main) — Auth form cleanup: styled sign-up, no redundant/hardcoded placeholders, password reveal
 
 Fixes the customer sign-up form styling and the stale "Jordan Davis" contract

@@ -87,7 +87,6 @@ function winAnsiHex(value: string): string {
 export function createPrivacyNoticePdf(policy: PrivacyPolicyDocument): ArrayBuffer {
   const lines: PdfLine[] = [
     { text: policy.title || "Privacy Notice", size: 21, bold: true, gapAfter: 12 },
-    { text: "Version " + policy.versionLabel, size: 10, bold: true, gapAfter: 3 },
     { text: "Effective: " + formatDate(policy.effectiveAt), size: 9, gapAfter: 2 },
     { text: "Published: " + formatDate(policy.publishedAt), size: 9, gapAfter: 2 },
     { text: "Responsible organization: " + (policy.controllerName || "Not configured"), size: 9, gapAfter: 2 },
@@ -165,7 +164,7 @@ export function createPrivacyNoticePdf(policy: PrivacyPolicyDocument): ArrayBuff
     addObject(pageObject);
     addObject("<< /Length " + content.length + " >>\nstream\n" + content + "\nendstream");
   });
-  addObject("<< /Title (" + (policy.title || "Privacy Notice").replace(/[()\\]/g, "\\$&").replace(/[^\x20-\x7E]/g, "?") + ") /Author (Arbitrade Platform) /Subject (Published Privacy Notice, version " + policy.versionLabel.replace(/[^a-zA-Z0-9 ._-]/g, "") + ") >>");
+  addObject("<< /Title (" + (policy.title || "Privacy Notice").replace(/[()\\]/g, "\\$&").replace(/[^\x20-\x7E]/g, "?") + ") /Author (Arbitrade Platform) /Subject (Published Privacy Notice) >>");
 
   let pdf = "%PDF-1.4\n%Arbitrade Privacy Notice\n";
   const offsets = [0];

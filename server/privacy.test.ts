@@ -3,7 +3,6 @@ import {
   PRIVACY_REQUEST_REVIEW_TARGET_DAYS,
   canTransitionPrivacyRequest,
   countPrivacyRequestsByStatus,
-  nextPrivacyVersion,
   privacyRequestAgeDays,
   privacyRequestAgingBand,
   privacyRequestAgingLabel,
@@ -17,19 +16,6 @@ import {
   type PrivacyRequestSortOrder,
   type PrivacyRequestStatus,
 } from "../shared/privacy";
-
-describe("privacy policy versioning", () => {
-  it("increments minor versions without overwriting a prior published version", () => {
-    expect(nextPrivacyVersion("1.0")).toBe("1.1");
-    expect(nextPrivacyVersion("1.9")).toBe("1.10");
-    expect(nextPrivacyVersion("2.4")).toBe("2.5");
-  });
-
-  it("starts a clean version sequence when no valid published version exists", () => {
-    expect(nextPrivacyVersion(null)).toBe("1.0");
-    expect(nextPrivacyVersion("draft-0001")).toBe("1.0");
-  });
-});
 
 describe("privacy request workflow", () => {
   it("allows a submitted request to enter review or be cancelled, but not skip to completion", () => {

@@ -4,7 +4,6 @@ import { createPrivacyNoticePdf } from "./privacyNoticePdf";
 
 const policy: PrivacyPolicyDocument = {
   id: 7,
-  versionLabel: "2.1",
   title: "Customer Privacy Notice",
   summary: "How account information is handled.",
   controllerName: "Arbitrade Platform",

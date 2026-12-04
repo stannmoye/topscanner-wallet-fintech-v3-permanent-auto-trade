@@ -14,7 +14,6 @@ import {
   Copy,
   FileClock,
   FileText,
-  History,
   LockKeyhole,
   MessageSquareText,
   RotateCcw,
@@ -64,7 +63,6 @@ function displayDateTime(value: Date | string | null | undefined): string {
 
 export function CustomerPrivacyCenter() {
   const policy = trpc.privacy.currentPolicy.useQuery(undefined, { retry: 3, staleTime: 15000, refetchInterval: (query) => visibilityAwareRefetchInterval(60000, query.state.fetchFailureCount), refetchOnWindowFocus: false });
-  const history = trpc.privacy.policyHistory.useQuery(undefined, { retry: 1, refetchInterval: (query) => visibilityAwareRefetchInterval(60000, query.state.fetchFailureCount) });
   const requests = trpc.privacy.myRequests.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(30000, query.state.fetchFailureCount) });
   const accountSummary = trpc.privacy.myAccountSummary.useQuery(undefined, { staleTime: 60000, refetchOnWindowFocus: false });
   const utils = trpc.useUtils();
@@ -76,7 +74,6 @@ export function CustomerPrivacyCenter() {
   const [subject, setSubject] = useState("");
   const [details, setDetails] = useState("");
   const [formOpen, setFormOpen] = useState(false);
-  const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   const [noticeTone, setNoticeTone] = useState<"success" | "error">("success");
   const [requestError, setRequestError] = useState("");
@@ -86,11 +83,7 @@ export function CustomerPrivacyCenter() {
   const [expandedRequestIds, setExpandedRequestIds] = useState<number[]>([]);
   const requestListRef = useRef<HTMLElement | null>(null);
 
-  const currentPolicy = policy.data;
-  const viewedPolicy = selectedVersionId
-    ? history.data?.find((item) => item.id === selectedVersionId) || currentPolicy
-    : currentPolicy;
-  const historicalView = Boolean(viewedPolicy && currentPolicy && viewedPolicy.id !== currentPolicy.id);
+  const viewedPolicy = policy.data;
   const customerRequests = requests.data || [];
   const closedRequestStatuses = new Set<PrivacyRequestStatus>(["completed", "declined", "cancelled"]);
   const normalizedRequestQuery = requestQuery.trim().toLowerCase();
@@ -190,16 +183,15 @@ export function CustomerPrivacyCenter() {
       const pdf = createPrivacyNoticePdf(viewedPolicy);
       const url = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
       const anchor = document.createElement("a");
-      const version = viewedPolicy.versionLabel.replace(/[^a-z0-9.-]/gi, "-") || "published";
       anchor.href = url;
-      anchor.download = "privacy-notice-" + version + ".pdf";
+      anchor.download = "privacy-notice.pdf";
       anchor.style.display = "none";
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setNoticeTone("success");
-      setNotice("Your published Privacy Notice (version " + viewedPolicy.versionLabel + ") has been prepared as a PDF.");
+      setNotice("The published Privacy Notice has been prepared as a PDF.");
     } catch {
       setNoticeTone("error");
       setNotice("The PDF could not be generated. Please retry, or contact support if the problem continues.");
@@ -223,7 +215,7 @@ export function CustomerPrivacyCenter() {
       setFormOpen(false);
       setNoticeTone("success");
       setNotice("Request received. Keep reference " + result.requestReference + " for your records.");
-      await Promise.all([utils.privacy.myRequests.invalidate(), utils.privacy.policyHistory.invalidate()]);
+      await utils.privacy.myRequests.invalidate();
     } catch (error) {
       setRequestError(error instanceof Error ? error.message : "Your request could not be submitted. Please retry.");
     }
@@ -275,11 +267,9 @@ export function CustomerPrivacyCenter() {
             </button>
           </div>
         </div>
-        <div className="privacy-hero-version">
+        <div className="privacy-hero-notice">
           <span className="privacy-live-mark"><i /> PUBLISHED NOTICE</span>
-          <span className="privacy-version-number">{currentPolicy ? "v" + currentPolicy.versionLabel : "—"}</span>
-          <span className="privacy-version-label">Current version</span>
-          <span className="privacy-version-date"><CalendarDays size={13} /> Effective {displayDate(currentPolicy?.effectiveAt)}</span>
+          <span className="privacy-effective-date"><CalendarDays size={13} /> Effective {displayDate(viewedPolicy?.effectiveAt)}</span>
         </div>
       </section>
 
@@ -302,8 +292,8 @@ export function CustomerPrivacyCenter() {
         <div className="privacy-overview-card">
           <span className="privacy-overview-icon"><FileText size={17} /></span>
           <span className="privacy-overview-label">Published notice</span>
-          <strong>{policy.isLoading ? "Loading…" : currentPolicy?.versionLabel || "Unavailable"}</strong>
-          <small>{currentPolicy ? "Effective " + displayDate(currentPolicy.effectiveAt) : "The published notice could not be loaded."}</small>
+          <strong>{policy.isLoading ? "Loading…" : viewedPolicy ? "Available" : "Unavailable"}</strong>
+          <small>{viewedPolicy ? "Effective " + displayDate(viewedPolicy.effectiveAt) : "The published notice could not be loaded."}</small>
         </div>
         <div className="privacy-overview-card">
           <span className="privacy-overview-icon"><FileClock size={17} /></span>
@@ -317,12 +307,6 @@ export function CustomerPrivacyCenter() {
           <strong>{requests.isLoading ? "…" : awaitingCustomerCount}</strong>
           <small>{awaitingCustomerCount > 0 ? "Requests waiting for information from you" : "No requests are waiting for you"}</small>
         </div>
-        <div className="privacy-overview-card">
-          <span className="privacy-overview-icon"><History size={17} /></span>
-          <span className="privacy-overview-label">Notice history</span>
-          <strong>{history.isLoading ? "…" : (history.data || []).length}</strong>
-          <small>Published versions available for review</small>
-        </div>
       </div>
 
       <div className="privacy-content-grid">
@@ -334,7 +318,6 @@ export function CustomerPrivacyCenter() {
                 <h2 id="privacy-notice-heading">{viewedPolicy?.title || "Privacy Notice"}</h2>
                 <p>{viewedPolicy?.summary || "The published notice describes information handling practices and available privacy request routes."}</p>
               </div>
-              {historicalView && <span className="privacy-history-badge">Historical version</span>}
             </div>
 
             {policy.isLoading ? (
@@ -354,18 +337,12 @@ export function CustomerPrivacyCenter() {
               </div>
             ) : (
               <>
-                {historicalView && <div className="privacy-history-banner">
-                  <History size={15} />
-                  <span>You are viewing version {viewedPolicy.versionLabel}, published on {displayDate(viewedPolicy.publishedAt)}. This version is retained for reference.</span>
-                  <button type="button" onClick={() => setSelectedVersionId(null)}>Return to current</button>
-                </div>}
                 <div className="privacy-document-meta">
-                  <span><FileText size={13} /> Version {viewedPolicy.versionLabel}</span>
                   <span><CalendarDays size={13} /> Effective {displayDate(viewedPolicy.effectiveAt)}</span>
                   <span><Clock3 size={13} /> Published {displayDate(viewedPolicy.publishedAt)}</span>
                 </div>
                 {viewedPolicy.htmlContent?.trim() ? (
-                  <iframe className="privacy-html-notice-frame" title={"Privacy Notice version " + viewedPolicy.versionLabel} sandbox="" srcDoc={buildPrivacyHtmlDocument(viewedPolicy.htmlContent)} />
+                  <iframe className="privacy-html-notice-frame" title="Published Privacy Notice" sandbox="" srcDoc={buildPrivacyHtmlDocument(viewedPolicy.htmlContent)} />
                 ) : <div className="privacy-document-sections">
                   {viewedPolicy.sections.map((section, index) => (
                     <details className="privacy-policy-section" key={section.id} open={index === 0}>
@@ -538,25 +515,6 @@ export function CustomerPrivacyCenter() {
                 <ArrowRight size={15} />
               </button>
             ))}
-          </section>
-
-          <section className="privacy-side-card privacy-history-card">
-            <div className="privacy-side-card-heading">
-              <span className="privacy-side-icon"><History size={18} /></span>
-              <div><span className="eyebrow">TRANSPARENCY</span><h2>Notice history</h2></div>
-            </div>
-            {history.isLoading ? <p className="privacy-muted-copy">Loading published versions…</p> :
-              history.isError ? <p className="privacy-muted-copy">Notice history is temporarily unavailable.</p> :
-              (history.data || []).length === 0 ? <p className="privacy-muted-copy">No previous published versions are available.</p> :
-              <div className="privacy-version-list">
-                {(history.data || []).map((item) => (
-                  <button type="button" className={"privacy-version-row " + (viewedPolicy?.id === item.id ? "is-selected" : "")} key={item.id} onClick={() => setSelectedVersionId(item.id === currentPolicy?.id ? null : item.id)}>
-                    <span className="privacy-version-file"><FileText size={16} /></span>
-                    <span><strong>Version {item.versionLabel}</strong><small>Published {displayDate(item.publishedAt)}</small></span>
-                    {item.id === currentPolicy?.id ? <span className="privacy-current-tag">Current</span> : <ArrowRight size={14} />}
-                  </button>
-                ))}
-              </div>}
           </section>
         </aside>
       </div>
