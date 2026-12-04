@@ -1,3 +1,9 @@
+## 2026-12-05 (main) — Match the customer-rail Theme selector to the other rail buttons
+
+- **Cause** — the rail's `<ThemeSelector compact>` sat inside `.arb-theme-selector-compact`, whose base rule keeps `padding: 7px 16px` plus its own surface background/border. That inset the trigger ~16px each side and made it taller with a larger radius than the full-width `.customer-rail-sound-toggle` beside it, so the theme button looked narrower and off-grid (most visible in Android Chrome's desktop-site mode where the narrow-rail breakpoints don't apply).
+- **`client/src/customer-theme-overrides.css`** — stripped the compact wrapper's padding/border/background inside `.customer-rail-tools` and forced the `.arb-theme-selector-control`/`.arb-theme-selector-trigger` to `width:100%` with the sound toggle's dimensions (`min-height:38px`, `padding:6px 10px`, `border-radius:9px`, `font-size:10px`, token-driven border/surface). The chevron is pushed to the trailing edge (`margin-left:auto`) and the trigger label is un-clipped so "Theme" reads inline, so the theme control now lines up edge-to-edge with the sound toggle and the other tools.
+- Verification: `pnpm check`, `pnpm test` (2,379 passed, 43 skipped), `pnpm build`, and `git diff --check` pass.
+
 ## 2026-12-05 (main) — Fix theme flicker properly: never paint the published default before the account theme is read
 
 - **Cause** — even after the pre-paint seed, `ThemeContext`'s apply-effect jumped to `policyDefault` (frequently the white `clean-light`) on the render where the appearance policy resolved, i.e. while the session was still loading or after a transient `auth.me` error. Because `auth.me` runs with `retry: false`, one transient failure left `auth.isError` true until a reload, so the workspace sat on the white default until the user refreshed. That is the residual flash/stuck-white the user kept seeing.
