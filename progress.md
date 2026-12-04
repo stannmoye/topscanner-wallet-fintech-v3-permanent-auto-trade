@@ -1,3 +1,48 @@
+## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 8 (testing & drills)
+
+Continues the staged build (`docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md`). Stage 8 is the testing gate before real money:
+the checks that can run **offline** are now automated; the checks that need a live network, funds or a real host
+(signet/testnet4, Sepolia, tiny mainnet, DB-seeded load) are captured as an **operator runbook**.
+
+**New — `sweeper/stage8.drills.test.ts`** (5 failure drills, no network/funds):
+- **Wrong seed typed** → `executeSweep` aborts with mismatches; **nothing signed or broadcast**.
+- **Process dies mid-sweep** → after one line is broadcast, re-running rebuilds the plan from **live balances**; the
+  spent line is blocked, so **nothing is double-sent** (BTC broadcast exactly once, ETH sent once).
+- **Dry run** → every ready line is signed (raw tx present) but **nothing is broadcast**.
+- **Tampered destination** → a plan line targeting anything but the configured BitPay wallet is **refused in code**
+  (`assertDestinationsAllowed`) before signing; USDT always routes to the configured ETH destination.
+
+**New — `server/crypto-deposits-stage8.contract.test.ts`** (7 checks):
+- **Correct address creation** — 1,000 deterministic, unique, chain-valid BTC (`bc1q…`) and ETH (`0x…`) addresses; USDT
+  shares the ETH address (idempotency / no collision).
+- **Token guard** — `parseAlchemyTransfers` accepts only the configured USDT contract and **ignores a fake ERC-20**
+  (and accepts nothing when no contract is configured).
+- **Provider outage fails closed** — an EVM `503` during the cycle records/notifies **nothing** and reports provider errors.
+- **No secret in artifacts** — a real cycle summary contains no seed/xprv/mnemonic (`findSecretMaterial`), and the
+  scanner is proven to catch a planted mnemonic.
+- **No double crediting** — the three uniqueness/idempotency keys are asserted (address `userId+chain`, deposit
+  `chain+txHash+logIndex`, credit `crypto-deposit:<id>`).
+- **Exact-SHA evidence** — `BUILD_SOURCE.json` (`exact_sha_required`, the four required checks) matches
+  `.github/workflows/full-production-release.yml`.
+
+**Docs** — `docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` gained **§9 "Testing and drills before real money"** (automated table,
+testnet drills for signet/testnet4 + Sepolia, failure drills, 10,000+ address load test, tiny→controlled mainnet
+rollout, exact-SHA CI evidence); later sections renumbered. `docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md` Stage 8 boxes
+ticked with references.
+
+Verification:
+
+- `pnpm check` — clean.
+- `pnpm vitest run crypto sweeper` — **121/121 passed** (109 prior + 12 new Stage 8 tests).
+- Full `pnpm test` — 2,353 passed; the same **pre-existing, unrelated** `server/shared-form-dialog-contract.test.ts`
+  failure (asserts `client/src/App.tsx` signup placeholders — no crypto files touched).
+- `pnpm build` — succeeded.
+
+Not runnable in the build sandbox (documented for the operator): signet/testnet4 + Sepolia full-flow drills, the
+DB-seeded 10,000+ address load test, and the tiny→controlled mainnet rollout.
+
+Next step: **Stage 9** — operations & documentation (runbooks, disaster recovery, key rotation).
+
 ## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 7 (security hardening)
 
 Continues the staged build (`docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md`). Stage 7 adds the protection layer the owner

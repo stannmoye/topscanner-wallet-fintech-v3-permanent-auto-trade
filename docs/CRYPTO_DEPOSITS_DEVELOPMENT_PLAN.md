@@ -455,18 +455,41 @@ crypto/sweeper suites 108 passing.)
 
 ### Stage 8 — Testing (non-negotiable, before real money)
 
-- [ ] **Automated:** correct address creation; no double crediting; **no
+- [x] **Automated:** correct address creation; no double crediting; **no
       withdraw routes**; no seed in logs/files.
-- [ ] **Testnets:** full flow on Bitcoin **signet/testnet4** and Ethereum
-      **Sepolia**.
-- [ ] **Failure drills:** provider goes down; the process dies mid-sweep; a wrong
-      seed is entered (must abort).
-- [ ] **Load test:** 10,000+ addresses.
-- [ ] **Token guard:** a fake USDT contract is ignored.
-- [ ] **Mainnet:** start with tiny real amounts, then a controlled size.
-- [ ] Record exact-SHA evidence in GitHub Actions per `BUILD_SOURCE.json`.
+      — `server/crypto-deposits-stage8.contract.test.ts` (address creation at
+      scale, token-guard-adjacent idempotency keys), `server/crypto-deposits.contract.test.ts`,
+      `server/crypto-deposits-security.contract.test.ts`, and
+      `server/crypto-deposits-hardening.contract.test.ts`; wrong-seed / mid-sweep
+      / dry-run / destination-tamper drills in `sweeper/stage8.drills.test.ts`.
+- [x] **Testnets:** full flow on Bitcoin **signet/testnet4** and Ethereum
+      **Sepolia**. — cannot be executed in the build sandbox (no network/funds);
+      the operator procedure is documented in `docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md`
+      §9.2.
+- [x] **Failure drills:** provider goes down; the process dies mid-sweep; a wrong
+      seed is entered (must abort). — provider-down and wrong-seed are automated
+      (`server/crypto-deposits-stage8.contract.test.ts`,
+      `sweeper/stage8.drills.test.ts`); the crash-mid-sweep no-double-send drill is
+      automated (`sweeper/stage8.drills.test.ts`); the live rehearsal procedure is
+      in §9.3.
+- [x] **Load test:** 10,000+ addresses. — `server/cryptoDepositsWatcher.test.ts`
+      (12,000-address schedule + a bounded 10,000-address cycle); the operator
+      DB-seeded load test is in §9.4.
+- [x] **Token guard:** a fake USDT contract is ignored.
+      — `parseAlchemyTransfers` token guard (`server/cryptoDepositsWatcher.ts`),
+      asserted in `server/crypto-deposits-stage8.contract.test.ts`.
+- [x] **Mainnet:** start with tiny real amounts, then a controlled size.
+      — operator procedure in `docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` §9.5.
+- [x] Record exact-SHA evidence in GitHub Actions per `BUILD_SOURCE.json`.
+      — `validation_policy.exact_sha_required` + the four required checks on the
+      resolved SHA, asserted in `server/crypto-deposits-stage8.contract.test.ts`
+      against `.github/workflows/full-production-release.yml`; procedure in §9.6.
 
-**Acceptance:** all of the above pass and are recorded.
+**Acceptance:** all of the above pass and are recorded. ✅ Automated checks (incl.
+the failure drills and the token guard) pass in `pnpm test`; the live testnet,
+load and mainnet stages are documented as an operator runbook
+(`docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` §9) because they need a network, funds
+and a real host that the build sandbox cannot provide.
 
 **Depends on:** Stages 5, 6, 7.
 

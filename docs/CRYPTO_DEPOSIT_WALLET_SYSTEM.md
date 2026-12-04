@@ -287,7 +287,92 @@ offline sweeper (Program B) before real money is accepted:
 
 ---
 
-## 9. Day to day
+## 9. Testing and drills before real money
+
+Nothing here has been proven until it has been rehearsed. This section is the
+checklist an operator works through **before** the platform accepts real coins.
+Everything marked **(automated)** already runs in the test suite / CI; everything
+marked **(operator)** is performed by hand against a live test network and the
+result is recorded.
+
+### 9.1 Automated checks (run in CI)
+
+These run offline on every commit (`pnpm test`) and need no network or funds:
+
+| Check | Where |
+| --- | --- |
+| Correct address creation — deterministic, unique, chain-valid, at fleet scale | `server/crypto-deposits-stage8.contract.test.ts`; `server/crypto-deposit-keys.contract.test.ts` |
+| No double crediting (address / detection / credit idempotency keys) | `server/crypto-deposits-stage8.contract.test.ts`; `server/crypto-deposits.contract.test.ts` |
+| No customer or web route can send crypto out | `server/crypto-deposits-security.contract.test.ts` |
+| No seed in logs/files/DB (source + schema scan) | `server/crypto-deposits-hardening.contract.test.ts`; `sweeper/hardening.test.ts` |
+| Token guard — a fake USDT contract is ignored | `server/crypto-deposits-stage8.contract.test.ts` |
+| Provider outage fails closed (no poll, no credit, no record) | `server/crypto-deposits-stage8.contract.test.ts`; `server/cryptoDepositsWatcher.test.ts` |
+| Load budget — the schedule stays bounded past 10,000 addresses | `server/cryptoDepositsWatcher.test.ts` |
+| Failure drills — wrong seed aborts; crash mid-sweep never double-sends; dry run sends nothing; a tampered destination is refused | `sweeper/stage8.drills.test.ts` |
+
+### 9.2 Testnet drills (operator)
+
+Run the full detect → notify → credit → sweep loop on test networks first. The
+same code paths run, with worthless coins:
+
+- **Bitcoin — signet or testnet4.** Point `CRYPTO_DEPOSIT_BTC_API` at the matching
+  mempool.space host (`https://mempool.space/signet` or `…/testnet4`), import a
+  **testnet** xpub bundle (`node scripts/crypto-deposit-keys.mjs` with a testnet
+  network), send a small amount to a customer's `tb1…` address, and confirm the
+  admin notification appears and the credit works. In the sweeper config set
+  `network: "testnet"`.
+- **Ethereum — Sepolia.** Point `CRYPTO_DEPOSIT_ALCHEMY_URL` and
+  `SWEEPER_ALCHEMY_URL` at a Sepolia endpoint, set the Sepolia USDT test
+  contract, and repeat the loop for ETH and USDT (including a USDT sweep that
+  tops up gas from the gas wallet on Sepolia).
+- Record, for each run: the commit SHA deployed, the transaction IDs, and the
+  resulting admin notifications.
+
+### 9.3 Failure drills (operator)
+
+Deliberately break things and confirm the system fails **closed**:
+
+- **Provider goes down.** Stop the provider (or point the URL at a dead host).
+  The watcher must log provider errors, credit nothing, and show a degraded/down
+  health state in the admin status — never a fabricated deposit.
+- **Process dies mid-sweep.** Kill the sweeper after its first line is broadcast.
+  Re-run: it rebuilds the plan from **live balances**, so already-swept funds are
+  gone (blocked) and nothing is sent twice.
+- **Wrong seed is typed.** Enter a different valid seed. The sweep must **abort**
+  with mismatches and broadcast nothing. (Proven automated; rehearse it live too.)
+
+### 9.4 Load test (operator)
+
+Seed the database with **10,000+** deposit addresses, then confirm one watcher
+cycle still completes within its budget (the per-cycle cap, default 200, keeps
+each cycle bounded and prioritises recently active addresses).
+
+### 9.5 Mainnet rollout (operator)
+
+Only after 9.1–9.4 pass:
+
+1. Deploy the **mainnet** xpub bundle and provider endpoints.
+2. Accept **tiny real amounts** first and confirm detect → notify → credit →
+   sweep end to end.
+3. Increase to a **controlled size** the business is willing to have at risk.
+4. Keep sweeping regularly so little is exposed on the hot server at any time.
+
+### 9.6 Exact-SHA evidence
+
+Per [`BUILD_SOURCE.json`](../BUILD_SOURCE.json), a build is identified by its
+**full 40-character commit SHA**, never a branch name or ZIP label. Before any
+mainnet step:
+
+- Resolve the current `refs/heads/main` SHA and record it.
+- Confirm **GitHub Actions** shows `pnpm install --frozen-lockfile`, `pnpm check`,
+  `pnpm test` and `pnpm build` passing on that exact SHA
+  (`.github/workflows/full-production-release.yml`).
+- Attach the drill results from 9.2–9.5 to that SHA. An older branch run does not
+  certify a newer commit, and a passing source build is **not** hosted acceptance.
+
+---
+
+## 10. Day to day
 
 - **Customer pays:** the payment is detected, the admin is notified, and once the
   admin credits it the customer's balance updates. The coins wait in the deposit
@@ -300,7 +385,7 @@ offline sweeper (Program B) before real money is accepted:
 
 ---
 
-## 10. Honest limits
+## 11. Honest limits
 
 - **Typing the seed on the same server is the weakest point.** If the server is
   compromised at that exact moment, the seed could be stolen. The design reduces
@@ -312,7 +397,7 @@ offline sweeper (Program B) before real money is accepted:
 
 ---
 
-## 11. Glossary
+## 12. Glossary
 
 - **Seed** — the master secret (12/24 words) that generates every deposit address.
   Spends everything. Stored offline, on paper/metal.
