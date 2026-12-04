@@ -13,6 +13,7 @@ import {
   buildBundle,
   generateSeedPhrase,
   machineIsOnline,
+  normalizeSeedPhrase,
   xpubsFromMnemonic,
 } from "../scripts/crypto-deposit-keys.mjs";
 
@@ -121,6 +122,32 @@ describe("verify diff", () => {
     expect(mismatches).toHaveLength(1);
     expect(mismatches[0].expected).toBe(BTC_ADDRESS_0);
     expect(mismatches[0].stored).toBe("bc1qtampered0000000000000000000000000000000");
+  });
+});
+
+describe("disaster recovery — rebuild the bundle from an existing seed", () => {
+  it("normalises and validates a seed typed or pasted by the operator", () => {
+    expect(normalizeSeedPhrase(`  ${MNEMONIC.toUpperCase()}  `)).toBe(MNEMONIC);
+    expect(normalizeSeedPhrase(MNEMONIC.replace(/ /g, "   "))).toBe(MNEMONIC);
+    expect(() => normalizeSeedPhrase("too short")).toThrow(/12 or 24 words/);
+    expect(() => normalizeSeedPhrase("")).toThrow(/12 or 24 words/);
+  });
+
+  it("rebuilds the exact canonical xpubs from the same seed (no seed retained)", () => {
+    // The `derive` path is: seed -> normalizeSeedPhrase -> buildBundle.
+    const rebuilt = buildBundle(normalizeSeedPhrase(`\n${MNEMONIC}\n`));
+    expect(rebuilt.chains.BTC?.xpub).toBe(BTC_XPUB);
+    expect(rebuilt.chains.ETH?.xpub).toBe(ETH_XPUB);
+    expect(rebuilt.chains.USDT?.xpub).toBe(ETH_XPUB);
+    expect(JSON.stringify(rebuilt)).not.toMatch(/xprv|mnemonic|abandon/i);
+  });
+
+  it("exposes a `derive` command that refuses to run online and never stores the seed", () => {
+    expect(cliSource).toContain("derive: commandDerive");
+    expect(cliSource).toMatch(/commandDerive[\s\S]*machineIsOnline/);
+    // The seed is only ever passed straight into buildBundle — never written.
+    expect(cliSource).toMatch(/buildBundle\(normalizeSeedPhrase\(text\)/);
+    expect(cliSource).not.toMatch(/writeFileSync\([^)]*seed/i);
   });
 });
 

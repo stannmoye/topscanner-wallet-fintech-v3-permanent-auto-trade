@@ -1,3 +1,25 @@
+## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 9 (operations & documentation)
+
+Closes the staged build. Stage 9 is the operations/documentation layer so the feature can be run and handed over.
+
+**`docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` — new §11 "Operations runbook"** (later sections renumbered to §12/§13):
+- **11.1 Move the platform to a new server** — pause detection on the old host, restore the DB on the new host, `crypto:keys export` → `scp` → `import`, `crypto:keys verify` (must print `verify OK`), repoint DNS, delete the export file, keep the old host as rollback. The seed never moves.
+- **11.2 Disaster recovery** — a lost/again-detected table (server lost, DB corruption, bundle lost, seed lost, seed leaked) with the honest answer for each; recovery steps end in `crypto:keys verify`.
+- **11.3 Rotate to a fresh seed (safely)** — sweep everything out first, generate/import the new bundle, **keep the old seed forever** (permanent addresses + dust), and only rotate on a leak or deliberate migration.
+
+**New offline command — `crypto:keys derive`** (`scripts/crypto-deposit-keys.mjs`): rebuilds the watch-only xpub bundle from an **existing** seed (disaster recovery), with the same offline guard as `generate`, reading the seed from `--from <file>` or stdin and **never printing or storing it**. Exported `normalizeSeedPhrase` (trim/lower-case/validate 12–24 words). Covered by 3 new tests in `server/crypto-deposit-keys.contract.test.ts` (normalisation, exact canonical xpub rebuild, and the derive-command contract). `USAGE` and the file header updated.
+
+**References** — `AGENTS.md` now notes `progress.md` is present and points to the crypto deposit system doc + development plan; `docs/REPOSITORY_GUIDE.md` adds a canonical-inputs row for the crypto deposit feature. `docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md` Stage 9 boxes ticked and the plan status line updated to **Stages 0–9 implemented**.
+
+Verification:
+
+- `pnpm check` — clean.
+- `pnpm vitest run crypto sweeper` — **124/124 passed** (121 + 3 new keys tests).
+- Full `pnpm test` — 2,356 passed / 42 skipped; the same **pre-existing, unrelated** `server/shared-form-dialog-contract.test.ts` failure (asserts `client/src/App.tsx` signup placeholders — no crypto files touched).
+- `pnpm build` — succeeded.
+
+This completes the documented plan (Stages 0–9). The remaining work is **operator-run**, not code: the live testnet/load/mainnet drills in the system doc §9.
+
 ## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 8 (testing & drills)
 
 Continues the staged build (`docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md`). Stage 8 is the testing gate before real money:

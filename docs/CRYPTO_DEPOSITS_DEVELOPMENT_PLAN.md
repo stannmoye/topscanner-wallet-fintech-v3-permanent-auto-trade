@@ -1,6 +1,6 @@
 # Crypto Deposits (BTC / ETH / USDT) — Development Plan
 
-Status: **in progress — Stages 1–5 implemented on `main`** (deposits, manual credit and the automated watcher are done; the offline sweeper, hardening and ops stages remain)
+Status: **Stages 0–9 implemented on `main`** (deposits, manual credit, the automated watcher, the offline sweeper, security hardening, the automated testing/drills, and the operations documentation are done; the live testnet/load/mainnet drills in Stage 8 §9 remain operator runbook steps)
 Owner: platform owner (admin)
 Companion document: [`CRYPTO_DEPOSIT_WALLET_SYSTEM.md`](./CRYPTO_DEPOSIT_WALLET_SYSTEM.md) (plain-English explanation of how the system works)
 
@@ -497,18 +497,29 @@ and a real host that the build sandbox cannot provide.
 
 ### Stage 9 — Operations & documentation
 
-- [ ] `docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` — the plain-English system doc the
+- [x] `docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` — the plain-English system doc the
       owner asked for (how it works, how the admin sees funds, how to sweep to
-      BitPay). *(Created alongside this plan.)*
-- [ ] **Runbook** sections: server migration (key export/import via SSH),
+      BitPay). *(Created alongside this plan; extended in Stages 7–9.)*
+- [x] **Runbook** sections: server migration (key export/import via SSH),
       disaster recovery (restore DB → balances return; coins are safe because the
       seed regenerates addresses), and how to rotate to a fresh seed safely.
-- [ ] Create **`progress.md`** (absent per AGENTS.md) as the handoff index.
-- [ ] Update `AGENTS.md` / `docs/REPOSITORY_GUIDE.md` references if new canonical
-      documents are added.
+      — `docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` §11 ("Operations runbook": 11.1
+      move the server, 11.2 disaster recovery, 11.3 rotate the seed). Backed by a
+      new offline `crypto:keys derive` command that rebuilds the watch-only bundle
+      from an existing seed (`scripts/crypto-deposit-keys.mjs`), covered by
+      `server/crypto-deposit-keys.contract.test.ts`.
+- [x] Create **`progress.md`** (absent per AGENTS.md) as the handoff index.
+      — exists and is maintained (newest entry prepended); the AGENTS.md note is
+      corrected.
+- [x] Update `AGENTS.md` / `docs/REPOSITORY_GUIDE.md` references if new canonical
+      documents are added. — `AGENTS.md` now points to the crypto deposit system
+      doc + development plan; `docs/REPOSITORY_GUIDE.md` adds a canonical-inputs
+      row for the crypto deposit feature.
 
 **Acceptance:** a new AI agent can read `progress.md` → this plan → the system
-doc and continue without extra context.
+doc and continue without extra context. ✅ `progress.md` links the stages, the
+plan carries the per-stage task list, and the system doc explains the design,
+security, testing and operations.
 
 **Depends on:** all previous stages.
 

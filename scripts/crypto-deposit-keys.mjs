@@ -8,13 +8,16 @@
 //   generate  Run OFFLINE. Prints a fresh 12/24-word seed and writes the
 //             watch-only xpub bundle (no seed) to a file. Refuses to run on a
 //             networked machine unless --allow-online is given.
+//   derive    Run OFFLINE. Rebuild the watch-only xpub bundle from an EXISTING
+//             seed (disaster recovery) without printing or storing the seed.
 //   export    Copy the current xpub bundle to a portable file (server move).
 //   import    Load an xpub bundle onto this server (writes 0600, dir 0700).
 //   verify    Derive addresses from the stored xpubs and compare them to
 //             crypto_deposit_addresses. Exits non-zero on ANY mismatch.
 //
-// Offline commands (generate/export/import) run under plain `node`. `verify`
-// reads the server derivation module, so run it via `tsx` (or `pnpm crypto:keys`).
+// Offline commands (generate/derive/export/import) run under plain `node`.
+// `verify` reads the server derivation module, so run it via `tsx`
+// (or `pnpm crypto:keys`).
 //
 // See docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md for the full procedure.
 
@@ -60,6 +63,14 @@ export function machineIsOnline() {
 export function generateSeedPhrase(words = 24) {
   if (words !== 12 && words !== 24) throw new Error("Seed phrase must be 12 or 24 words.");
   return generateMnemonic(wordlist, words === 24 ? 256 : 128);
+}
+
+/** Normalise (trim, lower-case, collapse spaces) and validate an existing seed. */
+export function normalizeSeedPhrase(text) {
+  const phrase = String(text ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  const words = phrase ? phrase.split(" ") : [];
+  if (words.length !== 12 && words.length !== 24) throw new Error("The seed must be 12 or 24 words.");
+  return phrase;
 }
 
 /** Derive the account-level public xpubs (BTC/ETH/USDT) from a seed phrase. */
@@ -163,6 +174,38 @@ function commandGenerate(flags) {
   console.log("then `verify`. See docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md.\n");
 }
 
+async function commandDerive(flags) {
+  const network = flags.network === "testnet" ? "testnet" : "mainnet";
+  const target = resolveBundlePath(typeof flags.out === "string" ? flags.out : undefined);
+
+  if (machineIsOnline() && !flags["allow-online"]) {
+    console.error(
+      "\n[STOP] This machine appears to be ONLINE.\n" +
+        "  Recovering the watch-only bundle from a seed must be done on a machine that is offline.\n" +
+        "  If you understand the risk, re-run with --allow-online.\n",
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  const from = typeof flags.from === "string" ? flags.from : null;
+  let text;
+  if (from) text = readFileSync(resolve(from), "utf8");
+  else if (!process.stdin.isTTY) text = readFileSync(0, "utf8");
+  else throw new Error("Provide the existing seed with --from <file> (or pipe it on stdin).");
+
+  // The seed is used only to derive the public xpubs and is never written.
+  const bundle = buildBundle(normalizeSeedPhrase(text), { network });
+  writePrivateFile(target, JSON.stringify(bundle, null, 2), { force: Boolean(flags.force) });
+
+  console.log(`\nRebuilt watch-only bundle from the existing seed -> ${target} (mode 0600, no seed inside).`);
+  console.log(`Network: ${network}`);
+  console.log(`BTC xpub: ${bundle.chains.BTC.xpub}`);
+  console.log(`ETH xpub: ${bundle.chains.ETH.xpub}`);
+  console.log("\nThe seed was NOT stored anywhere by this command.");
+  console.log("Next: run `crypto-deposit-keys verify` to confirm the database addresses match.\n");
+}
+
 async function commandExport(flags) {
   const { parseWatchOnlyBundle, resolveWatchOnlyPath } = await loadServerModule();
   const source = resolveWatchOnlyPath(typeof flags.in === "string" ? flags.in : undefined);
@@ -237,6 +280,7 @@ async function commandVerify(flags) {
 
 const COMMANDS = {
   generate: commandGenerate,
+  derive: commandDerive,
   export: commandExport,
   import: commandImport,
   verify: commandVerify,
@@ -249,6 +293,13 @@ Usage: node scripts/crypto-deposit-keys.mjs <command> [options]
   generate   Create a seed OFFLINE and write the watch-only xpub bundle.
              --out <file>   bundle destination (default ${defaultBundlePath()})
              --words 12|24  seed length (default 24)
+             --network mainnet|testnet
+             --allow-online allow running on a networked machine (not advised)
+             --force        overwrite an existing bundle
+  derive     Rebuild the watch-only xpub bundle from an EXISTING seed OFFLINE
+             (disaster recovery). The seed is never printed or stored.
+             --from <file>  file holding the seed (or pipe it on stdin)
+             --out <file>   bundle destination (default ${defaultBundlePath()})
              --network mainnet|testnet
              --allow-online allow running on a networked machine (not advised)
              --force        overwrite an existing bundle

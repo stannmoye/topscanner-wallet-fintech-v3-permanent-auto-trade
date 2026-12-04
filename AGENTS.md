@@ -1,6 +1,6 @@
 # Agent instructions for Arbitrade Platform
 
-Before starting work, read root `progress.md` as a handoff index and verify its branch and commit SHA against GitHub. It is a status aid, not the source of truth: current code, canonical requirements, and exact-SHA CI evidence take precedence. Update it after each substantive development increment with changes, checks, and next steps. (Note: `progress.md` was not present in the repository root when this revision was written; record that gap rather than assuming its contents.)
+Before starting work, read root `progress.md` as a handoff index and verify its branch and commit SHA against GitHub. It is a status aid, not the source of truth: current code, canonical requirements, and exact-SHA CI evidence take precedence. Update it after each substantive development increment with changes, checks, and next steps. (Note: `progress.md` is present in the repository root; its newest entry is prepended at the top of the file.)
 
 Read these files before changing the application:
 
@@ -9,6 +9,11 @@ Read these files before changing the application:
 3. `docs/REPOSITORY_GUIDE.md` — repository layout and source ownership.
 4. **`docs/TRADING_SYSTEM_SPECIFICATION.md` — canonical trading requirements (see the owner-approved revision notice below).**
 5. The acceptance or implementation document relevant to the files being changed.
+
+For the crypto deposit feature (BTC / ETH / USDT), the canonical documents are:
+
+- `docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` — how the deposit wallet works, how the admin sees and moves funds to BitPay, the security protections, the testing/drills runbook (§9), and the operations runbook for server migration, disaster recovery and key rotation (§11).
+- `docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md` — the staged development plan and the current stage's task list.
 
 ## Owner-approved revision 2: pop-up internal-ledger wallet movement
 

@@ -385,7 +385,87 @@ mainnet step:
 
 ---
 
-## 11. Honest limits
+## 11. Operations runbook
+
+Three procedures an operator actually performs: **moving the server**,
+**recovering from a disaster**, and **rotating to a fresh seed**. Every step ends
+with a verification step — never skip it. Run all of them with the seed kept
+**offline**; the commands below that touch the seed run on the offline machine.
+
+### 11.1 Move the platform to a new server
+
+The seed never moves. Only the **database** and the public **xpub bundle** move.
+
+1. Build the new host per §8's hardening checklist (`pnpm install
+   --frozen-lockfile`, then `pnpm check`, `pnpm test`, `pnpm build` must pass).
+   Configure `.env` (`DATABASE_URL`, `UPLOADS_DIR`, the provider URLs).
+2. **Pause detection** on the old host so a deposit cannot be seen twice:
+   set `CRYPTO_DEPOSIT_WATCH_DISABLED=1` and restart the app.
+3. Copy the **database backup** to the new host and restore it.
+4. **Export the watch-only bundle** on the old host (no seed):
+   `pnpm crypto:keys export --out crypto-deposit-xpub-export.json`
+5. Copy that file to the new host (`scp`), then
+   `pnpm crypto:keys import --in crypto-deposit-xpub-export.json`.
+6. **Verify** on the new host: `pnpm crypto:keys verify` — it must print
+   `verify OK`. If any address mismatches, **stop**: the new host is not the same
+   wallet.
+7. Repoint DNS / the load balancer to the new host, then start the app and the
+   watcher there.
+8. Re-enable detection (unset `CRYPTO_DEPOSIT_WATCH_DISABLED`), then **delete the
+   exported bundle file** from both hosts.
+9. Keep the old host online (read-only) until the new host is confirmed, as a
+   rollback.
+
+The offline sweeper does not move: it reads the database through your SSH tunnel,
+so just point the tunnel at the new host.
+
+### 11.2 Disaster recovery
+
+The treasury is the **seed**, which is offline. The database is a convenience
+store of balances and addresses, **not** the money. That is why most disasters
+are survivable.
+
+| What was lost | Are the coins safe? | What to do |
+| --- | --- | --- |
+| The web server / host (disk, hardware) | **Yes** — coins sit at addresses only the offline seed controls | Rebuild the host, restore the database, import the xpub bundle, `verify` (see 11.1) |
+| The database (corruption) | **Yes** | Restore the latest backup. Anything detected after the backup is simply **re-detected** by the watcher — detection is idempotent per `chain + txHash + logIndex`, and crediting is idempotent per deposit, so **nothing is credited twice** |
+| The xpub bundle file only | **Yes** | Regenerate it from the offline seed: `pnpm crypto:keys derive --from <seed-file> --out .crypto-deposit/xpub.json` (like `generate`, it refuses to run on a networked machine), then `verify` |
+| The seed | **No — unrecoverable** | The addresses are permanent and can only be spent with the seed. This is why two offline paper/metal copies, in two places, are mandatory. There is no software fix |
+| The seed (leaked) | At risk | Treat as compromised: move everything out immediately and rotate (§11.3) |
+
+**Recovery steps (web server lost):** stand up a replacement host (§8 checklist
++ step 1 of 11.1), restore the newest database backup, then bring the watch-only
+keys back — from a saved copy of the xpub bundle *or* by rebuilding it from the
+offline seed with `crypto:keys derive` (§11.3) — and finish with `pnpm
+crypto:keys verify`. Confirm the admin portal shows the customer addresses and
+balances, confirm the watcher is running, and only then accept new deposits.
+
+### 11.3 Rotate to a fresh seed (safely)
+
+**Addresses are derived from the seed, so a new seed means new addresses.** Old
+deposit addresses keep working forever and are spendable only with the **old**
+seed. Therefore rotation is not "delete and replace" — it is a careful handover:
+
+1. **Sweep everything** from the current (old) addresses to the BitPay Wallet
+   using the offline sweeper (§6), and confirm the balances are drained.
+2. **Create the new seed offline** and the new bundle:
+   `pnpm crypto:keys generate --out new-xpub.json` then
+   `pnpm crypto:keys import --in new-xpub.json` on the server. New customers now
+   receive addresses from the **new** seed.
+3. **Keep the old seed forever.** Do not destroy it: late or dust payments can
+   still arrive at old addresses. Store it with its source (which range of
+   customers it served) and keep it available for one final sweep.
+4. `pnpm crypto:keys verify` against the new bundle.
+5. If the reason for rotating was a **suspected leak**, move all funds out of the
+   old addresses **first** (step 1) before anyone else can.
+
+> Rotating changes the addresses new customers see. Because a customer's address
+> is meant to be permanent, only rotate when you must (leak, or a deliberate
+> migration) — never as routine maintenance.
+
+---
+
+## 12. Honest limits
 
 - **Typing the seed on the same server is the weakest point.** If the server is
   compromised at that exact moment, the seed could be stolen. The design reduces
@@ -397,7 +477,7 @@ mainnet step:
 
 ---
 
-## 12. Glossary
+## 13. Glossary
 
 - **Seed** — the master secret (12/24 words) that generates every deposit address.
   Spends everything. Stored offline, on paper/metal.

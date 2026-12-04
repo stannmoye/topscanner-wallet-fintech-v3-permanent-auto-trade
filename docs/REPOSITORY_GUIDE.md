@@ -14,6 +14,7 @@
 | Database evolution | `drizzle/` and guarded migration scripts | Ordered forward schema changes |
 | Release packaging | `.github/workflows/full-production-release.yml` | Complete source/dependency/build ZIP and checksum |
 | Acceptance status | `docs/ARBITRADE_STAGE_5_ACCEPTANCE.md` plus exact-SHA GitHub Actions runs | Separates source integration from hosted sign-off |
+| Crypto deposit feature (BTC / ETH / USDT) | `docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` and `docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md` | How the deposit wallet works, how the admin sees and moves funds to BitPay, and its security/testing/operations runbooks |
 
 ## Main directories
 
