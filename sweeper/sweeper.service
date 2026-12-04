@@ -1,0 +1,24 @@
+[Unit]
+Description=Arbitrade crypto sweeper (offline, SSH-only)
+After=network-online.target
+
+[Service]
+Type=simple
+User=arbitrade-sweeper
+WorkingDirectory=/opt/arbitrade
+EnvironmentFile=/etc/arbitrade/sweeper.env
+# ulimit -c 0 plus LimitCORE=0 below: a crash can never write the seed to disk.
+ExecStart=/usr/bin/env bash -lc 'ulimit -c 0 && exec pnpm sweeper'
+Restart=on-failure
+RestartSec=5
+
+# No core dumps (a dump could contain the seed).
+LimitCORE=0
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/arbitrade/.crypto-deposit
+
+[Install]
+WantedBy=multi-user.target

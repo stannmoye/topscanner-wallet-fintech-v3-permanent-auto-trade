@@ -15,6 +15,7 @@
 //   SWEEPER_GAS_ADDRESS    public address of the USDT gas wallet (for the preview)
 //   SWEEPER_PORT           local port (default 8787)
 //   SWEEPER_BTC_API / SWEEPER_ALCHEMY_URL / SWEEPER_USDT_CONTRACT / SWEEPER_ETH_CHAIN_ID
+//   SWEEPER_REQUIRE_HARDENING=1  refuse to start unless core dumps are disabled
 //   DATABASE_URL           read-only access to crypto_deposit_addresses
 //
 // This process must NEVER be exposed publicly: it is reached only through an SSH
@@ -30,6 +31,7 @@ import { createHttpChainReader, type ChainReader } from "./balances";
 import { broadcastBtcTx, broadcastEvmTx } from "./broadcast";
 import { buildFeeSchedule, resolveSweeperChainEnv, type SweeperChainEnv } from "./chains";
 import { confirmDestination, destinationChallenge, loadSweeperConfig, type SweeperConfig } from "./config";
+import { assertSweeperHardened } from "./hardening";
 import { buildSweepPlan, summarizePlan, type FeeSchedule, type PlanEntry } from "./plan";
 import { executeSweep, type StoredAddressRow } from "./sweep";
 import { startSweeperServer, type DashboardAccount, type SweeperController } from "./server";
@@ -184,6 +186,9 @@ export function createSweeperController(runtime: SweeperRuntime = createSweeperR
 }
 
 async function main(): Promise<void> {
+  // Warn (or, with SWEEPER_REQUIRE_HARDENING=1, refuse) when core dumps are on:
+  // a crash could otherwise write the seed to disk.
+  await assertSweeperHardened();
   const runtime = createSweeperRuntime();
   const auth = sweeperAuthFromEnv();
   const controller = createSweeperController(runtime);

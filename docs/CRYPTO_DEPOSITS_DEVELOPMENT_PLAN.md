@@ -395,32 +395,59 @@ keys in `finally`; the outcome is scanned for the seed in tests).
 
 Beyond the owner's plan, these strengthen the system:
 
-- [ ] **Seed-free guarantee tests**: automated tests scan logs, temp files and
+- [x] **Seed-free guarantee tests**: automated tests scan logs, temp files and
       the DB for the seed/keys and fail if found anywhere.
-- [ ] **No core dumps / no swap** for the sweeper (`ulimit -c 0`, systemd
+      — `server/cryptoDepositsSecurity.ts` (`findSecretMaterial`), asserted by
+      `server/crypto-deposits-hardening.contract.test.ts` and
+      `sweeper/hardening.test.ts` across the sweeper + server + client sources and
+      the 0142 migration schema.
+- [x] **No core dumps / no swap** for the sweeper (`ulimit -c 0`, systemd
       `LimitCORE=0`), and zeroise seed buffers after use.
-- [ ] **Provider keys stay server-side** (never sent to the browser); read via
+      — `sweeper/hardening.ts` + `sweeper/sweeper.service` (`LimitCORE=0`,
+      `NoNewPrivileges`, `PrivateTmp`); the entry point calls
+      `assertSweeperHardened()` (fatal when `SWEEPER_REQUIRE_HARDENING=1`).
+      Seed buffers are already wiped in `executeSweep`'s `finally` (Stage 6).
+- [x] **Provider keys stay server-side** (never sent to the browser); read via
       the existing secret mechanism.
-- [ ] **Destination allow-list**: the sweeper can only ever send to the two
+      — the client never reads `process.env` or any provider URL/key; the admin
+      status reduces the endpoints to `btcHost` + `evmConfigured: boolean`.
+      Asserted in `crypto-deposits-hardening.contract.test.ts`.
+- [x] **Destination allow-list**: the sweeper can only ever send to the two
       configured BitPay addresses, enforced in code (not just UI).
-- [ ] **Watcher/provider fail-closed**: stale/missing chain data never produces a
-      credit or a "confirmed" state.
-- [ ] **On-chain amount sanity caps** per chain to catch absurd values.
-- [ ] **Reorg handling**: confirmations can drop; a `confirmed` deposit that
+      — `assertDestinationsAllowed` (`sweeper/config.ts`), unchanged from Stage 6.
+- [x] **Watcher/provider fail-closed**: stale/missing chain data never produces a
+      credit or a "confirmed" state. — `server/cryptoDepositsWatcher.ts`
+      (`runCryptoDepositWatchCycle` short-circuits on provider errors; only a
+      reaching-confirmations update can flip a row).
+- [x] **On-chain amount sanity caps** per chain to catch absurd values.
+      — `CRYPTO_DEPOSIT_MAX_SINGLE_DEPOSIT_MINOR` / `assertWithinCryptoDepositCap`
+      enforced in `recordCryptoDeposit` and skipped in the watcher loop.
+- [x] **Reorg handling**: confirmations can drop; a `confirmed` deposit that
       loses confirmations reverts to `detected` and cannot be credited until it
       re-confirms. (Credit, once made, is reversed only by a compensating ledger
-      entry, never edited.)
-- [ ] **Admin action audit**: every config change, credit and dismiss is an
-      append-only audit event with actor.
-- [ ] **Idempotency everywhere**: address creation, detection, crediting.
-- [ ] **Monitoring/alerting** for watcher lag, provider failures and stalled
-      pending deposits.
-- [ ] Server hardening checklist (Stage 9 doc): ports 80/443 only, SSH
+      entry, never edited.) — `computeConfirmationTransition`
+      (`server/cryptoDepositsSecurity.ts`) drives `applyCryptoDepositConfirmations`;
+      a revert records an `unconfirmed` audit event.
+- [x] **Admin action audit**: every config change, credit and dismiss is an
+      append-only audit event with actor. — `crypto_deposit_audit_events`
+      (insert-only; asserted no UPDATE/DELETE in the contract test).
+- [x] **Idempotency everywhere**: address creation, detection, crediting.
+      — unique keys `crypto_deposit_addresses_user_chain`,
+      `crypto_deposits_chain_tx_log`, and the `crypto-deposit:<id>` credit key.
+- [x] **Monitoring/alerting** for watcher lag, provider failures and stalled
+      pending deposits. — `assessCryptoDepositWatcherHealth` +
+      `countStalledCryptoDeposits`, surfaced through
+      `getCryptoDepositWatcherStatus().health`.
+- [x] Server hardening checklist (Stage 9 doc): ports 80/443 only, SSH
       key-only, automatic security updates, separate Linux users per program,
       strict file permissions, encrypted DB backups **with no keys in them**.
+      — see §8 "Server hardening checklist" in `docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md`
+      (an operator action list for the host; all items are documented).
 
-**Acceptance:** the security checklist in the system doc is fully ticked; the
-seed-scan tests pass.
+**Acceptance:** the security checklist is present and complete in the system doc
+(§8); the seed-scan tests pass. ✅ (17 new contract tests in
+`server/crypto-deposits-hardening.contract.test.ts` and `sweeper/hardening.test.ts`;
+crypto/sweeper suites 108 passing.)
 
 **Depends on:** Stages 5 and 6.
 

@@ -259,6 +259,32 @@ seed (offline) whenever the coins must be moved.
 | Seed-scan tests | Automated tests fail the build if the seed ever appears in logs, temp files or the database. |
 | Server hygiene | Only ports 80/443 open, SSH key-only, automatic security updates, separate Linux users per program, strict file permissions, **no core dumps / no swap** for the sweeper (memory can hold the seed), encrypted database backups **with no keys in them**. |
 
+### Server hardening checklist
+
+Tick every box on the host that runs the web platform (Program A) **and** the
+offline sweeper (Program B) before real money is accepted:
+
+- [ ] Only **ports 80/443** are exposed publicly. No database, sweeper or SSH
+      port is open to the internet — the admin portal and the sweeper are reached
+      only through your own access control / an SSH tunnel.
+- [ ] **SSH is key-only** (`PasswordAuthentication no`, `PermitRootLogin no`),
+      and the sweeper SSH access requires **password + authenticator code**.
+- [ ] **Automatic security updates** are enabled (e.g. `unattended-upgrades`);
+      critical patches do not wait for a human.
+- [ ] **A separate Linux user per program** (`arbitrade-web`, `arbitrade-sweeper`)
+      with the least privilege each needs; no shared logins.
+- [ ] **Strict file permissions**: the protected sweeper config and its directory
+      are `0600`/`0700` (`SWEEPER_CONFIG_FILE`, default `.crypto-deposit/sweeper.json`);
+      the app `.env` and TOTP encryption key are readable only by their service user.
+- [ ] **No core dumps / no swap** for the sweeper: run it with `ulimit -c 0` or
+      install `sweeper/sweeper.service` (`LimitCORE=0`, `NoNewPrivileges=true`,
+      `PrivateTmp=true`). A core dump could contain the seed.
+- [ ] **Encrypted database backups with no keys in them**: the backup must not
+      contain the seed or any private key (the schema stores none — see §7); keep
+      the encryption passphrase offline, separate from the backup.
+- [ ] The **seed is never typed on the internet-facing host**; it is entered only
+      on the offline sweeper (see §6 and §7).
+
 ---
 
 ## 9. Day to day

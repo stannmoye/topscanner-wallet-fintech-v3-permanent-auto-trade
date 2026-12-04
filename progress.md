@@ -1,3 +1,49 @@
+## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 7 (security hardening)
+
+Continues the staged build (`docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md`). Stage 7 adds the protection layer the owner
+asked for on top of Stages 5–6. All new logic is **pure** (no key, seed or provider credential) and unit-tested.
+
+**New — `server/cryptoDepositsSecurity.ts`** (shared by the service, watcher and tests):
+- `CRYPTO_DEPOSIT_MAX_SINGLE_DEPOSIT_MINOR` + `assertWithinCryptoDepositCap` / `isWithinCryptoDepositCap` — per-chain
+  on-chain amount **sanity caps** (100 BTC / 1,000 ETH / 10,000,000 USDT) that reject an absurd value before storage.
+- `computeConfirmationTransition` — **reorg handling**: the provider's count is authoritative, so a `confirmed` row that
+  loses confirmations **reverts to `detected`** and cannot be credited until it re-confirms. Credited/dismissed rows are
+  never touched (a reversal is only ever a compensating ledger entry).
+- `assessCryptoDepositWatcherHealth` + thresholds — watcher **health** (`ok`/`degraded`/`down`/`disabled`) from lag,
+  provider errors and stalled pending work.
+- `findSecretMaterial` — the **seed scanner** used by the seed-free guarantee tests.
+- `redactProviderError` — strips URLs to their origin so an API key baked into an endpoint can never reach the browser.
+
+**Wired in:**
+- `server/cryptoDeposits.ts` — `recordCryptoDeposit` enforces the amount cap; `applyCryptoDepositConfirmations` now uses
+  `computeConfirmationTransition` and records an `unconfirmed` audit event on a reorg; added `countStalledCryptoDeposits`.
+- `server/cryptoDepositsWatcher.ts` — skips over-cap payments; `getCryptoDepositWatcherStatus` is now async and returns
+  `health` + `stalledPendingCount`, with `lastCycle.providerErrors` redacted.
+- `shared/crypto-deposits.ts` — added the `unconfirmed` audit-event label.
+
+**Program B hardening** — `sweeper/hardening.ts` (`parseRlimitCore`/`isCoreDumpDisabled`/`assertSweeperHardened`) and
+`sweeper/sweeper.service` (systemd: `LimitCORE=0`, `NoNewPrivileges=true`, `PrivateTmp=true`, `ulimit -c 0`). The entry
+point calls `assertSweeperHardened()` before opening the admin surface (fatal when `SWEEPER_REQUIRE_HARDENING=1`).
+Seed buffers are already wiped in `executeSweep`'s `finally` (Stage 6).
+
+**Tests** — `server/crypto-deposits-hardening.contract.test.ts` (13) and `sweeper/hardening.test.ts` (5): amount caps,
+reorg transitions, health states, secret scanning (source + 0142 schema + client), provider-key server-side assertions,
+append-only audit + idempotency keys, core-dump parsing, and an on-disk systemd-unit check.
+
+**Docs** — `docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md` (Stage 7 boxes ticked with references);
+`docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` §8 gained a **Server hardening checklist** (operator action list).
+
+Verification:
+
+- `pnpm check` — clean.
+- `pnpm vitest run crypto sweeper` — **109/109 passed** (was 108 crypto/sweeper after the test-file updates).
+- Full `pnpm test` — 2,340 passed; one **pre-existing, unrelated** failure in `server/shared-form-dialog-contract.test.ts`
+  (it asserts `client/src/App.tsx` signup placeholders — no crypto files touched by this stage).
+- `pnpm build` — succeeded.
+
+Next step: **Stage 8** — testing/drills (signet/testnet4 + Sepolia, failure drills, load test, token guard, tiny mainnet
+amounts) before real funds, then **Stage 9** operations/docs.
+
 ## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 6 (Program B — offline sweeper)
 
 Continues the staged build (`docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md`). Stage 6 adds **Program B**: a separate,

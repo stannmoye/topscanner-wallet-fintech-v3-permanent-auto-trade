@@ -28,6 +28,7 @@ import {
 } from "@shared/crypto-deposits";
 import {
   applyCryptoDepositConfirmations,
+  countStalledCryptoDeposits,
   ensureCryptoDepositSchema,
   getCryptoDepositSettings,
   notifyAdminsOfCryptoDeposit,
@@ -38,6 +39,12 @@ import {
   type CryptoDepositWatchPolicy,
   type RecordCryptoDepositInput,
 } from "./cryptoDeposits";
+import {
+  assessCryptoDepositWatcherHealth,
+  DEFAULT_WATCHER_HEALTH_THRESHOLDS,
+  isWithinCryptoDepositCap,
+  redactProviderError,
+} from "./cryptoDepositsSecurity";
 import { getRawDbPool } from "./db";
 
 // ---------------------------------------------------------------------------
@@ -538,6 +545,11 @@ export async function runCryptoDepositWatchCycle(deps: CryptoDepositWatchDeps = 
     }
     polled += 1;
     for (const payment of payments) {
+      // Reject an absurd value before it is ever stored (on-chain sanity cap).
+      if (!isWithinCryptoDepositCap(payment.chain, payment.amountMinor)) {
+        providerErrors.push(`${payment.chain} ${payment.txHash.slice(0, 12)}…: amount exceeds the per-payment safety cap and was ignored.`);
+        continue;
+      }
       try {
         const { deposit, created } = await record({
           userId: address.userId,
@@ -599,8 +611,13 @@ export async function runCryptoDepositWatchCycle(deps: CryptoDepositWatchDeps = 
   return summary;
 }
 
-/** Last completed cycle summary (in-memory), for the admin status surface. */
-export function getCryptoDepositWatcherStatus() {
+/**
+ * Last completed cycle summary plus a health verdict, for the admin status
+ * surface. The provider endpoints are reduced to a host / boolean — the full URL
+ * (which can carry an API key) is never returned to the client.
+ */
+export async function getCryptoDepositWatcherStatus() {
+  const disabled = isWatcherDisabled();
   const btcBase = resolveBtcApiBase();
   let btcHost: string | null = null;
   if (btcBase) {
@@ -610,13 +627,35 @@ export function getCryptoDepositWatcherStatus() {
       btcHost = btcBase;
     }
   }
+  let stalledPendingCount = 0;
+  if (!disabled) {
+    try {
+      stalledPendingCount = await countStalledCryptoDeposits(DEFAULT_WATCHER_HEALTH_THRESHOLDS.stalledPendingHours);
+    } catch {
+      stalledPendingCount = 0;
+    }
+  }
+  const lastCycleAtMs = lastWatchSummary ? Date.parse(lastWatchSummary.at) : Number.NaN;
+  const health = assessCryptoDepositWatcherHealth({
+    disabled,
+    lastCycleAtMs: Number.isFinite(lastCycleAtMs) ? lastCycleAtMs : null,
+    providerErrors: lastWatchSummary?.providerErrors ?? [],
+    stalledPendingCount,
+    nowMs: Date.now(),
+  });
   return {
-    enabled: !isWatcherDisabled(),
+    enabled: !disabled,
     btcConfigured: Boolean(btcBase),
     btcHost,
     evmConfigured: Boolean(resolveAlchemyUrl()),
     maxPerCycle: resolveMaxAddressesPerCycle(),
     trackedAddressCount: polledAtMs.size,
-    lastCycle: lastWatchSummary,
+    stalledPendingCount,
+    health,
+    // Provider endpoints are redacted so an API key embedded in a URL cannot
+    // reach the browser through an error string.
+    lastCycle: lastWatchSummary
+      ? { ...lastWatchSummary, providerErrors: lastWatchSummary.providerErrors.map(redactProviderError) }
+      : null,
   };
 }

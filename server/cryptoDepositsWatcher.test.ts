@@ -419,20 +419,23 @@ describe("runCryptoDepositWatchCycle", () => {
 });
 
 describe("getCryptoDepositWatcherStatus", () => {
-  it("reports configuration, the per-cycle budget and the last cycle", () => {
-    const status = getCryptoDepositWatcherStatus();
+  it("reports configuration, the per-cycle budget and the last cycle", async () => {
+    const status = await getCryptoDepositWatcherStatus();
     expect(status).toMatchObject({ enabled: true, btcConfigured: true, btcHost: "mempool.space" });
     expect(status.maxPerCycle).toBeGreaterThan(0);
     expect(status).toHaveProperty("evmConfigured");
     expect(status).toHaveProperty("lastCycle");
+    expect(status).toHaveProperty("health");
+    expect(status).toHaveProperty("stalledPendingCount");
   });
 
-  it("reports the watcher as disabled and unconfigured when switched off", () => {
+  it("reports the watcher as disabled and unconfigured when switched off", async () => {
     process.env[CRYPTO_DEPOSIT_WATCH_DISABLED_ENV] = "true";
-    const status = getCryptoDepositWatcherStatus();
+    const status = await getCryptoDepositWatcherStatus();
     expect(status.enabled).toBe(false);
     expect(status.btcConfigured).toBe(false);
     expect(status.evmConfigured).toBe(false);
+    expect(status.health.state).toBe("disabled");
   });
 });
 

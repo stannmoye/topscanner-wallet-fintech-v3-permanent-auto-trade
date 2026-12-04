@@ -153,6 +153,7 @@ export function isCryptoDepositStatus(value: unknown): value is CryptoDepositSta
 export const CRYPTO_DEPOSIT_EVENT_LABELS: Record<string, string> = {
   detected: "Payment detected on-chain",
   confirmed: "Reached the required confirmations",
+  unconfirmed: "Confirmations dropped (reorg); awaiting re-confirmation",
   settings_changed: "Deposit settings changed",
   address_issued: "Deposit address issued",
   credit_requested: "Credit requested",

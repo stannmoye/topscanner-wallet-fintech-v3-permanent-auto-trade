@@ -36,6 +36,7 @@ import {
   getWatchOnlyBundle,
   nextDerivationIndex,
 } from "./cryptoDepositsWatchOnly";
+import { assertWithinCryptoDepositCap, computeConfirmationTransition } from "./cryptoDepositsSecurity";
 
 /** The shared raw MySQL pool returned by {@link requirePool}. */
 type CryptoDepositPool = Awaited<ReturnType<typeof requirePool>>;
@@ -591,6 +592,8 @@ export async function recordCryptoDeposit(input: RecordCryptoDepositInput): Prom
   if (!meta.transactionPattern.test(txHash)) throw new Error(`That is not a valid ${meta.label} transaction hash.`);
   const amountMinor = Number(input.amountMinor);
   if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) throw new Error("The detected amount must be a positive integer in the chain's smallest unit.");
+  // On-chain sanity cap (Stage 7): an absurd value is rejected before it is ever stored.
+  assertWithinCryptoDepositCap(chain, amountMinor);
   const logIndex = input.logIndex === undefined ? 0 : Number(input.logIndex);
   if (!Number.isSafeInteger(logIndex) || logIndex < 0) throw new Error("The token log index must be a non-negative integer.");
   const pool = await requirePool();
@@ -651,13 +654,19 @@ export type CryptoDepositConfirmationUpdate = {
 };
 
 /**
- * Advance the confirmation count of already-recorded payments and flip a row from
- * `detected` to `confirmed` once it reaches its stored `requiredConfirmations`.
+ * Apply the provider's *current* confirmation view to already-recorded payments.
  *
- * Only `detected`/`confirmed` rows are touched: a credited or dismissed deposit is
- * never disturbed, so this can never resurrect or double-settle a decision. The
- * count only ever moves forward (`GREATEST`), so a stale provider response cannot
- * roll confirmations back. Returns how many rows flipped to `confirmed`.
+ * The reported count is authoritative, so this handles **reorgs**: if a block is
+ * discarded and a `confirmed` payment falls back below its `requiredConfirmations`
+ * it reverts to `detected` (and its `confirmedAt` is cleared), so it cannot be
+ * credited until it re-confirms. A `detected` payment that reaches its required
+ * count flips to `confirmed`.
+ *
+ * Only `detected`/`confirmed` rows are ever touched: a credited or dismissed
+ * deposit is frozen, so this can never resurrect, double-settle or un-credit a
+ * decision. Once a deposit is credited, a reversal is only ever a *compensating*
+ * ledger entry made by an administrator — this function never edits the ledger.
+ * Returns how many rows newly flipped to `confirmed`.
  */
 export async function applyCryptoDepositConfirmations(
   chainInput: CryptoDepositChain | string,
@@ -668,31 +677,65 @@ export async function applyCryptoDepositConfirmations(
   const pool = await requirePool();
   let confirmed = 0;
   for (const update of updates) {
-    const confirmations = Math.max(0, Math.floor(Number(update.confirmations) || 0));
     const [rows] = await pool.query<any[]>(
-      "SELECT id, userId, status, requiredConfirmations FROM crypto_deposits WHERE chain = ? AND txHash = ? AND logIndex = ? LIMIT 1",
+      "SELECT id, userId, status, confirmations, requiredConfirmations FROM crypto_deposits WHERE chain = ? AND txHash = ? AND logIndex = ? LIMIT 1",
       [chain, update.txHash, update.logIndex],
     );
     const row = (rows as any[])[0];
     if (!row) continue;
     if (row.status !== "detected" && row.status !== "confirmed") continue;
-    const required = Number(row.requiredConfirmations ?? 0);
-    const willConfirm = row.status === "detected" && required > 0 && confirmations >= required;
+    const transition = computeConfirmationTransition(
+      {
+        status: String(row.status),
+        confirmations: Number(row.confirmations ?? 0),
+        requiredConfirmations: Number(row.requiredConfirmations ?? 0),
+      },
+      update.confirmations,
+    );
+    // Set confirmedAt only on a fresh confirmation; clear it when a confirmed row
+    // reverts to detected after losing confirmations.
+    const setConfirmedAt = transition.status === "confirmed" && row.status !== "confirmed";
+    const clearConfirmedAt = transition.reverted;
     await pool.query(
       `UPDATE crypto_deposits
-          SET confirmations = GREATEST(confirmations, ?),
-              blockNumber = COALESCE(blockNumber, ?),
-              confirmedAt = CASE WHEN ? = 1 AND confirmedAt IS NULL THEN CURRENT_TIMESTAMP ELSE confirmedAt END,
-              status = CASE WHEN ? = 1 THEN 'confirmed' ELSE status END
+          SET confirmations = ?,
+              blockNumber = COALESCE(?, blockNumber),
+              confirmedAt = CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP WHEN ? = 1 THEN NULL ELSE confirmedAt END,
+              status = ?
         WHERE id = ? AND status IN ('detected', 'confirmed')`,
-      [confirmations, update.blockNumber == null ? null : Number(update.blockNumber), willConfirm ? 1 : 0, willConfirm ? 1 : 0, Number(row.id)],
+      [
+        transition.confirmations,
+        update.blockNumber == null ? null : Number(update.blockNumber),
+        setConfirmedAt ? 1 : 0,
+        clearConfirmedAt ? 1 : 0,
+        transition.status,
+        Number(row.id),
+      ],
     );
-    if (willConfirm) {
+    if (setConfirmedAt) {
       confirmed += 1;
-      await recordCryptoDepositEvent(Number(row.id), Number(row.userId), "system", null, "confirmed", `${chain} payment reached ${confirmations} confirmations.`);
+      await recordCryptoDepositEvent(Number(row.id), Number(row.userId), "system", null, "confirmed", `${chain} payment reached ${transition.confirmations} confirmations.`);
+    } else if (transition.reverted) {
+      await recordCryptoDepositEvent(Number(row.id), Number(row.userId), "system", null, "unconfirmed", `${chain} payment lost confirmations (reorg); awaiting re-confirmation.`);
     }
   }
   return confirmed;
+}
+
+/**
+ * Count pending deposits (detected/confirmed) that have waited longer than
+ * `olderThanHours`, for the watcher health surface. Best-effort: callers treat a
+ * failure as zero.
+ */
+export async function countStalledCryptoDeposits(olderThanHours: number): Promise<number> {
+  const hours = Math.floor(Number(olderThanHours));
+  if (!Number.isFinite(hours) || hours <= 0) return 0;
+  const pool = await requirePool();
+  const [rows] = await pool.query<any[]>(
+    "SELECT COUNT(*) AS count FROM crypto_deposits WHERE status IN ('detected', 'confirmed') AND createdAt < (NOW() - INTERVAL ? HOUR)",
+    [hours],
+  );
+  return Number((rows as any[])[0]?.count ?? 0);
 }
 
 /** Paginated deposit history for one customer, newest first. */
