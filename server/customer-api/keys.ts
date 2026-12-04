@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, lte } from "drizzle-orm";
 import { getDb } from "../db";
 import { apiKeys } from "../../drizzle/schema";
 import { normalizeStoredScopes, validateIssuableScopes, type ApiScope } from "./scopes";
@@ -15,6 +15,7 @@ import { narrowToReadScopes, resolveApiAccess } from "./settings";
  */
 
 export const DEFAULT_RATE_LIMIT_PER_MINUTE = 120;
+export const REVOKED_API_KEY_RETENTION_MS = 72 * 60 * 60 * 1000;
 
 const KEY_ID_BYTES = 8;
 const SECRET_BYTES = 32;
@@ -154,6 +155,7 @@ export async function createApiKey(userId: number, input: CreateApiKeyInput): Pr
     if (!parsed) throw new ApiKeyError("Key generation produced an invalid key.");
     const secretHash = hashApiSecret(parsed.secret);
     try {
+      const createdAt = new Date();
       const result = await db.insert(apiKeys).values({
         userId,
         name,
@@ -164,11 +166,25 @@ export async function createApiKey(userId: number, input: CreateApiKeyInput): Pr
         ipAllowlist,
         rateLimitPerMinute,
         status: "active",
+        createdAt,
       });
-      const id = Number((result as unknown as { insertId?: number }).insertId);
-      const row = (await db.select().from(apiKeys).where(eq(apiKeys.id, id)).limit(1))[0];
-      if (!row) throw new ApiKeyError("Key was created but could not be read back.");
-      return { issued, record: toPublicApiKey(row) };
+      const id = Number(result[0].insertId);
+      return {
+        issued,
+        record: {
+          id,
+          name,
+          keyPrefix: issued.prefix,
+          scopes,
+          environment,
+          status: "active",
+          rateLimitPerMinute,
+          ipAllowlist,
+          lastUsedAt: null,
+          createdAt: createdAt.toISOString(),
+          revokedAt: null,
+        },
+      };
     } catch (error) {
       if (isDuplicateKeyError(error)) continue;
       throw error;
@@ -217,6 +233,32 @@ export async function revokeApiKey(userId: number, keyId: number, reason: string
     .set({ status: "revoked", revokedAt: new Date(), revokedReason: reason ? reason.slice(0, 255) : null })
     .where(and(eq(apiKeys.id, keyId), eq(apiKeys.userId, userId)));
   return true;
+}
+
+/** Permanently delete a customer's revoked key; active keys are never deletable here. */
+export async function deleteRevokedApiKey(userId: number, keyId: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) throw new ApiKeyError("Database is not available.");
+  const result = await db.delete(apiKeys)
+    .where(and(
+      eq(apiKeys.id, keyId),
+      eq(apiKeys.userId, userId),
+      eq(apiKeys.status, "revoked"),
+    ));
+  return Number((result as unknown as [{ affectedRows?: number }])[0]?.affectedRows ?? 0) > 0;
+}
+
+/** Remove only keys still revoked at least 72 hours; reactivated keys are excluded. */
+export async function purgeExpiredRevokedApiKeys(now = new Date()): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  const cutoff = new Date(now.getTime() - REVOKED_API_KEY_RETENTION_MS);
+  const result = await db.delete(apiKeys)
+    .where(and(
+      eq(apiKeys.status, "revoked"),
+      lte(apiKeys.revokedAt, cutoff),
+    ));
+  return Number((result as unknown as [{ affectedRows?: number }])[0]?.affectedRows ?? 0);
 }
 
 export interface UpdateApiKeyInput {

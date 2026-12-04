@@ -29,7 +29,7 @@ import { getCarbonInvestmentDashboard } from "../carbonCredits";
 import { getGreenEnergyInvestmentDashboard } from "../greenEnergy";
 import { getLendingDesk } from "../lending";
 import { getCustomerMiningDashboard } from "../mining";
-import { authenticateApiKey, createApiKey, listApiKeys, revokeApiKey, ApiKeyError, type AuthenticatedApiKey } from "./keys";
+import { authenticateApiKey, createApiKey, deleteRevokedApiKey, listApiKeys, revokeApiKey, ApiKeyError, type AuthenticatedApiKey } from "./keys";
 import { hasScope, ApiScopeError, type ApiScope, SCOPE_DESCRIPTIONS } from "./scopes";
 import { ensureCustomerApiSchema } from "./schema";
 import { getLocalSessionFromRequest } from "../_core/localAuth";
@@ -487,6 +487,15 @@ function buildManagementRouter(): Router {
     revokeApiKey(customerId, id, typeof req.body?.reason === "string" ? req.body.reason : null)
       .then((ok) => (ok ? res.json({ success: true }) : res.status(404).json({ error: "API key not found" })))
       .catch(() => res.status(503).json({ error: "Could not revoke the API key." }));
+  });
+
+  router.delete("/:id", requireCustomer, (req, res) => {
+    const customerId = Number(res.locals.customerId);
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(404).json({ error: "Revoked API key not found" });
+    deleteRevokedApiKey(customerId, id)
+      .then((deleted) => (deleted ? res.json({ success: true }) : res.status(404).json({ error: "Revoked API key not found" })))
+      .catch(() => res.status(503).json({ error: "Could not delete the revoked API key." }));
   });
 
   return router;

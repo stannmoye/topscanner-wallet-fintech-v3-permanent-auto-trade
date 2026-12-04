@@ -1,3 +1,22 @@
+## 2026-12-05 (main) — 30-day customer activity retention and responsive customer-rail polish
+
+- **`server/customerDataRetention.ts` / `server/_core/index.ts`** — hard-delete customer sign-in events, stale session metadata, non-blocked stale device rows, device-access details, inbox notifications, and completed recipient-level campaign deliveries after 30 days; run the cleanup once at startup and daily.
+- **Campaign reporting and security state** — preserve aggregate campaign totals and pending delivery work; keep blocked-device records so a retention sweep cannot reopen blocked access.
+- **`server/sign-in-activity.ts` / customer and admin activity views** — align the existing sign-in activity cap and labels with the requested 30 days.
+- **`drizzle/0143_customer_activity_retention.sql` / `drizzle/schema.ts`** — add indexed retention cutoffs for sessions, notifications, delivery history, and device events; document the retention-bounded device audit history.
+- **`client/src/customer-theme-overrides.css`** — give promo entry and the rail theme selector stronger hierarchy, full-width touch-friendly actions, and preserve rail theme labels at narrow widths; increase responsive page gutters.
+- **`docs/arbitrade-platform-spec.md` and retention tests** — document the policy and add contract plus opt-in disposable-MySQL boundary coverage.
+- Verification: `pnpm check`, `pnpm test` (2,369 passed, 43 skipped), `pnpm build`, and `git diff --check` pass. MySQL retention integration tests are skipped without a disposable DB. Signed-in portal inspected at 1280px with its 194px rail; real mobile viewport emulation was unavailable because Chromium's Linux `libatk` dependency is missing in the sandbox.
+
+## 2026-12-05 (main, based on 99985ac9db7c4e838ce3904349a52636364e997f) — Customer API key lifecycle and registration false-failure recovery
+
+- **`server/customer-api/keys.ts`** — return API key metadata directly from the successful insert (no post-insert read-back); add customer-owned revoked-key deletion and a 72-hour database purge guarded by current `revoked` status.
+- **`server/customer-api/gateway.ts`** — expose owner-scoped `DELETE /api/customer/api-keys/:id`, limited to revoked keys.
+- **`client/src/components/CustomerApiAccessPanel.tsx`** — update the key list from successful mutations, use cache-bypass refreshes, preserve one-time plaintext display, show success status, and offer deletion for revoked keys.
+- **`server/_core/index.ts`** — recover registration when the account was committed before follow-up work failed; make transaction-console/package summary lookups non-fatal after session creation; schedule the revoked-key purge.
+- **`server/customer-api/customer-api.contract.test.ts` / `docs/customer-api/API-DESIGN.md`** — cover and document creation, deletion, retention, and registration recovery.
+- Verification: `pnpm check` and `pnpm build` pass; `pnpm test` passes (2,365 passed, 42 skipped); focused Customer API and auth-response contracts pass; `git diff --check` clean.
+
 ## 2026-12-04 (main) — Privacy Notice published by admin under the Publish menu; no software version labels
 
 The Privacy Centre now shows exactly the notice the administrator publishes and

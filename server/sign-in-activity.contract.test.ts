@@ -19,8 +19,8 @@ describe("sign-in activity contract", () => {
     expect(module).toContain("export async function recordSignInActivity(input: RecordSignInActivityInput): Promise<void>");
   });
 
-  it("keeps a seven-day window and clears older rows and residue automatically", () => {
-    expect(module).toContain("export const SIGN_IN_ACTIVITY_RETENTION_DAYS = 7");
+  it("keeps a 30-day window and clears older rows and residue automatically", () => {
+    expect(module).toContain("export const SIGN_IN_ACTIVITY_RETENTION_DAYS = 30");
     expect(module).toContain("export async function purgeSignInActivity");
     // A hard delete of everything past the cutoff leaves no residue behind.
     expect(module).toContain("DELETE FROM sign_in_activity_events WHERE createdAt < ?");
@@ -65,7 +65,7 @@ describe("sign-in activity contract", () => {
   it("surfaces the summary, the log and the automatic-clear note in the admin console", () => {
     expect(component).toContain("trpc.adminOperations.signInActivity.useQuery({ limit: 200 }");
     expect(component).toContain("admin-sign-in-metrics");
-    expect(component).toContain("Sign-ins (7 days)");
+    expect(component).toContain("Sign-ins (30 days)");
     expect(component).toContain("cleared automatically");
   });
 

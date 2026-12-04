@@ -45,8 +45,14 @@ describe("single source of truth for the customer package name", () => {
 
   it("derives the package name in every authentication response", () => {
     const matches = serverEntrypointSource.match(/packageName: await resolveCustomerPackageName\(user\.id\)/g) ?? [];
-    // register + customer login + admin login
-    expect(matches).toHaveLength(3);
+    // Customer login + admin login; registration resolves it separately so a
+    // summary lookup failure cannot invalidate an already-created account.
+    expect(matches).toHaveLength(2);
+    const registerStart = serverEntrypointSource.indexOf('app.post("/api/customer/register"');
+    const loginStart = serverEntrypointSource.indexOf('app.post("/api/customer/login"', registerStart);
+    const registration = serverEntrypointSource.slice(registerStart, loginStart);
+    expect(registration).toContain("packageName = await resolveCustomerPackageName(user.id)");
+    expect(registration).toContain("user: { ...safeUser, packageName }");
     expect(serverEntrypointSource).not.toContain("return res.json({ user: safeUser });");
   });
 

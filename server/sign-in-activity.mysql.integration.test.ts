@@ -45,7 +45,7 @@ integrationDescribe("sign-in activity retention against disposable MySQL/MariaDB
     await pool.end();
   });
 
-  it("records every sign-in, reports only the last seven days and clears older residue", async () => {
+  it("records every sign-in, reports only the last 30 days and clears older residue", async () => {
     const marker = crypto.randomUUID().slice(0, 8);
     const now = Date.now();
     const recentEmail = `recent-${marker}@example.test`;

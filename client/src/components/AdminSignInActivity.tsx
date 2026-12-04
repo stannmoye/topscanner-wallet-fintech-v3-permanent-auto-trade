@@ -6,8 +6,8 @@ import { trpc } from "@/lib/trpc";
  * Administrator console for sign-in activity.
  *
  * Shows every recorded customer and administrator sign-in (and every customer
- * registration) for the trailing seven-day window, newest first. The server
- * keeps only the last seven days: older records are cleared automatically, so
+ * registration) for the trailing 30-day window, newest first. The server
+ * keeps only the last 30 days: older records are cleared automatically, so
  * there is no stale sign-in log or residue left in the system.
  */
 
@@ -66,7 +66,7 @@ export function AdminSignInActivity() {
   const metrics = useMemo<SignInMetric[]>(() => {
     const summary = report?.summary;
     return [
-      { key: "total", label: "Sign-ins (7 days)", value: summary?.total ?? 0, hint: "Login and sign-up events", icon: LogIn },
+      { key: "total", label: "Sign-ins (30 days)", value: summary?.total ?? 0, hint: "Login and sign-up events", icon: LogIn },
       { key: "customers", label: "Distinct customers", value: summary?.distinctCustomers ?? 0, hint: "Customers who signed in", icon: Users },
       { key: "last24h", label: "Last 24 hours", value: summary?.last24h ?? 0, hint: `Today: ${summary?.today ?? 0}`, icon: CalendarClock },
       { key: "signups", label: "New sign-ups", value: summary?.signups ?? 0, hint: "Registrations in the window", icon: UserPlus },
@@ -79,7 +79,7 @@ export function AdminSignInActivity() {
         <div>
           <div className="eyebrow">Verification &amp; Risk · Sign-in oversight</div>
           <h1>Sign in Activity</h1>
-          <p>Every customer and administrator sign-in for all customers over the last {report?.retentionDays ?? 7} days, newest first. Records are kept for a rolling seven-day window and cleared automatically as they age out, so no stale sign-in log or residue is left behind.</p>
+          <p>Every customer and administrator sign-in over the last {report?.retentionDays ?? 30} days, newest first. Records are kept for a rolling 30-day window and cleared automatically as they age out.</p>
         </div>
         <button className="secondary-button" type="button" onClick={() => void query.refetch()} disabled={query.isFetching}>
           <RefreshCw size={14} /> Refresh
@@ -153,10 +153,10 @@ export function AdminSignInActivity() {
           </div>
         )}
 
-        <p className="admin-ops-note" role="note"><ShieldCheck size={14} /> Every sign-in records the account, device, location and network address. Records older than {report?.retentionDays ?? 7} days are cleared automatically.</p>
+        <p className="admin-ops-note" role="note"><ShieldCheck size={14} /> Every sign-in records the account, device, location and network address. Records older than {report?.retentionDays ?? 30} days are cleared automatically.</p>
       </section>
 
-      <p className="admin-policy-note" role="note"><Trash2 size={14} /> This log keeps a rolling {report?.retentionDays ?? 7}-day window only. The server clears expired sign-in records automatically, including any residue, so the system stays free of stale sign-in data.</p>
+      <p className="admin-policy-note" role="note"><Trash2 size={14} /> This log keeps a rolling {report?.retentionDays ?? 30}-day window only. The server clears expired sign-in records automatically, including any residue, so the system stays free of stale sign-in data.</p>
     </div>
   );
 }

@@ -590,6 +590,7 @@ Minimum controls:
 - Secure SDLC with threat modeling, SAST, DAST, dependency scanning, and penetration testing.
 - Backup, restore, disaster-recovery, and incident-response exercises.
 - Data minimization, retention schedules, customer access, correction, and deletion workflows.
+- Customer sign-in activity, stale session/device metadata, device-access event details, inbox notifications, and completed recipient-level campaign deliveries are hard-deleted after 30 days; blocked-device security state, campaign definitions, and aggregate recipient totals are retained. Pending delivery work is not purged.
 - Segregation of duties for onboarding overrides, ledger adjustments, withdrawals, and connector changes.
 
 ## 14. Risk controls specific to arbitrage

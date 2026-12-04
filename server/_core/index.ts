@@ -47,6 +47,8 @@ import { ensureExampleLendingDesk } from "../lendingDossiers";
 import { warmCustomerDeskCatalogues } from "../deskCatalogueWarmup";
 import { ensureCustomerApiSchema } from "../customer-api/schema";
 import { registerCustomerApiRoutes } from "../customer-api/gateway";
+import { purgeExpiredRevokedApiKeys } from "../customer-api/keys";
+import { purgeCustomerDataRetention } from "../customerDataRetention";
 import { TENDER_INGEST_INTERVAL_MS, runTenderIngestCycle } from "../modules/tender/ingest";
 import { TENDER_BID_DOCUMENT_MAX_BYTES, TENDER_BID_DOCUMENT_MIME, getCustomerTenderBid, isValidTenderBidDocumentStorageKey, tenderBidDocumentStorageKey, validateTenderBidDocumentUpload } from "../modules/tender/bidDocuments";
 import { depositProofUploadPolicy, isAllowedDepositProofUpload, isValidDepositProofStorageKey, sweepExpiredBankDeposits } from "../bankDeposits";
@@ -230,7 +232,7 @@ async function startServer() {
   /**
    * Record one sign-in activity row for a successful authentication so the
    * administrator console can list every customer sign-in. Never blocks the
-   * response and is retained for a rolling seven-day window.
+   * response and is retained for a rolling 30-day window.
    */
   const recordSignInActivityEvent = (req: express.Request, user: { id: number; name?: string | null; email?: string | null; role?: string | null }, eventType: "login" | "signup", source: "customer" | "admin", deviceName?: string | null): void => {
     void recordSignInActivity({
@@ -275,16 +277,35 @@ async function startServer() {
     try {
       const { email, password, firstName, lastName } = req.body || {};
       if (typeof email !== "string" || typeof password !== "string" || password.length < 12) return res.status(400).json({ error: "Use an email and a password of at least 12 characters" });
-      const user = await createLocalCustomer({ email, passwordHash: passwordHash(password), name: `${firstName || ""} ${lastName || ""}`.trim() || email, firstName: firstName || undefined, lastName: lastName || undefined });
+      let user;
+      try {
+        user = await createLocalCustomer({ email, passwordHash: passwordHash(password), name: `${firstName || ""} ${lastName || ""}`.trim() || email, firstName: firstName || undefined, lastName: lastName || undefined });
+      } catch (createError) {
+        // Account creation can commit before a follow-up read/provisioning query
+        // fails. Recover only when the submitted password proves account ownership.
+        const existing = await getUserByEmail(email.trim().toLowerCase());
+        if (!existing || !verifyPassword(password, existing.passwordHash)) throw createError;
+        user = existing;
+      }
       const device = await registerLoginDevice(req, user.id, req.body?.device);
       setLocalSession(req, res, user, device.deviceKey);
       warmCustomerDeskCatalogues();
       recordAuthAnalytics(req, res, "signup", user.id, "customer");
       recordSignInActivityEvent(req, user, "signup", "customer", device.deviceName);
       void requestEmailVerification(user.id).catch(error => console.error("[Email] Registration verification enqueue failed:", error instanceof Error ? error.name : "UnknownError"));
-      await openTransactionConsoleSession(req, res, user.id);
+      try {
+        await openTransactionConsoleSession(req, res, user.id);
+      } catch (error) {
+        console.error("[Auth] Transaction console setup failed after registration:", error instanceof Error ? error.name : "UnknownError");
+      }
       const { passwordHash: _passwordHash, ...safeUser } = user;
-      return res.json({ user: { ...safeUser, packageName: await resolveCustomerPackageName(user.id) } });
+      let packageName: string | null = null;
+      try {
+        packageName = await resolveCustomerPackageName(user.id);
+      } catch (error) {
+        console.error("[Auth] Package summary lookup failed after registration:", error instanceof Error ? error.name : "UnknownError");
+      }
+      return res.json({ user: { ...safeUser, packageName } });
     } catch (error) {
       // Generic response so a registration attempt never confirms whether an email
       // address is already registered. The real cause is logged server-side only.
@@ -641,6 +662,19 @@ async function startServer() {
     // customer/admin key-management surface works on hosts that run only the
     // guarded main migrations (the additive portal migration is not on that path).
     await ensureCustomerApiSchema();
+    const runRevokedApiKeyCleanup = async (source: "startup" | "scheduled") => {
+      try {
+        const deleted = await purgeExpiredRevokedApiKeys();
+        if (deleted > 0) console.info("[CustomerApi] Permanently deleted expired revoked keys", { deleted, source });
+      } catch (error) {
+        console.error("[CustomerApi] Revoked-key cleanup failed", error instanceof Error ? error.name : "UnknownError");
+      }
+    };
+    void runRevokedApiKeyCleanup("startup");
+    const revokedApiKeyCleanupTimer = registerWorkerInterval(() => {
+      void runRevokedApiKeyCleanup("scheduled");
+    }, 5 * 60_000, { jitterMs: 60_000 });
+    revokedApiKeyCleanupTimer.unref();
     // Guarantee the additive customer withdrawal-PIN table exists before serving,
     // so the PIN requirement on every withdrawal and the admin PIN viewer work on
     // hosts that run only the guarded main migrations.
@@ -649,7 +683,7 @@ async function startServer() {
     // administrator "Sign in Activity" console works on hosts that run only the
     // guarded main migrations.
     await ensureSignInActivitySchema();
-    // Clear any sign-in activity older than the seven-day retention window and
+    // Clear any sign-in activity older than the 30-day retention window and
     // then keep clearing it automatically so the system never accumulates stale
     // sign-in logs or residue.
     void purgeSignInActivity()
@@ -661,6 +695,20 @@ async function startServer() {
         .catch(error => console.error("[SignInActivity] retention sweep failed", error instanceof Error ? error.message : "UnknownError"));
     }, 60 * 60_000);
     signInActivityRetentionTimer.unref();
+    const runCustomerDataRetention = async (source: "startup" | "scheduled") => {
+      try {
+        const result = await purgeCustomerDataRetention();
+        const deleted = result.sessions + result.devices + result.deviceEvents + result.deliveries + result.notifications;
+        if (deleted > 0) console.info("[CustomerRetention] Cleared aged customer activity", { ...result, source });
+      } catch (error) {
+        console.error("[CustomerRetention] Activity cleanup failed", error instanceof Error ? error.name : "UnknownError", { source });
+      }
+    };
+    void runCustomerDataRetention("startup");
+    const customerDataRetentionTimer = registerWorkerInterval(() => {
+      void runCustomerDataRetention("scheduled");
+    }, 24 * 60 * 60_000, { jitterMs: 30 * 60_000 });
+    customerDataRetentionTimer.unref();
     // Guarantee the additive incident log and API-health tables exist before
     // serving, so the administrator Diagnostics & Health console works on hosts
     // that run only the guarded main migrations.

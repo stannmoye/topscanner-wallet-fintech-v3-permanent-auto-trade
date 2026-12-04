@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Check, CheckCircle2, Copy, KeyRound, RefreshCw, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Copy, KeyRound, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 
 /**
  * Customer-facing API Access panel.
@@ -31,6 +31,7 @@ interface AvailableScope {
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     credentials: "same-origin",
+    cache: "no-store",
     headers: { "Content-Type": "application/json" },
     ...init,
   });
@@ -55,6 +56,7 @@ export function CustomerApiAccessPanel() {
   const [availableScopes, setAvailableScopes] = useState<AvailableScope[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   // Create form
   const [name, setName] = useState("");
@@ -70,9 +72,12 @@ export function CustomerApiAccessPanel() {
     [availableScopes]
   );
 
-  const load = async () => {
+  const load = async (reportErrors = true) => {
     setLoading(true);
-    setError(null);
+    if (reportErrors) {
+      setError(null);
+      setNotice(null);
+    }
     try {
       const data = await fetchJson<{ keys: PublicApiKey[]; availableScopes: AvailableScope[] }>("/api/customer/api-keys");
       setKeys(data.keys);
@@ -81,7 +86,7 @@ export function CustomerApiAccessPanel() {
         setSelectedScopes(data.availableScopes.filter((s) => s.scope === "wallets:read").map((s) => s.scope));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load your API keys.");
+      if (reportErrors) setError(err instanceof Error ? err.message : "Could not load your API keys.");
     } finally {
       setLoading(false);
     }
@@ -108,6 +113,7 @@ export function CustomerApiAccessPanel() {
     }
     setCreating(true);
     setError(null);
+    setNotice(null);
     setCreatedKey(null);
     try {
       const data = await fetchJson<{ key: string; record: PublicApiKey }>("/api/customer/api-keys", {
@@ -121,12 +127,17 @@ export function CustomerApiAccessPanel() {
         }),
       });
       setCreatedKey(data.key);
+      setKeys((current) => [data.record, ...current.filter((key) => key.id !== data.record.id)]);
+      setNotice("API key created successfully. Copy it now; the full key is shown only once.");
       setName("");
       setSelectedScopes([]);
       setIpAllowlist("");
       setRateLimit("");
-      await load();
+      // A cache-bypassing refresh updates the list without turning a successful
+      // create into an error if the follow-up GET is temporarily unavailable.
+      await load(false);
     } catch (err) {
+      setNotice(null);
       setError(err instanceof Error ? err.message : "The key could not be created.");
     } finally {
       setCreating(false);
@@ -140,9 +151,27 @@ export function CustomerApiAccessPanel() {
         method: "POST",
         body: JSON.stringify({ reason: reason.trim() || null }),
       });
-      await load();
+      const revokedAt = new Date().toISOString();
+      setKeys((current) => current.map((entry) => entry.id === key.id ? { ...entry, status: "revoked", revokedAt } : entry));
+      setError(null);
+      setNotice("API key revoked. Delete it now, or it will be permanently deleted after 72 hours.");
+      await load(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The key could not be revoked.");
+    }
+  };
+
+  const deleteKey = async (key: PublicApiKey) => {
+    if (!window.confirm(`Permanently delete revoked API key “${key.name}”? This cannot be undone.`)) return;
+    setError(null);
+    setNotice(null);
+    try {
+      await fetchJson<{ success: boolean }>(`/api/customer/api-keys/${key.id}`, { method: "DELETE" });
+      setKeys((current) => current.filter((entry) => entry.id !== key.id));
+      setNotice("Revoked API key permanently deleted.");
+      await load(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The revoked key could not be deleted.");
     }
   };
 
@@ -169,6 +198,7 @@ export function CustomerApiAccessPanel() {
       </section>
 
       {error && <div className="auth-error" role="alert">{error}</div>}
+      {notice && <div className="test-notice api-access-success" role="status"><CheckCircle2 size={14} /><span>{notice}</span></div>}
 
       <section className="settings-card api-access-create" aria-label="Create an API key">
         <div className="api-access-form-title">
@@ -227,7 +257,7 @@ export function CustomerApiAccessPanel() {
       </section>
 
       <section className="settings-card" aria-label="Your API keys">
-        <div className="api-access-section-heading"><h2>Your keys</h2><p>{keys.length} key{keys.length === 1 ? "" : "s"} on this account.</p></div>
+        <div className="api-access-section-heading"><h2>Your keys</h2><p>{keys.length} key{keys.length === 1 ? "" : "s"} on this account. Revoked keys are permanently deleted after 72 hours unless reactivated.</p></div>
         {loading && <div role="status">Loading your API keys…</div>}
         {!loading && keys.length === 0 && (
           <div className="api-access-empty">
@@ -259,6 +289,9 @@ export function CustomerApiAccessPanel() {
                 </div>
                 {key.status === "active" && (
                   <button className="api-access-revoke" type="button" onClick={() => void revoke(key)}><AlertTriangle size={14} /> Revoke</button>
+                )}
+                {key.status === "revoked" && (
+                  <button className="api-access-revoke" type="button" onClick={() => void deleteKey(key)}><Trash2 size={14} /> Delete key</button>
                 )}
               </article>
             ))}

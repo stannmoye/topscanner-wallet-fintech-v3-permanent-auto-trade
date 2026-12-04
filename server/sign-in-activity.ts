@@ -17,7 +17,7 @@ import { getDb, getRawDbPool } from "./db";
  */
 
 /** How long sign-in activity is retained before it is automatically cleared. */
-export const SIGN_IN_ACTIVITY_RETENTION_DAYS = 7;
+export const SIGN_IN_ACTIVITY_RETENTION_DAYS = 30;
 
 /** Additive sign-in activity table; it lives outside the Drizzle schema. */
 export const SIGN_IN_ACTIVITY_TABLE = "sign_in_activity_events";

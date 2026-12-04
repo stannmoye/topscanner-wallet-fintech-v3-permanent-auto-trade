@@ -6,7 +6,7 @@ import { trpc } from "@/lib/trpc";
  * Customer Sign-in Activity panel.
  *
  * Shows the current customer's own sign-in events (logins and sign-ups) for the
- * trailing seven-day window, newest first. The server keeps only the last seven
+ * trailing 30-day window, newest first. The server keeps only the last 30
  * days: older records are cleared automatically so no stale sign-in log or
  * residue is left behind.
  */
@@ -65,7 +65,7 @@ export function CustomerSignInActivity({ push }: { push?: (message: string) => v
         <div className="customer-sign-in-metric">
           <span className="customer-sign-in-metric-icon"><LogIn size={15} /></span>
           <div>
-            <small>Sign-ins (7 days)</small>
+            <small>Sign-ins (30 days)</small>
             <strong>{report?.summary.total ?? 0}</strong>
             <span>{report?.summary.signups ? `${report.summary.signups} new sign-up${report.summary.signups === 1 ? "" : "s"}` : "Logins and sign-ups"}</span>
           </div>
@@ -119,10 +119,10 @@ export function CustomerSignInActivity({ push }: { push?: (message: string) => v
           </ul>
         )}
 
-        <p className="test-notice"><ShieldCheck size={14} /><span>Every sign-in to your account records the device, location and network address. Records older than {report?.retentionDays ?? 7} days are cleared automatically.</span></p>
+        <p className="test-notice"><ShieldCheck size={14} /><span>Every sign-in to your account records the device, location and network address. Records older than {report?.retentionDays ?? 30} days are cleared automatically.</span></p>
       </section>
 
-      <p className="admin-policy-note customer-sign-in-note" role="note"><Trash2 size={14} /> This log keeps a rolling {report?.retentionDays ?? 7}-day window only. The server clears your expired sign-in records automatically, including any residue, so the system stays free of stale data.</p>
+      <p className="admin-policy-note customer-sign-in-note" role="note"><Trash2 size={14} /> This log keeps a rolling {report?.retentionDays ?? 30}-day window only. The server clears your expired sign-in records automatically, including any residue, so the system stays free of stale data.</p>
     </div>
   );
 }

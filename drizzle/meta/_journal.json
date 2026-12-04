@@ -750,6 +750,13 @@
       "when": 1794484800024,
       "tag": "0142_crypto_deposits",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1794484800025,
+      "tag": "0143_customer_activity_retention",
+      "breakpoints": true
     }
   ]
 }

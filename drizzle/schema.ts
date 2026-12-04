@@ -111,7 +111,9 @@ export const customerSessions = mysqlTable("customer_sessions", {
   isCurrent: boolean("isCurrent").default(true).notNull(),
   lastSeenAt: timestamp("lastSeenAt").defaultNow().notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+}, (table) => ({
+  retentionIndex: index("customer_sessions_retention_idx").on(table.lastSeenAt),
+}));
 
 export const riskReports = mysqlTable("risk_reports", {
   id: int("id").autoincrement().primaryKey(),
@@ -172,6 +174,7 @@ export const customerNotifications = mysqlTable("customer_notifications", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 }, (table) => ({
   userCreatedIdIdx: index("customer_notifications_user_created_id_idx").on(table.userId, table.createdAt, table.id),
+  retentionIdx: index("customer_notifications_retention_idx").on(table.createdAt),
 }));
 
 export const notificationCampaigns = mysqlTable("notification_campaigns", {
@@ -213,6 +216,7 @@ export const notificationCampaignDeliveries = mysqlTable("notification_campaign_
   campaignRecipientUnique: uniqueIndex("notification_campaign_delivery_recipient_uq").on(table.campaignId, table.userId),
   campaignStatusIndex: index("notification_campaign_delivery_status_idx").on(table.campaignId, table.status),
   userStatusIndex: index("notification_campaign_delivery_user_status_idx").on(table.userId, table.status),
+  retentionIndex: index("notification_campaign_deliveries_retention_idx").on(table.createdAt),
 }));
 
 export const opportunityDeliveryEvents = mysqlTable("opportunity_delivery_events", {
@@ -1496,8 +1500,9 @@ export const trustedDevices = mysqlTable("trusted_devices", {
 export type TrustedDevice = typeof trustedDevices.$inferSelect;
 
 /**
- * Immutable audit trail of device and access events. Powers the customer
- * security timeline and the admin device oversight queue.
+ * Append-only during the customer activity retention window. The retention
+ * worker permanently clears event details after 30 days; the customer security
+ * timeline and admin device oversight queue only need recent activity.
  */
 export const deviceAccessEvents = mysqlTable("device_access_events", {
   id: bigint("id", { mode: "number" }).autoincrement().primaryKey(),
@@ -1514,6 +1519,7 @@ export const deviceAccessEvents = mysqlTable("device_access_events", {
 }, (table) => ({
   userCreatedIdx: index("device_access_events_user_created_idx").on(table.userId, table.createdAt),
   deviceIdx: index("device_access_events_device_idx").on(table.deviceKey),
+  retentionIdx: index("device_access_events_retention_idx").on(table.createdAt),
 }));
 
 export type DeviceAccessEvent = typeof deviceAccessEvents.$inferSelect;

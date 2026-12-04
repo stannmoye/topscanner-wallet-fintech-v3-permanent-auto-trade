@@ -204,6 +204,7 @@ See [`api-keys.schema.sql`](./api-keys.schema.sql). Summary:
 - `api_webhook_deliveries` — id, endpoint_id, event_id, event_type, payload (JSON), status, attempts, response_status, next_attempt_at.
 - `api_idempotency_keys` — key, api_key_id, request_hash, response (JSON), expires_at (unique per key).
 - `api_request_log` — id, api_key_id, method, path, status, latency_ms, request_id, created_at.
+- Customers may permanently delete their own revoked keys immediately. A server cleanup sweep deletes any key still revoked 72 hours after `revoked_at`; active/reactivated keys are excluded.
 
 ## 9. Guardrails
 
@@ -217,7 +218,7 @@ See [`api-keys.schema.sql`](./api-keys.schema.sql). Summary:
 
 ## 10. Rollout
 
-1. Read-only v1 + webhooks + API Access panel (keys, scopes, revocation, docs).
+1. Read-only v1 + webhooks + API Access panel (keys, scopes, revocation, customer deletion and 72-hour revoked-key cleanup, docs).
 2. Publish OpenAPI + hosted docs; generate SDKs.
 3. Add guarded write scopes module-by-module (start with `payouts:write`, then trading/mining).
 4. Add test environment + sandbox data.
