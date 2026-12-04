@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { ARBITRADE_THEMES, normalizeEnabledThemes, type ArbitradeTheme } from "../components/appearance-policy";
 import { canCustomerSelectTheme, resolveCustomerTheme } from "./theme-policy";
 import { trpc } from "@/lib/trpc";
-import { isThemeStorageEventForRole, themeStorageKeyForRole } from "./theme-storage";
+import { isThemeStorageEventForRole, LAST_APPLIED_THEME_STORAGE_KEY, themeStorageKeyForRole } from "./theme-storage";
 
 export { ARBITRADE_THEMES };
 export type { ArbitradeTheme };
@@ -178,6 +178,9 @@ export function ThemeProvider({
     if (!auth.isLoading && !auth.isError && themeIdentityReady && (!isAdmin || adminThemeReady) && switchable && (isAdmin || (policy && customerCanSelect && enabledThemes.includes(effectiveTheme)))) {
       try {
         window.localStorage.setItem(activeThemeStorageKey, effectiveTheme);
+        // Record the resolved theme so the next load can seed the first paint
+        // from it instead of flashing an unrelated fallback theme.
+        window.localStorage.setItem(LAST_APPLIED_THEME_STORAGE_KEY, effectiveTheme);
       } catch {
         // Keep the selected theme active for this session when storage is unavailable.
       }

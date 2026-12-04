@@ -7,6 +7,46 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0" />
     <title>Arbitrade Crypto Opportunity Platform</title>
+    <!--
+      Seed the theme before the stylesheet or React bundle applies so the
+      workspace never flashes an unrelated theme (for example the white
+      "clean-light" theme) while the published policy and session resolve.
+      This mirrors client/src/contexts/theme-storage.ts#readLastKnownTheme;
+      the ThemeProvider revalidates the value against the server policy.
+    -->
+    <script>
+      (function () {
+        try {
+          var themes = ["original", "midnight-premium", "clean-light", "emerald-finance", "aurora-modern", "gold-luxe"];
+          var prefixes = ["arbitrade-theme", "arbitrade-admin-theme-preview"];
+          var chosen = null;
+          var direct = localStorage.getItem("arbitrade-theme-last");
+          if (themes.indexOf(direct) !== -1) {
+            chosen = direct;
+          } else {
+            for (var i = 0; i < localStorage.length; i += 1) {
+              var key = localStorage.key(i);
+              if (!key) continue;
+              var scoped = false;
+              for (var p = 0; p < prefixes.length; p += 1) {
+                if (key === prefixes[p] || key.indexOf(prefixes[p] + ":user:") === 0) { scoped = true; break; }
+              }
+              if (!scoped) continue;
+              var value = localStorage.getItem(key);
+              if (themes.indexOf(value) !== -1) chosen = value;
+            }
+          }
+          var theme = chosen || "original";
+          var root = document.documentElement;
+          root.dataset.arbTheme = theme;
+          if (theme !== "clean-light") root.classList.add("dark"); else root.classList.remove("dark");
+          root.style.colorScheme = theme === "clean-light" ? "light" : "dark";
+        } catch (error) {
+          /* Theme seeding is best-effort; the app still applies the theme after mount. */
+        }
+      })();
+    </script>
+
     <!-- THIS IS THE START OF A COMMENT BLOCK, BLOCK TO BE DELETED: Google Fonts here, example:
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

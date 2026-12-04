@@ -1,3 +1,13 @@
+## 2026-12-05 (main) — Fix theme flicker / stuck white theme on load
+
+- **Cause** — the theme attribute was only applied after React mounted and its async appearance-policy/session queries resolved, and the provider's fallback theme was hardcoded to `clean-light` (white). A brief or failed policy/auth fetch therefore flashed white and could stay white until a refresh re-fetched the policy.
+- **`client/index.html`** — added a pre-paint inline script that seeds `data-arb-theme` (and the `dark` class / `color-scheme`) from the last-known theme before the stylesheet or bundle apply, so the workspace no longer flashes an unrelated theme.
+- **`client/src/contexts/theme-storage.ts`** — added `LAST_APPLIED_THEME_STORAGE_KEY` and `readLastKnownTheme()` to resolve the best-known theme from the last-applied hint, then a role/account-scoped preference, then the fallback.
+- **`client/src/main.tsx`** — `ThemeProvider` now starts from `readLastKnownTheme()` instead of hardcoded `clean-light`, so policy/auth outages fall back to the user's real theme rather than white.
+- **`client/src/contexts/ThemeContext.tsx`** — records the resolved theme to the last-applied key when it applies a settled theme.
+- **Tests** — added `server/theme-bootstrap.contract.test.ts` (seeding precedence + bootstrap-wiring contracts) and updated `server/design-system-contract.test.ts` for the new import.
+- Verification: `pnpm check`, `pnpm test` (2,374 passed, 43 skipped), and `pnpm build` pass.
+
 ## 2026-12-05 (main) — 30-day customer activity retention and responsive customer-rail polish
 
 - **`server/customerDataRetention.ts` / `server/_core/index.ts`** — hard-delete customer sign-in events, stale session metadata, non-blocked stale device rows, device-access details, inbox notifications, and completed recipient-level campaign deliveries after 30 days; run the cleanup once at startup and daily.

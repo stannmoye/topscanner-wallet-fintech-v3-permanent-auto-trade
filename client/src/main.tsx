@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 const App = lazy(() => import("./App"));
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { readLastKnownTheme } from "./contexts/theme-storage";
 import { LanguageProvider } from "./i18n/LanguageProvider";
 import PortalRenderBoundary from "./components/PortalRenderBoundary";
 import "./index.css";
@@ -129,7 +130,7 @@ if (!rootElement) throw new Error("Missing application root element");
 const renderApp = () => createRoot(rootElement).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider defaultTheme="clean-light" switchable>
+      <ThemeProvider defaultTheme={readLastKnownTheme()} switchable>
         <LanguageProvider>
           <PortalRenderBoundary portal="application">
             <Suspense fallback={<div role="status" aria-live="polite">Loading Arbitrade workspace…</div>}>

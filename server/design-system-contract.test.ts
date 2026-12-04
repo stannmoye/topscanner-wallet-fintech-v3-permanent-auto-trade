@@ -204,7 +204,7 @@ describe("ARBITRADE shared design-system contract", () => {
 
 
   it("keeps administrator previews persistent while enforcing customer theme policy", () => {
-    expect(themeContext).toContain('import { isThemeStorageEventForRole, themeStorageKeyForRole } from "./theme-storage"');
+    expect(themeContext).toContain('import { isThemeStorageEventForRole, LAST_APPLIED_THEME_STORAGE_KEY, themeStorageKeyForRole } from "./theme-storage"');
     expect(themeContext).toContain("const storageKey = themeStorageKeyForRole(true, currentUserId);");
     expect(themeContext).toContain("setThemeState(readStoredTheme(defaultTheme, storageKey))");
     expect(themeContext).toContain("if (isAdmin) {\n      setThemeState(nextTheme);\n      return;\n    }");
