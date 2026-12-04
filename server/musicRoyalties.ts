@@ -407,7 +407,11 @@ export async function getMusicRoyaltiesDashboard(userId: number) {
     writtenOffPositions: positions.filter((p) => p.positionStatus === "WRITTEN_OFF").length,
     fundableOpportunities: opportunities.filter((item) => item.fundable).length,
     showsAndConcerts: opportunities.filter((item) => item.musicType === "SHOW_CONCERT" || item.musicType === "FESTIVAL" || item.musicType === "TOUR").length,
-    published: adminOpportunities.length,
+    // Every opportunity served on the desk — administrator dossiers plus the
+    // cited discovery references a customer can invest in — not just the
+    // administrator-published dossiers, so the "Published opportunities" figure
+    // matches what the board actually lists.
+    published: opportunities.length,
     realisedMinor,
     distributedMinor,
   };

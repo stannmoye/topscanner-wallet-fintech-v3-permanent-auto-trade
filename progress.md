@@ -1,3 +1,15 @@
+## 2026-12-05 (main) — Music Royalties: correct "Published opportunities" and add four advanced features
+
+- **`server/musicRoyalties.ts`** — the customer "Published opportunities" figure now counts `opportunities.length` (administrator dossiers plus the cited discovery references a customer can invest in) instead of only the administrator dossiers, so it matches what the board actually lists rather than showing a stale value.
+- **`client/src/components/CustomerMusicRoyalties.tsx`** — added four customer features:
+  - **Royalty income projector** — an outcome table in the invest modal projecting the payout of the entered amount per administrator-modelled outcome (or the single configured multiple), with a probability-weighted expected payout/profit footer. Arithmetic on published multiples only.
+  - **Portfolio performance analytics** — a new "My performance" tab computed only from the customer's own positions: capital deployed, currently held, returned, written off, net gain/loss, return on capital, deployed-by-type/genre spread and settlement outcomes.
+  - **Statements & export** — a per-investor statement CSV (portfolio summary + every position with distributions, outcome and status) via `exportStatement`/`downloadCsvDocument`.
+  - **Watchlist funding alerts** — a `watchAlerts` band surfacing watchlisted opportunities that are closing within 7 days, have reached a funding milestone, or are open; each row jumps to the opportunity on the board.
+- **`client/src/components/music-royalties.css`** — styled the projector, alerts, and performance rows from the portal theme tokens.
+- **`server/music-royalties.contract.test.ts`** — added a contract test asserting the `published: opportunities.length` fix and the four new features (UI markers + styles).
+- Verification: `pnpm check`, `pnpm test` (2,375 passed, 43 skipped), `pnpm build`, and `git diff --check` pass.
+
 ## 2026-12-05 (main) — Fix theme flicker / stuck white theme on load
 
 - **Cause** — the theme attribute was only applied after React mounted and its async appearance-policy/session queries resolved, and the provider's fallback theme was hardcoded to `clean-light` (white). A brief or failed policy/auth fetch therefore flashed white and could stay white until a refresh re-fetched the policy.

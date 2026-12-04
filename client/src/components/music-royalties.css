@@ -421,6 +421,37 @@
 .mr-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--mr-blue-heading), var(--mr-gold)); opacity: 0.9; }
 .mr-bar-row b { color: var(--mr-white); }
 
+/* --------------------------- Portfolio performance --------------------------- */
+.mr-perf-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.8rem; color: var(--mr-muted); }
+.mr-perf-row b { color: var(--mr-white); font-variant-numeric: tabular-nums; }
+
+/* --------------------------- Watchlist alerts --------------------------- */
+.mr-alerts {
+  display: grid; gap: 9px; padding: 12px 14px; border-radius: var(--mr-radius);
+  border: 1px solid color-mix(in srgb, var(--arb-color-warning) 45%, transparent);
+  background: color-mix(in srgb, var(--arb-color-warning) 8%, transparent);
+}
+.mr-alerts-head { display: inline-flex; align-items: center; gap: 7px; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--mr-gold-soft); }
+.mr-alerts-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 6px; border-radius: 999px; font-size: 0.66rem; font-weight: 800; background: color-mix(in srgb, var(--arb-color-warning) 24%, transparent); color: var(--mr-gold-soft); }
+.mr-alerts-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.mr-alert {
+  display: grid; gap: 2px; max-width: 340px; padding: 8px 12px; text-align: left; cursor: pointer;
+  border-radius: 10px; border: 1px solid var(--mr-line); background: var(--mr-surface); color: var(--mr-white);
+}
+.mr-alert:hover { border-color: var(--mr-gold); }
+.mr-alert-label { font-size: 0.8rem; font-weight: 700; color: var(--mr-white); }
+.mr-alert-detail { font-size: 0.7rem; color: var(--mr-muted); }
+
+/* --------------------------- Income projector --------------------------- */
+.mr-projector {
+  display: grid; gap: 8px; padding: 12px; border-radius: var(--mr-radius);
+  border: 1px solid var(--mr-line); background: var(--mr-well);
+}
+.mr-projector-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mr-projector-head small { font-size: 0.68rem; color: var(--mr-muted); }
+.mr-projector-table { border: 1px solid var(--mr-line-soft); border-radius: 9px; overflow: hidden; background: transparent; }
+.mr-projector-table tfoot td { font-weight: 750; color: var(--mr-gold-soft); border-bottom: 0; border-top: 1px solid var(--mr-line); }
+
 /* -------------------------------- Modal -------------------------------- */
 .mr-modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 18px; background: color-mix(in srgb, var(--arb-color-canvas) 72%, transparent); backdrop-filter: blur(2px); }
 .mr-modal-card {

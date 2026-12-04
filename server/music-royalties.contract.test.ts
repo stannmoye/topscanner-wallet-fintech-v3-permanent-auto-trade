@@ -361,4 +361,43 @@ describe("Music Royalties desk", () => {
     expect(styles).toContain(".mr-econ-panel--modal");
     expect(styles).toContain(".mr-econ-delay");
   });
+
+  it("counts Published opportunities as everything the board lists, and adds the projector, portfolio analytics, statement export and watchlist alerts", () => {
+    // The customer "Published opportunities" figure counts every opportunity the
+    // board actually lists — administrator dossiers plus the cited discovery
+    // references a customer can invest in — so it can never read a stale zero
+    // while the board shows investable rows.
+    expect(serverDesk).toContain("published: opportunities.length");
+    expect(serverDesk).not.toContain("published: adminOpportunities.length");
+
+    // Royalty income projector: the payout of the entered amount per modelled
+    // outcome, plus the probability-weighted expectation at settlement.
+    expect(customerUi).toContain("function payoutRows(");
+    expect(customerUi).toContain("mr-projector");
+    expect(customerUi).toContain("Royalty income projector");
+    expect(customerUi).toContain("Probability-weighted expected payout");
+
+    // Portfolio performance analytics: a dedicated tab computed only from the
+    // customer's own positions.
+    expect(customerUi).toContain('tab === "performance"');
+    expect(customerUi).toContain("const performance = useMemo(");
+    expect(customerUi).toContain("Deployed by type");
+    expect(customerUi).toContain("Return on capital");
+
+    // Statements & export: a per-investor statement download.
+    expect(customerUi).toContain("const exportStatement = () =>");
+    expect(customerUi).toContain("Music Royalties investor statement");
+    expect(customerUi).toContain("Download statement");
+
+    // Watchlist funding alerts derived from the live desk: closing soon,
+    // milestone reached, or open for investment.
+    expect(customerUi).toContain("const watchAlerts = useMemo(");
+    expect(customerUi).toContain("mr-alerts");
+    expect(customerUi).toContain("Watchlist alerts");
+
+    // The new surfaces are styled from the portal theme tokens.
+    expect(styles).toContain(".mr-projector");
+    expect(styles).toContain(".mr-alerts");
+    expect(styles).toContain(".mr-perf-row");
+  });
 });

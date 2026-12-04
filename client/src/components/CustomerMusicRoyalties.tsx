@@ -29,6 +29,7 @@ import {
   type MusicOpportunity,
   type MusicRiskGrade,
   type MusicRoyaltiesSource,
+  type MusicScenario,
 } from "@shared/music-royalties-catalogue";
 import { currencyMinorToUsdMinor, type DeskEconomics } from "@shared/investment-economics";
 import "./music-royalties.css";
@@ -203,12 +204,15 @@ function daysLabel(days: number | null | undefined) {
   return `Closed ${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} ago`;
 }
 
-function downloadCsv(filename: string, header: string[], rows: (string | number | null | undefined)[][]) {
-  const escape = (value: string | number | null | undefined) => {
-    const text = value === null || value === undefined ? "" : String(value);
-    return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  };
-  const csv = [header, ...rows].map((row) => row.map(escape).join(",")).join("\n");
+/** Escape one CSV field, quoting only when it contains a comma, quote or newline. */
+function csvEscape(value: string | number | null | undefined) {
+  const text = value === null || value === undefined ? "" : String(value);
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/** Download an arbitrary set of CSV rows (already including any header rows). */
+function downloadCsvDocument(filename: string, rows: (string | number | null | undefined)[][]) {
+  const csv = rows.map((row) => row.map(csvEscape).join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -216,6 +220,10 @@ function downloadCsv(filename: string, header: string[], rows: (string | number 
   link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+function downloadCsv(filename: string, header: string[], rows: (string | number | null | undefined)[][]) {
+  downloadCsvDocument(filename, [header, ...rows]);
 }
 
 const riskTone = (grade: MusicRiskGrade | null) => (grade ? grade.toLowerCase() : "unrated");
@@ -233,7 +241,29 @@ function loadWatchlist(): string[] {
   } catch { return []; }
 }
 
-type PurchaseTarget = { id: string; name: string; expectedMultipleBps: number | null; economics?: DeskEconomics | null };
+type PurchaseTarget = { id: string; name: string; expectedMultipleBps: number | null; economics?: DeskEconomics | null; scenarios?: MusicScenario[] };
+
+/**
+ * Project an investment's payout at the entered amount. When the opportunity
+ * carries administrator-modelled outcome scenarios each is shown with its
+ * probability; otherwise the single configured multiple is projected alone. The
+ * figures are arithmetic on the published multiples — never a fabricated return.
+ */
+function payoutRows(amountMinor: number, scenarios: MusicScenario[] | undefined, multipleBps: number | null | undefined, profitBps: number | null | undefined) {
+  if (scenarios && scenarios.length) {
+    return scenarios.map((scenario) => {
+      const payoutMinor = Math.round((amountMinor * scenario.funderMultipleBps) / 10_000);
+      return {
+        key: scenario.outcome, label: scenario.label, probabilityBps: scenario.probabilityBps,
+        multipleBps: scenario.funderMultipleBps, payoutMinor, profitMinor: payoutMinor - amountMinor,
+      };
+    });
+  }
+  const resolved = multipleBps ?? (profitBps !== null && profitBps !== undefined ? 10_000 + profitBps : null);
+  if (resolved === null || resolved === undefined) return [];
+  const payoutMinor = Math.round((amountMinor * resolved) / 10_000);
+  return [{ key: "EXPECTED", label: "Expected at settlement", probabilityBps: 10_000, multipleBps: resolved, payoutMinor, profitMinor: payoutMinor - amountMinor }];
+}
 
 /**
  * Customer desk for Music Royalties. This desk is music-only and every listed
@@ -257,7 +287,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
   });
   const utils = trpc.useUtils();
 
-  const [tab, setTab] = useState<"reel" | "live" | "positions" | "timeline" | "analytics">("reel");
+  const [tab, setTab] = useState<"reel" | "live" | "positions" | "performance" | "timeline" | "analytics">("reel");
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState("ALL");
   const [type, setType] = useState("ALL");
@@ -377,6 +407,63 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
   const analytics = useMemo(() => buildMusicAnalytics(opportunities), [opportunities]);
   const maxTypeCount = Math.max(1, ...analytics.byType.map((bucket) => bucket.count));
 
+  // Customer-level portfolio performance, computed only from the customer's own
+  // positions: capital deployed, what is still held, what has been returned
+  // (distributions plus realised payouts), what was written off, and the spread
+  // of the live book across type and genre.
+  const performance = useMemo(() => {
+    const add = (map: Map<string, { label: string; count: number; committedMinor: number }>, label: string, amount: number) => {
+      const current = map.get(label) ?? { label, count: 0, committedMinor: 0 };
+      current.count += 1;
+      current.committedMinor += amount;
+      map.set(label, current);
+    };
+    const typeMap = new Map<string, { label: string; count: number; committedMinor: number }>();
+    const genreMap = new Map<string, { label: string; count: number; committedMinor: number }>();
+    let capitalDeployedMinor = 0;
+    let heldMinor = 0;
+    let distributedMinor = 0;
+    let realisedMinor = 0;
+    let writtenOffMinor = 0;
+    let settledPositions = 0;
+    let writtenOffPositions = 0;
+    for (const position of positions) {
+      const amount = Number(position.amountMinor || 0);
+      capitalDeployedMinor += amount;
+      distributedMinor += Number(position.distributedMinor || 0);
+      realisedMinor += Number(position.realisedMinor || 0);
+      if (position.positionStatus === "ACTIVE") heldMinor += amount;
+      if (position.positionStatus === "WRITTEN_OFF") { writtenOffMinor += amount; writtenOffPositions += 1; }
+      if (position.positionStatus === "SETTLED") settledPositions += 1;
+      if (position.musicType) add(typeMap, musicTypeLabel(position.musicType), amount);
+      if (position.genre) add(genreMap, genreLabel(position.genre), amount);
+    }
+    const returnedMinor = distributedMinor + realisedMinor;
+    const netMinor = returnedMinor - writtenOffMinor;
+    const returnBps = capitalDeployedMinor > 0 ? Math.round((netMinor * 10_000) / capitalDeployedMinor) : null;
+    const toBuckets = (map: typeof typeMap) => [...map.values()].sort((a, b) => b.committedMinor - a.committedMinor);
+    return { capitalDeployedMinor, heldMinor, distributedMinor, realisedMinor, writtenOffMinor, returnedMinor, netMinor, returnBps, settledPositions, writtenOffPositions, byType: toBuckets(typeMap), byGenre: toBuckets(genreMap) };
+  }, [positions]);
+
+  // Watchlist funding alerts: surface watchlisted opportunities that are open,
+  // nearing their deadline, or have reached a funding milestone. Purely derived
+  // from the live desk data — no fabricated alert is ever raised.
+  const watchAlerts = useMemo(() => {
+    const alerts: { id: string; label: string; detail: string; targetId: string }[] = [];
+    for (const item of opportunities) {
+      if (!watchlist.includes(item.id)) continue;
+      const reached = Array.isArray(item.milestones) && item.milestones.some((milestone) => milestone.status === "REACHED");
+      if (item.fundable && item.remainingDays !== null && item.remainingDays !== undefined && item.remainingDays >= 0 && item.remainingDays <= 7) {
+        alerts.push({ id: `${item.id}:closing`, label: `${item.flag} ${item.title}`, detail: `Watchlisted and ${daysLabel(item.remainingDays)}.`, targetId: item.id });
+      } else if (reached) {
+        alerts.push({ id: `${item.id}:milestone`, label: `${item.flag} ${item.title}`, detail: "A funding milestone was reached — escrow released.", targetId: item.id });
+      } else if (item.fundable) {
+        alerts.push({ id: `${item.id}:open`, label: `${item.flag} ${item.title}`, detail: "Watchlisted opportunity is open for investment.", targetId: item.id });
+      }
+    }
+    return alerts;
+  }, [opportunities, watchlist]);
+
   const toggleWatch = (id: string) => setWatchlist((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
   const clearFilters = () => { setGenre("ALL"); setType("ALL"); setStatus("ALL"); setStage("ALL"); setRiskGrade("ALL"); setTerritory("ALL"); setFundableOnly(false); setWatchlistOnly(false); setQuery(""); };
 
@@ -437,9 +524,50 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
     ]),
   );
 
+  // Per-investor statement: a portfolio summary followed by every position with
+  // its distributions, settlement outcome and status. Assembled from the same
+  // records the desk renders — nothing is recomputed beyond summing them.
+  const exportStatement = () => {
+    const generatedAt = new Date().toISOString();
+    downloadCsvDocument(`music-royalties-statement-${generatedAt.slice(0, 10)}.csv`, [
+      ["Music Royalties investor statement"],
+      ["Generated", generatedAt],
+      ["Settlement currency", settlement],
+      ["Positions", positions.length],
+      [],
+      ["Portfolio summary"],
+      ["Capital deployed (minor)", performance.capitalDeployedMinor],
+      ["Currently held (minor)", performance.heldMinor],
+      ["Distributions credited (minor)", performance.distributedMinor],
+      ["Realised payouts (minor)", performance.realisedMinor],
+      ["Returned total (minor)", performance.returnedMinor],
+      ["Written off (minor)", performance.writtenOffMinor],
+      ["Net gain / loss (minor)", performance.netMinor],
+      ["Return on capital", performance.returnBps !== null ? `${(performance.returnBps / 100).toFixed(2)}%` : ""],
+      ["Settled positions", performance.settledPositions],
+      ["Written-off positions", performance.writtenOffPositions],
+      [],
+      ["Positions"],
+      ["Position", "Opportunity", "Type", "Genre", "Amount (minor)", "Currency", "Funding", "Expected multiple (bps)", "Outcome", "Distributed (minor)", "Realised (minor)", "Opened", "Status"],
+      ...positions.map((position) => [
+        position.positionCode, position.instrumentName, position.musicType ? musicTypeLabel(position.musicType) : "",
+        position.genre ? genreLabel(position.genre) : "", position.amountMinor, position.currency, position.fundingSource || "",
+        position.expectedMultipleBps ?? "", position.outcome || "", position.distributedMinor ?? "", position.realisedMinor ?? "",
+        formatDate(position.openedAt), position.positionStatus,
+      ]),
+    ]);
+  };
+
   const sources: MusicRoyaltiesSource[] = (market.data?.sources as MusicRoyaltiesSource[]) || fallbackSources || [];
   const fetchedAt = market.data?.fetchedAt;
   const degraded = !!market.data?.degraded;
+
+  // Royalty income projector: the payout of the amount currently entered, per
+  // administrator-modelled outcome (or the single configured multiple), plus the
+  // probability-weighted expectation. Derived only from published multiples.
+  const projection = target ? payoutRows(amount, target.scenarios, target.expectedMultipleBps, target.economics?.profitBps) : [];
+  const projectedExpectedMinor = projection.reduce((sum, row) => sum + Math.round((row.payoutMinor * row.probabilityBps) / 10_000), 0);
+  const projectedExpectedProfitMinor = projectedExpectedMinor - amount;
 
   const renderCard = (item: MusicOpportunity, rank: number, media?: string) => {
     const watched = watchlist.includes(item.id);
@@ -528,7 +656,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
       </div>
       <div className="mr-card-foot">
         <button type="button" className="mr-link" onClick={() => setOpenId(open ? null : item.id)} aria-expanded={open}>{open ? "Hide details" : "View details"} <ChevronDown size={14} style={{ transform: open ? "rotate(180deg)" : "none" }}/></button>
-        <button type="button" className="mr-btn mr-btn--invest" onClick={() => openPurchase({ id: item.id, name: item.title, expectedMultipleBps: item.expectedMultipleBps, economics: view.econ }, usdSeed(view.ticketMinMinor, view.currency))}>
+        <button type="button" className="mr-btn mr-btn--invest" onClick={() => openPurchase({ id: item.id, name: item.title, expectedMultipleBps: item.expectedMultipleBps, economics: view.econ, scenarios: item.scenarios }, usdSeed(view.ticketMinMinor, view.currency))}>
           <Coins size={14}/> Invest now
         </button>
       </div>
@@ -581,10 +709,21 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
     {storeWarning && <div className="mr-notice" role="status"><AlertTriangle size={16}/><div>{storeWarning}</div></div>}
     {message && !target && <div className="mr-notice is-error" role="alert"><AlertTriangle size={16}/><div>{message}</div></div>}
 
+    {watchAlerts.length > 0 && <div className="mr-alerts" role="status" aria-label="Watchlist funding alerts">
+      <div className="mr-alerts-head"><Star size={13}/> <strong>Watchlist alerts</strong> <span className="mr-alerts-count">{watchAlerts.length}</span></div>
+      <div className="mr-alerts-list">
+        {watchAlerts.slice(0, 6).map((alert) => <button type="button" key={alert.id} className="mr-alert" onClick={() => { setTab("reel"); setWatchlistOnly(true); setOpenId(alert.targetId); }}>
+          <span className="mr-alert-label">{alert.label}</span>
+          <span className="mr-alert-detail">{alert.detail}</span>
+        </button>)}
+      </div>
+    </div>}
+
     <nav className="mr-tabs" aria-label="Music Royalties workspace">
       <button type="button" className={`mr-tab${tab === "reel" ? " is-active" : ""}`} onClick={() => setTab("reel")}><Layers3 size={14}/> Opportunity board <span className="mr-tab-count">{opportunities.length}</span></button>
       <button type="button" className={`mr-tab${tab === "live" ? " is-active" : ""}`} onClick={() => setTab("live")}><Mic2 size={14}/> Live stage <span className="mr-tab-count">{liveReel.length}</span></button>
       <button type="button" className={`mr-tab${tab === "positions" ? " is-active" : ""}`} onClick={() => setTab("positions")}><Coins size={14}/> My investments <span className="mr-tab-count">{positions.length}</span></button>
+      <button type="button" className={`mr-tab${tab === "performance" ? " is-active" : ""}`} onClick={() => setTab("performance")}><TrendingUp size={14}/> My performance</button>
       <button type="button" className={`mr-tab${tab === "timeline" ? " is-active" : ""}`} onClick={() => setTab("timeline")}><CalendarClock size={14}/> Calendar <span className="mr-tab-count">{fundable.length}</span></button>
       <button type="button" className={`mr-tab${tab === "analytics" ? " is-active" : ""}`} onClick={() => setTab("analytics")}><TrendingUp size={14}/> Desk analytics</button>
     </nav>
@@ -683,6 +822,53 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
       </div>}
     </section>}
 
+    {tab === "performance" && <section className="mr-section" aria-label="Your portfolio performance">
+      <div className="mr-section-head">
+        <div><span className="mr-eyebrow mr-eyebrow--gold">Portfolio performance</span><h2>How your music book is doing</h2><p>Computed only from your own positions on this desk: capital deployed, what is still held, distributions credited, realised settlement payouts and what was written off — with the spread of the book across type and genre. Nothing is forecast or inferred beyond these records.</p></div>
+        <div className="mr-toolbar-actions">
+          <button type="button" className="mr-btn mr-btn--ghost mr-btn--sm" onClick={exportStatement} disabled={!positions.length}><Download size={13}/> Download statement</button>
+        </div>
+      </div>
+      {!positions.length
+        ? <div className="mr-empty"><TrendingUp size={16}/> No positions yet — your portfolio performance appears once you have invested in a music opportunity.</div>
+        : <div className="mr-analytics">
+            <div className="mr-analytics-card mr-analytics-split">
+              <div className="mr-analytics-stat"><b>{fmtMinor(performance.capitalDeployedMinor)}</b><span>Capital deployed</span></div>
+              <div className="mr-analytics-stat"><b>{fmtMinor(performance.heldMinor)}</b><span>Currently held</span></div>
+              <div className="mr-analytics-stat mr-analytics-stat--green"><b>{fmtMinor(performance.returnedMinor)}</b><span>Returned to you</span></div>
+              <div className="mr-analytics-stat mr-analytics-stat--red"><b>{fmtMinor(performance.writtenOffMinor)}</b><span>Written off</span></div>
+              <div className="mr-analytics-stat"><b className={performance.netMinor >= 0 ? "mr-profit" : "mr-bad"}>{performance.netMinor >= 0 ? "+" : ""}{fmtMinor(performance.netMinor)}</b><span>Net gain / loss</span></div>
+              <div className="mr-analytics-stat"><b className={performance.returnBps === null ? "" : performance.returnBps >= 0 ? "mr-profit" : "mr-bad"}>{performance.returnBps !== null ? `${performance.returnBps >= 0 ? "+" : ""}${fmtPercent(performance.returnBps)}` : "—"}</b><span>Return on capital</span></div>
+            </div>
+
+            <div className="mr-analytics-grid">
+              <div className="mr-analytics-card"><h3>Deployed by type</h3>
+                {!performance.byType.length && <p className="mr-card-meta">No typed positions yet.</p>}
+                {performance.byType.map((bucket) => <div className="mr-bar-row" key={bucket.label}>
+                  <span>{bucket.label}</span>
+                  <div className="mr-bar-track"><div className="mr-bar-fill" style={{ width: `${Math.round((bucket.committedMinor * 100) / Math.max(1, performance.byType[0].committedMinor))}%` }} /></div>
+                  <b className="mr-mono">{fmtMinor(bucket.committedMinor)}</b>
+                </div>)}
+              </div>
+              <div className="mr-analytics-card"><h3>Deployed by genre</h3>
+                {!performance.byGenre.length && <p className="mr-card-meta">No genre-labelled positions yet.</p>}
+                {performance.byGenre.map((bucket) => <div className="mr-bar-row" key={bucket.label}>
+                  <span>{bucket.label}</span>
+                  <div className="mr-bar-track"><div className="mr-bar-fill" style={{ width: `${Math.round((bucket.committedMinor * 100) / Math.max(1, performance.byGenre[0].committedMinor))}%` }} /></div>
+                  <b className="mr-mono">{fmtMinor(bucket.committedMinor)}</b>
+                </div>)}
+              </div>
+              <div className="mr-analytics-card"><h3>Settlement outcomes</h3>
+                <div className="mr-perf-row"><span>Distributions credited</span><b>{fmtMinor(performance.distributedMinor)}</b></div>
+                <div className="mr-perf-row"><span>Realised payouts</span><b>{fmtMinor(performance.realisedMinor)}</b></div>
+                <div className="mr-perf-row"><span>Settled positions</span><b>{performance.settledPositions}</b></div>
+                <div className="mr-perf-row"><span>Written-off positions</span><b>{performance.writtenOffPositions}</b></div>
+                <div className="mr-perf-row"><span>Open (held) positions</span><b>{positions.length - performance.settledPositions - performance.writtenOffPositions}</b></div>
+              </div>
+            </div>
+          </div>}
+    </section>}
+
     {tab === "timeline" && <section className="mr-section" aria-label="Music calendar">
       <div className="mr-section-head"><div><span className="mr-eyebrow mr-eyebrow--gold">Calendar</span><h2>Event dates &amp; funding deadlines</h2><p>Shows, concerts, tours and releases with their event dates, alongside the funding deadline for each open opportunity. A deadline is never moved once an investment is committed.</p></div></div>
       {!fundable.length && <div className="mr-empty"><CalendarClock size={16}/> No open opportunities yet. The calendar fills as administrators publish music opportunities with sourced economics.</div>}
@@ -702,7 +888,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
             {view.profitBps !== null ? <span className="mr-chip mr-chip--profit">+{fmtPercent(view.profitBps)}</span> : null}
             <span className="mr-chip">{daysLabel(item.remainingDays)}</span>
           </div>
-          <button type="button" className="mr-btn mr-btn--invest mr-btn--sm" onClick={() => openPurchase({ id: item.id, name: item.title, expectedMultipleBps: item.expectedMultipleBps, economics: view.econ }, usdSeed(view.ticketMinMinor, view.currency))}><Coins size={13}/> Invest</button>
+          <button type="button" className="mr-btn mr-btn--invest mr-btn--sm" onClick={() => openPurchase({ id: item.id, name: item.title, expectedMultipleBps: item.expectedMultipleBps, economics: view.econ, scenarios: item.scenarios }, usdSeed(view.ticketMinMinor, view.currency))}><Coins size={13}/> Invest</button>
         </div>;
         })}
       </div>
@@ -802,6 +988,30 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
             <input type="number" min="1" step="100" value={(amount / 100).toString()} onChange={(e) => setAmount(Math.round((Number(e.target.value) || 0) * 100))} />
             <small>Your wallet will be debited on submit. You can pay from the {settlement} wallet, any single wallet, or all wallets combined.</small>
           </div>
+
+          {amount > 0 && projection.length > 0 && <div className="mr-projector" aria-label="Royalty income projector">
+            <div className="mr-projector-head">
+              <span className="mr-eyebrow">Royalty income projector</span>
+              <small>Payout at {fmtMinor(amount)} — arithmetic on the published multiples, not a forecast.</small>
+            </div>
+            <table className="mr-table mr-projector-table">
+              <thead><tr><th>Outcome</th><th>Probability</th><th>Multiple</th><th>Payout</th><th>Profit</th></tr></thead>
+              <tbody>
+                {projection.map((row) => <tr key={row.key}>
+                  <td>{row.label}</td>
+                  <td>{fmtPercent(row.probabilityBps)}</td>
+                  <td>{fmtMultiple(row.multipleBps)}</td>
+                  <td>{fmtMinor(row.payoutMinor)}</td>
+                  <td className={row.profitMinor >= 0 ? "mr-profit" : "mr-bad"}>{row.profitMinor >= 0 ? "+" : ""}{fmtMinor(row.profitMinor)}</td>
+                </tr>)}
+              </tbody>
+              <tfoot><tr>
+                <td colSpan={3}>Probability-weighted expected payout</td>
+                <td>{fmtMinor(projectedExpectedMinor)}</td>
+                <td className={projectedExpectedProfitMinor >= 0 ? "mr-profit" : "mr-bad"}>{projectedExpectedProfitMinor >= 0 ? "+" : ""}{fmtMinor(projectedExpectedProfitMinor)}</td>
+              </tr></tfoot>
+            </table>
+          </div>}
 
           <div>
             <span className="mr-eyebrow">Pay from</span>
