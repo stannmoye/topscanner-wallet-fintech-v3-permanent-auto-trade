@@ -82,6 +82,10 @@ const migrationFiles = [
   // Per-customer API access policy (enable/disable, default rate limit, scope
   // ceiling). Idempotent/additive (CREATE TABLE IF NOT EXISTS).
   "0121_customer_api_settings.sql",
+  // Administrator "Publish" command centre — customer-facing information pages,
+  // their versioned blocks/theme and the append-only content audit trail.
+  // Idempotent/additive (CREATE TABLE IF NOT EXISTS), safe to replay.
+  "0141_content_publishing.sql",
   // 0101/0102 are canonical Drizzle-journal migrations. They must not be
   // replayed by this legacy portal tracker after guarded-main-migrate.
 ];
@@ -92,6 +96,7 @@ const targetTables = [
   "kyc_settings", "kyc_profiles", "password_reset_tokens", "admin_email_messages",
   "mining_economics_versions", "mining_packages", "mining_customer_packages", "payout_requests", "customer_totp_authenticators",
   "privacy_policy_versions", "privacy_requests", "privacy_request_events", "privacy_audit_events",
+  "content_pages", "content_page_versions", "content_audit_events",
 ];
 const baselineReviewed = process.argv.includes("--baseline-reviewed");
 let url;

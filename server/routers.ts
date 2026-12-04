@@ -72,6 +72,8 @@ import { isValidSupportAttachmentStorageKey } from "./_core/attachmentPolicy";
 import { invalidateUserSessions } from "./authSessions";
 import { getLocalSessionFromRequest, createLocalSession, passwordHash, verifyPassword } from "./_core/localAuth";
 import * as privacyService from "./privacy";
+import * as publishingService from "./publishing";
+import type { ContentCollectionKey, SaveContentPageInput } from "@shared/publishing";
 import { adminRestoreDevice, blockDevice, getDeviceOversightSummary, listBlockedDevicesForAdmin, listDeviceEvents, listDevicesForAdmin, listTrustedDevices, renameDevice } from "./trusted-devices";
 import { localIdentityService } from "./_core/localIdentityService";
 import { createHeartbeatJob, deleteHeartbeatJob, listHeartbeatJobs, updateHeartbeatJob } from "./_core/heartbeat";
@@ -678,6 +680,28 @@ const lenderReserveFieldsSchema = {
 };
 const createLenderReserveSchema = z.object(lenderReserveFieldsSchema);
 const updateLenderReserveSchema = z.object({ reserveId: z.string().trim().min(1).max(80), ...lenderReserveFieldsSchema });
+
+// The Publish command centre saves a whole page document in a single request.
+// The nested block/theme payloads are re-validated and sanitised by the
+// publishing service, so the transport schema stays deliberately permissive
+// for those two trees and strict about every scalar field.
+const saveContentPageInput = z.object({
+  pageId: z.number().int().positive().optional(),
+  collection: z.string().trim().min(1).max(40),
+  slug: z.string().trim().max(96),
+  title: z.string().trim().min(1).max(200),
+  summary: z.string().max(500).optional().default(""),
+  parentId: z.number().int().positive().nullable().optional().default(null),
+  icon: z.string().max(40).optional().default(""),
+  showInMenu: z.boolean().optional().default(true),
+  blocks: z.array(z.unknown()).max(400).optional().default([]),
+  theme: z.unknown().optional(),
+  htmlContent: z.string().max(60000).optional().default(""),
+  seoTitle: z.string().max(200).optional().default(""),
+  seoDescription: z.string().max(320).optional().default(""),
+  publish: z.boolean().optional(),
+  reviewAcknowledged: z.boolean().optional(),
+}).strict();
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -2561,6 +2585,57 @@ export const appRouter = router({
     generateBulk: adminProcedure
       .input(bonusBulkInput)
       .mutation(({ ctx, input }) => generateAdminBulkBonuses(ctx.user.id, input)),
+  }),
+
+  // The Publish command centre. It owns the content behind every customer-drawer
+  // information menu (White Paper, Roadmap, Research, Knowledge Base,
+  // Documentation, FAQs, Trading Guide, Risk Disclosure, Legal Documents and News
+  // & Updates). Each menu is its own administrator page with its own sub-pages;
+  // customers only ever read the individually published version of a page.
+  publish: router({
+    adminState: adminProcedure
+      .input(z.object({ collection: z.string().trim().min(1).max(40) }).strict())
+      .query(({ input }) => publishingService.listAdminContentState(input.collection as ContentCollectionKey)),
+    adminPage: adminProcedure
+      .input(z.object({ pageId: z.number().int().positive() }).strict())
+      .query(({ input }) => publishingService.getAdminContentPage(input.pageId)),
+    saveDraft: adminProcedure
+      .input(saveContentPageInput)
+      .mutation(({ ctx, input }) => publishingService.saveContentPageDraft(ctx.user.id, input as unknown as SaveContentPageInput)),
+    publishPage: adminProcedure
+      .input(z.object({ pageId: z.number().int().positive(), reviewAcknowledged: z.literal(true) }).strict())
+      .mutation(({ ctx, input }) => publishingService.publishContentPage(ctx.user.id, input.pageId, input.reviewAcknowledged)),
+    unpublishPage: adminProcedure
+      .input(z.object({ pageId: z.number().int().positive() }).strict())
+      .mutation(({ ctx, input }) => publishingService.unpublishContentPage(ctx.user.id, input.pageId)),
+    deletePage: adminProcedure
+      .input(z.object({ pageId: z.number().int().positive() }).strict())
+      .mutation(({ ctx, input }) => publishingService.deleteContentPage(ctx.user.id, input.pageId)),
+    reorderPages: adminProcedure
+      .input(z.object({
+        collection: z.string().trim().min(1).max(40),
+        order: z.array(z.object({
+          id: z.number().int().positive(),
+          parentId: z.number().int().positive().nullable(),
+          sortOrder: z.number().int(),
+        })).max(500),
+      }).strict())
+      .mutation(({ ctx, input }) => publishingService.reorderContentPages(ctx.user.id, input.collection as ContentCollectionKey, input.order)),
+    audit: adminProcedure
+      .input(z.object({ collection: z.string().trim().max(40).optional() }).strict().optional())
+      .query(({ input }) => publishingService.listContentAudit(input?.collection as ContentCollectionKey | undefined)),
+    customerCollection: protectedProcedure
+      .input(z.object({ collection: z.string().trim().min(1).max(40) }).strict())
+      .query(({ ctx, input }) => {
+        if (ctx.user.role !== "user") throw new TRPCError({ code: "FORBIDDEN", message: "Customer information pages require a customer account." });
+        return publishingService.getCustomerContentCollection(input.collection as ContentCollectionKey);
+      }),
+    customerPage: protectedProcedure
+      .input(z.object({ collection: z.string().trim().min(1).max(40), slug: z.string().trim().min(1).max(96) }).strict())
+      .query(({ ctx, input }) => {
+        if (ctx.user.role !== "user") throw new TRPCError({ code: "FORBIDDEN", message: "Customer information pages require a customer account." });
+        return publishingService.getCustomerContentPage(input.collection as ContentCollectionKey, input.slug);
+      }),
   }),
 
   // TODO: add feature routers here, e.g.

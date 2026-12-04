@@ -1964,3 +1964,83 @@ export const bonusRedemptions = mysqlTable("bonus_redemptions", {
 
 export type BonusRedemptionRow = typeof bonusRedemptions.$inferSelect;
 export type InsertBonusRedemptionRow = typeof bonusRedemptions.$inferInsert;
+
+/**
+ * Administrator "Publish" command centre.
+ *
+ * `contentPages` holds the identity, customer-drawer placement (collection),
+ * tree structure (parentId/sortOrder) and high-level status of every
+ * customer-facing information page and sub-page. `contentPageVersions` holds
+ * the immutable, versioned body of a page (typed blocks, theme and optional raw
+ * HTML); exactly one version per page may be `published`, with one mutable
+ * `draft`. `contentAuditEvents` is the append-only administrator audit trail.
+ */
+export const contentPages = mysqlTable("content_pages", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Customer-drawer collection the page belongs to (whitepaper, roadmap, ...). */
+  collection: varchar("collection", { length: 40 }).notNull(),
+  /** URL-safe key, unique within a collection. */
+  slug: varchar("slug", { length: 96 }).notNull(),
+  title: varchar("title", { length: 200 }).notNull(),
+  /** Parent page for a sub-page, or null for a collection top-level page. */
+  parentId: int("parentId"),
+  sortOrder: int("sortOrder").notNull().default(0),
+  /** Optional lucide icon name shown in the customer sub-page navigation. */
+  icon: varchar("icon", { length: 40 }).notNull().default(""),
+  showInMenu: boolean("showInMenu").notNull().default(true),
+  status: mysqlEnum("status", ["draft", "published"]).notNull().default("draft"),
+  /** Version row currently served to customers when the page is published. */
+  currentVersionId: int("currentVersionId"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  collectionSlugUnique: uniqueIndex("content_pages_collection_slug_unique").on(table.collection, table.slug),
+  collectionOrderIdx: index("content_pages_collection_order_idx").on(table.collection, table.parentId, table.sortOrder),
+}));
+
+export type ContentPageRow = typeof contentPages.$inferSelect;
+export type InsertContentPageRow = typeof contentPages.$inferInsert;
+
+export const contentPageVersions = mysqlTable("content_page_versions", {
+  id: int("id").autoincrement().primaryKey(),
+  pageId: int("pageId").notNull(),
+  versionLabel: varchar("versionLabel", { length: 40 }).notNull(),
+  status: mysqlEnum("status", ["draft", "published", "archived"]).notNull().default("draft"),
+  title: varchar("title", { length: 200 }).notNull(),
+  summary: text("summary"),
+  /** JSON array of typed content blocks (the page builder). */
+  blocksJson: longtext("blocksJson").notNull(),
+  /** JSON page theme (colours, font, width). */
+  themeJson: text("themeJson").notNull(),
+  /** Optional raw HTML override; when present it replaces the rendered blocks. */
+  htmlContent: longtext("htmlContent"),
+  seoTitle: varchar("seoTitle", { length: 200 }).notNull().default(""),
+  seoDescription: text("seoDescription"),
+  createdBy: int("createdBy"),
+  publishedBy: int("publishedBy"),
+  publishedAt: timestamp("publishedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  pageStatusIdx: index("content_page_versions_page_status_idx").on(table.pageId, table.status),
+}));
+
+export type ContentPageVersionRow = typeof contentPageVersions.$inferSelect;
+export type InsertContentPageVersionRow = typeof contentPageVersions.$inferInsert;
+
+export const contentAuditEvents = mysqlTable("content_audit_events", {
+  id: int("id").autoincrement().primaryKey(),
+  actorUserId: int("actorUserId"),
+  action: varchar("action", { length: 80 }).notNull(),
+  collection: varchar("collection", { length: 40 }),
+  pageId: int("pageId"),
+  entityId: varchar("entityId", { length: 80 }),
+  metadataJson: text("metadataJson"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  actionIdx: index("content_audit_events_action_idx").on(table.collection, table.createdAt),
+}));
+
+export type ContentAuditEventRow = typeof contentAuditEvents.$inferSelect;
+export type InsertContentAuditEventRow = typeof contentAuditEvents.$inferInsert;
