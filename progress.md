@@ -1,3 +1,34 @@
+## 2026-12-04 (main) — Transaction console: real-data feed, mining rewards, execution report
+
+The owner asked for the customer transaction console to show **only real data** as
+trades and desk transactions execute — including **mining rewards** — with no
+"ledger"/"test"/"simulation" wording, and a more advanced report design.
+
+- **`server/transactionConsole.ts`** — `listTransactionConsoleEvents` now merges
+  the authenticated customer's real, settled rows from `mining_reward_events`
+  into the feed (id-namespaced with a `1_000_000_000` offset, `MINING_REWARD`
+  event type). Mining accrual runs in the background worker with no browser
+  session, so the console reads the durable reward records rather than trying to
+  write a session event. Every row remains a persisted operation; the pulse that
+  previously produced generated activity is still disabled
+  (`return { inserted: false, paused: false };`).
+- **`server/routers.ts`** — reworded the customer-visible console messages that
+  said funds moved "through the wallet ledger" / "authoritative ledger" to
+  "from the available balance" / "your account"; removed "no ledger debit
+  occurred". Internal `console.error("[Notifications] … after ledger commit")`
+  strings were left untouched so their contract tests still pass.
+- **`client/src/App.tsx`** — `CustomerConsoleMode` redesigned: a **Session
+  execution report** (credits, debits, investments, settlements, rewards, missed)
+  computed only from confirmed events, plus **net movement by asset** and a
+  **breakdown by type**; the state banner, console header, error/loading copy and
+  the integrity cards were reworded to drop "ledger"; mining/Stake reward events
+  now trigger the credit sound. `useMemo` added to the React import.
+- **`client/src/index.css`** — new `.console-report*` styles for the report grid,
+  per-metric accent bars and the type/movement breakdown.
+
+Verification: `pnpm check` clean; `transactionConsole`, `notification-failure-visibility`,
+`auth.logout`, `crypto-deposits-security` contract tests all pass.
+
 ## 2026-12-04 (main) — Faster desk switching: sign-in warm-up + stale-while-revalidate + progressive render
 
 The owner reported that switching between the ten customer investment menus

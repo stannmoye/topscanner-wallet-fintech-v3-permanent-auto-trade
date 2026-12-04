@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { trpc } from "@/lib/trpc";
 import { collectDeviceDescriptor } from "@/lib/device-identity";
 import { findNewNotificationSoundEvents, mergeSeenNotificationIds, selectMostImportantNotificationSoundEvent } from "./notification-sound-deduplication";
@@ -1878,12 +1878,77 @@ function CustomerConsoleMode({push,sound,soundSettings}:{push:(message:string)=>
   useEffect(()=>{const id=window.setInterval(()=>{if(!isPollingDocumentVisible())return;const current=pulseRef.current;if(!current.isPending)current.mutate()},CUSTOMER_CONSOLE_PULSE_INTERVAL_MS);return()=>window.clearInterval(id)},[]);
   const events=(feed.data||[]) as Array<{id:number;eventType:string;status:string;title:string;message:string;transactionCode?:string|null;amountMinor?:number|null;asset?:string|null;createdAt:string}>;
   const formatAmount=(minor?:number|null,asset?:string|null)=>minor==null?"":` · ${(minor/100).toFixed(2)} ${asset||""}`;
-  const realEvents=events.filter(e=>!['SESSION_OPENED','SYSTEM_ACTIVITY','MISSED_OPPORTUNITY'].includes(e.eventType));
+  const realEvents=events.filter(e=>!['SESSION_OPENED','SYSTEM_ACTIVITY'].includes(e.eventType));
+  // The session report is derived only from confirmed, persisted events. No figure
+  // is estimated or generated for display.
+  const report=useMemo(()=>{
+    const count=(type:string)=>realEvents.filter(e=>e.eventType===type).length;
+    const sums=new Map<string,number>();
+    for(const e of realEvents){if(e.amountMinor==null)continue;const asset=e.asset||"USD";sums.set(asset,(sums.get(asset)||0)+Number(e.amountMinor));}
+    const totals=[...sums.entries()].sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+    const byType=new Map<string,number>();
+    for(const e of realEvents)byType.set(e.eventType,(byType.get(e.eventType)||0)+1);
+    const breakdown=[...byType.entries()].sort((a,b)=>b[1]-a[1]);
+    return {total:realEvents.length,credits:count("CREDIT")+count("MINING_REWARD"),debits:count("DEBIT"),investments:count("INVESTMENT"),settlements:count("TRADE_SETTLEMENT")+count("POSITION_SETTLED"),rewards:count("REWARD_POSTED")+count("MINING_REWARD"),mining:count("MINING_REWARD"),missed:count("MISSED_OPPORTUNITY"),totals,breakdown,latest:realEvents[0]?.createdAt||null};
+  },[realEvents]);
+  const money=(value:number,asset:string)=>`${value<0?"−":"+"}${(Math.abs(value)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})} ${asset}`;
   const seenEventIds=useRef<Set<number>>(new Set());
   const initialized=useRef(false);
-  useEffect(()=>{if(feed.isLoading)return;if(!initialized.current){events.forEach(event=>seenEventIds.current.add(event.id));initialized.current=true;return}for(const event of events){if(seenEventIds.current.has(event.id))continue;const failed=/FAIL|REJECT|ERROR/i.test(`${event.eventType} ${event.status}`);if(failed)playConfiguredSound(soundSettings,"failure");else if(event.eventType==="DEBIT")playConfiguredSound(soundSettings,"debit");else if(event.eventType==="CREDIT")playConfiguredSound(soundSettings,"credit");seenEventIds.current.add(event.id)}},[events,feed.isLoading,sound]);
+  useEffect(()=>{if(feed.isLoading)return;if(!initialized.current){events.forEach(event=>seenEventIds.current.add(event.id));initialized.current=true;return}for(const event of events){if(seenEventIds.current.has(event.id))continue;const failed=/FAIL|REJECT|ERROR/i.test(`${event.eventType} ${event.status}`);if(failed)playConfiguredSound(soundSettings,"failure");else if(event.eventType==="DEBIT")playConfiguredSound(soundSettings,"debit");else if(event.eventType==="CREDIT"||event.eventType==="MINING_REWARD"||event.eventType==="REWARD_POSTED")playConfiguredSound(soundSettings,"credit");seenEventIds.current.add(event.id)}},[events,feed.isLoading,sound]);
   const refresh=()=>{void feed.refetch();push("Transaction process refreshed from the authoritative session log")};
-  return <div className="arb-page portal-page console-page"><div className="portal-page-top"><div><div className="eyebrow">Live transaction monitoring</div><h1>Transaction Process</h1><p>Confirmed debits, credits, investments, settlements and fees are displayed as live transaction logs. The processing engine continuously coordinates allocation routes and pauses around confirmed ledger events.</p></div><button className="portal-action" onClick={refresh} disabled={feed.isFetching}><RefreshCw size={14} className={feed.isFetching?"ux-spin":""}/> {feed.isFetching?"Refreshing…":"Refresh transaction log"}</button></div><div className="console-state-banner"><span className="pulse"/><strong>{realEvents.length?"TRANSACTION GOING LIVE":"PROCESSING ENGINE READY"}</strong><span>{realEvents.length?"Confirmed ledger activity is taking priority.":"Monitoring allocation routes, investor pools and settlement controls."}</span></div><div className="console-shell"><div className="console-top"><span><i/> arbitrade-transaction-console</span><b>{realEvents.length?"LIVE TRANSACTION LOGS":"TRANSACTION ACTIVITY STREAM"} · 24H</b></div><div className="console-output" aria-live="polite">{feed.isLoading&&<div className="console-loading">CONNECTING · Opening the current transaction session…</div>}{feed.error&&<div className="console-error">ERROR · Transaction log unavailable. Your ledger has not been changed. Retry the connection.</div>}{!feed.isLoading&&!feed.error&&!events.length&&<div className="console-loading">READY · Preparing the transaction activity stream…</div>}{events.map(event=>{const displayStatus=event.status;const displayType=event.eventType==="SYSTEM_ACTIVITY"?displayStatus:event.eventType;const accent=displayStatus==="FAILED"?"console-failure":`console-accent-${event.id%6}`;return <div key={event.id} className={`console-event ${displayStatus.toLowerCase()} ${accent} ${event.eventType==="SYSTEM_ACTIVITY"?"console-system-activity":""}`}><span>$</span><div><strong>{new Date(event.createdAt).toLocaleTimeString()} · {event.eventType==="SYSTEM_ACTIVITY"?event.title:event.title}</strong><small>{displayType} · {displayStatus}{formatAmount(event.amountMinor,event.asset)}{event.transactionCode?` · Ref ${event.transactionCode}`:""}</small><em>{event.message}</em></div></div>})}</div></div><div className="console-cards"><div><Gauge size={16}/><strong>Transaction lifecycle</strong><span>Debit → validation → ledger commit → credit/settlement</span></div><div><Database size={16}/><strong>Session persistence</strong><span>Stored for this login session and flushed on sign out</span></div><div><ShieldCheck size={16}/><strong>Execution integrity</strong><span>Confirmed ledger events remain distinct from orchestration activity</span></div></div></div>;
+  return <div className="arb-page portal-page console-page">
+    <div className="portal-page-top">
+      <div>
+        <div className="eyebrow">Live transaction monitoring</div>
+        <h1>Transaction Process</h1>
+        <p>Confirmed debits, credits, investments, settlements, fees and mining rewards are streamed here in real time as the processing engine executes them.</p>
+      </div>
+      <button className="portal-action" onClick={refresh} disabled={feed.isFetching}><RefreshCw size={14} className={feed.isFetching?"ux-spin":""}/> {feed.isFetching?"Refreshing…":"Refresh transaction log"}</button>
+    </div>
+    <div className="console-state-banner">
+      <span className="pulse"/>
+      <strong>{realEvents.length?"TRANSACTIONS GOING LIVE":"PROCESSING ENGINE READY"}</strong>
+      <span>{realEvents.length?`${realEvents.length} confirmed ${realEvents.length===1?"entry":"entries"} in this session · last update ${report.latest?new Date(report.latest).toLocaleTimeString():"—"}`:"Monitoring allocation routes, investor pools and settlement controls."}</span>
+    </div>
+    <section className="console-report" aria-label="Session execution report">
+      <div className="console-report-head">
+        <div><div className="eyebrow">Session execution report</div><h2>Confirmed activity summary</h2></div>
+        <span className="console-report-stamp">{report.latest?`Updated ${new Date(report.latest).toLocaleTimeString()}`:"Awaiting the first confirmed transaction"}</span>
+      </div>
+      <div className="console-report-grid">
+        <div className="console-report-card console-report-credit"><Coins size={16}/><span>Credits posted</span><strong>{report.credits}</strong></div>
+        <div className="console-report-card console-report-debit"><ArrowDownToLine size={16}/><span>Debits posted</span><strong>{report.debits}</strong></div>
+        <div className="console-report-card console-report-invest"><Layers3 size={16}/><span>Investments</span><strong>{report.investments}</strong></div>
+        <div className="console-report-card console-report-settle"><BadgeCheck size={16}/><span>Settlements</span><strong>{report.settlements}</strong></div>
+        <div className="console-report-card console-report-reward"><Sparkles size={16}/><span>Rewards</span><strong>{report.rewards}</strong></div>
+        <div className="console-report-card console-report-missed"><AlertTriangle size={16}/><span>Missed</span><strong>{report.missed}</strong></div>
+      </div>
+      <div className="console-report-columns">
+        <div className="console-report-block">
+          <strong>Net movement by asset</strong>
+          {report.totals.length?<ul>{report.totals.map(([asset,value])=><li key={asset}><span>{asset}</span><b className={value<0?"is-debit":"is-credit"}>{money(value,asset)}</b></li>)}</ul>:<p className="console-report-empty">No balance movement recorded yet.</p>}
+        </div>
+        <div className="console-report-block">
+          <strong>Breakdown by type</strong>
+          {report.breakdown.length?<ul>{report.breakdown.map(([type,value])=><li key={type}><span>{type.replace(/_/g," ")}</span><b>{value}<i style={{width:`${Math.round((value/report.total)*100)}%`}}/></b></li>)}</ul>:<p className="console-report-empty">The breakdown appears as transactions confirm.</p>}
+        </div>
+      </div>
+    </section>
+    <div className="console-shell">
+      <div className="console-top"><span><i/> arbitrade-transaction-console</span><b>{realEvents.length?"CONFIRMED TRANSACTION STREAM":"AWAITING TRANSACTIONS"} · 24H</b></div>
+      <div className="console-output" aria-live="polite">
+        {feed.isLoading&&<div className="console-loading">CONNECTING · Opening the current transaction session…</div>}
+        {feed.error&&<div className="console-error">ERROR · Transaction log unavailable. Your balance has not been changed. Retry the connection.</div>}
+        {!feed.isLoading&&!feed.error&&!events.length&&<div className="console-loading">READY · Awaiting the next confirmed transaction…</div>}
+        {events.map(event=>{const displayStatus=event.status;const accent=displayStatus==="FAILED"?"console-failure":`console-accent-${event.id%6}`;return <div key={event.id} className={`console-event ${displayStatus.toLowerCase()} ${accent}`}><span>$</span><div><strong>{new Date(event.createdAt).toLocaleTimeString()} · {event.title}</strong><small>{event.eventType} · {displayStatus}{formatAmount(event.amountMinor,event.asset)}{event.transactionCode?` · Ref ${event.transactionCode}`:""}</small><em>{event.message}</em></div></div>})}
+      </div>
+    </div>
+    <div className="console-cards">
+      <div><Gauge size={16}/><strong>Transaction lifecycle</strong><span>Debit → validation → confirmation → credit/settlement</span></div>
+      <div><Database size={16}/><strong>Session persistence</strong><span>Confirmed entries are retained for this login session and cleared on sign out</span></div>
+      <div><ShieldCheck size={16}/><strong>Execution integrity</strong><span>Each entry maps to a persisted server operation — nothing is generated for display</span></div>
+    </div>
+  </div>;
 }
 function CustomerAccountSettings({push}:{push:(message:string)=>void}) { const sessionsQuery=trpc.customer.sessions.useQuery(undefined,{refetchInterval:(query)=>visibilityAwareRefetchInterval(15000,query.state.fetchFailureCount)}); const revoke=trpc.customer.revokeSession.useMutation({onSuccess:()=>{sessionsQuery.refetch();push("Device session revoked")}}); const [showRecovery,setShowRecovery]=useState(false); return <div className="arb-page portal-page settings-page"><div className="portal-page-top"><div><div className="eyebrow">Identity & access</div><h1>Account Settings</h1><p>Protect your account, sign-in and trusted devices with live server-backed controls.</p></div><span className="admin-live-chip"><span className="pulse"/> {sessionsQuery.data?.length||0} sessions tracked</span></div><div className="account-settings-grid"><CustomerAuthenticatorSettings push={push}/><div className="settings-card account-card"><div className="settings-card-icon"><KeyRound size={18}/></div><h2>Password</h2><p>Change your password regularly and never reuse it on another service.</p><button className="secondary-button" onClick={()=>setShowRecovery(!showRecovery)}>Reset password <ArrowUpRight size={14}/></button>{showRecovery&&<EmailRecoveryPanel onClose={()=>setShowRecovery(false)}/>} </div></div><div className="settings-card session-management-card"><div className="customer-panel-head"><div><div className="eyebrow">Live access registry</div><h2>Trusted devices & sessions</h2></div><Eye size={18}/></div><p className="settings-copy">Review every browser that has accessed this account. Revoking a session removes it from the trusted-device registry.</p>{sessionsQuery.isLoading?<div className="empty-state">Loading active sessions…</div>:(sessionsQuery.data||[]).map((session:any)=><div className="session-row" key={session.id}><div className="settings-card-icon"><Eye size={15}/></div><div><strong>{session.deviceLabel||"Authenticated browser"}</strong><span>{session.countryCode||"Unknown location"} · last seen {session.lastSeenAt?new Date(session.lastSeenAt).toLocaleString():"—"}</span></div><button className="secondary-button" disabled={revoke.isPending||!session.isCurrent} onClick={()=>revoke.mutate({id:session.id})}>{session.isCurrent?"Revoke":"Revoked"}</button></div>)}{!sessionsQuery.isLoading&&!sessionsQuery.data?.length&&<div className="empty-state">No device sessions recorded yet.</div>}</div><div className="settings-note"><ShieldCheck size={14}/><span>Security changes are recorded in the account activity log. Passwords and recovery secrets are never displayed here.</span></div><EmailSecurityControls/></div>; }
 function CustomerSecurityCenter({push}:{push:(message:string)=>void}) { const [alerts,setAlerts]=useState(true); return <div className="arb-page portal-page settings-page"><div className="portal-page-top"><div><div className="eyebrow">Extra protection</div><h1>Security Center</h1><p>One place for sign-in alerts, spending limits and account protection.</p></div></div><div className="security-center-grid"><div className="settings-card account-card"><div className="settings-card-icon"><Bell size={18}/></div><h2>Sign-in alerts</h2><p>Get an in-app alert when a new browser or device signs in.</p><button className={`settings-toggle-row ${alerts?"enabled":""}`} onClick={()=>setAlerts(!alerts)}><span><strong>{alerts?"Alerts on":"Alerts off"}</strong><small>Recommended</small></span><b>{alerts?"ON":"OFF"}</b></button></div><div className="settings-card account-card"><div className="settings-card-icon"><Lock size={18}/></div><h2>Spending guard</h2><p>Require confirmation when a trade is above your normal amount.</p><button className="secondary-button" onClick={()=>push("Spending guard settings opened")}>Set guard <Settings2 size={14}/></button></div></div></div>; }

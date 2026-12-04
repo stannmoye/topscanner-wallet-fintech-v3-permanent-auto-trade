@@ -114,6 +114,31 @@ input,select,textarea{border-color:var(--ux-line-strong)!important;background:rg
 .console-accent-0{--console-accent:#63e6be;--console-glow:rgba(99,230,190,.16)}.console-accent-1{--console-accent:#73b8ff;--console-glow:rgba(115,184,255,.16)}.console-accent-2{--console-accent:#d2a8ff;--console-glow:rgba(210,168,255,.16)}.console-accent-3{--console-accent:#ffd166;--console-glow:rgba(255,209,102,.16)}.console-accent-4{--console-accent:#ff8fab;--console-glow:rgba(255,143,171,.16)}.console-accent-5{--console-accent:#8be9fd;--console-glow:rgba(139,233,253,.16)}
 .console-event{border-left-color:var(--console-accent,#8be9fd)!important;background:linear-gradient(90deg,var(--console-glow,rgba(139,233,253,.08)),transparent 72%);transition:background .25s ease,transform .25s ease}.console-event:hover{background:linear-gradient(90deg,var(--console-glow,rgba(139,233,253,.14)),rgba(255,255,255,.025));transform:translateX(3px)}.console-event strong{color:var(--console-accent,#cfe6f2)}.console-event small{color:var(--console-accent,#8be9fd)}.console-system-activity{opacity:.9}.console-system-activity em{color:#c5d4de}.console-event.stalled{--console-accent:#ffbd69;--console-glow:rgba(255,189,105,.16)}.console-event.delayed{--console-accent:#8fc7ff;--console-glow:rgba(143,199,255,.15)}.console-event.processing{--console-accent:#d2a8ff;--console-glow:rgba(210,168,255,.16)}.console-event.completed{--console-accent:#63e6be;--console-glow:rgba(99,230,190,.14)}.console-failure{--console-accent:#ff5c70;--console-glow:rgba(255,92,112,.18);border-left-color:#ff5c70!important}.console-failure strong,.console-failure small{color:#ff8090!important}.console-event.failed{animation:consoleFailurePulse 2.4s ease-in-out infinite}@keyframes consoleFailurePulse{0%,100%{box-shadow:inset 3px 0 #ff5c70,0 0 0 rgba(255,92,112,0)}50%{box-shadow:inset 3px 0 #ff5c70,0 0 18px rgba(255,92,112,.1)}}
 
+/* Session execution report: every figure is computed from confirmed events only. */
+.console-report{display:grid;gap:14px;margin:0 0 16px;padding:18px;border:1px solid var(--ux-line);border-radius:14px;background:linear-gradient(145deg,rgba(17,36,57,.9),rgba(10,24,40,.96));box-shadow:var(--ux-shadow-1)}
+.console-report-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.console-report-head h2{margin:4px 0 0;font-size:18px;letter-spacing:-.02em}
+.console-report-stamp{color:var(--ux-muted);font-size:9px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.console-report-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.console-report-card{display:grid;gap:6px;padding:13px;border:1px solid var(--ux-line);border-radius:11px;background:rgba(11,27,44,.72);position:relative;overflow:hidden}
+.console-report-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--console-report-accent,#8be9fd)}
+.console-report-card svg{color:var(--console-report-accent,#8be9fd)}
+.console-report-card span{color:var(--ux-muted);font-size:9px;text-transform:uppercase;letter-spacing:.06em}
+.console-report-card strong{font-size:22px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.console-report-credit{--console-report-accent:#63e6be}.console-report-debit{--console-report-accent:#ffbd70}.console-report-invest{--console-report-accent:#73b8ff}.console-report-settle{--console-report-accent:#d2a8ff}.console-report-reward{--console-report-accent:#f5d76e}.console-report-missed{--console-report-accent:#ff8fab}
+.console-report-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.console-report-block{padding:13px;border:1px solid var(--ux-line);border-radius:11px;background:rgba(11,27,44,.5)}
+.console-report-block>strong{display:block;margin-bottom:9px;font-size:11px}
+.console-report-block ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.console-report-block li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;font-size:10px}
+.console-report-block li>span{color:var(--ux-text-soft)}
+.console-report-block li>b{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;font-size:10px;color:var(--ux-text-soft)}
+.console-report-block li>b.is-credit{color:#63e6be}.console-report-block li>b.is-debit{color:#ffbd70}
+.console-report-block li>b>i{display:block;height:4px;border-radius:99px;background:linear-gradient(90deg,var(--ux-accent),#73b8ff);max-width:90px;min-width:2px}
+.console-report-empty{margin:0;color:var(--ux-muted);font-size:10px}
+@media(max-width:900px){.console-report-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.console-report-grid,.console-report-columns{grid-template-columns:1fr 1fr}.console-report-head{align-items:flex-start;flex-direction:column;gap:6px}}
+
 /* Ledger balance movement indicator */
 .wallet-delta{position:absolute;right:34px;top:4px;font-size:11px;font-weight:800;letter-spacing:.02em;pointer-events:none;animation:wallet-delta-rise 4.2s ease forwards;z-index:2}.wallet-delta.credit{color:#63e6be;text-shadow:0 0 12px rgba(99,230,190,.45)}.wallet-delta.debit{color:#ffbd70;text-shadow:0 0 12px rgba(255,189,112,.4)}.customer-balance-trigger{position:relative}@keyframes wallet-delta-rise{0%{opacity:0;transform:translateY(8px) scale(.92)}12%{opacity:1;transform:translateY(0) scale(1)}72%{opacity:1}100%{opacity:0;transform:translateY(-10px) scale(.98)}}
 .market-snapshot-line{display:grid;gap:4px;margin:0 0 12px;padding:9px 10px;border:1px solid #27465e;background:#0e2134;border-radius:7px;color:#91b1bf;font-size:9px;line-height:1.35}.market-snapshot-line span:first-child{color:#d5e7ea;font-size:10px}.market-snapshot-line span:last-child{color:#6f8da0}

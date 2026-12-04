@@ -119,11 +119,47 @@ export async function recordTransactionConsolePulse(_userId: number, _req: Reque
   return { inserted: false, paused: false };
 }
 
+/** Id namespace offset so durable mining rewards never collide with session event ids. */
+const MINING_REWARD_ID_OFFSET = 1_000_000_000;
+
+function formatTokenAmount(value: unknown) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return "0";
+  return amount.toLocaleString("en-US", { maximumFractionDigits: 8 });
+}
+
+/**
+ * The console is the single live transaction feed. Besides the session events
+ * written through recordTransactionConsoleEvent, it surfaces the customer's real
+ * mining rewards. Mining accrual runs in the background worker with no browser
+ * session, so those settled rewards are read from the durable reward records for
+ * the authenticated customer. Every row returned here is a persisted operation —
+ * nothing is generated for display.
+ */
 export async function listTransactionConsoleEvents(userId: number, req: Request) {
   const sessionKey = readCookie(req);
   if (!sessionKey) return [];
   return withConnection(async connection => {
     const [rows] = await connection.query<any[]>("SELECT id,eventType,status,title,message,transactionCode,amountMinor,asset,metadataJson,createdAt FROM transaction_console_events WHERE userId=? AND sessionKey=? ORDER BY id DESC LIMIT ?", [userId, sessionKey, MAX_CONSOLE_EVENTS]);
-    return rows;
+    const [rewards] = await connection.query<any[]>("SELECT id,intervalEnd,tokenAmount,rewardAmountUsd,createdAt FROM mining_reward_events WHERE userId=? ORDER BY id DESC LIMIT ?", [userId, MAX_CONSOLE_EVENTS]);
+    const miningEvents = rewards.map((row: any) => {
+      const usd = Number(row.rewardAmountUsd);
+      const rewardEventId = Number(row.id);
+      return {
+        id: MINING_REWARD_ID_OFFSET + rewardEventId,
+        eventType: "MINING_REWARD",
+        status: "COMPLETED",
+        title: "Mining reward credited",
+        message: `${formatTokenAmount(row.tokenAmount)} CKI was credited to your mining reward balance${Number.isFinite(usd) && usd > 0 ? ` (≈ $${usd.toFixed(2)} USD)` : ""} for the interval ending ${new Date(row.intervalEnd).toISOString()}.`,
+        transactionCode: `mining-reward:${rewardEventId}`,
+        amountMinor: null,
+        asset: "CKI",
+        metadataJson: JSON.stringify({ source: "mining", rewardEventId, tokenAmount: row.tokenAmount, rewardAmountUsd: row.rewardAmountUsd, intervalEnd: row.intervalEnd }),
+        createdAt: row.createdAt,
+      };
+    });
+    const merged = rows.concat(miningEvents);
+    merged.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return merged.slice(0, MAX_CONSOLE_EVENTS);
   });
 }
