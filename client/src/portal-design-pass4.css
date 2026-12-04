@@ -100,7 +100,7 @@
 }
 @media(max-width:600px) {
   :root[data-arb-theme] :is(.customer-portal,.admin-portal,.customer-left-menu-portal-host) .portal-main :is(.search-row,.search-bar,.table-toolbar,.filter-bar,.admin-search,.customer-search)>* {min-width:0;max-width:100%}
-  :root[data-arb-theme] :is(.customer-portal,.admin-portal,.customer-left-menu-portal-host) .portal-main :is(.support-summary-card,.customer-panel,.customer-ledger-panel,.admin-control-card,.admin-table-card,.admin-ops-panel,.settings-card,.report-card,.connector-card) {padding:clamp(12px,3vw,16px)!important}
+  :root[data-arb-theme] :is(.customer-portal,.admin-portal,.customer-left-menu-portal-host) .portal-main :is(.support-summary-card,.customer-panel,.customer-ledger-panel,.admin-control-card,.admin-table-card,.admin-ops-panel,.settings-card,.report-card,.connector-card) {padding:clamp(16px,3.6vw,22px)!important}
   :root[data-arb-theme] :is(.customer-portal,.admin-portal,.customer-left-menu-portal-host) .portal-main :is(.customer-metric-grid,.customer-balance-cards,.admin-kpi-grid,.admin-ops-metrics,.report-grid,.support-inbox-summary,.activity-summary) {min-width:0;gap:10px!important}
 }
 @media(prefers-reduced-motion:reduce) {

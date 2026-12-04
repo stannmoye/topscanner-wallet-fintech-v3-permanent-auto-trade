@@ -1,3 +1,10 @@
+## 2026-12-05 (main) — Loosen cramped container padding across the customer settings pages
+
+- **Cause** — on phones the shared portal rule capped every `.settings-card` / `.customer-panel` / `.report-card` inset to `clamp(12px,3vw,16px)`, so card text sat as little as 12px from the edge (worst at ≤390px). On the Authentication ("Change your password") page the password cards also reset to a flat 18px and the guide/check list rows carried only `2px` left/right padding, so text hugged the card content edge. The Personal Details page was already excluded via a scoped override, which is why it looked fine while the others did not.
+- **`client/src/portal-design-pass4.css`** — raised the ≤600px card inset from `clamp(12px,3vw,16px)` to `clamp(16px,3.6vw,22px)`, so every settings/panel/report/connector card keeps a comfortable, viewport-scaled gutter everywhere (not just the password page).
+- **`client/src/customer-reference.css`** — the Authentication page now scales its containers instead of pinning them: hero `padding:clamp(22px,3vw,32px)`, form/strength/guide cards `padding:clamp(18px,2.6vw,26px)`; the guide and checklist rows gained real horizontal padding (`padding:9px 6px` / `8px 6px`, up from `2px`); the footer notice went to `12px 16px` and the feedback strip to `11px 15px`.
+- Verification: live inspection with Playwright at 1440/1024/820/768/600/480/390 confirmed the password cards now compute 26px → 16px (was 18px → 12px) and no page still shows a genuinely cramped card container; `pnpm check`, `pnpm test` (2,379 passed, 43 skipped), `pnpm build`, and `git diff --check` pass.
+
 ## 2026-12-05 (main) — Match the customer-rail Theme selector to the other rail buttons
 
 - **Cause** — the rail's `<ThemeSelector compact>` sat inside `.arb-theme-selector-compact`, whose base rule keeps `padding: 7px 16px` plus its own surface background/border. That inset the trigger ~16px each side and made it taller with a larger radius than the full-width `.customer-rail-sound-toggle` beside it, so the theme button looked narrower and off-grid (most visible in Android Chrome's desktop-site mode where the narrow-rail breakpoints don't apply).
