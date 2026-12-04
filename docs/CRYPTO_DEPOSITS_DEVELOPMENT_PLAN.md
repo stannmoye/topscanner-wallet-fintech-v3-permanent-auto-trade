@@ -1,6 +1,6 @@
 # Crypto Deposits (BTC / ETH / USDT) — Development Plan
 
-Status: **planning — no code written yet**
+Status: **in progress — Stages 1–3 implemented on `main`** (no detection, crediting or sweep yet)
 Owner: platform owner (admin)
 Companion document: [`CRYPTO_DEPOSIT_WALLET_SYSTEM.md`](./CRYPTO_DEPOSIT_WALLET_SYSTEM.md) (plain-English explanation of how the system works)
 
@@ -96,8 +96,9 @@ closest analog. Mirror its patterns:
 | Shared model | `shared/crypto-deposits.ts`, framework-free like `shared/bank-deposits.ts` |
 | Contract tests | `server/crypto-deposits.contract.test.ts`, `client/src/lib/crypto-deposits.test.ts` |
 
-> Note: `progress.md` did **not** exist in the repository root when this plan was
-> written (AGENTS.md flags this gap). Stage 9 creates it.
+> Note: `progress.md` **exists** in the repository root and is the maintained
+> handoff index (newest entries at the top). AGENTS.md still carries a stale note
+> claiming it is absent; Stage 9 corrects that.
 
 ---
 
@@ -143,16 +144,16 @@ defaults and the two BitPay addresses.
 **Goal:** One dependency-free module both portals and the server share, mirroring
 `shared/bank-deposits.ts`.
 
-- [ ] Create `shared/crypto-deposits.ts`:
-  - [ ] `CRYPTO_DEPOSIT_CHAINS = ["BTC","ETH","USDT"]` + type guard/normalizer.
-  - [ ] Chain metadata: display name, asset type, address regex, explorer URL,
+- [x] Create `shared/crypto-deposits.ts`:
+  - [x] `CRYPTO_DEPOSIT_CHAINS = ["BTC","ETH","USDT"]` + type guard/normalizer.
+  - [x] Chain metadata: display name, asset type, address regex, explorer URL,
         default confirmations, default minimum (minor units), USDT contract.
-  - [ ] Status enum: `detected → confirmed → credited` (+ `dismissed`).
-  - [ ] Event labels map (for the admin timeline).
-  - [ ] `cryptoDepositsToCsv(rows, columns)` (copy the escaping helper).
-  - [ ] Sanitizers/validators: `isValidTxHash`, `isValidAddressForChain`,
+  - [x] Status enum: `detected → confirmed → credited` (+ `dismissed`).
+  - [x] Event labels map (for the admin timeline).
+  - [x] `cryptoDepositsToCsv(rows, columns)` (copy the escaping helper).
+  - [x] Sanitizers/validators: `isValidTxHash`, `isValidAddressForChain`,
         `normalizeChainAmount`.
-- [ ] Create `client/src/lib/crypto-deposits.test.ts` covering the validators,
+- [x] Create `client/src/lib/crypto-deposits.test.ts` covering the validators,
       chain catalogue uniqueness, CSV escaping and the USDT-contract guard.
 
 **Files:** `shared/crypto-deposits.ts`, `client/src/lib/crypto-deposits.test.ts`.
@@ -168,28 +169,28 @@ defaults and the two BitPay addresses.
 
 **Goal:** Durable tables provisioned the same way bank deposits are.
 
-- [ ] `server/cryptoDeposits.ts` with memoized `ensureCryptoDepositSchema()`:
-  - [ ] `crypto_deposit_addresses`
+- [x] `server/cryptoDeposits.ts` with memoized `ensureCryptoDepositSchema()`:
+  - [x] `crypto_deposit_addresses`
         `(id, userId, chain, derivationIndex, address, createdAt)`
         **`UNIQUE(userId, chain)`** and **`UNIQUE(chain, address)`** — one
         permanent address per customer per chain.
-  - [ ] `crypto_deposits`
+  - [x] `crypto_deposits`
         `(id, userId, chain, address, txHash, logIndex, amountMinor, confirmations,
         status, detectedAt, confirmedAt, creditedAt, creditedLedgerId,
         creditedBy, idempotencyKey, ...)`
         **`UNIQUE(chain, txHash, logIndex)`** — a payment can never be credited twice.
-  - [ ] `crypto_deposit_audit_events`
+  - [x] `crypto_deposit_audit_events`
         `(id, depositId, actorType, actorId, event, detail, createdAt)`.
-  - [ ] `crypto_deposit_derivation_counters` `(chain, nextIndex)` — atomic index
+  - [x] `crypto_deposit_derivation_counters` `(chain, nextIndex)` — atomic index
         allocation per chain.
-  - [ ] Admin settings keys (via `getAppSetting`): `cryptodeposit.chainsEnabled`,
+  - [x] Admin settings keys (via `getAppSetting`): `cryptodeposit.chainsEnabled`,
         `cryptodeposit.minimums`, `cryptodeposit.confirmations`,
         `cryptodeposit.usdtContract`, `cryptodeposit.watchPolicy`.
-- [ ] Add `drizzle/00XX_crypto_deposits.sql` (canonical, `CREATE TABLE IF NOT EXISTS`).
-- [ ] Register it in `drizzle/meta/_journal.json` and `scripts/apply-portal-migrations.mjs`.
-- [ ] Add the tables to `drizzle/schema.ts` (drizzle defs + inferred row types),
+- [x] Add `drizzle/00XX_crypto_deposits.sql` (canonical, `CREATE TABLE IF NOT EXISTS`).
+- [x] Register it in `drizzle/meta/_journal.json` and `scripts/apply-portal-migrations.mjs`.
+- [x] Add the tables to `drizzle/schema.ts` (drizzle defs + inferred row types),
       matching the SQL exactly.
-- [ ] `server/crypto-deposits.contract.test.ts`: schema idempotency + unique
+- [x] `server/crypto-deposits.contract.test.ts`: schema idempotency + unique
       constraints present.
 
 **Files:** `server/cryptoDeposits.ts`, `drizzle/00XX_crypto_deposits.sql`,
@@ -207,26 +208,27 @@ defaults and the two BitPay addresses.
 **Goal:** Derive addresses from **public** keys only, and move those keys between
 servers safely. The seed never lands on the server.
 
-- [ ] Add crypto libraries (exact packages pinned at implementation time):
-      `bip32` + `bitcoinjs-lib` (+ `@scure/bip39` for the offline generator) for
-      BTC; `ethers` (or `viem`) for ETH/USDT address derivation.
-- [ ] `scripts/crypto-deposit-keys.mjs` — CLI with subcommands:
-  - [ ] `generate` — **run offline only.** Prints a 12/24-word seed and the two
-        **xpubs** (BTC, ETH). Never writes the seed anywhere; warns loudly if it
-        detects a network interface.
-  - [ ] `export` — writes the **watch-only xpub bundle** (no seed) to a file the
+- [x] Add crypto libraries (exact packages pinned at implementation time):
+      `@scure/bip32` (pure-JS HD derivation; chosen over `bip32` to avoid a native
+      ECC dependency) + `bitcoinjs-lib` + `@scure/bip39` (offline generator) for
+      BTC; `ethers` for ETH/USDT address derivation.
+- [x] `scripts/crypto-deposit-keys.mjs` — CLI with subcommands:
+  - [x] `generate` — **run offline only.** Prints a 12/24-word seed and the two
+        **xpubs** (BTC, ETH). Never writes the seed anywhere; refuses to run on a
+        networked machine unless `--allow-online` is given.
+  - [x] `export` — writes the **watch-only xpub bundle** (no seed) to a file the
         admin copies to the new server. Runs over SSH for a server move.
-  - [ ] `import` — loads the xpub bundle on the destination server into the
+  - [x] `import` — loads the xpub bundle on the destination server into the
         protected config location.
-  - [ ] `verify` — derives N addresses from the stored xpubs and compares them to
+  - [x] `verify` — derives N addresses from the stored xpubs and compares them to
         `crypto_deposit_addresses`; exits non-zero on any mismatch.
-- [ ] `server/cryptoDepositsWatchOnly.ts`:
-  - [ ] Load the xpub bundle from a path outside the web root
+- [x] `server/cryptoDepositsWatchOnly.ts`:
+  - [x] Load the xpub bundle from a path outside the web root
         (`CRYPTO_DEPOSIT_XPUB_FILE`, file mode `0600`, dir `0700`).
-  - [ ] `deriveAddress(chain, index)` — pure, deterministic.
-  - [ ] `nextDerivationIndex(chain)` — atomic counter allocation.
-  - [ ] Guard: throw if the bundle contains a private key/seed by mistake.
-- [ ] Contract test: derivation matches **known test vectors**; a bundle
+  - [x] `deriveAddress(chain, index)` — pure, deterministic.
+  - [x] `nextDerivationIndex(chain)` — atomic counter allocation.
+  - [x] Guard: throw if the bundle contains a private key/seed by mistake.
+- [x] Contract test: derivation matches **known test vectors**; a bundle
       containing a private key is rejected; `verify` detects a mismatch.
 
 **Files:** `scripts/crypto-deposit-keys.mjs`, `server/cryptoDepositsWatchOnly.ts`,

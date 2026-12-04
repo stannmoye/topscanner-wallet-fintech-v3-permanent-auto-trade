@@ -1,3 +1,57 @@
+## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 3 (watch-only keys + SSH key CLI)
+
+Continues the staged build (`docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md`). Stage 3 makes the server able to derive
+addresses from **public keys only** and gives the admin an offline key tool. Still no detection, crediting or sweep.
+
+**New dependencies** (pinned as installed): `@scure/bip32@2.4.0`, `bitcoinjs-lib@7.0.5`, `@scure/bip39@2.4.0`,
+`ethers@6.17.0`. `bip32` (v5) was intentionally NOT kept — it needs a native ECC module; `@scure/bip32` is pure JS and
+has the same HD-derivation surface.
+
+**`server/cryptoDepositsWatchOnly.ts`** — the internet-facing derivation module:
+- Loads a **watch-only xpub bundle** from `CRYPTO_DEPOSIT_XPUB_FILE` (default `.crypto-deposit/xpub.json`), enforcing
+  file mode `0600` (dir `0700`) on POSIX.
+- `parseWatchOnlyBundle` is pure and **rejects anything containing private key material** (`xprv`/`zprv`/`tprv`/`mnemonic`/
+  `seed`), plus version/network/path validation.
+- `deriveAddressFromBundle(bundle, chain, index)` — deterministic, no seed: BTC BIP84 `m/84'/0'/0'/0/<i>` → p2wpkh
+  (`bc1…`); ETH/USDT BIP44 `m/44'/60'/0'/0/<i>` → `0x…` (USDT shares the ETH address). Returns the canonical stored form.
+- `diffDerivedAddresses` — pure compare used by `verify` and (later) the sweeper; empty array means every address
+  reproduces from the xpubs.
+- `nextDerivationIndex(chain)` — **atomic** per-chain index allocation on one pooled connection using MySQL's
+  `LAST_INSERT_ID(expr)` trick, so concurrent address creation can never collide.
+- `getWatchOnlyStatus()` reports whether a bundle is present + network + per-chain path/fingerprint, **without** returning
+  the xpub.
+
+**`scripts/crypto-deposit-keys.mjs`** — the SSH key CLI (subcommands `generate` / `export` / `import` / `verify`):
+- `generate` runs OFFLINE, **refuses to run on a networked machine unless `--allow-online`**, prints a 24-word seed to the
+  screen (never to disk) and writes only the watch-only xpubs (0600). `export`/`import` move that bundle to a new server.
+- `verify` (run via `pnpm crypto:keys` → tsx) reads `crypto_deposit_addresses`, re-derives from the stored xpubs and exits
+  **non-zero on any mismatch**.
+- Added npm script `crypto:keys`. Offline commands run under plain `node`; DB commands use tsx.
+
+**`server/crypto-deposit-keys.contract.test.ts`** — 16 tests: CLI/server derivation paths agree; mnemonic →
+BTC/ETH account xpubs match the canonical BIP84/BIP44 vectors; address index 0 matches the canonical
+`bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu` / `0x9858EfFD232B4033E47d90003D41EC34EcaEda94`; USDT == ETH; determinism;
+tamper detection; private-key/seed bundles are rejected; the server module contains no bip39/seed path; bundles are written
+0600.
+
+Verification (exact-SHA evidence recorded on `main`):
+
+- `pnpm check` — clean.
+- `pnpm vitest run server/crypto-deposit-keys.contract.test.ts` — **16/16 passed**.
+- Full `pnpm test` — **2263 passed, 1 failed, 42 skipped**. The single failure is **pre-existing and unrelated**:
+  `server/shared-form-dialog-contract.test.ts` still asserts signup fields in `client/src/App.tsx` that were moved out of
+  that file back in commit `0f4d967e` (it has been red since then; no crypto-deposit file is involved). Left untouched —
+  out of scope for this feature.
+- `pnpm build` — succeeded.
+- Live-DB `verify` (returns 0 on a fresh DB / non-zero after tampering) still needs a deployed DB; the pure diff and CLI
+  paths are unit-tested and the CLI was exercised end-to-end (`generate` → `export` → `import`, `verify` errors cleanly
+  without `DATABASE_URL`).
+
+Next step: **Stage 4** — Program A deposit service: `cryptoDeposits.myAddresses` / `settings` / `myDeposits` tRPC
+procedures (get-or-create permanent address using `nextDerivationIndex` + `deriveAddressFromBundle`), customer address/QR
+UI (no withdraw button), the admin **Crypto Deposits** nav item + settings + deposit queue + **manual credit** via
+`adjustCustomerBalance`. No secrets, seeds or keys are committed.
+
 ## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 1 (shared model) + Stage 2 (additive schema)
 
 Owner: "Let's proceed" — beginning implementation of the approved crypto-deposit plan
