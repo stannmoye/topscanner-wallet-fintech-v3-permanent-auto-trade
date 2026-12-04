@@ -1111,7 +1111,7 @@ export const appRouter = router({
       }).optional(),
       idempotencyKey: z.string().trim().min(8).max(160),
     })).mutation(({ ctx, input }) => createCustomerBankDeposit(ctx.user.id, input)),
-    bankDeposits: protectedProcedure.input(z.object({ cursor: z.string().regex(/^\d{1,20}$/).optional(), pageSize: z.number().int().min(1).max(100).optional() }).strict().optional()).query(({ ctx, input }) => listCustomerBankDeposits(ctx.user.id, input ?? {})),
+    bankDeposits: protectedProcedure.input(z.object({ cursor: z.string().regex(/^\d{1,20}$/).optional(), pageSize: z.number().int().min(1).max(100).optional(), currency: z.enum(["USD", "EUR", "GBP"]).optional() }).strict().optional()).query(({ ctx, input }) => listCustomerBankDeposits(ctx.user.id, input ?? {})),
     cancelDeposit: protectedProcedure.input(z.object({ depositId: z.number().int().positive() })).mutation(({ ctx, input }) => cancelCustomerBankDeposit(ctx.user.id, input.depositId)),
     attachDepositProof: protectedProcedure.input(z.object({
       depositId: z.number().int().positive(),
@@ -1129,7 +1129,7 @@ export const appRouter = router({
     // platform public key. There is intentionally no withdrawal route here.
     cryptoDepositAddresses: protectedProcedure.query(({ ctx }) => listCustomerCryptoDepositAddresses(ctx.user.id)),
     cryptoDepositSettings: protectedProcedure.query(() => getCryptoDepositSettings()),
-    cryptoDeposits: protectedProcedure.input(z.object({ cursor: z.string().regex(/^\d{1,20}$/).optional(), pageSize: z.number().int().min(1).max(100).optional() }).strict().optional()).query(({ ctx, input }) => listCustomerCryptoDeposits(ctx.user.id, input ?? {})),
+    cryptoDeposits: protectedProcedure.input(z.object({ cursor: z.string().regex(/^\d{1,20}$/).optional(), pageSize: z.number().int().min(1).max(100).optional(), chain: z.enum(["BTC", "ETH", "USDT"]).optional() }).strict().optional()).query(({ ctx, input }) => listCustomerCryptoDeposits(ctx.user.id, input ?? {})),
     cryptoDepositEvents: protectedProcedure.input(z.object({ depositId: z.number().int().positive() }).strict()).query(({ ctx, input }) => listCryptoDepositEvents(input.depositId, ctx.user.id)),
     walletPreferences: protectedProcedure.query(({ ctx }) => getCustomerWalletPreferences(ctx.user.id)),
     updateWalletPreferences: protectedProcedure.input(z.object({ tradingCurrency: z.string().min(2).max(32).optional(), swapCurrency: z.string().min(2).max(32).optional(), autoTopUpEnabled: z.boolean().optional(), withdrawalWhitelistEnabled: z.boolean().optional() })).mutation(({ ctx, input }) => updateCustomerWalletPreferences(ctx.user.id, input)),

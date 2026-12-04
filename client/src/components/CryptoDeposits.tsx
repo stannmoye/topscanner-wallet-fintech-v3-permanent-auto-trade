@@ -2,7 +2,7 @@ import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { AlertCircle, CheckCircle2, ClipboardCopy, Clock3, ExternalLink, History, RefreshCw, ShieldCheck } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { CRYPTO_DEPOSIT_EVENT_LABELS, cryptoDepositExplorerUrl, formatChainAmount, type CryptoDepositChain } from "@shared/crypto-deposits";
+import { CRYPTO_DEPOSIT_EVENT_LABELS, cryptoDepositChainLabel, cryptoDepositExplorerUrl, formatChainAmount, isCryptoDepositChain, type CryptoDepositChain } from "@shared/crypto-deposits";
 import "../bank-deposits.css";
 import "../crypto-deposits.css";
 import { visibilityAwareRefetchInterval } from "../visibility-aware-polling";
@@ -77,17 +77,21 @@ function DepositActivity({ depositId, enabled }: { depositId: number; enabled: b
   );
 }
 
-export function CustomerCryptoDeposits() {
+export function CustomerCryptoDeposits({ initialChain }: { initialChain?: string }) {
   const addresses = trpc.customer.cryptoDepositAddresses.useQuery(undefined, {
     refetchInterval: (query) => visibilityAwareRefetchInterval(30_000, query.state.fetchFailureCount),
   });
-  const deposits = trpc.customer.cryptoDeposits.useQuery({ pageSize: 25 }, {
+  // The wallet tile chosen by the customer fixes this page to one chain; we
+  // never fall back to another chain's address, so BTC content can never appear
+  // on the Ethereum or USDT page.
+  const requestedChain: CryptoDepositChain | null = isCryptoDepositChain(initialChain) ? (String(initialChain).trim().toUpperCase() as CryptoDepositChain) : null;
+  const deposits = trpc.customer.cryptoDeposits.useQuery({ pageSize: 25, chain: requestedChain ?? undefined }, {
     refetchInterval: (query) => visibilityAwareRefetchInterval(20_000, query.state.fetchFailureCount),
   });
 
   const chains = addresses.data?.chains ?? [];
-  const [chain, setChain] = useState<CryptoDepositChain | null>(null);
-  const active = chains.find((entry: any) => entry.chain === chain) ?? chains[0] ?? null;
+  const active = requestedChain ? (chains.find((entry: any) => entry.chain === requestedChain) ?? null) : (chains[0] ?? null);
+  const chainLabel = active?.label ?? (requestedChain ? cryptoDepositChainLabel(requestedChain) : "Crypto");
   const [expandedActivity, setExpandedActivity] = useState<number | null>(null);
 
   const depositItems = deposits.data?.items ?? [];
@@ -96,9 +100,9 @@ export function CustomerCryptoDeposits() {
     <section className="bank-deposit-panel" aria-labelledby="crypto-deposit-heading">
       <header className="bank-deposit-heading">
         <div>
-          <span className="bank-deposit-eyebrow">Bitcoin · Ethereum · USDT</span>
-          <h2 id="crypto-deposit-heading">Crypto deposits</h2>
-          <p>Send crypto to your own permanent address below. Each address belongs to your account only, never expires, and can be reused for any number of deposits. Nothing here can move funds out.</p>
+          <span className="bank-deposit-eyebrow">{chainLabel}</span>
+          <h2 id="crypto-deposit-heading">Deposit {chainLabel}</h2>
+          <p>Send {chainLabel} to your own permanent address below. This address belongs to your account only, never expires, and can be reused for any number of deposits. Nothing here can move funds out.</p>
         </div>
         <button className="bank-deposit-refresh" type="button" onClick={() => { void addresses.refetch(); void deposits.refetch(); }} disabled={addresses.isFetching || deposits.isFetching}>
           <RefreshCw size={14} /> Refresh
@@ -106,27 +110,19 @@ export function CustomerCryptoDeposits() {
       </header>
 
       {addresses.isLoading ? (
-        <div className="bank-deposit-note" role="status"><Clock3 size={15} /> Loading your deposit addresses…</div>
+        <div className="bank-deposit-note" role="status"><Clock3 size={15} /> Loading your deposit address…</div>
       ) : addresses.isError ? (
-        <div className="bank-deposit-alert" role="alert"><AlertCircle size={15} /> <span>Your deposit addresses could not be loaded.</span><button type="button" onClick={() => void addresses.refetch()}>Retry</button></div>
+        <div className="bank-deposit-alert" role="alert"><AlertCircle size={15} /> <span>Your deposit address could not be loaded.</span><button type="button" onClick={() => void addresses.refetch()}>Retry</button></div>
       ) : !chains.length ? (
         <div className="bank-deposit-alert" role="alert"><AlertCircle size={15} /> <span>Crypto deposits are not open yet. Please check back later.</span></div>
       ) : (
         <>
-          <div className="crypto-chain-tabs" role="tablist" aria-label="Deposit asset">
-            {chains.map((entry: any) => (
-              <button
-                key={entry.chain}
-                type="button"
-                role="tab"
-                aria-selected={active?.chain === entry.chain}
-                className={active?.chain === entry.chain ? "active" : ""}
-                onClick={() => { setChain(entry.chain as CryptoDepositChain); setExpandedActivity(null); }}
-              >
-                {entry.label}
-              </button>
-            ))}
-          </div>
+          {!active && (
+            <div className="bank-deposit-alert" role="alert">
+              <AlertCircle size={15} />
+              <span>{chainLabel} deposits are not available for your account right now.</span>
+            </div>
+          )}
 
           {active && !active.available && (
             <div className="bank-deposit-alert danger" role="alert">
@@ -179,9 +175,9 @@ export function CustomerCryptoDeposits() {
       )}
 
       <div className="bank-deposit-history-heading">
-        <h3>Crypto deposit history</h3>
+        <h3>{chainLabel} deposit history</h3>
       </div>
-      {deposits.isLoading ? <p className="bank-deposit-empty" role="status">Loading deposit history…</p> : deposits.isError ? <div className="bank-deposit-error" role="alert">Deposit history could not be loaded. <button type="button" onClick={() => void deposits.refetch()}>Retry</button></div> : !depositItems.length ? <p className="bank-deposit-empty">No crypto deposits have been recorded yet.</p> : (
+      {deposits.isLoading ? <p className="bank-deposit-empty" role="status">Loading deposit history…</p> : deposits.isError ? <div className="bank-deposit-error" role="alert">Deposit history could not be loaded. <button type="button" onClick={() => void deposits.refetch()}>Retry</button></div> : !depositItems.length ? <p className="bank-deposit-empty">No {chainLabel} deposits have been recorded yet.</p> : (
         <div className="bank-deposit-list">
           {depositItems.map((deposit: any) => {
             const confirmed = Number(deposit.confirmations) >= Number(deposit.requiredConfirmations) && Number(deposit.requiredConfirmations) > 0;

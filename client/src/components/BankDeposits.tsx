@@ -172,14 +172,14 @@ function DepositActivity({ depositId, enabled }: { depositId: number; enabled: b
   );
 }
 
-export function CustomerBankDeposits() {
-  const [currency, setCurrency] = useState<DepositCurrency>(() => {
-    const initial = currentDepositCurrency("USD").toUpperCase();
-    return (DEPOSIT_CURRENCIES as readonly string[]).includes(initial) ? (initial as DepositCurrency) : "USD";
+export function CustomerBankDeposits({ initialCurrency }: { initialCurrency?: string }) {
+  const [currency] = useState<DepositCurrency>(() => {
+    const requested = String(initialCurrency ?? currentDepositCurrency("USD")).toUpperCase();
+    return (DEPOSIT_CURRENCIES as readonly string[]).includes(requested) ? (requested as DepositCurrency) : "USD";
   });
   const balances = trpc.customer.balances.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(15_000, query.state.fetchFailureCount) });
   const instructions = trpc.customer.depositBankDetails.useQuery({ currency }, { refetchInterval: (query) => visibilityAwareRefetchInterval(30_000, query.state.fetchFailureCount) });
-  const deposits = trpc.customer.bankDeposits.useQuery({ pageSize: 25 }, { refetchInterval: (query) => visibilityAwareRefetchInterval(15_000, query.state.fetchFailureCount) });
+  const deposits = trpc.customer.bankDeposits.useQuery({ pageSize: 25, currency }, { refetchInterval: (query) => visibilityAwareRefetchInterval(15_000, query.state.fetchFailureCount) });
   const referenceHistory = trpc.customer.depositReferenceHistory.useQuery({ limit: 10 });
   const utils = trpc.useUtils();
 
@@ -254,6 +254,8 @@ export function CustomerBankDeposits() {
   const isBusy = createDeposit.isPending || cancelDeposit.isPending || regenerate.isPending || formProofBusy;
   const fields: BankDetailField[] = instructions.data?.details ? bankDepositDetailFields(instructions.data.details) : [];
   const depositItems = deposits.data?.items ?? [];
+  // The reference history is account-wide; show only this page's currency.
+  const currencyReferenceHistory = (referenceHistory.data || []).filter((entry: any) => String(entry.currency).toUpperCase() === currency);
 
   const changeFormValue = (change: () => void) => {
     if (isBusy) return;
@@ -353,27 +355,19 @@ export function CustomerBankDeposits() {
     <section className="bank-deposit-panel" aria-labelledby="bank-deposit-heading">
       <header className="bank-deposit-heading">
         <div>
-          <span className="bank-deposit-eyebrow">Bank transfer only · USD, EUR and GBP</span>
-          <h2 id="bank-deposit-heading">Deposit funds</h2>
-          <p>Send a bank transfer from your own account to the receiving account below, quoting your unique deposit reference. You will deposit into your own currency wallet; no conversion is performed.</p>
+          <span className="bank-deposit-eyebrow">Bank transfer only · {currency}</span>
+          <h2 id="bank-deposit-heading">Deposit {currency}</h2>
+          <p>Send a bank transfer from your own account to the receiving account below, quoting your unique deposit reference. You will deposit into your own {currency} wallet; no conversion is performed.</p>
         </div>
         <button className="bank-deposit-refresh" type="button" onClick={() => { void instructions.refetch(); void deposits.refetch(); }} disabled={instructions.isFetching || deposits.isFetching}>
           <RefreshCw size={14} /> Refresh
         </button>
       </header>
 
-      <div className="bank-deposit-currency-tabs" role="tablist" aria-label="Deposit currency">
-        {DEPOSIT_CURRENCIES.map((code) => (
-          <button key={code} type="button" role="tab" aria-selected={currency === code} className={currency === code ? "active" : ""} disabled={isBusy} onClick={() => changeFormValue(() => { setCurrency(code); setAmountText(""); })}>
-            {code}
-          </button>
-        ))}
-      </div>
-
       {instructions.data && !available && (
         <div className="bank-deposit-alert danger" role="alert">
           <AlertCircle size={15} />
-          <span>{instructions.data.disabledNote || `${currency} bank transfers are temporarily unavailable. Please choose another currency or try again later.`}</span>
+          <span>{instructions.data.disabledNote || `${currency} bank transfers are temporarily unavailable. Please try again later.`}</span>
         </div>
       )}
 
@@ -479,7 +473,7 @@ export function CustomerBankDeposits() {
       )}
 
       <div className="bank-deposit-history-heading">
-        <h3>Deposit history</h3>
+        <h3>{currency} deposit history</h3>
         {depositItems.length > 0 && (
           <button className="bank-deposit-export" type="button" onClick={exportCsv}>
             <Download size={14} /> Export CSV
@@ -563,11 +557,11 @@ export function CustomerBankDeposits() {
 
       {receipt?.proofStorageKey && <p className="bank-deposit-empty">A proof of payment is attached to {receipt.depositReference}.</p>}
 
-      {(referenceHistory.data || []).length > 0 && (
+      {currencyReferenceHistory.length > 0 && (
         <details className="bank-deposit-ref-history">
           <summary>Deposit reference history</summary>
           <ul>
-            {(referenceHistory.data || []).map((entry: any) => (
+            {currencyReferenceHistory.map((entry: any) => (
               <li key={entry.id}><span className="bank-detail-mono">{entry.reference}</span><small>{entry.currency} · {entry.reason} · {entry.createdAt ? new Date(entry.createdAt).toLocaleString() : ""}</small></li>
             ))}
           </ul>

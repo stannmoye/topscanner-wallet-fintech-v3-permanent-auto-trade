@@ -1,3 +1,37 @@
+## 2026-12-04 (main) — Dedicated deposit page per currency (no more mixed content)
+
+The deposit section rendered the fiat panel (USD/EUR/GBP bank transfer) and the
+crypto panel (BTC/ETH/USDT addresses) **together**, so the Bitcoin page also
+showed USD/Euro/Pound details. Each currency now owns a dedicated deposit page
+containing only its own content.
+
+- **`client/src/deposit-navigation.ts`** — added `FIAT_DEPOSIT_CURRENCIES`,
+  `CRYPTO_DEPOSIT_CURRENCIES`, `isCryptoDepositCurrency()` and a
+  `subscribeDepositCurrency()` notifier fired by `requestWalletDeposit()`, so a
+  mounted deposit page swaps currency if a different wallet tile is chosen.
+- **`client/src/App.tsx`** — new `CustomerDepositPage`: picks the currency that
+  opened the page and renders **only** `CustomerBankDeposits` (fiat) or
+  `CustomerCryptoDeposits` (crypto), keyed by currency so switching remounts the
+  right panel. The old `{section==="deposit" && <CustomerBankDeposits/><CustomerCryptoDeposits/>}`
+  is replaced by `<CustomerDepositPage/>`.
+- **`client/src/components/BankDeposits.tsx`** — accepts an `initialCurrency`
+  prop; the USD/EUR/GBP tab switcher is removed. Heading/eyebrow now read the
+  page's currency, history is filtered to that currency (`{ currency }` input),
+  and the account-wide reference history is filtered to the page currency.
+- **`client/src/components/CryptoDeposits.tsx`** — accepts an `initialChain`
+  prop; the BTC/ETH/USDT tab switcher is removed. The page is locked to the
+  chosen chain and never falls back to another chain's address; history is
+  filtered to that chain (or shows an "unavailable" note when the chain is unset).
+- **`server/bankDeposits.ts` / `server/cryptoDeposits.ts`** —
+  `listCustomerBankDeposits` accepts an optional `currency` filter and
+  `listCustomerCryptoDeposits` an optional `chain` filter (validated against the
+  catalogue), each added as a bound parameter. `server/routers.ts` exposes them
+  as optional `z.enum` inputs on `customer.bankDeposits` / `customer.cryptoDeposits`.
+
+Verification: `pnpm check` clean; `pnpm build` succeeds; full `pnpm test` —
+2363 passed (the one pre-existing `shared-form-dialog-contract` failure is
+unchanged and unrelated).
+
 ## 2026-12-04 (main) — Desk session primer: first 20 rows of every menu ready on sign-in
 
 Follow-up to the sign-in warm-up. Warm catalogues still cost a full catalogue

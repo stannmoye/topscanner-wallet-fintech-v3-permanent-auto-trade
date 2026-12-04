@@ -739,17 +739,30 @@ export async function countStalledCryptoDeposits(olderThanHours: number): Promis
 }
 
 /** Paginated deposit history for one customer, newest first. */
-export async function listCustomerCryptoDeposits(userId: number, input: { cursor?: string; pageSize?: number } = {}) {
+export async function listCustomerCryptoDeposits(userId: number, input: { cursor?: string; pageSize?: number; chain?: string } = {}) {
   requireCustomerId(userId);
   const pool = await requirePool();
   const pageSize = Math.max(1, Math.min(100, Math.floor(Number(input.pageSize) || 25)));
   const cursorId = Number(input.cursor);
   const hasCursor = Number.isSafeInteger(cursorId) && cursorId > 0;
+  // A deposit page shows only its own chain's history, so BTC/ETH/USDT deposits
+  // are never mixed together on one page.
+  const chain = (CRYPTO_DEPOSIT_CHAINS as readonly string[]).includes(String(input.chain ?? "").toUpperCase())
+    ? String(input.chain).toUpperCase()
+    : null;
+  const clauses = ["userId = ?"];
+  const params: any[] = [userId];
+  if (chain) {
+    clauses.push("chain = ?");
+    params.push(chain);
+  }
+  if (hasCursor) {
+    clauses.push("id < ?");
+    params.push(cursorId);
+  }
   const [rows] = await pool.query<any[]>(
-    hasCursor
-      ? `SELECT * FROM crypto_deposits WHERE userId = ? AND id < ? ORDER BY id DESC LIMIT ${pageSize + 1}`
-      : `SELECT * FROM crypto_deposits WHERE userId = ? ORDER BY id DESC LIMIT ${pageSize + 1}`,
-    hasCursor ? [userId, cursorId] : [userId],
+    `SELECT * FROM crypto_deposits WHERE ${clauses.join(" AND ")} ORDER BY id DESC LIMIT ${pageSize + 1}`,
+    params,
   );
   const list = (rows as any[]).map(mapCryptoDepositRow);
   const hasMore = list.length > pageSize;
