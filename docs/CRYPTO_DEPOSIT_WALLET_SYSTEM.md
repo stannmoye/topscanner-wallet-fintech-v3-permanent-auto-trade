@@ -1,0 +1,259 @@
+# Crypto Deposit Wallet System — How It Works
+
+This document explains, in plain English, how customers deposit **Bitcoin (BTC)**,
+**Ethereum (ETH)** and **USDT** into the platform, how the administrator sees those
+funds, and how the administrator sends (sweeps) them to the platform's **BitPay
+Wallet**.
+
+It describes the intended design. The staged build tasks live in
+[`CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md`](./CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md).
+
+> Nothing in this feature lets a customer send money out. Withdrawals stay on the
+> existing **manual withdrawal → admin ticket/notification** flow.
+
+---
+
+## 1. The big picture
+
+One server runs the platform. It hosts **two separate programs**:
+
+- **Program A — Deposit Service (public).** Gives each customer their own deposit
+  address, watches for payments, records them, and lets the **admin credit the
+  customer's wallet manually**. It holds **only public keys** — it can create
+  addresses but **can never spend**.
+- **Program B — Sweeper (private).** Moves coins from customer deposit addresses
+  into the platform **BitPay Wallet**, when the admin chooses. It is **not on the
+  internet**: the admin reaches it through a secure **SSH tunnel** from their own
+  computer.
+
+Customer money sits in the deposit address until the admin sweeps it. The
+customer's **balance in the platform** is updated only when the admin credits it.
+
+```
+Customer sends crypto ─▶ their permanent deposit address
+         │
+         ▼
+Program A detects it ─▶ records it + notifies the admin  (NO auto-credit)
+         │
+         ▼
+Admin reviews ─▶ MANUALLY credits the customer's wallet (audited, idempotent)
+
+Later, at the admin's choosing:
+Admin (offline, via SSH) ─▶ Program B derives + verifies addresses
+         └─▶ signs & broadcasts ─▶ coins arrive in the BitPay Wallet
+```
+
+---
+
+## 2. Addresses: one per customer per chain, forever
+
+- When a customer first asks for a BTC, ETH or USDT deposit address, the system
+  takes the next unused number and **derives an address from the platform's public
+  key (xpub)** — no private key is involved.
+- It saves "this customer, this chain, this number, this address" **permanently**.
+- Asking again returns **the same address**. Addresses **never expire** and are
+  **never reused** across customers.
+- USDT is sent on the **Ethereum** network, so a customer's **USDT address is their
+  ETH address**.
+- The customer screen shows the address (with a QR code and a copy button), the
+  **minimum deposit** the admin set for that wallet, and how many confirmations are
+  needed.
+
+Why this is safe: the server only has the **public** half of the key. Even if the
+server is fully compromised, the attacker can **generate addresses but cannot move
+a single coin**.
+
+---
+
+## 3. Detection and the admin notification (Program A)
+
+- A background **watcher** checks every deposit address for incoming payments.
+  It uses free/public data sources: mempool.space or Blockstream for Bitcoin, and
+  Alchemy for Ethereum and USDT.
+- To stay within free API limits, **recently active addresses are checked often and
+  quiet old addresses are checked less often**.
+- The moment a payment appears, the system:
+  1. records it (chain, address, transaction ID, amount),
+  2. remembers the **transaction ID so the same payment can never be counted
+     twice**, and
+  3. **notifies the admin in the portal**.
+- It watches confirmations: BTC is commonly treated as settled at **3
+  confirmations**, ETH/USDT at **12** (both configurable).
+- **Only the real USDT contract is accepted.** Fake tokens sent to the address are
+  ignored.
+- If the data source is down or stale, the system **fails closed** — it records a
+  blocked state and never invents a payment.
+
+**There is no auto-credit.** Detection and notification are automatic; **crediting
+is the admin's decision.**
+
+---
+
+## 4. How the admin sees the funds (admin portal)
+
+In the admin portal, under **Crypto Deposits** (next to **Bank Deposits**):
+
+- **Settings** — the admin turns each chain on/off, sets the **minimum deposit per
+  wallet**, the confirmation counts, the accepted USDT contract, and how often the
+  watcher polls.
+- **Deposit queue** — every detected deposit, with chain, address, customer,
+  amount, confirmations and status (`detected → confirmed → credited`), with
+  filters and CSV export.
+- **Customer addresses** — the permanent address issued to each customer per chain.
+- **Timeline** — a per-deposit audit trail of everything that happened.
+
+When a deposit reaches the confirmation threshold, it reads as **"confirmed —
+awaiting admin credit"**, and the admin sees a notification.
+
+---
+
+## 5. How the admin credits a customer wallet
+
+1. Open the deposit in the queue.
+2. Review the **on-chain evidence** (transaction ID, amount, confirmations) — the
+   admin can verify it on a public block explorer.
+3. Press **Credit wallet**. The admin enters/confirms the amount and the wallet
+   (BTC / ETH / USDT) and a reason.
+4. The system credits the wallet through the platform's **single authoritative
+   ledger path** (the same path used for bank deposits and manual adjustments),
+   which:
+   - writes the balance change and a ledger entry **atomically**,
+   - uses an **idempotency key**, so double-clicking or retrying cannot credit
+     twice,
+   - stores **who** credited it and **when**, and
+   - notifies the customer.
+
+The amount can be credited in the matching crypto wallet, or converted — this
+follows the same conversion rules the platform already uses for crypto wallets.
+The admin is always in control.
+
+---
+
+## 6. How the admin sends funds to the BitPay Wallet (sweeping)
+
+Sweeping is the only action that moves coins on-chain, and it is **deliberately
+manual and secret**. It is **never exposed in the web portal**.
+
+**Access**
+
+- The sweeper listens **only on the server itself** (`127.0.0.1`). The admin
+  reaches it through an **SSH tunnel** from their own computer — it is unreachable
+  from the open internet.
+- Login is **password + a 2FA code** from an authenticator app.
+
+**What the admin sees**
+
+- A list of **every address that holds money**, with balances read **directly from
+  the blockchain** (the sweeper does **not** trust Program A's numbers).
+- The **destination addresses** (the BitPay BTC and ETH addresses) come from a
+  **protected configuration file**, not the web page. The page shows them, and the
+  admin must **retype the first and last 6 characters** of each before any send.
+  Even if Program A were hacked, the sweeper can only send to those two addresses.
+
+**Running a sweep**
+
+1. Log in and choose what to sweep.
+2. Review a **preview of every transaction and its fee**.
+3. Type the **deposit seed**. (For USDT, also type the **gas wallet key** — see
+   below.)
+4. Press go. The sweeper **derives every address from the typed seed and compares
+   them to the stored addresses**. **If even one does not match, it stops and sends
+   nothing** — this is the guard against typing the wrong seed.
+5. A **one-time helper** signs and broadcasts the transactions, **wipes the seed
+   from memory**, and exits.
+6. The admin sees the **transaction IDs** and checks that the **BitPay Wallet
+   received the funds**.
+
+**The gas wallet (for USDT).** Sending USDT costs a small amount of ETH, and a
+customer's address may have none. So the platform keeps a **small separate wallet
+holding a little ETH**. During a sweep the sweeper sends a little gas to the
+address, moves the USDT, then moves any leftover ETH back. This gas wallet uses a
+**different seed** from the deposit seed.
+
+---
+
+## 7. Keys and moving the server (SSH commands)
+
+The platform keeps a single **master seed** that generates every deposit address.
+This seed is created **offline** and written on **paper or metal, with two copies
+in two separate places**. It is **never stored on the server**.
+
+The server stores only the **public keys (xpubs)** needed to create addresses.
+
+The admin manages keys with a small command-line tool over SSH:
+
+- **Generate** (`crypto-deposit-keys generate`) — run **offline**. Prints the seed
+  and the two xpubs. Never saves the seed to disk.
+- **Export** (`crypto-deposit-keys export`) — writes the **watch-only xpub bundle**
+  (no seed) so it can be carried to a **new server** during a move.
+- **Import** (`crypto-deposit-keys import`) — loads the bundle on the **new
+  server** into the protected config location.
+- **Verify** (`crypto-deposit-keys verify`) — derives addresses from the stored
+  xpubs and checks they match the database; used before trusting a new host, and
+  as a safety check inside the sweeper.
+
+Because the seed regenerates every address, a lost server is **not** a lost
+treasury: restore the database backup to get customer balances back, and use the
+seed (offline) whenever the coins must be moved.
+
+---
+
+## 8. Security protections
+
+| Protection | What it does |
+| --- | --- |
+| Watch-only on the server | The always-on internet-facing server holds **no seed and no private key**; it can create addresses but cannot spend. |
+| Offline seed | The seed is created offline, stored on paper/metal in two places, typed only into the offline sweeper. |
+| SSH-only + 2FA sweeper | The sweeper is unreachable from the internet and needs password + authenticator code. |
+| Retype-first/last-6 confirmation | Defends against a mistyped or tampered destination address. |
+| Seed verification before send | Any mismatch between the seed and the stored addresses aborts the whole sweep. |
+| Destination allow-list | The sweeper can only send to the two configured BitPay addresses, enforced in code. |
+| Real-USDT-contract only | Fake tokens are ignored. |
+| No double crediting | Transaction IDs and idempotency keys make each payment credit exactly once. |
+| Fail-closed | Missing/stale chain data never produces a credit or a "confirmed" state. |
+| Reorg safety | A confirmation that drops reverts the deposit to unconfirmed and blocks crediting. |
+| Full audit | Every detection, credit, dismiss and settings change is recorded with its actor; nothing is edited or deleted. |
+| No withdraw path | There is no customer-facing blockchain send; withdrawals stay on the manual ticket flow. |
+| Seed-scan tests | Automated tests fail the build if the seed ever appears in logs, temp files or the database. |
+| Server hygiene | Only ports 80/443 open, SSH key-only, automatic security updates, separate Linux users per program, strict file permissions, **no core dumps / no swap** for the sweeper (memory can hold the seed), encrypted database backups **with no keys in them**. |
+
+---
+
+## 9. Day to day
+
+- **Customer pays:** the payment is detected, the admin is notified, and once the
+  admin credits it the customer's balance updates. The coins wait in the deposit
+  address.
+- **Admin sweeps:** weekly, daily, or whenever — sweeping often limits how much is
+  exposed if the seed ever leaked.
+- **Admin withdraws:** opens the **BitPay Wallet** app and sends from there.
+- **Server dies:** the coins are safe (the seed regenerates every address), and
+  restoring the database backup brings customer balances back.
+
+---
+
+## 10. Honest limits
+
+- **Typing the seed on the same server is the weakest point.** If the server is
+  compromised at that exact moment, the seed could be stolen. The design reduces
+  this risk (offline typing, one-time helper, no core dumps) but cannot remove it.
+- **A coding mistake can cost money**, which is why the testing stages and an
+  independent security review matter before large amounts.
+- **Licensing:** holding customer money may be regulated where you operate. Check
+  the rules; this document is not legal advice.
+
+---
+
+## 11. Glossary
+
+- **Seed** — the master secret (12/24 words) that generates every deposit address.
+  Spends everything. Stored offline, on paper/metal.
+- **xpub** — the *public* key spreadsheet for the seed. Creates addresses but
+  cannot spend. This is the only key material on the server.
+- **Deposit address** — a permanent, per-customer, per-chain address.
+- **Watcher** — the background job that notices incoming payments.
+- **Sweep** — moving coins from deposit addresses to the BitPay Wallet.
+- **Gas wallet** — a small separate wallet with a little ETH used to pay the fee
+  for sending USDT.
+- **Confirmations** — how many blocks have built on the block containing the
+  payment; more means it is harder to reverse.

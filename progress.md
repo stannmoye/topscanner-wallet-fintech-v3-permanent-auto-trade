@@ -1,3 +1,33 @@
+## 2026-12-04 (feat / crypto-deposits-plan) — Crypto deposits (BTC / ETH / USDT): staged development plan + system documentation
+
+Owner: "This is our next development for Bitcoin, usdt, ethereum for customers to be able to deposit" — planning increment.
+**No crypto-deposit code has been written yet.** This records the agreed design and the staged build order so the work can
+continue with another AI.
+
+Owner corrections to the earlier draft plan:
+
+- Withdrawals unchanged — customers keep the manual withdrawal → admin ticket/notification flow. No blockchain send path
+  in the customer portal.
+- Admin has full control of crediting: deposits are detected and notified automatically, but the admin **manually credits**
+  the customer wallet through the authoritative ledger path (idempotent, audited).
+- Sweeping is **manual, offline and secret** — no sweep control in the web portal; only a private SSH-tunnel tool.
+- Each customer gets **one permanent, non-expiring deposit address per chain** (BTC, ETH, USDT).
+- Admin sets the **minimum deposit per wallet** from the admin portal.
+- Keys can be **generated / exported / imported via SSH** for server moves.
+
+Files added:
+
+- `docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md` — staged task list (Stages 0–9): shared model, additive schema, watch-only
+  keys + SSH key CLI, deposit service (customer + admin), watcher, offline SSH sweeper, security hardening, testing,
+  ops/documentation. Mirrors the existing bank-deposit patterns (`server/bankDeposits.ts`, `shared/bank-deposits.ts`,
+  `getAppSetting`/`setAppSetting`, `adjustCustomerBalance`, `createNotification`).
+- `docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` — plain-English explanation: two programs (public deposit service that holds
+  only public keys; private offline sweeper), how the admin sees funds, how the admin manually credits a wallet, and how
+  the admin sweeps to the BitPay Wallet (seed verified against the DB, aborts on any mismatch, gas wallet for USDT).
+
+Next action: start at the first unchecked box in **Stage 0** of the development plan, then work forward; update this file
+after each stage. No secrets, seeds or keys are committed.
+
 ## 2026-12-04 (feat / deposits-2) — Bank-transfer deposits: proof of payment + 6 more advanced controls
 
 Owner: "Also add place where they can upload proof, also add 6 more features make it more advanced" — extending the

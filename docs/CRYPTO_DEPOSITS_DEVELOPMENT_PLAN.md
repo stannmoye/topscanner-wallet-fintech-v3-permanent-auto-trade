@@ -1,0 +1,450 @@
+# Crypto Deposits (BTC / ETH / USDT) — Development Plan
+
+Status: **planning — no code written yet**
+Owner: platform owner (admin)
+Companion document: [`CRYPTO_DEPOSIT_WALLET_SYSTEM.md`](./CRYPTO_DEPOSIT_WALLET_SYSTEM.md) (plain-English explanation of how the system works)
+
+This file is the single source of truth for building the crypto deposit feature.
+It is written to be **resumed by another AI agent**. Read this file top-to-bottom
+before changing anything, then read `AGENTS.md`, `BUILD_SOURCE.json`,
+`docs/REPOSITORY_GUIDE.md`, and the companion system document.
+
+---
+
+## 1. Owner decisions (corrections to the original plan)
+
+These override the plain-English plan the owner supplied earlier. Every stage
+below is written to satisfy these:
+
+1. **Withdrawals are unchanged.** Customers keep using the existing **manual
+   withdrawal → admin ticket/notification** flow. This feature adds **deposits
+   only**. Do not add any blockchain send/withdraw path to the customer portal.
+2. **The admin has full control of crediting.** A detected deposit does **not**
+   auto-credit. The system detects it and **notifies the admin**, then the admin
+   **manually credits** the customer's wallet through the existing authoritative
+   ledger path.
+3. **Sweeping is manual, offline and secret.** There is **no sweep control in the
+   web portal**. Sweeping only happens through a private tool the admin runs
+   from their own machine over SSH (never exposed to the internet).
+4. **Addresses never expire.** Each customer is shown **one permanent deposit
+   address per chain** (BTC, ETH, USDT). Asking again returns the same address,
+   forever.
+5. **Minimum deposit is admin-configurable per wallet**, from the admin portal.
+6. **Keys can be regenerated/exported for server moves** using an SSH command.
+7. **Documentation is part of the deliverable** (`CRYPTO_DEPOSIT_WALLET_SYSTEM.md`).
+
+Additional security features requested ("add features you think are good") are in
+**Stage 7**.
+
+---
+
+## 2. Architecture at a glance
+
+One server hosts the existing application plus (optionally) a watcher. A separate
+private tool handles sweeping.
+
+```
+                          ┌───────────────────────────────────────────────┐
+   CUSTOMER (public)      │                 ONE SERVER                    │
+   ─────────────────      │                                               │
+   asks for address ──────┼──▶ Program A: Deposit Service (this repo)      │
+   sees balance           │     • derives watch-only addresses (xpub only) │
+                          │     • never holds a seed or private key        │
+                          │     • records detected deposits → DB           │
+                          │     • notifies admin (portal)                  │
+                          │     • admin MANUALLY credits the wallet        │
+                          │     • Watcher: polls chains for payments       │
+                          │               (BTC / ETH / USDT)               │
+                          └───────────────┬───────────────────────────────┘
+                                          │ shared MySQL/MariaDB (addresses,
+                                          │ deposits, balances, ledger, audit)
+                          ┌───────────────┴───────────────────────────────┐
+   ADMIN (offline)        │  Program B: Sweeper (NOT in the web app)       │
+   ─────────────────      │  • runs locally, reachable only via SSH tunnel │
+   SSH tunnel ────────────┼──▶ • password + TOTP login                     │
+   types seed locally     │  • shows on-chain balances (not DB)            │
+                          │  • derives + verifies all addresses vs DB      │
+                          │  • one-time helper signs & broadcasts          │
+                          │  • wipes seed from memory, then exits          │
+                          │  • destination = BitPay addresses (protected)  │
+                          └────────────────────────────────────────────────┘
+```
+
+Key invariant: **the always-on internet-facing server only ever holds public
+keys (xpubs).** Private keys/seed exist only momentarily inside the offline
+sweeper.
+
+---
+
+## 3. Where this plugs into the existing codebase
+
+The bank-transfer deposit feature (`server/bankDeposits.ts`, `shared/bank-deposits.ts`,
+`client/src/bank-deposits.css`, `drizzle/0139_bank_transfer_deposits.sql`) is the
+closest analog. Mirror its patterns:
+
+| Concern | Existing pattern to reuse |
+| --- | --- |
+| Additive schema | memoized `ensureXSchema()` with `CREATE TABLE IF NOT EXISTS` on `getRawDbPool()` |
+| Admin settings | `getAppSetting` / `setAppSetting` keyed `bankdeposit.*` → add `cryptodeposit.*` |
+| Manual credit | `adjustCustomerBalance(adminId, { mode:"credit", creditClassification:"qualifying_deposit", ... })` in `server/db.ts` |
+| Customer notification | `createNotification(userId, title, body, { eventKey, category, priority, href })` |
+| Admin notification | the `notifyAdminsOf…` pattern (`server/db.ts` `notifyAdminsOfPayoutRequest`) |
+| Currencies | `currencyRegistry` rows (BTC/ETH/USDT already exist; `assetType`, `scale`, `externalCode`) |
+| Admin nav | `client/src/admin-navigation.ts` (add a `Crypto Deposits` item beside `bank-deposits`) |
+| Nav helper | `client/src/deposit-navigation.ts` (chain selection handoff) |
+| Migration | `drizzle/00XX_crypto_deposits.sql` + `drizzle/meta/_journal.json` + `scripts/apply-portal-migrations.mjs` |
+| Shared model | `shared/crypto-deposits.ts`, framework-free like `shared/bank-deposits.ts` |
+| Contract tests | `server/crypto-deposits.contract.test.ts`, `client/src/lib/crypto-deposits.test.ts` |
+
+> Note: `progress.md` did **not** exist in the repository root when this plan was
+> written (AGENTS.md flags this gap). Stage 9 creates it.
+
+---
+
+## 4. Stages
+
+Each stage lists: **Goal · Tasks · Files · Acceptance · Depends on.**
+Check boxes as work completes. Do not start a later stage before its dependency
+is green (`pnpm check`, `pnpm vitest run`, `pnpm build`).
+
+---
+
+### Stage 0 — Preparation (before any code)
+
+**Goal:** Have everything the code will need, decided and stored safely.
+
+- [ ] Install the **BitPay Wallet** app; create the wallet; copy the **BTC
+      receive address** and **ETH receive address** (USDT also uses the ETH
+      address).
+- [ ] Write the BitPay recovery phrase on paper/metal, **two copies in two
+      separate places**. It is never typed into the server.
+- [ ] Create a free **Alchemy** account; get an API key for Ethereum + USDT.
+- [ ] Confirm the **Bitcoin** data source: mempool.space or Blockstream (no
+      sign-up).
+- [ ] Decide and record (these become defaults, all editable later in the admin
+      portal):
+  - [ ] Minimum deposit per chain.
+  - [ ] Confirmation counts (default BTC = 3, ETH = 12, USDT = 12).
+  - [ ] Maximum network fee the sweeper will accept.
+  - [ ] The **real USDT ERC-20 contract** address to accept (all others ignored).
+- [ ] Decide which chains are enabled at launch (target: BTC, ETH, USDT).
+- [ ] Decide the **gas wallet** approach for USDT sweeps (a small separate
+      wallet holding a little ETH) — separate seed from the deposit seed.
+
+**Acceptance:** A private notes file (offline, not committed) holds the decided
+defaults and the two BitPay addresses.
+
+**Depends on:** nothing.
+
+---
+
+### Stage 1 — Shared model & contracts
+
+**Goal:** One dependency-free module both portals and the server share, mirroring
+`shared/bank-deposits.ts`.
+
+- [ ] Create `shared/crypto-deposits.ts`:
+  - [ ] `CRYPTO_DEPOSIT_CHAINS = ["BTC","ETH","USDT"]` + type guard/normalizer.
+  - [ ] Chain metadata: display name, asset type, address regex, explorer URL,
+        default confirmations, default minimum (minor units), USDT contract.
+  - [ ] Status enum: `detected → confirmed → credited` (+ `dismissed`).
+  - [ ] Event labels map (for the admin timeline).
+  - [ ] `cryptoDepositsToCsv(rows, columns)` (copy the escaping helper).
+  - [ ] Sanitizers/validators: `isValidTxHash`, `isValidAddressForChain`,
+        `normalizeChainAmount`.
+- [ ] Create `client/src/lib/crypto-deposits.test.ts` covering the validators,
+      chain catalogue uniqueness, CSV escaping and the USDT-contract guard.
+
+**Files:** `shared/crypto-deposits.ts`, `client/src/lib/crypto-deposits.test.ts`.
+
+**Acceptance:** `pnpm vitest run client/src/lib/crypto-deposits.test.ts` passes;
+`pnpm check` clean.
+
+**Depends on:** Stage 0.
+
+---
+
+### Stage 2 — Database schema (additive, idempotent)
+
+**Goal:** Durable tables provisioned the same way bank deposits are.
+
+- [ ] `server/cryptoDeposits.ts` with memoized `ensureCryptoDepositSchema()`:
+  - [ ] `crypto_deposit_addresses`
+        `(id, userId, chain, derivationIndex, address, createdAt)`
+        **`UNIQUE(userId, chain)`** and **`UNIQUE(chain, address)`** — one
+        permanent address per customer per chain.
+  - [ ] `crypto_deposits`
+        `(id, userId, chain, address, txHash, logIndex, amountMinor, confirmations,
+        status, detectedAt, confirmedAt, creditedAt, creditedLedgerId,
+        creditedBy, idempotencyKey, ...)`
+        **`UNIQUE(chain, txHash, logIndex)`** — a payment can never be credited twice.
+  - [ ] `crypto_deposit_audit_events`
+        `(id, depositId, actorType, actorId, event, detail, createdAt)`.
+  - [ ] `crypto_deposit_derivation_counters` `(chain, nextIndex)` — atomic index
+        allocation per chain.
+  - [ ] Admin settings keys (via `getAppSetting`): `cryptodeposit.chainsEnabled`,
+        `cryptodeposit.minimums`, `cryptodeposit.confirmations`,
+        `cryptodeposit.usdtContract`, `cryptodeposit.watchPolicy`.
+- [ ] Add `drizzle/00XX_crypto_deposits.sql` (canonical, `CREATE TABLE IF NOT EXISTS`).
+- [ ] Register it in `drizzle/meta/_journal.json` and `scripts/apply-portal-migrations.mjs`.
+- [ ] Add the tables to `drizzle/schema.ts` (drizzle defs + inferred row types),
+      matching the SQL exactly.
+- [ ] `server/crypto-deposits.contract.test.ts`: schema idempotency + unique
+      constraints present.
+
+**Files:** `server/cryptoDeposits.ts`, `drizzle/00XX_crypto_deposits.sql`,
+`drizzle/schema.ts`, `drizzle/meta/_journal.json`,
+`scripts/apply-portal-migrations.mjs`, `server/crypto-deposits.contract.test.ts`.
+
+**Acceptance:** schema helper is safe to replay; contract test passes; `pnpm check` clean.
+
+**Depends on:** Stage 1.
+
+---
+
+### Stage 3 — Watch-only keys & the SSH key CLI
+
+**Goal:** Derive addresses from **public** keys only, and move those keys between
+servers safely. The seed never lands on the server.
+
+- [ ] Add crypto libraries (exact packages pinned at implementation time):
+      `bip32` + `bitcoinjs-lib` (+ `@scure/bip39` for the offline generator) for
+      BTC; `ethers` (or `viem`) for ETH/USDT address derivation.
+- [ ] `scripts/crypto-deposit-keys.mjs` — CLI with subcommands:
+  - [ ] `generate` — **run offline only.** Prints a 12/24-word seed and the two
+        **xpubs** (BTC, ETH). Never writes the seed anywhere; warns loudly if it
+        detects a network interface.
+  - [ ] `export` — writes the **watch-only xpub bundle** (no seed) to a file the
+        admin copies to the new server. Runs over SSH for a server move.
+  - [ ] `import` — loads the xpub bundle on the destination server into the
+        protected config location.
+  - [ ] `verify` — derives N addresses from the stored xpubs and compares them to
+        `crypto_deposit_addresses`; exits non-zero on any mismatch.
+- [ ] `server/cryptoDepositsWatchOnly.ts`:
+  - [ ] Load the xpub bundle from a path outside the web root
+        (`CRYPTO_DEPOSIT_XPUB_FILE`, file mode `0600`, dir `0700`).
+  - [ ] `deriveAddress(chain, index)` — pure, deterministic.
+  - [ ] `nextDerivationIndex(chain)` — atomic counter allocation.
+  - [ ] Guard: throw if the bundle contains a private key/seed by mistake.
+- [ ] Contract test: derivation matches **known test vectors**; a bundle
+      containing a private key is rejected; `verify` detects a mismatch.
+
+**Files:** `scripts/crypto-deposit-keys.mjs`, `server/cryptoDepositsWatchOnly.ts`,
+`server/crypto-deposit-keys.contract.test.ts`.
+
+**Acceptance:** `verify` returns 0 on a fresh DB and non-zero after tampering;
+seed is never written to disk by any code path.
+
+**Depends on:** Stage 2.
+
+---
+
+### Stage 4 — Program A: Deposit Service (customer + admin portal)
+
+**Goal:** Customers see permanent addresses; admin configures and credits.
+
+**Customer side (read-only, no keys):**
+
+- [ ] tRPC `cryptoDeposits.myAddresses` (protected): get-or-create the permanent
+      address per enabled chain. Idempotent under retry (`UNIQUE(userId,chain)`;
+      on duplicate, return the existing row).
+- [ ] tRPC `cryptoDeposits.settings`: enabled chains + per-chain minimum (so the
+      UI can show the QR/address, min, confirmations still required).
+- [ ] tRPC `cryptoDeposits.myDeposits`: paginated history with status.
+- [ ] Rate-limit address creation per user (reuse `server/_core/adminRateLimit.ts`
+      style guard) to stop address exhaustion.
+- [ ] Customer UI: addresses shown with QR + copy, "does not expire", min deposit,
+      confirmation note. **No withdraw button.**
+
+**Admin side:**
+
+- [ ] Admin nav item **Crypto Deposits** beside **Bank Deposits**
+      (`client/src/admin-navigation.ts`).
+- [ ] Admin screen: toggle chains on/off, set **minimum per wallet**,
+      confirmations, USDT contract, watcher poll policy — persisted via
+      `setAppSetting`.
+- [ ] Deposit queue: list detected deposits (`detected → confirmed → credited`),
+      filter by chain/status/customer, CSV export.
+- [ ] **Manual credit action** → `adjustCustomerBalance(...)` with
+      `creditClassification:"qualifying_deposit"`, unique idempotency key per
+      deposit; records `creditedLedgerId`, `creditedBy`, audit event.
+- [ ] Per-deposit timeline (audit events), like the bank-deposit timeline.
+- [ ] Contract test: **no withdraw route** exists in the crypto deposit surface;
+      credit is idempotent; credit persists before notification.
+
+**Files:** `server/cryptoDeposits.ts` (reads/writes), `server/routers.ts`,
+`client/src/components/AdminCryptoDeposits.tsx`, `client/src/crypto-deposits.css`,
+customer deposit UI in the wallet/deposit area, tests.
+
+**Acceptance:** a testnet deposit can be detected and manually credited to the
+customer's wallet exactly once; `pnpm check` + `pnpm build` clean.
+
+**Depends on:** Stage 3.
+
+---
+
+### Stage 5 — Watcher (automated detection)
+
+**Goal:** Notice payments and tell the admin. Never auto-credit.
+
+- [ ] `server/cryptoDepositsWatcher.ts` background worker:
+  - [ ] Polls enabled addresses via the chain providers (BTC: mempool.space /
+        Blockstream; ETH + USDT: Alchemy; USDT restricted to the configured
+        real contract — all other tokens ignored).
+  - [ ] **Tiered polling**: newest/active addresses frequently, older addresses
+        less often, to stay within free API limits.
+  - [ ] Records a `crypto_deposits` row on first sight (idempotent on
+        `UNIQUE(chain, txHash, logIndex)`).
+  - [ ] Tracks confirmations; flips `detected → confirmed` at the configured
+        threshold.
+  - [ ] On first detection: **create an admin notification** (no credit) so the
+        money is visible in the admin portal immediately.
+  - [ ] Fail closed: a provider error records a blocked state and never
+        fabricates a credit. Workers recover overdue jobs without duplicating.
+  - [ ] Never logs addresses' private data or any key material.
+- [ ] Surface watcher lag/health in the admin console (reuse `workerHealth.ts`).
+- [ ] Load test harness for **10,000+ addresses** (mock provider).
+
+**Files:** `server/cryptoDepositsWatcher.ts`, worker registration, tests.
+
+**Acceptance:** replay and restart never double-record or double-credit; a 10k
+address load test completes within the poll budget.
+
+**Depends on:** Stage 4.
+
+---
+
+### Stage 6 — Program B: Sweeper (private, offline, via SSH)
+
+**Goal:** Move funds from deposit addresses to BitPay, under the admin's control,
+with zero web exposure.
+
+- [ ] Separate process, binds to `127.0.0.1` only; reached via **SSH tunnel**.
+- [ ] Login: **password + TOTP** (reuse the existing TOTP facilities).
+- [ ] Dashboard: every address holding money, with balances read **live from the
+      chain** (does **not** trust Program A's numbers).
+- [ ] Destination from a **protected config file** (not the web page): BTC and
+      ETH BitPay addresses. The page displays them; the admin must retype the
+      **first and last 6 characters** of each before any send.
+- [ ] Sweep flow:
+  1. [ ] Log in, choose what to sweep.
+  2. [ ] Review a preview of every transaction and fee.
+  3. [ ] Type the **deposit seed** (and, for USDT, the **gas wallet key**).
+  4. [ ] **Derive-and-verify**: the sweeper derives all addresses from the typed
+         seed and compares them to the DB. **Any single mismatch aborts and sends
+         nothing.**
+  5. [ ] Launch a **one-time helper** that signs and broadcasts, wipes the seed
+         from memory, and exits.
+  6. [ ] Show the transaction IDs; confirm arrival in the BitPay Wallet.
+- [ ] **USDT gas**: the sweeper sends a little ETH from the gas wallet to the
+      address, transfers USDT, then sweeps any leftover ETH.
+- [ ] **No sweep control exists anywhere in the web portal.**
+
+**Files:** `sweeper/` (or `scripts/sweeper/`), protected config, tests.
+
+**Acceptance:** a wrong seed aborts with nothing sent; a correct seed sweeps on
+testnet; the process leaves no seed in memory/files after exit.
+
+**Depends on:** Stage 3 (derivation/verify).
+
+---
+
+### Stage 7 — Security hardening (added for protection)
+
+Beyond the owner's plan, these strengthen the system:
+
+- [ ] **Seed-free guarantee tests**: automated tests scan logs, temp files and
+      the DB for the seed/keys and fail if found anywhere.
+- [ ] **No core dumps / no swap** for the sweeper (`ulimit -c 0`, systemd
+      `LimitCORE=0`), and zeroise seed buffers after use.
+- [ ] **Provider keys stay server-side** (never sent to the browser); read via
+      the existing secret mechanism.
+- [ ] **Destination allow-list**: the sweeper can only ever send to the two
+      configured BitPay addresses, enforced in code (not just UI).
+- [ ] **Watcher/provider fail-closed**: stale/missing chain data never produces a
+      credit or a "confirmed" state.
+- [ ] **On-chain amount sanity caps** per chain to catch absurd values.
+- [ ] **Reorg handling**: confirmations can drop; a `confirmed` deposit that
+      loses confirmations reverts to `detected` and cannot be credited until it
+      re-confirms. (Credit, once made, is reversed only by a compensating ledger
+      entry, never edited.)
+- [ ] **Admin action audit**: every config change, credit and dismiss is an
+      append-only audit event with actor.
+- [ ] **Idempotency everywhere**: address creation, detection, crediting.
+- [ ] **Monitoring/alerting** for watcher lag, provider failures and stalled
+      pending deposits.
+- [ ] Server hardening checklist (Stage 9 doc): ports 80/443 only, SSH
+      key-only, automatic security updates, separate Linux users per program,
+      strict file permissions, encrypted DB backups **with no keys in them**.
+
+**Acceptance:** the security checklist in the system doc is fully ticked; the
+seed-scan tests pass.
+
+**Depends on:** Stages 5 and 6.
+
+---
+
+### Stage 8 — Testing (non-negotiable, before real money)
+
+- [ ] **Automated:** correct address creation; no double crediting; **no
+      withdraw routes**; no seed in logs/files.
+- [ ] **Testnets:** full flow on Bitcoin **signet/testnet4** and Ethereum
+      **Sepolia**.
+- [ ] **Failure drills:** provider goes down; the process dies mid-sweep; a wrong
+      seed is entered (must abort).
+- [ ] **Load test:** 10,000+ addresses.
+- [ ] **Token guard:** a fake USDT contract is ignored.
+- [ ] **Mainnet:** start with tiny real amounts, then a controlled size.
+- [ ] Record exact-SHA evidence in GitHub Actions per `BUILD_SOURCE.json`.
+
+**Acceptance:** all of the above pass and are recorded.
+
+**Depends on:** Stages 5, 6, 7.
+
+---
+
+### Stage 9 — Operations & documentation
+
+- [ ] `docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` — the plain-English system doc the
+      owner asked for (how it works, how the admin sees funds, how to sweep to
+      BitPay). *(Created alongside this plan.)*
+- [ ] **Runbook** sections: server migration (key export/import via SSH),
+      disaster recovery (restore DB → balances return; coins are safe because the
+      seed regenerates addresses), and how to rotate to a fresh seed safely.
+- [ ] Create **`progress.md`** (absent per AGENTS.md) as the handoff index.
+- [ ] Update `AGENTS.md` / `docs/REPOSITORY_GUIDE.md` references if new canonical
+      documents are added.
+
+**Acceptance:** a new AI agent can read `progress.md` → this plan → the system
+doc and continue without extra context.
+
+**Depends on:** all previous stages.
+
+---
+
+## 5. Definition of done
+
+- Customers see one permanent, non-expiring BTC/ETH/USDT address each, plus the
+  admin-set minimum deposit, and the deposit history.
+- Detected deposits raise an admin notification and appear in the admin queue.
+- The admin manually credits the customer wallet (idempotent, audited), and can
+  set the minimum per wallet and enable/disable chains from the portal.
+- The admin sweeps to BitPay only via the offline SSH tool, which verifies the
+  seed against the DB and aborts on any mismatch.
+- No seed/private key is ever stored on the internet-facing server.
+- Withdrawals remain the existing manual ticket/notification flow — no blockchain
+  send path exists in the customer portal.
+- `pnpm check`, `pnpm vitest run`, `pnpm build` are green on the exact commit.
+
+---
+
+## 6. How to continue with another AI
+
+1. Read this plan fully, then `docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md`.
+2. Read `AGENTS.md`, `BUILD_SOURCE.json`, `docs/REPOSITORY_GUIDE.md`.
+3. Check `progress.md` for the last completed stage and the branch/SHA, and verify
+   it against GitHub (`BUILD_SOURCE.json` says `main` is the source of truth).
+4. Open the first unchecked box in the lowest-numbered incomplete stage and work
+   forward. Keep the contract tests green at every step.
+5. After each stage, update `progress.md` (changes, checks run, exact SHA, next
+   step) and push to `main`.
