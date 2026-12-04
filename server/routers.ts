@@ -100,6 +100,7 @@ import { getCustomerBankDepositInstructions, listCustomerDepositReferences, rege
 // administrator credits each detected payment manually, and sweeping is done
 // offline outside this program.
 import { listCustomerCryptoDepositAddresses, getCryptoDepositSettings, listCustomerCryptoDeposits, listAdminCryptoDeposits, listCryptoDepositEvents, saveCryptoDepositSettings, recordCryptoDepositAsAdmin, creditCryptoDeposit, dismissCryptoDeposit, getCryptoDepositAnalytics } from "./cryptoDeposits";
+import { getCryptoDepositWatcherStatus } from "./cryptoDepositsWatcher";
 
 /** Map customer-API domain validation failures onto a 400 for the admin console. */
 async function runApiAccessAction<T>(action: () => Promise<T>): Promise<T> {
@@ -1910,6 +1911,7 @@ export const appRouter = router({
     dismissCryptoDeposit: adminProcedure.input(z.object({ depositId: z.number().int().positive(), note: z.string().trim().min(3).max(1000) }).strict()).mutation(({ ctx, input }) => dismissCryptoDeposit(ctx.user.id, input)),
     cryptoDepositEvents: adminProcedure.input(z.object({ depositId: z.number().int().positive() }).strict()).query(({ input }) => listCryptoDepositEvents(input.depositId)),
     cryptoDepositAnalytics: adminProcedure.query(() => getCryptoDepositAnalytics()),
+    cryptoDepositWatcherStatus: adminProcedure.query(() => getCryptoDepositWatcherStatus()),
     notifications: adminProcedure.query(({ctx})=>listNotifications(ctx.user.id)),
     markNotificationsRead: adminProcedure.input(z.object({id:z.number().int().positive().optional()}).optional()).mutation(({ctx,input})=>markCustomerNotificationsRead(ctx.user.id,input?.id)),
     notificationCategoryVisibility: adminProcedure.query(() => getNotificationCategoryVisibility()),

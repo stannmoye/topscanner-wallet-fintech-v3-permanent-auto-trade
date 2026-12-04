@@ -49,6 +49,7 @@ import { registerCustomerApiRoutes } from "../customer-api/gateway";
 import { TENDER_INGEST_INTERVAL_MS, runTenderIngestCycle } from "../modules/tender/ingest";
 import { TENDER_BID_DOCUMENT_MAX_BYTES, TENDER_BID_DOCUMENT_MIME, getCustomerTenderBid, isValidTenderBidDocumentStorageKey, tenderBidDocumentStorageKey, validateTenderBidDocumentUpload } from "../modules/tender/bidDocuments";
 import { depositProofUploadPolicy, isAllowedDepositProofUpload, isValidDepositProofStorageKey, sweepExpiredBankDeposits } from "../bankDeposits";
+import { runCryptoDepositWatchCycle } from "../cryptoDepositsWatcher";
 import { parse as parseCookieHeader } from "cookie";
 import { ensureIncidentLogSchema, purgeIncidentLog, recordIncident } from "../incident-log";
 import { ensureApiHealthSchema } from "./apiHealth";
@@ -811,6 +812,23 @@ async function startServer() {
     // window so the reconciliation queue cannot grow without bound.
     const bankDepositExpiryTimer = registerWorkerInterval(() => { void runMonitoredWorkerCycle("bank-deposit-expiry", () => sweepExpiredBankDeposits()).then((count) => { if (count > 0) console.log("[BankDeposits] auto-expired open deposits", count); }).catch(error => console.error("[BankDeposits]", error instanceof Error ? error.message : error)); }, 15 * 60_000, { jitterMs: 60_000 });
     bankDepositExpiryTimer.unref();
+    // Crypto deposit watcher: notices on-chain payments to customer deposit
+    // addresses and notifies administrators. It NEVER credits or moves funds —
+    // the administrator still credits each deposit manually. A provider error is
+    // surfaced as a degraded cycle and never fabricates a credit.
+    const cryptoDepositWatcherTimer = registerWorkerInterval(() => {
+      void runMonitoredWorkerCycle(
+        "crypto-deposit-watcher",
+        () => runCryptoDepositWatchCycle(),
+        {
+          degradedWhen: (summary) => summary.providerErrors.length > 0,
+          degradedMessage: (summary) => `Provider errors: ${summary.providerErrors.join("; ")}`,
+        },
+      )
+        .then((summary) => { if (summary.detected || summary.confirmed) console.log("[CryptoDeposits] watch cycle detected/confirmed", { detected: summary.detected, confirmed: summary.confirmed, polled: summary.polled }); })
+        .catch(error => console.error("[CryptoDeposits]", error instanceof Error ? error.message : error));
+    }, 60_000, { jitterMs: 15_000 });
+    cryptoDepositWatcherTimer.unref();
     const popupRetentionTimer = registerWorkerInterval(() => { void runMonitoredWorkerCycle("popup-retention", () => runOpportunityRetention()).then(result => { if (result.expiredAssignments || result.deletedEvents || result.deletedDeliveryRows) console.log("[PopupRetention] expired generated assignments and archived old popup rows", result); }).catch(error => console.error("[PopupRetention]", error instanceof Error ? error.message : error)); }, 60 * 60_000, { jitterMs: 60_000 });
     popupRetentionTimer.unref();
     void runMonitoredWorkerCycle("popup-retention", () => runOpportunityRetention()).catch(error => console.error("[PopupRetention]", error instanceof Error ? error.message : error));

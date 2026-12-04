@@ -643,6 +643,58 @@ export async function recordCryptoDeposit(input: RecordCryptoDepositInput): Prom
   return { deposit, created: true };
 }
 
+export type CryptoDepositConfirmationUpdate = {
+  txHash: string;
+  logIndex: number;
+  confirmations: number;
+  blockNumber: number | null;
+};
+
+/**
+ * Advance the confirmation count of already-recorded payments and flip a row from
+ * `detected` to `confirmed` once it reaches its stored `requiredConfirmations`.
+ *
+ * Only `detected`/`confirmed` rows are touched: a credited or dismissed deposit is
+ * never disturbed, so this can never resurrect or double-settle a decision. The
+ * count only ever moves forward (`GREATEST`), so a stale provider response cannot
+ * roll confirmations back. Returns how many rows flipped to `confirmed`.
+ */
+export async function applyCryptoDepositConfirmations(
+  chainInput: CryptoDepositChain | string,
+  updates: CryptoDepositConfirmationUpdate[],
+): Promise<number> {
+  const chain = normalizeCryptoDepositChain(chainInput);
+  if (!Array.isArray(updates) || updates.length === 0) return 0;
+  const pool = await requirePool();
+  let confirmed = 0;
+  for (const update of updates) {
+    const confirmations = Math.max(0, Math.floor(Number(update.confirmations) || 0));
+    const [rows] = await pool.query<any[]>(
+      "SELECT id, userId, status, requiredConfirmations FROM crypto_deposits WHERE chain = ? AND txHash = ? AND logIndex = ? LIMIT 1",
+      [chain, update.txHash, update.logIndex],
+    );
+    const row = (rows as any[])[0];
+    if (!row) continue;
+    if (row.status !== "detected" && row.status !== "confirmed") continue;
+    const required = Number(row.requiredConfirmations ?? 0);
+    const willConfirm = row.status === "detected" && required > 0 && confirmations >= required;
+    await pool.query(
+      `UPDATE crypto_deposits
+          SET confirmations = GREATEST(confirmations, ?),
+              blockNumber = COALESCE(blockNumber, ?),
+              confirmedAt = CASE WHEN ? = 1 AND confirmedAt IS NULL THEN CURRENT_TIMESTAMP ELSE confirmedAt END,
+              status = CASE WHEN ? = 1 THEN 'confirmed' ELSE status END
+        WHERE id = ? AND status IN ('detected', 'confirmed')`,
+      [confirmations, update.blockNumber == null ? null : Number(update.blockNumber), willConfirm ? 1 : 0, willConfirm ? 1 : 0, Number(row.id)],
+    );
+    if (willConfirm) {
+      confirmed += 1;
+      await recordCryptoDepositEvent(Number(row.id), Number(row.userId), "system", null, "confirmed", `${chain} payment reached ${confirmations} confirmations.`);
+    }
+  }
+  return confirmed;
+}
+
 /** Paginated deposit history for one customer, newest first. */
 export async function listCustomerCryptoDeposits(userId: number, input: { cursor?: string; pageSize?: number } = {}) {
   requireCustomerId(userId);
@@ -779,10 +831,12 @@ export async function notifyAdminsOfCryptoDeposit(deposit: CryptoDepositRow): Pr
 }
 
 /**
- * Convert an on-chain amount (in the chain's smallest unit) to the platform
- * wallet's smallest unit. The currency registry may use a different scale than
- * the chain — for example ETH is stored at scale 8 while on-chain wei is 18 — so
- * the conversion is explicit and fails closed when it would lose all value.
+ * Convert an amount expressed in a chain's `chainDecimals` smallest unit to the
+ * platform wallet's smallest unit (`walletScale`). For the current chains the two
+ * scales already agree (see `CRYPTO_DEPOSIT_CHAIN_META`), so this is normally an
+ * identity; it exists so a future chain whose on-chain precision differs from the
+ * wallet registry still converts explicitly and fails closed when it would lose
+ * all value.
  */
 export function convertChainMinorToWalletMinor(chainMinor: number, chainDecimals: number, walletScale: number): number {
   if (!Number.isSafeInteger(chainMinor) || chainMinor <= 0) throw new Error("The deposit amount is invalid.");

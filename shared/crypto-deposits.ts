@@ -40,7 +40,12 @@ export type CryptoDepositChainMeta = {
   assetType: CryptoDepositAssetType;
   /** Currency-registry wallet code the credited amount belongs to. */
   walletCode: string;
-  /** On-chain smallest-unit decimals (satoshi = 8, wei = 18, USDT = 6). */
+  /**
+   * Decimals of the smallest unit the platform stores and shows for this chain.
+   * It matches the currency-registry wallet scale (BTC 8, ETH 8, USDT 6). Raw
+   * on-chain values are converted to this scale before storage, which keeps every
+   * amount a safe JavaScript integer — on-chain wei (18) cannot be.
+   */
   decimals: number;
   /** Default confirmations before a deposit is treated as settled. */
   defaultConfirmations: number;
@@ -92,10 +97,12 @@ export const CRYPTO_DEPOSIT_CHAIN_META: Record<CryptoDepositChain, CryptoDeposit
     networkLabel: "Ethereum network",
     assetType: "crypto",
     walletCode: "ETH",
-    decimals: 18,
+    // Stored/shown at the platform wallet scale (gwei-scale, 8 decimals). The
+    // watcher converts on-chain wei (18) down to this scale before recording.
+    decimals: 8,
     defaultConfirmations: 12,
-    // 0.001000000000000000 ETH
-    defaultMinimumMinor: 1_000_000_000_000_000,
+    // 0.00100000 ETH
+    defaultMinimumMinor: 100_000,
     addressPattern: ETH_ADDRESS_PATTERN,
     transactionPattern: EVM_TX_PATTERN,
     explorerTransactionBase: "https://etherscan.io/tx",

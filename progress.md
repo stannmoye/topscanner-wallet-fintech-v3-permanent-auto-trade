@@ -1,3 +1,50 @@
+## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 5 (watcher — automated detection)
+
+Continues the staged build (`docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md`). Stage 5 adds a background watcher that **notices
+on-chain payments and notifies administrators**. It still **never credits and never moves funds** — the administrator
+credits each deposit manually (Stage 4), and sweeping to BitPay stays offline (Stage 6).
+
+**`server/cryptoDepositsWatcher.ts`** — the detection worker (no keys, no send path):
+- Providers (free tiers): **BTC** via mempool.space/Blockstream REST (`/api/blocks/tip/height`,
+  `/api/address/:addr/txs`); **ETH + USDT** via Alchemy JSON-RPC (`eth_blockNumber`,
+  `alchemy_getAssetTransfers`). The USDT read is restricted to the configured real contract — every other ERC-20
+  is ignored.
+- **Tiered polling** (`selectDueWatchAddresses`, pure): active addresses (recently created or recently paid) are polled on
+  the short interval, quiet/older ones on the long interval; the most recently active are polled first so a bounded cycle
+  still prioritises the addresses most likely to hold new money. The per-cycle cap (`CRYPTO_DEPOSIT_WATCH_MAX_PER_CYCLE`,
+  default 200) keeps the worker inside free provider limits.
+- **ETH amount precision**: on-chain wei (18) is down-scaled to the platform wallet scale (8) via `normalizeOnChainAmount`
+  so every stored amount is a safe JS integer; BTC (8) and USDT (6) are stored at their on-chain scale.
+- Detection is **idempotent**: it records through `recordCryptoDeposit` (`UNIQUE(chain, txHash, logIndex)`) and only
+  notifies admins when a row is newly created, so a replay or a restart can never double-record or re-notify.
+- **Confirmations**: `applyCryptoDepositConfirmations` (in `server/cryptoDeposits.ts`) advances each row and flips
+  `detected → confirmed` at the stored threshold using `GREATEST` (never rolls back) and only touch `detected`/`confirmed`
+  rows (never disturbs a credited/dismissed decision).
+- **Fail closed**: a provider error is recorded in `providerErrors`/`skipped` and the cycle continues; nothing is ever
+  fabricated from a failed read. The decision logic is injected (`CryptoDepositWatchDeps`) so it is unit-testable with no
+  network or database.
+
+**Worker registration** — a `crypto-deposit-watcher` entry in `server/_core/workerHealth.ts`
+(`WORKER_HEALTH_REGISTRY`) and a `registerWorkerInterval` + `runMonitoredWorkerCycle` boot in `server/_core/index.ts`
+(every 60s, jittered). A cycle with provider errors is marked **degraded**, so lag/failures surface in the admin console's
+existing worker-health view. Admin-only `cryptoDepositWatcherStatus` query added to `server/routers.ts`.
+
+**Tests** — `server/cryptoDepositsWatcher.test.ts` (24): amount conversion (incl. ETH wei→scale-8), BTC + Alchemy parsers
+(wrong contract / wrong recipient ignored), tiered scheduling + per-cycle cap, **detect-once + notify-once**, **replay never
+double-records**, **fail-closed on provider error**, confirmation updates grouped by chain, disabled-by-env no-op, status
+shape, worker registration contract, and a **10,000-address load harness** (only the per-cycle budget is polled, one tip +
+200 address fetches).
+
+Verification:
+
+- `pnpm check` — clean.
+- `pnpm vitest run server/crypto-deposits.contract.test.ts server/crypto-deposit-keys.contract.test.ts
+  server/crypto-deposits-security.contract.test.ts server/cryptoDepositsWatcher.test.ts` — **52/52 passed**.
+- `pnpm build` — succeeded.
+
+Next step: **Stage 6** — the offline sweeper (Program B: binds to `127.0.0.1`, SSH tunnel, password + TOTP, live on-chain
+balances, derive-and-verify against the DB, destination = BitPay addresses from a protected file). See the plan for Stage 6+.
+
 ## 2026-12-04 (main) — Crypto deposits (BTC / ETH / USDT): Stage 4 (deposit service: customer + admin portal)
 
 Continues the staged build (`docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md`). Stage 4 turns the watch-only key material from

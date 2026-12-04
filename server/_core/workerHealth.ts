@@ -24,6 +24,7 @@ export const WORKER_HEALTH_REGISTRY = [
   { key: "market-data-refresh", label: "Market data refresh", description: "Refreshes the configured market-data cache and eligible opportunity references.", expectedIntervalMs: 7_200_000, staleAfterMs: 14_400_000 },
   { key: "tender-ingest", label: "Tender ingestion", description: "Ingests and refreshes tenders from the enabled government and private tender sources once a week, not continuously.", expectedIntervalMs: 604_800_000, staleAfterMs: 1_209_600_000 },
   { key: "bank-deposit-expiry", label: "Bank deposit auto-expiry", description: "Auto-cancels unconfirmed bank-transfer deposits past the admin-configured expiry window.", expectedIntervalMs: 900_000, staleAfterMs: 1_800_000 },
+  { key: "crypto-deposit-watcher", label: "Crypto deposit watcher", description: "Polls enabled BTC/ETH/USDT deposit addresses for payments, records them and notifies administrators; it never credits or moves funds.", expectedIntervalMs: 60_000, staleAfterMs: 300_000 },
 ] as const;
 
 type WorkerKey = typeof WORKER_HEALTH_REGISTRY[number]["key"];

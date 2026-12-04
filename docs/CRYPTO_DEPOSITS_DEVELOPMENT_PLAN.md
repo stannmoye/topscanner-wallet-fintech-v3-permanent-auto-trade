@@ -1,6 +1,6 @@
 # Crypto Deposits (BTC / ETH / USDT) — Development Plan
 
-Status: **in progress — Stages 1–3 implemented on `main`** (no detection, crediting or sweep yet)
+Status: **in progress — Stages 1–5 implemented on `main`** (deposits, manual credit and the automated watcher are done; the offline sweeper, hardening and ops stages remain)
 Owner: platform owner (admin)
 Companion document: [`CRYPTO_DEPOSIT_WALLET_SYSTEM.md`](./CRYPTO_DEPOSIT_WALLET_SYSTEM.md) (plain-English explanation of how the system works)
 
@@ -301,28 +301,33 @@ customer's wallet exactly once; `pnpm check` + `pnpm build` clean. ✅
 
 **Goal:** Notice payments and tell the admin. Never auto-credit.
 
-- [ ] `server/cryptoDepositsWatcher.ts` background worker:
-  - [ ] Polls enabled addresses via the chain providers (BTC: mempool.space /
+- [x] `server/cryptoDepositsWatcher.ts` background worker:
+  - [x] Polls enabled addresses via the chain providers (BTC: mempool.space /
         Blockstream; ETH + USDT: Alchemy; USDT restricted to the configured
         real contract — all other tokens ignored).
-  - [ ] **Tiered polling**: newest/active addresses frequently, older addresses
+  - [x] **Tiered polling**: newest/active addresses frequently, older addresses
         less often, to stay within free API limits.
-  - [ ] Records a `crypto_deposits` row on first sight (idempotent on
+  - [x] Records a `crypto_deposits` row on first sight (idempotent on
         `UNIQUE(chain, txHash, logIndex)`).
-  - [ ] Tracks confirmations; flips `detected → confirmed` at the configured
-        threshold.
-  - [ ] On first detection: **create an admin notification** (no credit) so the
+  - [x] Tracks confirmations; flips `detected → confirmed` at the configured
+        threshold (`applyCryptoDepositConfirmations`, monotonic via `GREATEST`,
+        never touches credited/dismissed rows).
+  - [x] On first detection: **create an admin notification** (no credit) so the
         money is visible in the admin portal immediately.
-  - [ ] Fail closed: a provider error records a blocked state and never
+  - [x] Fail closed: a provider error records a blocked state and never
         fabricates a credit. Workers recover overdue jobs without duplicating.
-  - [ ] Never logs addresses' private data or any key material.
-- [ ] Surface watcher lag/health in the admin console (reuse `workerHealth.ts`).
-- [ ] Load test harness for **10,000+ addresses** (mock provider).
+  - [x] Never logs addresses' private data or any key material.
+- [x] Surface watcher lag/health in the admin console (the `crypto-deposit-watcher`
+      entry in `WORKER_HEALTH_REGISTRY` plus the admin-only
+      `cryptoDepositWatcherStatus` query).
+- [x] Load test harness for **10,000+ addresses** (mock provider).
 
-**Files:** `server/cryptoDepositsWatcher.ts`, worker registration, tests.
+**Files:** `server/cryptoDepositsWatcher.ts`, worker registration
+(`server/_core/workerHealth.ts`, `server/_core/index.ts`), tests
+(`server/cryptoDepositsWatcher.test.ts`).
 
 **Acceptance:** replay and restart never double-record or double-credit; a 10k
-address load test completes within the poll budget.
+address load test completes within the poll budget. ✅
 
 **Depends on:** Stage 4.
 

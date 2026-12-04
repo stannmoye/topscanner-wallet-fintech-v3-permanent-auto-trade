@@ -77,7 +77,8 @@ describe("crypto deposit amount maths", () => {
     expect(formatChainAmount("BTC", 100_000_000)).toBe("1");
     expect(formatChainAmount("USDT", 1_000_000)).toBe("1");
     expect(formatChainAmount("USDT", 1_234_567)).toBe("1.234567");
-    expect(formatChainAmount("ETH", 1_000_000_000_000_000)).toBe("0.001");
+    expect(formatChainAmount("ETH", 1_000_000_000_000_000)).toBe("10000000");
+    expect(formatChainAmount("ETH", 100_000)).toBe("0.001");
   });
 
   it("round-trips a display amount back to minor units and fails closed on bad input", () => {
@@ -86,9 +87,12 @@ describe("crypto deposit amount maths", () => {
     expect(parseChainAmount("BTC", "0.000000001")).toBeNull(); // too many decimals (9 > 8)
     expect(parseChainAmount("ETH", "abc")).toBeNull();
     expect(parseChainAmount("ETH", "-1")).toBeNull();
-    expect(parseChainAmount("ETH", "1000000")).toBeNull(); // 1e24 wei exceeds a safe integer
+    expect(parseChainAmount("ETH", "100000000000")).toBeNull(); // 1e20 minor units exceeds a safe integer
     // Round-trip a mid-range USDT amount.
     expect(parseChainAmount("USDT", formatChainAmount("USDT", 987_654_321))).toBe(987_654_321);
+    // ETH is stored at the platform wallet scale (8 decimals), so a whole-ETH
+    // deposit is a safe integer of minor units.
+    expect(parseChainAmount("ETH", "0.001")).toBe(100_000);
   });
 });
 
