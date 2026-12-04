@@ -1,3 +1,12 @@
+## 2026-12-05 (main) — Fix theme flicker properly: never paint the published default before the account theme is read
+
+- **Cause** — even after the pre-paint seed, `ThemeContext`'s apply-effect jumped to `policyDefault` (frequently the white `clean-light`) on the render where the appearance policy resolved, i.e. while the session was still loading or after a transient `auth.me` error. Because `auth.me` runs with `retry: false`, one transient failure left `auth.isError` true until a reload, so the workspace sat on the white default until the user refreshed. That is the residual flash/stuck-white the user kept seeing.
+- **`client/src/contexts/theme-policy.ts`** — added a pure, tested `resolveAppliedTheme()` that keeps the pre-paint seed until this account's stored preference has actually been read (`identityReady`), previews an administrator's stored theme as-is, and applies a customer theme only when the active policy permits it (otherwise the published default).
+- **`client/src/contexts/ThemeContext.tsx`** — the apply-effect now resolves the painted theme through `resolveAppliedTheme(...)` instead of the old expression that fell back to `policyDefault` during loading/error, so a dark workspace can never flash white while policy/session resolve or after a transient auth error.
+- **`client/src/contexts/theme-policy.test.ts`** — added `resolveAppliedTheme` unit coverage: seed kept until identity ready, admin passthrough, allowed/unallowed customer theme, and choice-disabled fallback.
+- **`server/design-system-contract.test.ts`** — updated the theme-wiring assertions to the new `resolveAppliedTheme` wiring.
+- Verification: `pnpm check`, `pnpm test` (2,379 passed, 43 skipped), `pnpm build`, and `git diff --check` pass.
+
 ## 2026-12-05 (main) — Music Royalties: correct "Published opportunities" and add four advanced features
 
 - **`server/musicRoyalties.ts`** — the customer "Published opportunities" figure now counts `opportunities.length` (administrator dossiers plus the cited discovery references a customer can invest in) instead of only the administrator dossiers, so it matches what the board actually lists rather than showing a stale value.

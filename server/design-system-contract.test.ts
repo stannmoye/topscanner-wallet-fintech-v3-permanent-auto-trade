@@ -218,8 +218,14 @@ describe("ARBITRADE shared design-system contract", () => {
     expect(themePolicy).toContain("export function canCustomerSelectTheme");
     expect(themeContext).toContain("window.localStorage.setItem(activeThemeStorageKey, effectiveTheme)");
     expect(themeContext).toContain("const themeIdentityReady = loadedThemeStorageKey === activeThemeStorageKey;");
-    expect(themeContext).toContain("themeIdentityReady && customerCanSelect && enabledThemes.includes(theme)");
-    expect(themeContext).toContain(": !themeIdentityReady ? defaultTheme : theme;");
+    // The applied theme keeps the pre-paint seed until this account's stored
+    // preference has been read, so the published default (often the white
+    // "clean-light" theme) can never flash over a dark workspace while the
+    // policy/session queries resolve. The rule lives in the tested pure helper.
+    expect(themePolicy).toContain("export function resolveAppliedTheme");
+    expect(themeContext).toContain("resolveAppliedTheme({");
+    expect(themeContext).toContain("identityReady: themeIdentityReady,");
+    expect(themeContext).toContain("seedTheme: defaultTheme,");
     expect(themeContext).toContain("setLoadedThemeStorageKey(storageKey)");
   });
 

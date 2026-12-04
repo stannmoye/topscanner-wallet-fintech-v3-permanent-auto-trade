@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { ARBITRADE_THEMES, normalizeEnabledThemes, type ArbitradeTheme } from "../components/appearance-policy";
-import { canCustomerSelectTheme, resolveCustomerTheme } from "./theme-policy";
+import { canCustomerSelectTheme, resolveAppliedTheme, resolveCustomerTheme } from "./theme-policy";
 import { trpc } from "@/lib/trpc";
 import { isThemeStorageEventForRole, LAST_APPLIED_THEME_STORAGE_KEY, themeStorageKeyForRole } from "./theme-storage";
 
@@ -164,13 +164,21 @@ export function ThemeProvider({
 
   useEffect(() => {
     const root = document.documentElement;
-    // Apply the published default as soon as policy is available, even while
-    // authentication is resolving; this prevents a stale initial theme flash.
-    const effectiveTheme = auth.isError || (auth.isLoading && policy) || (!isAdmin && appearance.isError)
-      ? policyDefault
-      : !auth.isLoading && !isAdmin && policy
-        ? (themeIdentityReady && customerCanSelect && enabledThemes.includes(theme) ? theme : policyDefault)
-        : !themeIdentityReady ? defaultTheme : theme;
+    // Resolve the theme to paint without ever flashing the white "clean-light"
+    // theme over a dark workspace. Until this account's stored preference has
+    // actually been read (themeIdentityReady), keep the pre-paint seed
+    // (`defaultTheme`), which already matches the first paint. Only once the
+    // role/account identity is ready do we trust the resolved theme, falling
+    // back to the published default. See resolveAppliedTheme for the rule.
+    const effectiveTheme = resolveAppliedTheme({
+      identityReady: themeIdentityReady,
+      seedTheme: defaultTheme,
+      isAdmin,
+      theme,
+      policyDefault,
+      enabledThemes,
+      customerCanSelect,
+    });
     root.dataset.arbTheme = effectiveTheme;
     root.classList.toggle("dark", effectiveTheme !== "clean-light");
     root.style.colorScheme = effectiveTheme === "clean-light" ? "light" : "dark";
