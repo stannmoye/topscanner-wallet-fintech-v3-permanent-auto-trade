@@ -309,6 +309,24 @@ result is recorded.
 The exact variable names and ready-to-fill testnet values live in
 [`.env.example`](../.env.example); this document explains the procedure.
 
+**Guided runner.** Instead of working through this by hand the first time, run the
+guided script — it narrates every step in plain language, checks the settings and
+files, proves the addresses, reports the watcher's health, simulates a provider
+outage, runs the 10,000-address load check, and finally writes a no-secrets
+evidence file. It never prints a secret and never touches mainnet without **two**
+explicit confirmations:
+
+```bash
+pnpm crypto:drills                       # the full guided tour (safe phases)
+pnpm crypto:drills --phase preflight     # just one phase
+pnpm crypto:drills --run-cycle           # actually poll during the watcher phases
+pnpm crypto:drills --phase mainnet --network mainnet --confirm-mainnet
+pnpm crypto:drills --help                # what every phase does
+```
+
+(The live signet/testnet4 + Sepolia + mainnet steps below still need you to send
+the practice coins by hand and confirm the result.)
+
 ### 9.1 Automated checks (run in CI)
 
 These run offline on every commit (`pnpm test`) and need no network or funds:

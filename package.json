@@ -16,6 +16,7 @@
     "db:migrate": "node scripts/guarded-main-migrate.mjs",
     "db:portal-migrate": "node scripts/apply-portal-migrations.mjs",
     "crypto:keys": "tsx scripts/crypto-deposit-keys.mjs",
+    "crypto:drills": "tsx scripts/crypto-deposit-drills.mjs",
     "sweeper": "tsx sweeper/index.ts",
     "db:mining-schema": "node scripts/ensure-mining-current-schema.mjs",
     "db:analytics-schema": "node scripts/ensure-analytics-schema.mjs",

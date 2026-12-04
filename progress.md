@@ -1,3 +1,40 @@
+## 2026-12-04 (main) — Crypto deposits: guided setup & drill runner (`pnpm crypto:drills`)
+
+Adds a heavily narrated, beginner-friendly run script so an operator (or a
+non-expert) can set up and prove the whole crypto deposit system on the target
+host.
+
+- **`scripts/crypto-deposit-drills.mjs`** — 12 phases with plain-language
+  explanations before each one: `welcome`, `preflight`, `keys`, `addresses`,
+  `watcher`, `sweeper`, `testnet-btc`, `testnet-evm`, `failure`, `load`,
+  `mainnet`, `evidence`. It checks settings/files (never printing a secret — it
+  reports set/missing only), shows sample addresses and proves they are unique
+  and never expire, reports watcher health, proves a provider outage records and
+  credits nothing, times the 10,000-address scheduling check offline, guides the
+  live testnet/mainnet steps by hand, and writes a no-secrets JSON evidence file
+  (with the git SHA) to `.crypto-deposit/`.
+- **Safety locks:** mainnet needs **both** `--network mainnet` **and**
+  `--confirm-mainnet` (and a typed `MAINNET` when interactive); it fails closed
+  (exit 1) when required checks fail; read-only unless `--run-cycle` is given.
+- **`package.json`** — new `crypto:drills` script (`tsx scripts/crypto-deposit-drills.mjs`).
+- **`server/crypto-deposit-drills.contract.test.ts`** — 7 tests locking the
+  safety contract (no secret printed, two-lock mainnet gate, default `welcome`
+  phase, unknown-phase/network fallbacks, phase list, evidence has no secrets,
+  pnpm entry point).
+- **`docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md` §9** — added a "Guided runner" block
+  pointing at the script.
+
+Verification:
+
+- Smoke: `--help` (exit 0), `--phase welcome --yes` (exit 0),
+  `--network mainnet` without the confirm flag (exit 2), `--phase preflight`
+  with no DB (graceful FAIL list, exit 1 — fail-closed).
+- `pnpm check` — clean.
+- `pnpm vitest run crypto sweeper drills` — **131/131 passed** (124 + 7 new).
+- Full `pnpm test` — 2,363 passed; the same **pre-existing, unrelated**
+  `server/shared-form-dialog-contract.test.ts` failure.
+- `pnpm build` — succeeded.
+
 ## 2026-12-04 (main) — Crypto deposits: operator drill kit (env template + pre-flight checklist)
 
 Prepares the operator-facing assets for the live Stage 8 drills — the only work
