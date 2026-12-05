@@ -89,6 +89,57 @@ export type ThemeColorOverride = ThemeColorOverrideRule & {
   updatedAt: string;
 };
 
+/** The audit entityType every Theme Colors write records. */
+export const THEME_COLOR_AUDIT_ENTITY = "theme_color_override";
+
+/**
+ * One row a Theme Colors write touched, plus the colour that must be restored
+ * to undo it. `before: null` means the row must be absent (the colour was at its
+ * shipped default, or the row never existed). Every write records these so a
+ * later one-click revert can put the store back exactly as it was.
+ */
+export interface ThemeColorChange {
+  theme: string;
+  scopeType: ThemeColorScopeType;
+  tokenKey: string;
+  regionKey: string;
+  slot: string;
+  before: string | null;
+}
+
+function parseMetadata(raw: string | null): Record<string, unknown> | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Read the recorded undo list out of an audit row's metadata (fail-closed). */
+function readChanges(metadata: Record<string, unknown> | null): ThemeColorChange[] {
+  const raw = metadata?.changes;
+  if (!Array.isArray(raw)) return [];
+  const changes: ThemeColorChange[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const candidate = entry as Record<string, unknown>;
+    const theme = typeof candidate.theme === "string" ? candidate.theme : "";
+    const scopeType: ThemeColorScopeType | null = candidate.scopeType === "region" ? "region" : candidate.scopeType === "token" ? "token" : null;
+    if (!theme || !scopeType) continue;
+    changes.push({
+      theme,
+      scopeType,
+      tokenKey: typeof candidate.tokenKey === "string" ? candidate.tokenKey : "",
+      regionKey: typeof candidate.regionKey === "string" ? candidate.regionKey : "",
+      slot: typeof candidate.slot === "string" ? candidate.slot : "",
+      before: typeof candidate.before === "string" ? candidate.before : null,
+    });
+  }
+  return changes;
+}
+
 function asOverride(row: V5ThemeColorOverrideRow): ThemeColorOverride {
   return {
     id: row.id,
@@ -113,7 +164,7 @@ async function recordAudit(adminId: number, action: string, entityId: string, re
     await db.insert(v5AuditEvents).values({
       actorUserId: adminId,
       action,
-      entityType: "theme_color_override",
+      entityType: THEME_COLOR_AUDIT_ENTITY,
       entityId,
       reason: reason.slice(0, 500),
       reference: `theme-color-override:${entityId}`,
@@ -222,15 +273,18 @@ export async function saveThemeColorOverride(actorUserId: number, input: SaveThe
   // Saving a token's shipped default restores the original colour: store nothing.
   const shippedDefault = scopeType === "token" ? normalizeThemeColorValue(themeColorDefault(theme, tokenKey)) : null;
   if (scopeType === "token" && shippedDefault && shippedDefault === color) {
+    const existing = await findOverride(db, theme, scopeType, tokenKey, "", "");
     await deleteOverrideRows(db, theme, scopeType, tokenKey, "", "");
-    await recordAudit(actorUserId, "content.theme_color.reset", `${theme}:${tokenKey}`, input.reason, { theme, scopeType, tokenKey, color, restoredToDefault: true });
+    const changes: ThemeColorChange[] = [{ theme, scopeType, tokenKey, regionKey: "", slot: "", before: existing?.colorValue ?? null }];
+    await recordAudit(actorUserId, "content.theme_color.reset", `${theme}:${tokenKey}`, input.reason, { theme, scopeType, tokenKey, color, restoredToDefault: true, changes });
     return null;
   }
 
   const existing = await findOverride(db, theme, scopeType, tokenKey, regionKey, slot);
   if (existing) {
     await db.update(v5ThemeColorOverrides).set({ colorValue: color, enabled, updatedBy: actorUserId }).where(eq(v5ThemeColorOverrides.id, existing.id));
-    await recordAudit(actorUserId, "content.theme_color.updated", String(existing.id), input.reason, { theme, scopeType, tokenKey, regionKey, slot, color, enabled });
+    const changes: ThemeColorChange[] = [{ theme, scopeType, tokenKey, regionKey, slot, before: existing.colorValue }];
+    await recordAudit(actorUserId, "content.theme_color.updated", String(existing.id), input.reason, { theme, scopeType, tokenKey, regionKey, slot, color, enabled, changes });
     const row = await findOverride(db, theme, scopeType, tokenKey, regionKey, slot);
     return row ? asOverride(row) : null;
   }
@@ -240,7 +294,8 @@ export async function saveThemeColorOverride(actorUserId: number, input: SaveThe
     createdBy: actorUserId, updatedBy: actorUserId,
   });
   const id = Number(result[0].insertId);
-  await recordAudit(actorUserId, "content.theme_color.created", String(id), input.reason, { theme, scopeType, tokenKey, regionKey, slot, color, enabled });
+  const changes: ThemeColorChange[] = [{ theme, scopeType, tokenKey, regionKey, slot, before: null }];
+  await recordAudit(actorUserId, "content.theme_color.created", String(id), input.reason, { theme, scopeType, tokenKey, regionKey, slot, color, enabled, changes });
   const row = (await db.select().from(v5ThemeColorOverrides).where(eq(v5ThemeColorOverrides.id, id)).limit(1))[0];
   return row ? asOverride(row) : null;
 }
@@ -251,8 +306,10 @@ export async function resetThemeColorToken(actorUserId: number, input: { theme: 
   const tokenKey = typeof input.tokenKey === "string" ? input.tokenKey.trim() : "";
   if (!isThemeColorTokenKey(tokenKey)) throw new TRPCError({ code: "BAD_REQUEST", message: "That theme colour is not recognised." });
   const db = await requireDb();
+  const existing = await findOverride(db, input.theme, "token", tokenKey, "", "");
   await deleteOverrideRows(db, input.theme, "token", tokenKey, "", "");
-  await recordAudit(actorUserId, "content.theme_color.reset", `${input.theme}:${tokenKey}`, input.reason, { theme: input.theme, scopeType: "token", tokenKey });
+  const changes: ThemeColorChange[] = [{ theme: input.theme, scopeType: "token", tokenKey, regionKey: "", slot: "", before: existing?.colorValue ?? null }];
+  await recordAudit(actorUserId, "content.theme_color.reset", `${input.theme}:${tokenKey}`, input.reason, { theme: input.theme, scopeType: "token", tokenKey, changes });
   return { success: true };
 }
 
@@ -265,8 +322,10 @@ export async function resetThemeColorRegion(actorUserId: number, input: { theme:
     throw new TRPCError({ code: "BAD_REQUEST", message: "That page region or colour slot is not recognised." });
   }
   const db = await requireDb();
+  const existing = await findOverride(db, input.theme, "region", "", regionKey, slot);
   await deleteOverrideRows(db, input.theme, "region", "", regionKey, slot);
-  await recordAudit(actorUserId, "content.theme_color.reset", `${input.theme}:${regionKey}:${slot}`, input.reason, { theme: input.theme, scopeType: "region", regionKey, slot });
+  const changes: ThemeColorChange[] = [{ theme: input.theme, scopeType: "region", tokenKey: "", regionKey, slot, before: existing?.colorValue ?? null }];
+  await recordAudit(actorUserId, "content.theme_color.reset", `${input.theme}:${regionKey}:${slot}`, input.reason, { theme: input.theme, scopeType: "region", regionKey, slot, changes });
   return { success: true };
 }
 
@@ -276,7 +335,15 @@ export async function resetThemeColors(actorUserId: number, input: { theme: unkn
   const db = await requireDb();
   const existing = await db.select().from(v5ThemeColorOverrides).where(eq(v5ThemeColorOverrides.theme, input.theme));
   await db.delete(v5ThemeColorOverrides).where(eq(v5ThemeColorOverrides.theme, input.theme));
-  await recordAudit(actorUserId, "content.theme_color.reset_theme", input.theme, input.reason, { theme: input.theme, removed: existing.length });
+  const changes: ThemeColorChange[] = existing.map((row) => ({
+    theme: row.theme,
+    scopeType: row.scopeType as ThemeColorScopeType,
+    tokenKey: row.tokenKey ?? "",
+    regionKey: row.regionKey ?? "",
+    slot: row.slot ?? "",
+    before: row.colorValue,
+  }));
+  await recordAudit(actorUserId, "content.theme_color.reset_theme", input.theme, input.reason, { theme: input.theme, removed: existing.length, changes });
   return { success: true, removed: existing.length };
 }
 
@@ -311,6 +378,7 @@ export async function copyThemePalette(actorUserId: number, input: CopyThemePale
 
   let copied = 0;
   let removed = 0;
+  const changes: ThemeColorChange[] = [];
 
   // Tokens: the target must show the source theme's effective colour.
   for (const token of THEME_COLOR_TOKENS) {
@@ -320,14 +388,17 @@ export async function copyThemePalette(actorUserId: number, input: CopyThemePale
     if (!sourceEffective || (targetDefault && targetDefault === sourceEffective)) {
       if (existing) {
         await deleteOverrideRows(db, input.toTheme, "token", token.key, "", "");
+        changes.push({ theme: input.toTheme, scopeType: "token", tokenKey: token.key, regionKey: "", slot: "", before: existing.colorValue });
         removed += 1;
       }
       continue;
     }
     if (existing) {
       await db.update(v5ThemeColorOverrides).set({ colorValue: sourceEffective, enabled: true, updatedBy: actorUserId }).where(eq(v5ThemeColorOverrides.id, existing.id));
+      changes.push({ theme: input.toTheme, scopeType: "token", tokenKey: token.key, regionKey: "", slot: "", before: existing.colorValue });
     } else {
       await db.insert(v5ThemeColorOverrides).values({ theme: input.toTheme, scopeType: "token", tokenKey: token.key, regionKey: "", slot: "", colorValue: sourceEffective, enabled: true, createdBy: actorUserId, updatedBy: actorUserId });
+      changes.push({ theme: input.toTheme, scopeType: "token", tokenKey: token.key, regionKey: "", slot: "", before: null });
     }
     copied += 1;
   }
@@ -342,13 +413,81 @@ export async function copyThemePalette(actorUserId: number, input: CopyThemePale
       const existing = await findOverride(db, input.toTheme, "region", "", regionKey, slot);
       if (existing) {
         await db.update(v5ThemeColorOverrides).set({ colorValue: color, enabled: true, updatedBy: actorUserId }).where(eq(v5ThemeColorOverrides.id, existing.id));
+        changes.push({ theme: input.toTheme, scopeType: "region", tokenKey: "", regionKey, slot, before: existing.colorValue });
       } else {
         await db.insert(v5ThemeColorOverrides).values({ theme: input.toTheme, scopeType: "region", tokenKey: "", regionKey, slot, colorValue: color, enabled: true, createdBy: actorUserId, updatedBy: actorUserId });
+        changes.push({ theme: input.toTheme, scopeType: "region", tokenKey: "", regionKey, slot, before: null });
       }
       copied += 1;
     }
   }
 
-  await recordAudit(actorUserId, "content.theme_color.copied", `${input.fromTheme}->${input.toTheme}`, input.reason, { fromTheme: input.fromTheme, toTheme: input.toTheme, includeRegions, copied, removed });
+  await recordAudit(actorUserId, "content.theme_color.copied", `${input.fromTheme}->${input.toTheme}`, input.reason, { fromTheme: input.fromTheme, toTheme: input.toTheme, includeRegions, copied, removed, changes });
   return { copied, removed };
+}
+
+export interface RevertThemeColorInput {
+  auditId: number;
+  reason: string;
+}
+
+/** Apply one recorded change: restore `before`, or delete the row when it is null. */
+async function applyChange(
+  db: Awaited<ReturnType<typeof requireDb>>,
+  actorUserId: number,
+  change: ThemeColorChange,
+): Promise<void> {
+  if (change.scopeType === "token") {
+    if (!isThemeColorTokenKey(change.tokenKey)) return;
+  } else if (!isThemeColorRegionId(change.regionKey) || !regionExposesSlot(change.regionKey, change.slot)) {
+    return;
+  }
+  const color = change.before === null ? null : normalizeThemeColorValue(change.before);
+  if (!color) {
+    await deleteOverrideRows(db, change.theme, change.scopeType, change.tokenKey, change.regionKey, change.slot);
+    return;
+  }
+  const existing = await findOverride(db, change.theme, change.scopeType, change.tokenKey, change.regionKey, change.slot);
+  if (existing) {
+    await db.update(v5ThemeColorOverrides).set({ colorValue: color, enabled: true, updatedBy: actorUserId }).where(eq(v5ThemeColorOverrides.id, existing.id));
+  } else {
+    await db.insert(v5ThemeColorOverrides).values({
+      theme: change.theme,
+      scopeType: change.scopeType,
+      tokenKey: change.tokenKey,
+      regionKey: change.regionKey,
+      slot: change.slot,
+      colorValue: color,
+      enabled: true,
+      createdBy: actorUserId,
+      updatedBy: actorUserId,
+    });
+  }
+}
+
+/**
+ * Undo one recorded Theme Colors change. Every write stores the rows it touched
+ * and their previous colour in the audit metadata; reverting re-applies those
+ * previous colours (or removes rows that did not exist), putting the store back
+ * exactly as it was. Itself an audited, append-only action.
+ */
+export async function revertThemeColorChange(actorUserId: number, input: RevertThemeColorInput): Promise<{ reverted: number }> {
+  const db = await requireDb();
+  const auditRow = (await db.select().from(v5AuditEvents).where(eq(v5AuditEvents.id, input.auditId)).limit(1))[0];
+  if (!auditRow || auditRow.entityType !== THEME_COLOR_AUDIT_ENTITY) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "That Theme Colors change could not be found." });
+  }
+  const changes = readChanges(parseMetadata(auditRow.metadataJson));
+  if (!changes.length) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "That change cannot be reverted automatically." });
+  }
+  let reverted = 0;
+  for (const change of changes) {
+    if (!isArbitradeThemeId(change.theme)) continue;
+    await applyChange(db, actorUserId, change);
+    reverted += 1;
+  }
+  if (!reverted) throw new TRPCError({ code: "BAD_REQUEST", message: "That change could not be reverted." });
+  await recordAudit(actorUserId, "content.theme_color.reverted", `audit:${input.auditId}`, input.reason, { sourceAuditId: input.auditId, reverted });
+  return { reverted };
 }

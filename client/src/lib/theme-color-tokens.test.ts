@@ -153,4 +153,24 @@ describe("buildThemeColorCss", () => {
     expect(css).toContain("#preview-root .customer-portal :is(.portal-header){background:#101010 !important;}");
     expect(css).not.toContain(":root[data-arb-theme");
   });
+
+  it("never lets one theme's colour appear under another theme's scope", () => {
+    const css = buildThemeColorCss([
+      rule({ id: 1, theme: "original", tokenKey: "canvas", colorValue: "#aa0000" }),
+      rule({ id: 2, theme: "original", scopeType: "region", tokenKey: "", regionKey: "header", slot: "background", colorValue: "#aa1000" }),
+      rule({ id: 3, theme: "gold-luxe", tokenKey: "canvas", colorValue: "#00bb00" }),
+      rule({ id: 4, theme: "gold-luxe", scopeType: "region", tokenKey: "", regionKey: "header", slot: "background", colorValue: "#00bb10" }),
+    ]);
+    // Split into per-theme blocks and confirm each contains only its own colours.
+    const originalBlock = css.slice(css.indexOf(':root[data-arb-theme="original"]'), css.indexOf(':root[data-arb-theme="gold-luxe"]'));
+    const goldBlock = css.slice(css.indexOf(':root[data-arb-theme="gold-luxe"]'));
+    expect(originalBlock).toContain("#aa0000");
+    expect(originalBlock).toContain("#aa1000");
+    expect(originalBlock).not.toContain("#00bb00");
+    expect(originalBlock).not.toContain("#00bb10");
+    expect(goldBlock).toContain("#00bb00");
+    expect(goldBlock).toContain("#00bb10");
+    expect(goldBlock).not.toContain("#aa0000");
+    expect(goldBlock).not.toContain("#aa1000");
+  });
 });

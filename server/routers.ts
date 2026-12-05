@@ -77,6 +77,7 @@ import * as publishingService from "./publishing";
 import * as customerUiOverridesService from "./customerUiOverrides";
 import * as customerUiStringsService from "./customerUiStrings";
 import * as themeColorsService from "./themeColors";
+import * as themeColorHistoryService from "./themeColorHistory";
 import * as customerDataService from "./customerData";
 import * as editContentHistoryService from "./editContentHistory";
 import type { ContentCollectionKey, SaveContentPageInput } from "@shared/publishing";
@@ -1587,6 +1588,13 @@ export const appRouter = router({
         includeRegions: z.boolean().optional(),
         reason: z.string().trim().min(5).max(500),
       }).strict()).mutation(({ ctx, input }) => themeColorsService.copyThemePalette(ctx.user.id, input)),
+      history: adminProcedure.input(z.object({
+        limit: z.number().int().min(1).max(200).optional(),
+      }).strict().optional()).query(({ input }) => themeColorHistoryService.listThemeColorHistory(input ?? {})),
+      revert: adminProcedure.input(z.object({
+        auditId: z.number().int().positive(),
+        reason: z.string().trim().min(5).max(500),
+      }).strict()).mutation(({ ctx, input }) => themeColorsService.revertThemeColorChange(ctx.user.id, input)),
     }),
     workerHealth: adminProcedure.query(() => getWorkerHealthSummary()),
     deviceOversightSummary: adminProcedure.query(() => getDeviceOversightSummary()),

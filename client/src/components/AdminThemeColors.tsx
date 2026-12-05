@@ -20,7 +20,7 @@
 // control, and shows a sticky Theme → Region → Slot context bar.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, Copy, Crosshair, Palette, RotateCcw, Save } from "lucide-react";
+import { ChevronDown, ChevronRight, Copy, Crosshair, History, Palette, RotateCcw, Save, Undo2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { ARBITRADE_THEMES, ARBITRADE_THEME_LABELS, type ArbitradeTheme } from "@/contexts/ThemeContext";
 import {
@@ -65,9 +65,71 @@ function toHexInput(value: string | null | undefined, fallback: string | null): 
   return "#000000";
 }
 
+/** The governance history shape returned by the Theme Colors history endpoint. */
+type HistoryEntry = {
+  id: number;
+  action: string;
+  entityId: string;
+  reason: string;
+  actorUserId: number | null;
+  metadata: Record<string, unknown> | null;
+  revertible: boolean;
+  createdAt: string;
+};
+
+/** A short human label for each audited Theme Colors action. */
+const ACTION_LABELS: Record<string, string> = {
+  "content.theme_color.created": "Colour set",
+  "content.theme_color.updated": "Colour changed",
+  "content.theme_color.reset": "Restored to default",
+  "content.theme_color.reset_theme": "Theme restored",
+  "content.theme_color.copied": "Palette copied",
+  "content.theme_color.reverted": "Change reverted",
+};
+
+/** The human description of what a history entry changed (Theme → Region → Slot). */
+function entryTarget(entry: HistoryEntry): string {
+  const meta = entry.metadata ?? {};
+  const theme = typeof meta.theme === "string" ? meta.theme : "";
+  const themeLabel = theme ? ARBITRADE_THEME_LABELS[theme as ArbitradeTheme] ?? theme : "";
+  const scopeType = meta.scopeType;
+  if (scopeType === "region") {
+    const regionKey = typeof meta.regionKey === "string" ? meta.regionKey : "";
+    const slot = typeof meta.slot === "string" ? meta.slot : "";
+    return `${themeLabel} → ${themeColorRegion(regionKey)?.label ?? regionKey}${slot ? ` → ${themeColorSlot(slot)?.label ?? slot}` : ""}`;
+  }
+  if (scopeType === "token") {
+    const tokenKey = typeof meta.tokenKey === "string" ? meta.tokenKey : "";
+    return `${themeLabel} → Theme palette → ${themeColorToken(tokenKey)?.label ?? tokenKey}`;
+  }
+  if (entry.action === "content.theme_color.copied") {
+    const from = typeof meta.fromTheme === "string" ? ARBITRADE_THEME_LABELS[meta.fromTheme as ArbitradeTheme] ?? meta.fromTheme : "";
+    const to = typeof meta.toTheme === "string" ? ARBITRADE_THEME_LABELS[meta.toTheme as ArbitradeTheme] ?? meta.toTheme : "";
+    return `${from} → ${to}`;
+  }
+  if (entry.action === "content.theme_color.reset_theme") return `${themeLabel} (whole theme)`;
+  return themeLabel || entry.entityId;
+}
+
+/** The colour a history entry applied, when it has a single one. */
+function entryColor(entry: HistoryEntry): string | null {
+  const color = entry.metadata?.color;
+  return typeof color === "string" ? color : null;
+}
+
+function formatWhen(iso: string): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
+}
+
 export function AdminThemeColors() {
   const utils = trpc.useUtils();
   const listQuery = trpc.adminOperations.themeColors.list.useQuery(undefined, {
+    refetchOnWindowFocus: false,
+    staleTime: Infinity,
+  });
+  const historyQuery = trpc.adminOperations.themeColors.history.useQuery({ limit: 50 }, {
     refetchOnWindowFocus: false,
     staleTime: Infinity,
   });
@@ -186,8 +248,12 @@ export function AdminThemeColors() {
   const resetRegion = trpc.adminOperations.themeColors.resetRegion.useMutation();
   const resetTheme = trpc.adminOperations.themeColors.resetTheme.useMutation();
   const copyFromTheme = trpc.adminOperations.themeColors.copyFromTheme.useMutation();
+  const revert = trpc.adminOperations.themeColors.revert.useMutation();
 
-  const invalidate = () => utils.adminOperations.themeColors.list.invalidate();
+  const invalidate = async () => {
+    await utils.adminOperations.themeColors.list.invalidate();
+    await utils.adminOperations.themeColors.history.invalidate();
+  };
   const reasonValid = reason.trim().length >= 5 && reason.trim().length <= 500;
 
   function requireReason(): boolean {
@@ -291,6 +357,21 @@ export function AdminThemeColors() {
   function pickRegion(regionId: string) {
     setExpanded(regionId);
     requestAnimationFrame(() => regionRefs.current[regionId]?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  }
+
+  async function revertChange(entry: HistoryEntry) {
+    if (!requireReason()) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const result = await revert.mutateAsync({ auditId: entry.id, reason: reason.trim() });
+      await invalidate();
+      setNotice({ kind: "success", text: `Reverted ${result.reverted} colour change${result.reverted === 1 ? "" : "s"}.` });
+    } catch (error) {
+      setNotice({ kind: "error", text: error instanceof Error ? error.message : "Could not revert that change." });
+    } finally {
+      setBusy(false);
+    }
   }
 
   const located = identify ? previewHover ?? locatedRegion : locatedRegion;
@@ -596,6 +677,65 @@ export function AdminThemeColors() {
           />
         </section>
       </div>
+
+      <section className="settings-card" style={{ marginTop: 16 }}>
+        <h2 style={{ margin: "0 0 4px", display: "flex", alignItems: "center", gap: 8 }}>
+          <History size={18} aria-hidden /> Change history
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => historyQuery.refetch()}
+            disabled={historyQuery.isFetching}
+            style={{ marginLeft: "auto" }}
+          >
+            <RotateCcw size={14} aria-hidden /> Refresh
+          </button>
+        </h2>
+        <p style={{ marginTop: 0, opacity: 0.8 }}>
+          Every Theme Colors change across all themes, newest first. Reverting a change restores the colours it overwrote — enter a reason above first.
+        </p>
+        {historyQuery.isError && (
+          <div role="alert" className="admin-trading-global-controls__message is-error" style={{ marginBottom: 12 }}>
+            {historyQuery.error instanceof Error ? historyQuery.error.message : "Could not load the change history."}
+          </div>
+        )}
+        {!historyQuery.data?.length && !historyQuery.isLoading && (
+          <p style={{ opacity: 0.75 }}>No colour changes yet.</p>
+        )}
+        {!!historyQuery.data?.length && (
+          <div style={{ display: "grid", gap: 8 }}>
+            {(historyQuery.data as HistoryEntry[]).map((entry) => {
+              const color = entryColor(entry);
+              return (
+                <div
+                  key={entry.id}
+                  style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", alignItems: "center", gap: 12, padding: "8px 10px", border: "1px solid var(--arb-color-border)", borderRadius: 10 }}
+                >
+                  <span aria-hidden style={{ width: 22, height: 22, borderRadius: 6, border: "1px solid var(--arb-color-border)", background: color ?? "transparent" }} />
+                  <span>
+                    <strong style={{ display: "block" }}>
+                      {ACTION_LABELS[entry.action] ?? entry.action} · {entryTarget(entry)}
+                    </strong>
+                    <small style={{ opacity: 0.75 }}>
+                      {formatWhen(entry.createdAt)}
+                      {entry.reason ? ` · ${entry.reason}` : ""}
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => revertChange(entry)}
+                    disabled={busy || !entry.revertible}
+                    title={entry.revertible ? "Undo this change" : "This change cannot be reverted automatically"}
+                  >
+                    <Undo2 size={14} aria-hidden /> Revert
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

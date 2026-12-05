@@ -17,6 +17,7 @@ const engine = readFileSync(new URL("./lib/theme-color-engine.ts", import.meta.u
 const tokens = readFileSync(new URL("../../shared/theme-color-tokens.ts", import.meta.url), "utf8");
 const regions = readFileSync(new URL("../../shared/theme-color-regions.ts", import.meta.url), "utf8");
 const service = readFileSync(new URL("../../server/themeColors.ts", import.meta.url), "utf8");
+const history = readFileSync(new URL("../../server/themeColorHistory.ts", import.meta.url), "utf8");
 const routers = readFileSync(new URL("../../server/routers.ts", import.meta.url), "utf8");
 const schema = readFileSync(new URL("../../drizzle/schema.ts", import.meta.url), "utf8");
 const migrations = readFileSync(new URL("../../scripts/apply-portal-migrations.mjs", import.meta.url), "utf8");
@@ -147,6 +148,35 @@ describe("Theme Colors admin console (Stage 3)", () => {
     expect(routers).toContain("themeColorsService.copyThemePalette");
     expect(service).toContain("copyThemePalette");
     expect(service).toContain("content.theme_color.copied");
+  });
+});
+
+describe("Theme Colors governance (Stage 4)", () => {
+  it("ships a unified Theme Colors change history over the audit trail", () => {
+    expect(history).toContain("listThemeColorHistory");
+    expect(history).toContain("THEME_COLOR_AUDIT_ENTITY");
+    expect(service).toContain('THEME_COLOR_AUDIT_ENTITY = "theme_color_override"');
+  });
+
+  it("records the undo information every write needs so a change can be reverted", () => {
+    expect(service).toContain("ThemeColorChange");
+    expect(service).toContain("changes");
+    expect(service).toContain("revertThemeColorChange");
+    expect(service).toContain("content.theme_color.reverted");
+  });
+
+  it("registers the history and revert endpoints behind the administrator gate", () => {
+    expect(routers).toContain("history: adminProcedure.input");
+    expect(routers).toContain("revert: adminProcedure.input");
+    expect(routers).toContain("themeColorHistoryService.listThemeColorHistory");
+    expect(routers).toContain("themeColorsService.revertThemeColorChange");
+  });
+
+  it("shows the history with a one-click revert in the console", () => {
+    expect(component).toContain("Change history");
+    expect(component).toContain("themeColors.history.useQuery");
+    expect(component).toContain("revertChange");
+    expect(component).toContain("themeColors.revert.useMutation");
   });
 });
 
