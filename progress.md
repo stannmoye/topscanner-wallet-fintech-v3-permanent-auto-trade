@@ -1,3 +1,13 @@
+## 2026-12-05 (main) — Tender Bid: preload the newest 10 tenders at sign-in so the tab paints instantly
+
+- **Cause** — opening the Tender Bid menu paid a catalogue round-trip every time the tab was switched to: the desk streams its catalogue and was the one investment menu left out of the sign-in desk-head primer, so the owner still saw a wait. Ask: "always load 10 down and always store in session as soon as the user is login … that way we reduce waiting time while others load when it's switched to the tab".
+- **`server/deskHeads.ts`** — added Tender to the batched sign-in head (`{ key: "tender", listField: "tenders", build: () => getTenderDeskHead() }`), so the single `customer.deskHeads` read also returns the newest tender rows.
+- **`client/src/lib/tender-desk-session.ts`** (new) — a `sessionStorage` cache for the Tender head (`read`/`write`/`clear`, first 10 rows, 30-minute freshness bound) that survives a reload in the same signed-in tab.
+- **`client/src/lib/customer-desk-primer.ts`** — on workspace mount (sign-in or restored session) stores the returned tender head into that session cache.
+- **`client/src/components/CustomerTenderBid.tsx`** — seeds the grid and its merge map from the session head on mount, then streams the live catalogue behind it, so the tab paints at once; a manual Refresh still clears the grid as before.
+- **`client/src/App.tsx`** — clears the stored head on sign-out.
+- Verification: `pnpm check`, `pnpm test` (2,379 passed, 43 skipped), and `pnpm build` pass.
+
 ## 2026-12-05 (main) — Make the promo-code entry unmistakably a white typing field
 
 - **Cause** — the customer-rail "Enter a promo code" field (`.customer-rail-bonus-manual > input`) was painted transparent/theme-tinted, so it merged into the surrounding bonus panel and customers could not tell where to type. The rail-level rules (`.customer-primary-rail .customer-rail-bonus-manual input`, `background:transparent!important`) and the global Clean Light input fills won on specificity, so a simple override did not take effect.

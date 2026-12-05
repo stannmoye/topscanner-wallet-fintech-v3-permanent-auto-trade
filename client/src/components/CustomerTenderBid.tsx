@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { startTenderLiveRefresh } from "@/lib/tender-live-refresh";
+import { readTenderDeskHead } from "@/lib/tender-desk-session";
 import "./tender-bid.css";
 import { SectorArt } from "./SectorArt";
 import { countryName, flagFor } from "@shared/country-options";
@@ -162,17 +163,28 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
   // Guards a single in-flight bid so a double-click cannot fire two requests.
   const bidLock = useRef(false);
 
+  // The head of the catalogue the browser session preloaded at sign-in (see
+  // `tender-desk-session`). These rows paint the instant the tab is opened —
+  // before the live catalogue has been read — so switching to Tender Bid no
+  // longer waits on a round-trip. Read once, on mount; the stream below
+  // reconciles them with the live catalogue immediately after.
+  const sessionHead = useMemo<Tender[]>(() => readTenderDeskHead<Tender>() ?? [], []);
+  const sessionGroups = useMemo(
+    () => new Map<string, Tender>(sessionHead.map((row) => [row.groupId || `t:${row.id}`, row])),
+    [sessionHead],
+  );
+
   // The catalogue is read incrementally instead of all at once: the per-country
   // coverage paints first, then every remaining page is fetched back to back and
   // merged the moment it arrives — so the grid fills continuously and the summary
   // counts climb while the rest is still being fetched. Rows are held in a ref so
   // a background refresh can merge new tenders in additively (the counts only
   // climb) without clearing the grid the customer is reading.
-  const [tenders, setTenders] = useState<Tender[]>([]);
+  const [tenders, setTenders] = useState<Tender[]>(sessionHead);
   const [catalogueLoading, setCatalogueLoading] = useState(true);
   const [catalogueComplete, setCatalogueComplete] = useState(false);
   const [catalogueError, setCatalogueError] = useState(false);
-  const byGroup = useRef<Map<string, Tender>>(new Map());
+  const byGroup = useRef<Map<string, Tender>>(sessionGroups);
   // Bumped on every full (re)load so a superseded run stops painting.
   const catalogueRun = useRef(0);
   // True while a catalogue read is in flight, so the background heartbeat and the
@@ -221,15 +233,19 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
 
   // The full incremental stream (open / manual Refresh): every country's newest
   // tenders first, then every remaining page back to back — painting (and
-  // climbing the counts) as it goes. Resets the walk so the grid starts empty and
-  // refills from scratch.
-  const streamCatalogue = useCallback(async () => {
+  // climbing the counts) as it goes. Resets the walk so the grid starts from
+  // `seed` and refills from scratch; a manual Refresh passes no seed, so the grid
+  // clears, while opening the tab seeds the session head for an instant first
+  // paint.
+  const streamCatalogue = useCallback(async (seed: Tender[] = []) => {
     const run = ++catalogueRun.current;
     catalogueBusy.current = true;
-    byGroup.current = new Map();
+    const seeded = new Map<string, Tender>();
+    for (const row of seed) seeded.set(row.groupId || `t:${row.id}`, row);
+    byGroup.current = seeded;
     catalogueOffset.current = 0;
     catalogueProgressAt.current = Date.now();
-    setTenders([]);
+    setTenders(sortCatalogue(Array.from(seeded.values())));
     setCatalogueError(false);
     setCatalogueLoading(true);
     setCatalogueComplete(false);
@@ -295,10 +311,12 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
   }, [utils, mergeRows, walkCatalogue]);
 
   useEffect(() => {
-    void streamCatalogue();
+    // Seed the instant first paint from the session head the primer stored at
+    // sign-in, then reconcile with the live catalogue.
+    void streamCatalogue(sessionHead);
     // Stop an in-flight stream the moment the menu is left.
     return () => { catalogueRun.current += 1; };
-  }, [streamCatalogue]);
+  }, [streamCatalogue, sessionHead]);
 
   // Keep the desk live for as long as the tab is open — including when the
   // customer has switched to another application — through a Worker heartbeat

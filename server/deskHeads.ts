@@ -16,6 +16,7 @@
  * is opened.
  */
 
+import { getTenderDeskHead } from "./modules/tender/customerDesk";
 import { getTreasuryBondDashboard } from "./treasuryBonds";
 import { getCooperateDeptDashboard } from "./cooperateDept";
 import { getLitigationFundsDashboard } from "./litigationFunds";
@@ -42,6 +43,10 @@ type DeskHeadSpec = {
 };
 
 const DESK_HEAD_SPECS: readonly DeskHeadSpec[] = [
+  // Tender Bid reads its own index-backed head (newest tenders first); it is the
+  // menu the owner asked to preload so it no longer pays a catalogue round-trip
+  // when the tab is switched to.
+  { key: "tender", listField: "tenders", build: () => getTenderDeskHead() },
   { key: "treasury", listField: "instruments", build: getTreasuryBondDashboard },
   { key: "cooperateDept", listField: "companies", build: getCooperateDeptDashboard },
   { key: "litigationFunds", listField: "cases", build: getLitigationFundsDashboard },

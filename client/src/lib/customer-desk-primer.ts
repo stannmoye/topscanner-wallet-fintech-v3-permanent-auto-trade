@@ -1,4 +1,5 @@
 import type { trpc } from "@/lib/trpc";
+import { writeTenderDeskHead } from "@/lib/tender-desk-session";
 
 /**
  * Customer desk session primer (client side).
@@ -14,6 +15,10 @@ import type { trpc } from "@/lib/trpc";
  * The head is stored deliberately stale, so each desk still refreshes itself the
  * moment it is opened; the primer only removes the empty first paint. It is an
  * optimisation throughout: it runs at most once and never throws.
+ *
+ * Tender Bid streams its catalogue page by page rather than from a single query,
+ * so its head is written to the browser session (see `tender-desk-session`)
+ * instead of the query cache; the desk reads it for the instant first paint.
  */
 
 type TrpcUtils = ReturnType<typeof trpc.useUtils>;
@@ -57,6 +62,11 @@ export async function primeCustomerDeskSession(utils: TrpcUtils): Promise<void> 
   try {
     const heads = (await utils.customer.deskHeads.fetch()) as Record<string, unknown> | undefined;
     if (!heads) return;
+    // Tender Bid paints from a session-cached head instead of a query cache: its
+    // desk streams its catalogue page by page, so the head is stored in the
+    // browser session for the instant first paint when the tab is switched to.
+    const tenderHead = heads.tender as { tenders?: unknown[] } | undefined;
+    if (tenderHead?.tenders) writeTenderDeskHead(tenderHead.tenders);
     for (const [key, resolve] of DESK_CACHE_TARGETS) {
       const head = heads[key];
       if (!head) continue;
