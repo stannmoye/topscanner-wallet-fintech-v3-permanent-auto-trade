@@ -29,7 +29,6 @@ describe("Trading administrator navigation", () => {
       "Manual Payouts",
       "Settlement & Reconciliation",
       "Trading History",
-      "Worker Health & Recovery",
       "Audit & Policy History",
       "Trade Settings Guide",
     ]);
@@ -37,12 +36,14 @@ describe("Trading administrator navigation", () => {
     expect(adminNavigationGroups.some((item) => ["trade-setup", "trade-offers", "trade-results", "trade-monitoring", "trade-history"].includes(item.id))).toBe(false);
   });
 
-  it("places the plain-language guide after Worker Health as the final Trading submenu", () => {
-    const tradeItems = adminNavigationGroups.filter((item) => item.id.startsWith("trade-")).flatMap((item) => item.items);
-    const workerIndex = tradeItems.findIndex((item) => item.id === "trade-worker-health");
+  it("gives Worker Health & Recovery its own dedicated main menu, separate from Trade Settings", () => {
+    const workerGroup = group("worker-health");
+    expect(workerGroup?.label).toBe("Worker Health & Recovery");
+    expect(workerGroup?.items.map((item) => item.id)).toEqual(["trade-worker-health"]);
+    expect(workerGroup?.items[0]?.target).toBe("tradeWorkerHealth");
+    const tradeItems = adminNavigationGroups.find((item) => item.id === "trade-settings")?.items ?? [];
+    expect(tradeItems.some((item) => item.id === "trade-worker-health")).toBe(false);
     const guideIndex = tradeItems.findIndex((item) => item.id === "trade-admin-guide");
-    expect(workerIndex).toBeGreaterThanOrEqual(0);
-    expect(guideIndex).toBeGreaterThan(workerIndex);
     expect(guideIndex).toBe(tradeItems.length - 1);
     expect(tradeItems[guideIndex]?.target).toBe("tradeAdminGuide");
   });
@@ -52,7 +53,7 @@ describe("Trading administrator navigation", () => {
       "tradeSystemOverview", "tradePackageConfiguration", "packages", "packages", "packages", "opportunity", "packages",
       "tradeDurationRules", "tradeCustomerDisplay", "packages", "companyCatalogue",
       "transactionReview", "transactionReview", "tradeRetryPolicy", "deliveryMonitor", "tradeOpportunityReset",
-      "manualPayouts", "transactionReview", "tradeHistory", "tradeWorkerHealth", "audit", "tradeAdminGuide",
+      "manualPayouts", "transactionReview", "tradeHistory", "audit", "tradeAdminGuide",
     ]);
     expect(group("trade-settings")?.items.find((item) => item.id === "trade-package-configuration")?.target).toBe("tradePackageConfiguration");
     expect(group("trade-settings")?.items.find((item) => item.id === "trade-company-rotation")?.focus).toBe("rotation");

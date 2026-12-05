@@ -166,7 +166,6 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
     { id: "trade-manual-payouts", target: "manualPayouts", label: "Manual Payouts", detail: "Review and resolve manual payout requests; external transfers happen outside Arbitrade", icon: CircleDollarSign },
     { id: "trade-settlement", target: "transactionReview", focus: "reconciliation", label: "Settlement & Reconciliation", detail: "Confirm trade outcomes and reconcile trade settlement records only", icon: ReceiptText },
     { id: "trade-history", target: "tradeHistory", label: "Trading History", detail: "Read-only bounded history of persisted trade lifecycle and confirmed-result evidence", icon: History },
-    { id: "trade-worker-health", target: "tradeWorkerHealth", label: "Worker Health & Recovery", detail: "Check background worker heartbeats, delayed work and recovery queues", icon: Activity },
     { id: "trade-audit-policy-history", target: "audit", label: "Audit & Policy History", detail: "Review who changed Trading settings, why they changed and the saved versions", icon: FileText },
     { id: "trade-admin-guide", target: "tradeAdminGuide", label: "Trade Settings Guide", detail: "Read the menu guide and explanations for each Trading control", icon: BookOpen },
   ]},
@@ -191,6 +190,14 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "High-Resource Providers", detail: "Providers measured pulling too much latency or payload size" },
       { label: "Reduce Resource Use", detail: "A concrete reduction note for each provider" },
       { label: "Test Now", detail: "Run one on-demand probe that measures latency and payload size" },
+    ]},
+  ]},
+  { id: "worker-health", label: "Worker Health & Recovery", detail: "Dedicated operations console for background worker heartbeats, delayed work, dead-lettered jobs and audited recovery", items: [
+    { id: "trade-worker-health", target: "tradeWorkerHealth", label: "Worker Health & Recovery", detail: "Check background worker heartbeats, delayed work and recovery queues", icon: Activity, children: [
+      { label: "Worker Status", detail: "Current-instance and historical worker heartbeats with status classification" },
+      { label: "Queue & Latency", detail: "Qualification queue depth, job age and dead-lettered job review" },
+      { label: "Recovery Actions", detail: "Guarded, audited retry of a reviewed dead-lettered qualification job" },
+      { label: "Full Diagnostics", detail: "Export a fresh read-only system diagnostics snapshot as JSON, CSV or PDF" },
     ]},
   ]},
   { id: "tender-bid", label: "Tender Bid", detail: "Public-tender bidding desk, corrections and ingestion health", items: [

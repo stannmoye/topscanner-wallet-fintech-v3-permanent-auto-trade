@@ -643,7 +643,6 @@ export const tradeSettingsRouteOwnerIds = [
   "trade-manual-payouts",
   "trade-settlement",
   "trade-history",
-  "trade-worker-health",
   "trade-audit-policy-history",
   "trade-admin-guide",
 ] as const;

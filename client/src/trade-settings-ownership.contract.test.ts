@@ -45,6 +45,7 @@ const expectedPolicyOwners: Record<string, string> = {
 describe("Trade Settings ownership registry contract", () => {
   const tradeGroup = adminNavigationGroups.find((group) => group.id === "trade-settings");
   const tradeRoutes = tradeGroup?.items ?? [];
+  const allRoutes = adminNavigationGroups.flatMap((group) => group.items);
 
   it("uses unique stable keys and exactly the registered Trade Settings navigation owner IDs", () => {
     const keys = tradeSettingsOwnershipRegistry.map((entry) => entry.key);
@@ -55,9 +56,15 @@ describe("Trade Settings ownership registry contract", () => {
     expect(routeIds).toEqual(tradeRoutes.map((route) => route.id));
 
     const registeredRouteIds = new Set(routeIds);
+    const allRouteIds = new Set(allRoutes.map((route) => route.id));
     for (const entry of tradeSettingsOwnershipRegistry) {
-      expect(registeredRouteIds.has(entry.ownerRoute), `${entry.key} owner route ${entry.ownerRoute}`).toBe(true);
-      expect(tradeRoutes.filter((route) => route.id === entry.ownerRoute)).toHaveLength(1);
+      // Worker Health & Recovery is now its own dedicated main menu, so its
+      // owner route is a primary route that is intentionally outside Trade Settings.
+      expect(allRouteIds.has(entry.ownerRoute), `${entry.key} owner route ${entry.ownerRoute}`).toBe(true);
+      if (entry.ownerRoute !== "trade-worker-health") {
+        expect(registeredRouteIds.has(entry.ownerRoute), `${entry.key} owner route ${entry.ownerRoute}`).toBe(true);
+      }
+      expect(allRoutes.filter((route) => route.id === entry.ownerRoute)).toHaveLength(1);
       expect(entry.section.trim().length, `${entry.key} section`).toBeGreaterThan(0);
     }
   });
