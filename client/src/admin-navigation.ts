@@ -276,12 +276,22 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
   { id: "messaging", label: "Messaging & Templates", detail: "Outside-channel contact and reusable customer message copy", items: [
     { id: "communication-settings", target: "communicationSettings", label: "Message Templates & WhatsApp", detail: "Configure the WhatsApp support number, customer message copy and planned wallet-provider details", icon: MessageSquare },
   ]},
-  { id: "platform-configuration", label: "Platform Configuration", detail: "Signup, security and shared preferences", items: [
+  { id: "signup-onboarding", label: "Signup & Onboarding", detail: "Customer sign-up rules, gates and jurisdiction coverage", items: [
     { id: "signup-onboarding", target: "signup", label: "Signup & Onboarding", detail: "Signup rules, gates and jurisdiction matrix", icon: Globe2 },
+  ]},
+  { id: "security", label: "Security & Policies", detail: "KYC, withdrawal, 2FA and facial-verification defaults", items: [
     { id: "security-policies", target: "policies", label: "Security Policies", detail: "KYC, withdrawals, 2FA and facial defaults", icon: ShieldCheck },
+  ]},
+  { id: "general-settings", label: "General Settings", detail: "Shared operational settings used across the platform", items: [
     { id: "general-settings", target: "settings", label: "General Settings", detail: "Shared operational settings", icon: Settings2 },
+  ]},
+  { id: "alert-sounds", label: "Alert Sounds", detail: "The administrator browser notification sound and its volume", items: [
     { id: "sound-notifications", target: "sound", label: "Alert Sounds", detail: "Choose the admin browser notification sound and its volume", icon: Bell },
+  ]},
+  { id: "branding", label: "Branding & Identity", detail: "Brand and identity presentation for the customer portal", items: [
     { id: "branding-identity", target: "branding", label: "Branding & Identity", detail: "Brand and identity presentation", icon: Settings2 },
+  ]},
+  { id: "banners-promotions", label: "Banners & Promotions", detail: "The single owner for every customer-rail banner", items: [
     { id: "promotional-banners", target: "promotionalBanners", label: "Banners & Promotions", detail: "The single owner for every customer-rail banner — the rotating promotion advert and the bonus-claim banner, with rotation speed and up to 100 stored adverts", icon: Sparkles, children: [
       { label: "Rotation policy", detail: "Switch the rotation on or off, choose how many banners rotate and how often they change" },
       { label: "Banner library", detail: "Upload, edit and remove banners — up to 100 stored in rotation" },
@@ -358,7 +368,12 @@ export const adminSecondaryNavigationGroupIds = [
   "support-tickets",
   "notifications",
   "messaging",
-  "platform-configuration",
+  "signup-onboarding",
+  "security",
+  "general-settings",
+  "alert-sounds",
+  "branding",
+  "banners-promotions",
   "integrations",
   "governance-reports",
 ] as const;

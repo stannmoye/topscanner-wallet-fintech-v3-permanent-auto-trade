@@ -1,3 +1,14 @@
+## 2026-12-06 (main) — Admin right drawer (Stage 5): Platform Configuration catch-all split into dedicated menus
+
+- **Ask** — the last remaining right-drawer group, **Platform Configuration**, was still a six-item catch-all bundling unrelated functions. Split it so every function has its own dedicated menu and nothing reads as a catch-all. Ship stage-by-stage and push every stage to `main`.
+- **Decision (owner-approved)** — break the six-item bundle into its own dedicated menus: **Signup & Onboarding, Security & Policies, General Settings, Alert Sounds, Branding & Identity, Banners & Promotions**.
+- **`client/src/admin-navigation.ts`** — replaced the single `platform-configuration` group with six single-item groups (`signup-onboarding`, `security`, `general-settings`, `alert-sounds`, `branding`, `banners-promotions`), each owning exactly one destination (`signup`, `policies`, `settings`, `sound`, `branding`, `promotionalBanners`). `adminSecondaryNavigationGroupIds` now lists the 13 right-drawer groups; no secondary target overlaps a primary (left-menu) target and the one-owner-per-target guard still holds.
+- **`client/src/index.css`** — added distinct `--nav-accent` colours for the six new group ids and removed the retired `platform-configuration` accent.
+- **`client/src/components/AdminSlideMenu.tsx`** — the drawer footer now names the new dedicated menus (signup, security, general settings, alert sounds, branding, banners) instead of "platform configuration".
+- **Tests** — `client/src/admin-navigation.test.ts` updates the right-drawer label pin to the 13 dedicated labels and adds **"splits the old Platform Configuration catch-all into dedicated single-function menus"** (no `platform-configuration` group remains; each new group owns exactly one item); `client/src/trading-experience.styles.test.ts` `menuIds` and the 18-value distinct `accents` list are updated.
+- Verification: `pnpm check`, `pnpm build` and `npx vitest run` (2,498 passed / 43 skipped) pass.
+
+
 ## 2026-12-06 (main) — Admin right drawer (Stage 4): SMTP settings and email sending split into one function each
 
 - **Ask** — keep separating the right-drawer menus so each function has exactly one owner; the admin explicitly called out SMTP and email settings as confusing. Ship stage-by-stage and push every stage to `main`.

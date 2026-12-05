@@ -78,13 +78,28 @@ describe("Trading administrator navigation", () => {
       "Support Tickets",
       "Notifications & Announcements",
       "Messaging & Templates",
-      "Platform Configuration",
+      "Signup & Onboarding",
+      "Security & Policies",
+      "General Settings",
+      "Alert Sounds",
+      "Branding & Identity",
+      "Banners & Promotions",
       "Integrations",
       "Governance & Reports",
     ]);
     expect(adminPrimaryNavigationGroups.some((item) => adminSecondaryNavigationGroupIds.includes(item.id as typeof adminSecondaryNavigationGroupIds[number]))).toBe(false);
     expect(adminSecondaryNavigationGroups.flatMap((group) => group.items).map((item) => item.label)).toContain("Support Tickets");
     expect(adminSecondaryNavigationGroups.flatMap((group) => group.items).map((item) => item.label)).toContain("Reports & Exports");
+  });
+
+  it("splits the old Platform Configuration catch-all into dedicated single-function menus", () => {
+    expect(adminNavigationGroups.some((item) => item.id === "platform-configuration")).toBe(false);
+    const dedicated = ["signup-onboarding", "security", "general-settings", "alert-sounds", "branding", "banners-promotions"];
+    for (const id of dedicated) {
+      expect([...adminSecondaryNavigationGroupIds]).toContain(id);
+      expect(group(id)?.items).toHaveLength(1);
+    }
+    expect(adminPrimaryNavigationGroups.some((item) => item.id === "platform-configuration")).toBe(false);
   });
 
   it("keeps one owner per right-drawer target so no two menus offer the same screen", () => {
@@ -126,7 +141,7 @@ describe("Trading administrator navigation", () => {
     const matches = adminNavigationGroups.flatMap((item) => item.items).filter((item) => item.target === "promotionalBanners");
     expect(matches).toHaveLength(1);
     expect(matches[0]?.label).toBe("Banners & Promotions");
-    expect(group("platform-configuration")?.items.map((item) => item.id)).toContain("promotional-banners");
+    expect(group("banners-promotions")?.items.map((item) => item.id)).toEqual(["promotional-banners"]);
     expect(adminSecondaryNavigationGroups.flatMap((item) => item.items).map((item) => item.target)).toContain("promotionalBanners");
     // The bonus-programme menu owns codes, budgets and limits only — never the banner policy.
     const bonusItem = group("bonuses")?.items.find((item) => item.id === "bonus-programme");

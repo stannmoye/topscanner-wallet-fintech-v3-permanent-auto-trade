@@ -34,7 +34,8 @@ describe("Trade experience visual system", () => {
     expect(appSource).toContain("admin-nav-group--${group.id}");
     const menuIds = [
       "overview", "customers", "finance", "mining", "trade-settings", "verification-risk", "email-smtp",
-      "support-tickets", "notifications", "messaging", "platform-configuration", "integrations", "governance-reports",
+      "support-tickets", "notifications", "messaging", "signup-onboarding", "security", "general-settings",
+      "alert-sounds", "branding", "banners-promotions", "integrations", "governance-reports",
     ];
     for (const id of menuIds) {
       expect(portalStylesheet).toContain(`.admin-nav-group--${id}`);
@@ -89,8 +90,9 @@ describe("Trade experience visual system", () => {
 
   it("uses a restrained professional financial palette with a distinct accent for every menu", () => {
     const accents = [
-      "#315B7D", "#80627A", "#8B6A3E", "#536A9A", "#2F8F73", "#8A7848", "#765E68", "#477A82", "#696F78",
+      "#315B7D", "#80627A", "#8B6A3E", "#536A9A", "#2F8F73", "#8A7848", "#477A82", "#696F78",
       "#3F7E8C", "#4C8B6E", "#8A6A3E", "#6A5E96",
+      "#5E7D9A", "#8E5E6E", "#6E7A8E", "#5E8E7A", "#7A5E8E", "#8E7A5E",
     ];
     expect(new Set(accents).size).toBe(accents.length);
     for (const accent of accents) expect(portalStylesheet).toContain(`--nav-accent:${accent}`);
