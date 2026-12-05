@@ -122,12 +122,19 @@ describe("Trading administrator navigation", () => {
     expect(Object.keys(adminNavigation)).not.toContain("getAdminNavigationItem");
   });
 
-  it("registers exactly one Promotional Banners destination under Platform Configuration", () => {
+  it("makes Banners & Promotions the single owner for every customer-rail banner", () => {
     const matches = adminNavigationGroups.flatMap((item) => item.items).filter((item) => item.target === "promotionalBanners");
     expect(matches).toHaveLength(1);
-    expect(matches[0]?.label).toBe("Promotional Banners");
+    expect(matches[0]?.label).toBe("Banners & Promotions");
     expect(group("platform-configuration")?.items.map((item) => item.id)).toContain("promotional-banners");
     expect(adminSecondaryNavigationGroups.flatMap((item) => item.items).map((item) => item.target)).toContain("promotionalBanners");
+    // The bonus-programme menu owns codes, budgets and limits only — never the banner policy.
+    const bonusItem = group("bonuses")?.items.find((item) => item.id === "bonus-programme");
+    expect(bonusItem?.label).toBe("Bonus Programme");
+    expect(bonusItem?.detail).toMatch(/banner itself lives in Banners & Promotions/i);
+    expect(bonusItem?.detail).not.toMatch(/banner policy/i);
+    expect(bonusItem?.children?.some((child) => /banner/i.test(child.label))).toBe(false);
+    expect(matches[0]?.children?.some((child) => /bonus/i.test(child.label))).toBe(true);
   });
 
   it("gives each registered control exactly one existing owner route", () => {

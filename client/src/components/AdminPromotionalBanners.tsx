@@ -85,15 +85,21 @@ function toDraft(banner: PromotionalBanner): BannerDraft {
 
 export function AdminPromotionalBanners() {
   const state = trpc.adminOperations.promotionalBanners.useQuery();
+  const bonusState = trpc.bonuses.state.useQuery();
   const utils = trpc.useUtils();
   const saveSettings = trpc.adminOperations.savePromotionalBannerSettings.useMutation();
   const saveBanner = trpc.adminOperations.savePromotionalBanner.useMutation();
   const deleteBanner = trpc.adminOperations.deletePromotionalBanner.useMutation();
+  const saveBonusSettings = trpc.bonuses.saveSettings.useMutation();
 
   const [enabled, setEnabled] = useState(true);
   const [rotationCount, setRotationCount] = useState(6);
   const [rotationDays, setRotationDays] = useState(7);
   const [visibleCount, setVisibleCount] = useState(1);
+  const [bonusEnabled, setBonusEnabled] = useState(true);
+  const [bonusRevealCodes, setBonusRevealCodes] = useState(true);
+  const [bonusHeadline, setBonusHeadline] = useState("Your bonus rewards");
+  const [bonusSubheading, setBonusSubheading] = useState("");
   const [draft, setDraft] = useState<BannerDraft>(EMPTY_DRAFT);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -108,9 +114,19 @@ export function AdminPromotionalBanners() {
     setVisibleCount(settings.visibleCount);
   }, [state.data]);
 
+  useEffect(() => {
+    const settings = bonusState.data?.settings;
+    if (!settings) return;
+    setBonusEnabled(settings.enabled);
+    setBonusRevealCodes(settings.revealCodes);
+    setBonusHeadline(settings.headline);
+    setBonusSubheading(settings.subheading);
+  }, [bonusState.data]);
+
   const banners = state.data?.banners ?? [];
-  const busy = saveSettings.isPending || saveBanner.isPending || deleteBanner.isPending;
+  const busy = saveSettings.isPending || saveBanner.isPending || deleteBanner.isPending || saveBonusSettings.isPending;
   const disabled = state.isLoading || state.isError || busy;
+  const bonusDisabled = bonusState.isLoading || bonusState.isError || busy;
 
   const persistSettings = async () => {
     setNotice("");
@@ -121,6 +137,23 @@ export function AdminPromotionalBanners() {
       setNotice("Rotation policy saved. The customer rail updates on its next load.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save the rotation policy.");
+    }
+  };
+
+  const persistBonusBanner = async () => {
+    setNotice("");
+    setError("");
+    try {
+      await saveBonusSettings.mutateAsync({
+        enabled: bonusEnabled,
+        headline: bonusHeadline.trim(),
+        subheading: bonusSubheading.trim(),
+        revealCodes: bonusRevealCodes,
+      });
+      await utils.bonuses.state.invalidate();
+      setNotice("Bonus-claim banner saved. The customer rail reflects it on its next load.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save the bonus-claim banner.");
     }
   };
 
@@ -183,9 +216,9 @@ export function AdminPromotionalBanners() {
     <div className="portal-page arb-page arb-stack arb-promo-banners-admin">
       <div className="portal-page-top">
         <div>
-          <div className="eyebrow">Platform configuration · Promotional banners</div>
-          <h1>Promotional banners</h1>
-          <p>Manage the rotating promotion advert shown in the customer rail — how many days each banner stays, how many banners rotate and the artwork itself.</p>
+          <div className="eyebrow">Platform configuration · Banners &amp; promotions</div>
+          <h1>Banners &amp; promotions</h1>
+          <p>One place for every customer-rail banner: the rotating promotion advert (how many stay, how many rotate and the artwork itself) and the bonus-claim banner (its wording, visibility and whether claimable codes are shown).</p>
         </div>
         <span className="admin-live-chip"><span className="pulse" /> {banners.length} / {MAX_PROMOTIONAL_BANNERS} banners</span>
       </div>
@@ -249,6 +282,50 @@ export function AdminPromotionalBanners() {
         <div className="arb-appearance-actions">
           <button type="button" className="primary-button" disabled={disabled} onClick={() => void persistSettings()}>
             <Save size={15} /> {saveSettings.isPending ? "Saving…" : "Save rotation policy"}
+          </button>
+        </div>
+      </section>
+
+      <section className="settings-card">
+        <div className="eyebrow">Bonus-claim banner</div>
+        <h2>How the customer bonus banner behaves</h2>
+        <p>Switch the bonus programme banner on or off, choose the wording customers see on their rail, and decide whether claimable codes are shown openly or customers must enter them. The bonus codes themselves are designed under the left Bonus &amp; Promo Codes menu.</p>
+        {bonusState.isLoading && <div className="settings-card" role="status">Loading the bonus banner policy…</div>}
+        {bonusState.isError && (
+          <div className="settings-card" role="alert">
+            <p>The bonus banner policy could not be loaded. Retry before saving a change.</p>
+            <button type="button" className="primary-button" disabled={bonusState.isFetching} onClick={() => void bonusState.refetch()}>
+              {bonusState.isFetching ? "Retrying…" : "Retry loading"}
+            </button>
+          </div>
+        )}
+        <div className="arb-promo-settings-grid">
+          <label className="arb-appearance-field">
+            <span>Bonus programme banner</span>
+            <select value={bonusEnabled ? "on" : "off"} disabled={bonusDisabled} onChange={(event) => setBonusEnabled(event.target.value === "on")}>
+              <option value="on">Enabled — visible on the customer rail</option>
+              <option value="off">Disabled — hidden from customers</option>
+            </select>
+          </label>
+          <label className="arb-appearance-field">
+            <span>Reveal claimable codes</span>
+            <select value={bonusRevealCodes ? "on" : "off"} disabled={bonusDisabled} onChange={(event) => setBonusRevealCodes(event.target.value === "on")}>
+              <option value="on">Show the code with a Claim button</option>
+              <option value="off">Require the customer to type the code</option>
+            </select>
+          </label>
+          <label className="arb-appearance-field">
+            <span>Banner headline</span>
+            <input type="text" maxLength={120} value={bonusHeadline} disabled={bonusDisabled} onChange={(event) => setBonusHeadline(event.target.value)} />
+          </label>
+          <label className="arb-appearance-field">
+            <span>Banner subheading</span>
+            <input type="text" maxLength={240} value={bonusSubheading} disabled={bonusDisabled} onChange={(event) => setBonusSubheading(event.target.value)} />
+          </label>
+        </div>
+        <div className="arb-appearance-actions">
+          <button type="button" className="primary-button" disabled={bonusDisabled} onClick={() => void persistBonusBanner()}>
+            <Save size={15} /> {saveBonusSettings.isPending ? "Saving…" : "Save bonus banner"}
           </button>
         </div>
       </section>

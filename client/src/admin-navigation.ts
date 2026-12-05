@@ -278,9 +278,10 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
     { id: "general-settings", target: "settings", label: "General Settings", detail: "Shared operational settings", icon: Settings2 },
     { id: "sound-notifications", target: "sound", label: "Alert Sounds", detail: "Choose the admin browser notification sound and its volume", icon: Bell },
     { id: "branding-identity", target: "branding", label: "Branding & Identity", detail: "Brand and identity presentation", icon: Settings2 },
-    { id: "promotional-banners", target: "promotionalBanners", label: "Promotional Banners", detail: "Rotating promotion banners shown in the customer rail, with rotation speed and up to 100 stored banners", icon: Sparkles, children: [
+    { id: "promotional-banners", target: "promotionalBanners", label: "Banners & Promotions", detail: "The single owner for every customer-rail banner — the rotating promotion advert and the bonus-claim banner, with rotation speed and up to 100 stored adverts", icon: Sparkles, children: [
       { label: "Rotation policy", detail: "Switch the rotation on or off, choose how many banners rotate and how often they change" },
       { label: "Banner library", detail: "Upload, edit and remove banners — up to 100 stored in rotation" },
+      { label: "Bonus-claim banner", detail: "Switch the bonus-claim banner on or off, write its headline and subheading and choose whether claimable codes are revealed" },
     ]},
   ]},
   { id: "publish", label: "Publish", detail: "One command centre for every customer-drawer information menu — author, style, preview and publish each page independently, and add sub-pages", items: [
@@ -329,9 +330,8 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Enabled themes", detail: "Choose which themes customers may switch between" },
     ]},
   ]},
-  { id: "bonuses", label: "Bonus & Promo Codes", detail: "Mint universal or single-use promo codes, credit or percentage rewards, bulk batches and the customer banner", items: [
-    { id: "bonus-programme", target: "bonuses", label: "Bonus Programme", detail: "Design, schedule and publish bonus codes with expiry, budgets and the customer banner policy", icon: Gift, children: [
-      { label: "Banner policy", detail: "Headline, subheading and whether the customer rail reveals claimable codes" },
+  { id: "bonuses", label: "Bonus & Promo Codes", detail: "Mint universal or single-use promo codes, credit or percentage rewards and bulk batches", items: [
+    { id: "bonus-programme", target: "bonuses", label: "Bonus Programme", detail: "Design, schedule and publish bonus codes with expiry, budgets and redemption limits — the customer-rail banner itself lives in Banners & Promotions", icon: Gift, children: [
       { label: "Campaign designer", detail: "Eleven bonus types, universal or single-use scope, fixed credit or capped percentage" },
       { label: "Bulk generation", detail: "Mint up to 500 distinct codes in one audited batch" },
       { label: "Eligibility & budgets", detail: "Per-customer limits, global claim caps, minimum funded balance and value caps" },

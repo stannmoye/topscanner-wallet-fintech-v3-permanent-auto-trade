@@ -1,3 +1,15 @@
+## 2026-12-06 (main) — Admin right drawer (Stage 3): all customer-rail banners merged into one Banners & Promotions menu
+
+- **Ask** — continue separating the right-drawer menus so each function has exactly one owner and the admin can understand them at a glance. Ship stage-by-stage and push every stage to `main`.
+- **Decision (owner-approved)** — the right-drawer **Platform Configuration → Promotional Banners** and the left **Bonus & Promo Codes → Bonus Programme** both configured the same customer-rail banner (the rotating promotion advert vs the bonus-claim banner). Chosen resolution: merge both controls into one banner menu.
+- **`client/src/components/AdminPromotionalBanners.tsx`** — now the single owner of every customer-rail banner: added the bonus-claim controls (`trpc.bonuses.state` + `trpc.bonuses.saveSettings`) — enable switch, headline, subheading and "reveal claimable codes" — alongside the existing rotation policy and banner library; the page is retitled **Banners & promotions** with a new **Bonus-claim banner** section.
+- **`client/src/components/AdminBonuses.tsx`** — removed the banner policy entirely (the `saveSettings` mutation, the banner state/hydration effect, the `persistSettings` helper and the "Banner policy" section) so the bonus menu is now purely codes, budgets and redemption limits; dropped the now-unused `useEffect` import.
+- **`client/src/admin-navigation.ts`** — renamed the `promotional-banners` item to **Banners & Promotions** and rewrote its detail/children to own both banner types; stripped the banner wording from the `bonuses` group detail, the `bonus-programme` item detail (now points at Banners & Promotions) and removed its "Banner policy" child.
+- **`client/src/App.tsx`** — aligned the `promotionalBanners` Suspense fallback to **Loading Banners & Promotions…**.
+- **Tests** — `client/src/admin-navigation.test.ts` replaces the old label pin with **"makes Banners & Promotions the single owner for every customer-rail banner"** (one `promotionalBanners` owner labelled `Banners & Promotions`, a bonus-banner child present, and the bonus menu free of any banner wording).
+- Verification: `pnpm check`, `pnpm build` and `npx vitest run` pass.
+
+
 ## 2026-12-06 (main) — Admin right drawer (Stage 2): themes consolidated into the left Theme Colors menu
 
 - **Ask** — remove the remaining conflict/similarity between right-drawer menus and the left menu, so each function has exactly one owner. Ship stage-by-stage and push every stage to `main`.

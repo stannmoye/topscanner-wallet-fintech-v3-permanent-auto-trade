@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   CalendarClock,
   Coins,
@@ -146,23 +146,18 @@ type Props = { focus?: string };
 
 /**
  * The Bonus & Promo Code control room. Administrators design the whole
- * programme here: the customer-banner policy, the eleven bonus types, universal
- * or single-use scope, fixed-credit or capped-percentage rewards, eligibility
- * gates, open/expiry windows, bulk code minting and the redemption ledger. Every
- * value the customer rail shows comes from this screen.
+ * programme here: the eleven bonus types, universal or single-use scope,
+ * fixed-credit or capped-percentage rewards, eligibility gates, open/expiry
+ * windows, bulk code minting and the redemption ledger. The customer-rail
+ * banner (its wording and visibility) lives in the single Banners & Promotions
+ * menu so all banner configuration has one owner.
  */
 export function AdminBonuses({ focus }: Props) {
   const state = trpc.bonuses.state.useQuery();
   const utils = trpc.useUtils();
-  const saveSettings = trpc.bonuses.saveSettings.useMutation();
   const saveCampaign = trpc.bonuses.saveCampaign.useMutation();
   const deleteCampaign = trpc.bonuses.deleteCampaign.useMutation();
   const generateBulk = trpc.bonuses.generateBulk.useMutation();
-
-  const [enabled, setEnabled] = useState(true);
-  const [headline, setHeadline] = useState("Your bonus rewards");
-  const [subheading, setSubheading] = useState("");
-  const [revealCodes, setRevealCodes] = useState(true);
 
   const [draft, setDraft] = useState<CampaignDraft>(EMPTY_DRAFT);
   const [bulkCount, setBulkCount] = useState(10);
@@ -170,20 +165,11 @@ export function AdminBonuses({ focus }: Props) {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const settings = state.data?.settings;
-    if (!settings) return;
-    setEnabled(settings.enabled);
-    setHeadline(settings.headline);
-    setSubheading(settings.subheading);
-    setRevealCodes(settings.revealCodes);
-  }, [state.data]);
-
   const campaigns = useMemo(() => state.data?.campaigns ?? [], [state.data]);
   const summary = state.data?.summary;
   const redemptions = state.data?.redemptions ?? [];
   const catalogue = state.data?.typeCatalogue ?? BONUS_TYPE_CATALOGUE;
-  const busy = saveSettings.isPending || saveCampaign.isPending || deleteCampaign.isPending || generateBulk.isPending;
+  const busy = saveCampaign.isPending || deleteCampaign.isPending || generateBulk.isPending;
   const disabled = state.isLoading || state.isError || busy;
 
   const setField = <K extends keyof CampaignDraft>(key: K, value: CampaignDraft[K]) =>
@@ -209,18 +195,6 @@ export function AdminBonuses({ focus }: Props) {
     isActive: draft.isActive,
     bannerText: draft.bannerText.trim(),
   });
-
-  const persistSettings = async () => {
-    setNotice("");
-    setError("");
-    try {
-      await saveSettings.mutateAsync({ enabled, headline: headline.trim(), subheading: subheading.trim(), revealCodes });
-      await utils.bonuses.state.invalidate();
-      setNotice("Banner policy saved. The customer rail reflects it on the next load.");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save the banner policy.");
-    }
-  };
 
   const previewCode = async () => {
     setError("");
@@ -341,41 +315,6 @@ export function AdminBonuses({ focus }: Props) {
           <div><span>Credited</span><strong>{formatMoney(summary.totalCreditedMinor, "USD")}</strong><b>Across all currencies (USD shown)</b></div>
         </div>
       )}
-
-      <section className="settings-card">
-        <div className="eyebrow">Banner policy</div>
-        <h2>How the customer bonus banner behaves</h2>
-        <p>Switch the programme on or off, choose the wording customers see on their rail, and decide whether claimable codes are shown openly or customers must enter them.</p>
-        <div className="arb-promo-settings-grid">
-          <label className="arb-appearance-field">
-            <span>Bonus programme</span>
-            <select value={enabled ? "on" : "off"} disabled={disabled} onChange={(event) => setEnabled(event.target.value === "on")}>
-              <option value="on">Enabled — visible on the customer rail</option>
-              <option value="off">Disabled — hidden from customers</option>
-            </select>
-          </label>
-          <label className="arb-appearance-field">
-            <span>Reveal claimable codes</span>
-            <select value={revealCodes ? "on" : "off"} disabled={disabled} onChange={(event) => setRevealCodes(event.target.value === "on")}>
-              <option value="on">Show the code with a Claim button</option>
-              <option value="off">Require the customer to type the code</option>
-            </select>
-          </label>
-          <label className="arb-appearance-field">
-            <span>Banner headline</span>
-            <input type="text" maxLength={120} value={headline} disabled={disabled} onChange={(event) => setHeadline(event.target.value)} />
-          </label>
-          <label className="arb-appearance-field">
-            <span>Banner subheading</span>
-            <input type="text" maxLength={240} value={subheading} disabled={disabled} onChange={(event) => setSubheading(event.target.value)} />
-          </label>
-        </div>
-        <div className="arb-appearance-actions">
-          <button type="button" className="primary-button" disabled={disabled} onClick={() => void persistSettings()}>
-            <Save size={15} /> {saveSettings.isPending ? "Saving…" : "Save banner policy"}
-          </button>
-        </div>
-      </section>
 
       <section className="settings-card">
         <div className="eyebrow">{draft.id ? `Edit bonus #${draft.id}` : "Create a bonus"}</div>
