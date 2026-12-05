@@ -128,6 +128,13 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Boosts & incentives", detail: "Rate boost, boost duration, referral commission and early-exit penalty" },
       { label: "Customer announcement", detail: "Optional message shown on the customer Stake & Earn page" },
     ]},
+    { id: "stake-referrals", target: "stakeReferrals", label: "Referral Commissions", detail: "Every referral commission earned across the desk, with the referrer, referred customer and principal", icon: Gift, children: [
+      { label: "Referral register", detail: "Referred customers who opened a position and the commission paid" },
+      { label: "Programme totals", detail: "Referral positions and total commission across the desk" },
+    ]},
+    { id: "stake-waitlist", target: "stakeWaitlist", label: "Stake Waitlist", detail: "Customers waiting on paused or capacity-limited products", icon: Inbox, children: [
+      { label: "Waitlist register", detail: "Every customer waiting on a product, with contact details and product" },
+    ]},
     { id: "stake-audit", target: "stakeAudit", label: "Stake Audit Trail", detail: "Every administrative stake-product change with the actor, action and reason", icon: FileClock },
   ]},
   { id: "mining", label: "Crypto Mining", detail: "Dedicated mining control room: packages, engine speed, earnings, customer contracts and ledger", items: [

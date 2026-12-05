@@ -35,6 +35,7 @@ type ProductForm = {
   lockDays: string;
   riskLevel: string;
   supportsCompounding: boolean;
+  capacityMajor: string;
   status: "AVAILABLE" | "PAUSED";
   reason: string;
 };
@@ -51,9 +52,12 @@ const emptyProduct = (): ProductForm => ({
   lockDays: "0",
   riskLevel: "MODERATE",
   supportsCompounding: false,
+  capacityMajor: "0",
   status: "AVAILABLE",
   reason: "",
 });
+
+type VolumeTierForm = { minMajor: string; bonusPct: string };
 
 type SettingsForm = {
   enabled: boolean;
@@ -65,7 +69,16 @@ type SettingsForm = {
   earlyExitPenaltyPct: string;
   boostRatePct: string;
   boostDurationDays: string;
+  boostEndsAt: string;
+  referralProgramEnabled: boolean;
   referralCommissionPct: string;
+  lockBonusPct: string;
+  lockBonusMinDays: string;
+  volumeTiers: VolumeTierForm[];
+  topUpEnabled: boolean;
+  goalsEnabled: boolean;
+  achievementsEnabled: boolean;
+  maturityDefaultAction: "SETTLE" | "ROLLOVER";
   gracePeriodDays: string;
 };
 
@@ -79,7 +92,16 @@ const emptySettings = (): SettingsForm => ({
   earlyExitPenaltyPct: "0",
   boostRatePct: "0",
   boostDurationDays: "0",
+  boostEndsAt: "",
+  referralProgramEnabled: false,
   referralCommissionPct: "0",
+  lockBonusPct: "0",
+  lockBonusMinDays: "0",
+  volumeTiers: [],
+  topUpEnabled: true,
+  goalsEnabled: true,
+  achievementsEnabled: true,
+  maturityDefaultAction: "SETTLE",
   gracePeriodDays: "3",
 });
 
@@ -89,7 +111,7 @@ const emptySettings = (): SettingsForm => ({
  * it immediately purchasable; pausing removes it from the customer desk without
  * disturbing existing positions. Settings control the desk-wide staking rules.
  */
-export function AdminStakeEarn({ view }: { view: "products" | "positions" | "settings" | "audit" }) {
+export function AdminStakeEarn({ view }: { view: "products" | "positions" | "settings" | "audit" | "referrals" | "waitlist" }) {
   const utils = trpc.useUtils();
   const [message, setMessage] = useState("");
   const [messageKind, setMessageKind] = useState<"success" | "error">("success");
@@ -148,6 +170,7 @@ export function AdminStakeEarn({ view }: { view: "products" | "positions" | "set
       lockDays: String(row.lockDays),
       riskLevel: String(row.riskLevel),
       supportsCompounding: Boolean(row.supportsCompounding),
+      capacityMajor: String(Number(row.capacityMinor || 0) / 100),
       status: row.status === "PAUSED" ? "PAUSED" : "AVAILABLE",
       reason: "",
     });
@@ -166,6 +189,7 @@ export function AdminStakeEarn({ view }: { view: "products" | "positions" | "set
       lockDays: Math.trunc(Number(form.lockDays)),
       riskLevel: form.riskLevel as any,
       supportsCompounding: form.supportsCompounding,
+      capacityMinor: Math.max(0, Math.round(Number(form.capacityMajor) * 100)),
       status: form.status,
       reason: form.reason.trim() || undefined,
     };
@@ -184,7 +208,7 @@ export function AdminStakeEarn({ view }: { view: "products" | "positions" | "set
       <div className="portal-page-top">
         <div>
           <div className="eyebrow">Stake &amp; Earn · administrator console</div>
-          <h1>{view === "products" ? "Stake Products" : view === "positions" ? "Customer Positions" : view === "settings" ? "Stake & Earn Settings" : "Stake Audit Trail"}</h1>
+          <h1>{view === "products" ? "Stake Products" : view === "positions" ? "Customer Positions" : view === "settings" ? "Stake & Earn Settings" : view === "referrals" ? "Stake Referral Commissions" : view === "waitlist" ? "Stake Waitlist" : "Stake Audit Trail"}</h1>
           <p>Everything published here is the exact catalogue customers buy from — publishing a product makes it immediately purchasable.</p>
         </div>
       </div>
@@ -230,13 +254,14 @@ export function AdminStakeEarn({ view }: { view: "products" | "positions" | "set
                   <label>Maximum allocation<input type="number" min="1" step="0.01" value={form.maxMajor} onChange={(event) => setForm({ ...form, maxMajor: event.target.value })} /></label>
                 </div>
                 <div className="form-two">
+                  <label>Product capacity (0 = unlimited)<input type="number" min="0" step="0.01" value={form.capacityMajor} onChange={(event) => setForm({ ...form, capacityMajor: event.target.value })} /></label>
                   <label>Reward frequency<select value={form.rewardFrequency} onChange={(event) => setForm({ ...form, rewardFrequency: event.target.value })}>{FREQUENCY_OPTIONS.map((option) => <option key={option} value={option}>{label(option)}</option>)}</select></label>
-                  <label>Risk level<select value={form.riskLevel} onChange={(event) => setForm({ ...form, riskLevel: event.target.value })}>{RISK_OPTIONS.map((option) => <option key={option} value={option}>{label(option)}</option>)}</select></label>
                 </div>
                 <div className="form-two">
+                  <label>Risk level<select value={form.riskLevel} onChange={(event) => setForm({ ...form, riskLevel: event.target.value })}>{RISK_OPTIONS.map((option) => <option key={option} value={option}>{label(option)}</option>)}</select></label>
                   <label>Status<select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as "AVAILABLE" | "PAUSED" })}><option value="AVAILABLE">Published (purchasable)</option><option value="PAUSED">Paused (hidden from customers)</option></select></label>
-                  <label className="admin-checkbox-label"><input type="checkbox" checked={form.supportsCompounding} onChange={(event) => setForm({ ...form, supportsCompounding: event.target.checked })} /> Supports compounding</label>
                 </div>
+                <label className="admin-checkbox-label"><input type="checkbox" checked={form.supportsCompounding} onChange={(event) => setForm({ ...form, supportsCompounding: event.target.checked })} /> Supports compounding</label>
                 <label>Reason / note (recorded in the audit trail)<textarea value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })} placeholder="Why this product is being published or changed" /></label>
                 <button className="primary-button" disabled={createProduct.isPending || updateProduct.isPending} onClick={submitProduct}>
                   {editingId ? "Save product" : "Publish product"} <Check size={14} />
@@ -251,7 +276,7 @@ export function AdminStakeEarn({ view }: { view: "products" | "positions" | "set
               <div className="customer-table-row" key={row.id}>
                 <div><strong>{row.name}</strong><span>{label(row.category)} · {row.asset} · {label(row.rewardFrequency)} · {label(row.riskLevel)}</span></div>
                 <span>{percent(row.annualRateBps)} · {row.durationDays}d{row.lockDays ? ` (lock ${row.lockDays}d)` : ""}</span>
-                <span>{money(row.minMinor, row.asset)} – {money(row.maxMinor, row.asset)}</span>
+                <span>{money(row.minMinor, row.asset)} – {money(row.maxMinor, row.asset)}<br />{Number(row.capacityMinor) > 0 ? `Capacity ${money(row.capacityMinor, row.asset)} · ${money(Math.max(0, Number(row.capacityMinor) - Number(row.principalActiveMinor)), row.asset)} left` : "Unlimited capacity"}</span>
                 <span className="customer-status">{row.status === "AVAILABLE" ? "Published" : "Paused"}</span>
                 <span>{row.positionsActive} active / {row.positionsTotal} total · {money(row.principalActiveMinor, row.asset)} held</span>
                 <div className="admin-nav-item-wrap">
@@ -271,6 +296,55 @@ export function AdminStakeEarn({ view }: { view: "products" | "positions" | "set
       {view === "positions" && <StakePositions onNotify={notify} />}
       {view === "settings" && <StakeSettings onNotify={notify} />}
       {view === "audit" && <StakeAudit />}
+      {view === "referrals" && <StakeReferrals />}
+      {view === "waitlist" && <StakeWaitlist />}
+    </div>
+  );
+}
+
+function StakeReferrals() {
+  const referrals = trpc.adminOperations.stakeEarn.referrals.useQuery({ limit: 200 }, {
+    refetchInterval: (query) => visibilityAwareRefetchInterval(30000, query.state.fetchFailureCount),
+  });
+  return (
+    <div className="admin-table-card">
+      {referrals.data && (
+        <div className="admin-kpi-grid">
+          <div><span>Referral positions</span><strong>{referrals.data.total}</strong><b>Referred customers who staked</b></div>
+          <div><span>Commission paid</span><strong>{money(referrals.data.commissionMinor)}</strong><b>Across the desk</b></div>
+        </div>
+      )}
+      <div className="customer-table-head"><span>When</span><span>Referrer</span><span>Referred customer</span><span>Principal</span><span>Commission</span></div>
+      {(referrals.data?.referrals || []).map((row: any) => (
+        <div className="customer-table-row" key={row.id}>
+          <span>{new Date(row.createdAt).toLocaleString()}</span>
+          <span>{row.referrerEmail || `User #${row.referrerUserId}`}</span>
+          <span>{row.referredEmail || `User #${row.referredUserId}`} · position #{row.positionId}</span>
+          <span>{money(row.principalMinor, row.asset)}</span>
+          <span>{money(row.commissionMinor, row.asset)}</span>
+        </div>
+      ))}
+      {!referrals.isLoading && !(referrals.data?.referrals || []).length && <div className="empty-state"><HandCoins size={24} /><strong>No referral commissions yet.</strong><span>Enable the referral programme in settings; commissions appear here when a referred customer opens a position.</span></div>}
+    </div>
+  );
+}
+
+function StakeWaitlist() {
+  const waitlist = trpc.adminOperations.stakeEarn.waitlist.useQuery({ limit: 200 }, {
+    refetchInterval: (query) => visibilityAwareRefetchInterval(30000, query.state.fetchFailureCount),
+  });
+  return (
+    <div className="admin-table-card">
+      <div className="customer-table-head"><span>When</span><span>Customer</span><span>Product</span><span>Status</span></div>
+      {(waitlist.data || []).map((row: any) => (
+        <div className="customer-table-row" key={row.id}>
+          <span>{new Date(row.createdAt).toLocaleString()}</span>
+          <span>{row.customerName || `User #${row.userId}`}<br />{row.customerEmail || "—"}</span>
+          <span>{row.productName}</span>
+          <span className="customer-status">{label(row.status)}</span>
+        </div>
+      ))}
+      {!waitlist.isLoading && !(waitlist.data || []).length && <div className="empty-state"><HandCoins size={24} /><strong>No customers are waiting.</strong><span>Customers can join a waitlist for paused or sold-out products.</span></div>}
     </div>
   );
 }
@@ -324,7 +398,16 @@ function StakeSettings({ onNotify }: { onNotify: (text: string, kind?: "success"
         earlyExitPenaltyPct: String(settings.data.earlyExitPenaltyBps / 100),
         boostRatePct: String(settings.data.boostRateBps / 100),
         boostDurationDays: String(settings.data.boostDurationDays),
+        boostEndsAt: String((settings.data as any).boostEndsAt || ""),
+        referralProgramEnabled: Boolean((settings.data as any).referralProgramEnabled),
         referralCommissionPct: String(settings.data.referralCommissionBps / 100),
+        lockBonusPct: String(Number((settings.data as any).lockBonusBps || 0) / 100),
+        lockBonusMinDays: String(Number((settings.data as any).lockBonusMinDays || 0)),
+        volumeTiers: (((settings.data as any).volumeTiers || []) as any[]).map((tier) => ({ minMajor: String(Number(tier.minMinor) / 100), bonusPct: String(Number(tier.bonusBps) / 100) })),
+        topUpEnabled: (settings.data as any).topUpEnabled !== false,
+        goalsEnabled: (settings.data as any).goalsEnabled !== false,
+        achievementsEnabled: (settings.data as any).achievementsEnabled !== false,
+        maturityDefaultAction: ((settings.data as any).maturityDefaultAction === "ROLLOVER" ? "ROLLOVER" : "SETTLE"),
         gracePeriodDays: String(settings.data.gracePeriodDays),
       }
     : emptySettings());
@@ -340,10 +423,23 @@ function StakeSettings({ onNotify }: { onNotify: (text: string, kind?: "success"
       earlyExitPenaltyBps: Math.round(Number(current.earlyExitPenaltyPct) * 100),
       boostRateBps: Math.round(Number(current.boostRatePct) * 100),
       boostDurationDays: Math.trunc(Number(current.boostDurationDays)),
+      boostEndsAt: current.boostEndsAt.trim(),
+      referralProgramEnabled: current.referralProgramEnabled,
       referralCommissionBps: Math.round(Number(current.referralCommissionPct) * 100),
+      lockBonusBps: Math.round(Number(current.lockBonusPct) * 100),
+      lockBonusMinDays: Math.trunc(Number(current.lockBonusMinDays)),
+      volumeTiers: current.volumeTiers
+        .map((tier) => ({ minMinor: Math.round(Number(tier.minMajor) * 100), bonusBps: Math.round(Number(tier.bonusPct) * 100) }))
+        .filter((tier) => Number.isFinite(tier.minMinor) && tier.minMinor >= 0 && Number.isFinite(tier.bonusBps) && tier.bonusBps >= 0),
+      topUpEnabled: current.topUpEnabled,
+      goalsEnabled: current.goalsEnabled,
+      achievementsEnabled: current.achievementsEnabled,
+      maturityDefaultAction: current.maturityDefaultAction,
       gracePeriodDays: Math.trunc(Number(current.gracePeriodDays)),
     });
   };
+  const setTier = (index: number, patch: Partial<VolumeTierForm>) =>
+    set({ volumeTiers: current.volumeTiers.map((tier, i) => (i === index ? { ...tier, ...patch } : tier)) });
   return (
     <div className="settings-card">
       <div className="eyebrow">Desk-wide staking rules</div>
@@ -365,8 +461,38 @@ function StakeSettings({ onNotify }: { onNotify: (text: string, kind?: "success"
         <label>Boost duration (days)<input type="number" min="0" step="1" value={current.boostDurationDays} onChange={(event) => set({ boostDurationDays: event.target.value })} /></label>
       </div>
       <div className="form-two">
+        <label>Boost ends at (blank = no expiry)<input type="datetime-local" value={current.boostEndsAt.slice(0, 16)} onChange={(event) => set({ boostEndsAt: event.target.value })} /></label>
+        <label>Maturity default action<select value={current.maturityDefaultAction} onChange={(event) => set({ maturityDefaultAction: event.target.value as "SETTLE" | "ROLLOVER" })}><option value="SETTLE">Release principal at maturity</option><option value="ROLLOVER">Auto-roll into a new term</option></select></label>
+      </div>
+      <div className="form-two">
+        <label className="admin-checkbox-label"><input type="checkbox" checked={current.referralProgramEnabled} onChange={(event) => set({ referralProgramEnabled: event.target.checked })} /> Referral programme enabled</label>
         <label>Referral commission (%)<input type="number" min="0" step="0.01" value={current.referralCommissionPct} onChange={(event) => set({ referralCommissionPct: event.target.value })} /></label>
+      </div>
+      <div className="form-two">
+        <label>Lock-loyalty bonus (%)<input type="number" min="0" step="0.01" value={current.lockBonusPct} onChange={(event) => set({ lockBonusPct: event.target.value })} /></label>
+        <label>Lock-loyalty minimum days<input type="number" min="0" step="1" value={current.lockBonusMinDays} onChange={(event) => set({ lockBonusMinDays: event.target.value })} /></label>
+      </div>
+      <div className="form-two">
         <label>Early-exit penalty (%)<input type="number" min="0" step="0.01" value={current.earlyExitPenaltyPct} onChange={(event) => set({ earlyExitPenaltyPct: event.target.value })} /></label>
+      </div>
+      <div className="form-two">
+        <label className="admin-checkbox-label"><input type="checkbox" checked={current.topUpEnabled} onChange={(event) => set({ topUpEnabled: event.target.checked })} /> Position top-ups enabled</label>
+        <label className="admin-checkbox-label"><input type="checkbox" checked={current.goalsEnabled} onChange={(event) => set({ goalsEnabled: event.target.checked })} /> Savings goals enabled</label>
+      </div>
+      <div className="form-two">
+        <label className="admin-checkbox-label"><input type="checkbox" checked={current.achievementsEnabled} onChange={(event) => set({ achievementsEnabled: event.target.checked })} /> Achievement badges enabled</label>
+      </div>
+      <div className="settings-card">
+        <div className="eyebrow">Volume-tier rate bonuses</div>
+        <p className="admin-note">Larger allocations earn a higher effective rate. The highest qualifying bonus applies.</p>
+        {current.volumeTiers.map((tier, index) => (
+          <div className="form-two" key={index}>
+            <label>Minimum allocation for bonus<input type="number" min="0" step="0.01" value={tier.minMajor} onChange={(event) => setTier(index, { minMajor: event.target.value })} /></label>
+            <label>Bonus rate (%)<input type="number" min="0" step="0.01" value={tier.bonusPct} onChange={(event) => setTier(index, { bonusPct: event.target.value })} /></label>
+            <button className="secondary-button" type="button" onClick={() => set({ volumeTiers: current.volumeTiers.filter((_, i) => i !== index) })}><Trash2 size={14} /> Remove tier</button>
+          </div>
+        ))}
+        <button className="secondary-button" type="button" disabled={current.volumeTiers.length >= 20} onClick={() => set({ volumeTiers: [...current.volumeTiers, { minMajor: "0", bonusPct: "0" }] })}>Add volume tier <Coins size={14} /></button>
       </div>
       <label>Customer announcement<textarea value={current.announcement} onChange={(event) => set({ announcement: event.target.value })} placeholder="Optional message shown at the top of the customer Stake & Earn page" /></label>
       <button className="primary-button" disabled={update.isPending} onClick={save}>Save settings <Check size={14} /></button>

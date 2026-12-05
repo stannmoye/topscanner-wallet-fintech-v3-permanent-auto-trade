@@ -13,8 +13,8 @@ import { getAdminPromotionalBannerState, getCustomerPromotionalBanners, promotio
 import { bonusBulkInput, bonusCampaignInput, bonusRedeemInput, bonusSettingsInput, generateAdminBulkBonuses, getAdminBonusState, getCustomerBonuses, previewAdminBonusCode, redeemCustomerBonus, removeAdminBonusCampaign, saveAdminBonusCampaign, saveAdminBonusSettings } from "./bonuses";
 import { TRPCError } from "@trpc/server";
 import { ACCOUNT_CLOSURE_TICKET_SUBJECT, AccountClosureDecisionError, applyAccountClosureDecision, assignSupportTicket, createAccountClosureTicket, listSupportAssignees, addTicketAttachment, addTicketMessage, adjustCustomerBalance, createAdminTradingPackage, broadcastCustomerNotification, listAdminNotificationCampaigns, retryNotificationCampaign, withdrawNotificationCampaign, createAdminCustomer, createNotification, createRiskReport, createTicket, deleteAdminCustomer, getCustomerTicket, getSupportTicketById, getAppSetting, getTradeSettlementPolicy, TradeTimingPolicyVersionConflictError, getTradeFeePolicy, getTradeAllocationControls, setTradeAllocationControls, listAdminTradingPackages, updateAdminTradingPackage, TradingPackageTermsVersionConflictError, getCustomerTradingEligibility, previewNextCustomerCompanySpotlight, getCustomerBalanceSummary, getCustomerFxRates, listCustomerWalletLedger, getCustomerWalletPreferences, getCustomerPayoutEligibility, getCustomerAuthenticatorStatus, startCustomerAuthenticatorEnrollment, confirmCustomerAuthenticatorEnrollment, generateCustomerAuthenticatorRecoveryCodes, startCustomerAuthenticatorRecoveryReplacement, startCustomerAuthenticatorReplacement, confirmCustomerAuthenticatorReplacement, createCustomerPayoutRequest, listCustomerPayoutRequests, cancelCustomerPayoutRequest, listAdminPayoutRequests, resolveCustomerPayoutRequest, getCustomerWithdrawalPinStatus, getCustomerWithdrawalPin, setCustomerWithdrawalPin, listCustomerWithdrawalPins, clearCustomerWithdrawalPin, manuallySettleTrade, listPendingSettlements, listTradeSettlementIntegrityIssues, listWalletLedgerReconciliation, markCustomerNotificationsRead, updateCustomerWalletPreferences, getCustomerPersonalDetails, updateCustomerPersonalDetails, getTicketUploadPolicy, setTradeSettlementPolicy, getNotificationCategoryVisibility, getCustomerNotificationUnreadCount, listCustomerNotificationPage, setNotificationCategoryVisibility, getUserById, getUserForSessionRevocation, listAdminCustomers, listAdminAuditEvents, listAdminRecentLedgerActivity, listAllTickets, listBalances, listCurrencies, listCustomerOpportunities, listCustomerSessions, listCustomerTickets, listCustomerNotifications, listNotifications, listNotificationEventCursor, listOpenOffers, listOpportunityPackagePolicies, listPersistedOpportunityPackagePolicies, listRiskReports, listTicketAttachments, listTicketMessages, listTrades, provisionSignupCredit, revokeCustomerSession, reopenSupportTicket, setAppSetting, updateCompanyCatalogueAdminState, updateAdminCustomer, updateCustomerControls, updateOpportunityPackagePolicies, upsertCustomerSession, upsertCurrency, listSettlementEvidence, submitSettlementEvidence, reviewSettlementEvidence } from "./db";
-import { allocateStake, cancelStake, getStakeDashboard, projectStake } from "./stakeEarn";
-import { createAdminStakeProduct, deleteAdminStakeProduct, getAdminStakeOverview, getStakeEarnSettings, listAdminStakeAudit, listAdminStakePositions, listAdminStakeProducts, setAdminStakeProductStatus, updateAdminStakeProduct, updateStakeEarnSettings, STAKE_CATEGORIES, STAKE_FREQUENCIES, STAKE_RISK_LEVELS } from "./stakeEarnAdmin";
+import { allocateStake, cancelStake, createStakeGoal, deleteStakeGoal, getStakeDashboard, joinStakeWaitlist, leaveStakeWaitlist, projectStake, setPositionMaturityAction, topUpStake } from "./stakeEarn";
+import { createAdminStakeProduct, deleteAdminStakeProduct, getAdminStakeOverview, getStakeEarnSettings, listAdminStakeAudit, listAdminStakePositions, listAdminStakeProducts, listAdminStakeReferrals, listAdminStakeWaitlist, setAdminStakeProductStatus, updateAdminStakeProduct, updateStakeEarnSettings, STAKE_CATEGORIES, STAKE_FREQUENCIES, STAKE_RISK_LEVELS } from "./stakeEarnAdmin";
 import { getTreasuryBondDashboard, purchaseTreasuryBond, quoteTreasuryBondPurchase } from "./treasuryBonds";
 import { projectTreasuryBondProfit } from "./treasuryBondProvider";
 import { createAdminTreasuryBondInstrument, deleteAdminTreasuryBondInstrument, listAdminTreasuryBondInstruments, setAdminTreasuryBondInstrumentEnabled, updateAdminTreasuryBondInstrument, TREASURY_INSTRUMENT_CATEGORIES } from "./treasuryBondInstruments";
@@ -209,6 +209,7 @@ const stakeProductFieldsSchema = {
   lockDays: z.number().int().min(0).max(3650),
   riskLevel: z.enum(STAKE_RISK_LEVELS),
   supportsCompounding: z.boolean().optional(),
+  capacityMinor: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   status: z.enum(["AVAILABLE", "PAUSED"]).optional(),
   reason: z.string().trim().max(500).optional(),
 };
@@ -224,9 +225,18 @@ const stakeSettingsInputSchema = z.object({
   earlyExitPenaltyBps: z.number().int().min(0).max(10_000).optional(),
   boostRateBps: z.number().int().min(0).max(100_000).optional(),
   boostDurationDays: z.number().int().min(0).max(3650).optional(),
+  boostEndsAt: z.string().trim().max(40).optional(),
   referralCommissionBps: z.number().int().min(0).max(10_000).optional(),
+  referralProgramEnabled: z.boolean().optional(),
   gracePeriodDays: z.number().int().min(0).max(365).optional(),
   featuredProductIds: z.array(z.number().int().positive()).max(12).optional(),
+  lockBonusBps: z.number().int().min(0).max(100_000).optional(),
+  lockBonusMinDays: z.number().int().min(0).max(3650).optional(),
+  volumeTiers: z.array(z.object({ minMinor: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER), bonusBps: z.number().int().min(0).max(100_000) })).max(20).optional(),
+  topUpEnabled: z.boolean().optional(),
+  goalsEnabled: z.boolean().optional(),
+  achievementsEnabled: z.boolean().optional(),
+  maturityDefaultAction: z.enum(["SETTLE", "ROLLOVER"]).optional(),
 }).strict();
 
 // Administrator-authored Cooperate Dept companies. Every displayed field is
@@ -1221,8 +1231,14 @@ export const appRouter = router({
     emailStatus: protectedProcedure.query(async ({ ctx }) => ({ emailVerified: (await ensureCustomerControls(ctx.user.id)).emailVerified })),
     stakeEarn: router({
       dashboard: protectedProcedure.query(async ({ ctx }) => { const result=await getStakeDashboard(ctx.user.id); for (const event of result.events.filter((item:any)=>["reward.posted","position.completed"].includes(item.eventType))) await recordTransactionConsoleEvent(ctx.user.id,ctx.req,{eventType:event.eventType === "reward.posted" ? "REWARD_POSTED" : "POSITION_SETTLED",status:"COMPLETED",title:event.eventType === "reward.posted" ? "Reward posting completed" : "Position settlement completed",message:`${event.eventType} was committed to your account.`,transactionCode:`stake-event:${event.id}`,amountMinor:event.amountMinor,asset:event.asset,metadata:{positionId:event.positionId}}); return result; }),
-      allocate: protectedProcedure.input(z.object({ productId: z.number().int().positive(), amountMinor: z.number().int().positive(), idempotencyKey: z.string().min(8).max(160) })).mutation(async ({ ctx, input }) => { const result=await allocateStake(ctx.user.id,input); await recordTransactionConsoleEvent(ctx.user.id,ctx.req,{eventType:"DEBIT",status:"COMPLETED",title:"Wallet debit posted",message:`${result.asset} available balance was debited and locked for the Stake & Earn position.`,transactionCode:`debit:${result.positionCode}`,amountMinor:-result.principalMinor,asset:result.asset,metadata:{positionId:result.positionId}}); await recordTransactionConsoleEvent(ctx.user.id,ctx.req,{eventType:"INVESTMENT",status:"COMPLETED",title:"Stake investment confirmed",message:`${result.asset} principal was reserved from the available balance and the position is active.`,transactionCode:`investment:${result.positionCode}`,amountMinor:result.principalMinor,asset:result.asset,metadata:{positionId:result.positionId}}); return result; }),
+      allocate: protectedProcedure.input(z.object({ productId: z.number().int().positive(), amountMinor: z.number().int().positive(), idempotencyKey: z.string().min(8).max(160), compounding: z.boolean().optional(), maturityAction: z.enum(["SETTLE", "ROLLOVER"]).optional(), referralCode: z.string().trim().max(20).optional() })).mutation(async ({ ctx, input }) => { const result=await allocateStake(ctx.user.id,input); await recordTransactionConsoleEvent(ctx.user.id,ctx.req,{eventType:"DEBIT",status:"COMPLETED",title:"Wallet debit posted",message:`${result.asset} available balance was debited and locked for the Stake & Earn position.`,transactionCode:`debit:${result.positionCode}`,amountMinor:-result.principalMinor,asset:result.asset,metadata:{positionId:result.positionId}}); await recordTransactionConsoleEvent(ctx.user.id,ctx.req,{eventType:"INVESTMENT",status:"COMPLETED",title:"Stake investment confirmed",message:`${result.asset} principal was reserved from the available balance and the position is active.`,transactionCode:`investment:${result.positionCode}`,amountMinor:result.principalMinor,asset:result.asset,metadata:{positionId:result.positionId}}); return result; }),
       cancel: protectedProcedure.input(z.object({ positionId: z.number().int().positive(), idempotencyKey: z.string().min(8).max(160) })).mutation(async ({ ctx, input }) => { const result=await cancelStake(ctx.user.id, input.positionId, input.idempotencyKey); await recordTransactionConsoleEvent(ctx.user.id,ctx.req,{eventType:"CREDIT",status:"COMPLETED",title:"Wallet credit posted",message:`Position ${input.positionId} was cancelled and principal was released back to the available wallet balance.`,transactionCode:`credit:stake:${input.positionId}`,asset:"USD",metadata:{positionId:input.positionId}}); return result; }),
+      topUp: protectedProcedure.input(z.object({ positionId: z.number().int().positive(), amountMinor: z.number().int().positive(), idempotencyKey: z.string().min(8).max(160) })).mutation(async ({ ctx, input }) => { const result=await topUpStake(ctx.user.id, input); await recordTransactionConsoleEvent(ctx.user.id,ctx.req,{eventType:"DEBIT",status:"COMPLETED",title:"Stake top-up posted",message:`Position ${result.positionId} was topped up by ${result.addedMinor} minor units of ${(result as any).asset||"USD"}.`,transactionCode:`stake-topup:${result.positionId}`,amountMinor:-result.addedMinor,asset:(result as any).asset||"USD",metadata:{positionId:result.positionId}}); return result; }),
+      setMaturityAction: protectedProcedure.input(z.object({ positionId: z.number().int().positive(), maturityAction: z.enum(["SETTLE", "ROLLOVER"]) })).mutation(({ ctx, input }) => setPositionMaturityAction(ctx.user.id, input.positionId, input.maturityAction)),
+      createGoal: protectedProcedure.input(z.object({ label: z.string().trim().min(2).max(120), targetMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER), productId: z.number().int().positive() })).mutation(({ ctx, input }) => createStakeGoal(ctx.user.id, input)),
+      deleteGoal: protectedProcedure.input(z.object({ goalId: z.number().int().positive() })).mutation(({ ctx, input }) => deleteStakeGoal(ctx.user.id, input.goalId)),
+      joinWaitlist: protectedProcedure.input(z.object({ productId: z.number().int().positive() })).mutation(({ ctx, input }) => joinStakeWaitlist(ctx.user.id, input.productId)),
+      leaveWaitlist: protectedProcedure.input(z.object({ productId: z.number().int().positive() })).mutation(({ ctx, input }) => leaveStakeWaitlist(ctx.user.id, input.productId)),
       project: protectedProcedure.input(z.object({ amountMinor: z.number().int().positive(), annualRateBps: z.number().int().min(0).max(100000), durationDays: z.number().int().positive(), compounding: z.boolean().optional() })).query(({ input }) => projectStake(input)),
     }),
     treasuryBonds: router({
@@ -1655,6 +1671,12 @@ export const appRouter = router({
       audit: adminProcedure.input(z.object({
         limit: z.number().int().min(1).max(200).optional(),
       }).strict().optional()).query(({ input }) => listAdminStakeAudit(input?.limit)),
+      referrals: adminProcedure.input(z.object({
+        limit: z.number().int().min(1).max(200).optional(),
+      }).strict().optional()).query(({ input }) => listAdminStakeReferrals(input?.limit)),
+      waitlist: adminProcedure.input(z.object({
+        limit: z.number().int().min(1).max(200).optional(),
+      }).strict().optional()).query(({ input }) => listAdminStakeWaitlist(input?.limit)),
       settings: adminProcedure.query(() => getStakeEarnSettings()),
       createProduct: adminProcedure.input(createStakeProductSchema).mutation(({ ctx, input }) => createAdminStakeProduct(ctx.user!.id, input)),
       updateProduct: adminProcedure.input(updateStakeProductSchema).mutation(({ ctx, input }) => {

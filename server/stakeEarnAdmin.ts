@@ -41,6 +41,7 @@ export type AdminStakeProductInput = {
   lockDays: number;
   riskLevel: StakeRiskLevel;
   supportsCompounding?: boolean;
+  capacityMinor?: number;
   status?: StakeProductStatus;
   reason?: string | null;
 };
@@ -59,6 +60,7 @@ export type AdminStakeProductRow = {
   riskLevel: StakeRiskLevel;
   status: StakeProductStatus;
   supportsCompounding: boolean;
+  capacityMinor: number;
   positionsTotal: number;
   positionsActive: number;
   principalActiveMinor: number;
@@ -66,6 +68,11 @@ export type AdminStakeProductRow = {
   createdAt: string;
   updatedAt: string;
 };
+
+/** One volume band whose bonus (bps) applies once the allocation reaches it. */
+export type StakeVolumeTier = { minMinor: number; bonusBps: number };
+/** What happens to principal when a position matures. */
+export type StakeMaturityAction = "SETTLE" | "ROLLOVER";
 
 /** Global, administrator-controlled Stake & Earn settings (stored as JSON). */
 export type StakeEarnSettings = {
@@ -77,10 +84,19 @@ export type StakeEarnSettings = {
   earlyExitPenaltyBps: number;
   boostRateBps: number;
   boostDurationDays: number;
+  boostEndsAt: string;
   referralCommissionBps: number;
+  referralProgramEnabled: boolean;
   autoCompoundEligible: boolean;
   gracePeriodDays: number;
   featuredProductIds: number[];
+  lockBonusBps: number;
+  lockBonusMinDays: number;
+  volumeTiers: StakeVolumeTier[];
+  topUpEnabled: boolean;
+  goalsEnabled: boolean;
+  achievementsEnabled: boolean;
+  maturityDefaultAction: StakeMaturityAction;
 };
 
 export const STAKE_SETTINGS_KEY = "stake.earn.settings";
@@ -94,11 +110,104 @@ export const DEFAULT_STAKE_SETTINGS: StakeEarnSettings = {
   earlyExitPenaltyBps: 0,
   boostRateBps: 0,
   boostDurationDays: 0,
+  boostEndsAt: "",
   referralCommissionBps: 0,
+  referralProgramEnabled: false,
   autoCompoundEligible: true,
   gracePeriodDays: 3,
   featuredProductIds: [],
+  lockBonusBps: 0,
+  lockBonusMinDays: 0,
+  volumeTiers: [],
+  topUpEnabled: true,
+  goalsEnabled: true,
+  achievementsEnabled: true,
+  maturityDefaultAction: "SETTLE",
 };
+
+/* ------------------------------------------------------------------------- *
+ * Pure, side-effect-free helpers shared by the engine, the admin console and
+ * the contract tests. Kept here so the customer desk and the administrator see
+ * exactly the same rate composition and referral codes.
+ * ------------------------------------------------------------------------- */
+
+/** Highest qualifying volume-tier bonus (bps) for an allocation amount. */
+export function __testVolumeTierBonus(amountMinor: number, tiers: StakeVolumeTier[]): number {
+  let bonus = 0;
+  for (const tier of tiers || []) {
+    if (!tier) continue;
+    const min = Number(tier.minMinor);
+    const bps = Number(tier.bonusBps);
+    if (!Number.isFinite(min) || !Number.isFinite(bps)) continue;
+    if (amountMinor >= min && bps > bonus) bonus = bps;
+  }
+  return bonus;
+}
+
+/** Compose the effective annual rate (bps) from base + every active bonus. */
+export function __testEffectiveRateBps(baseBps: number, parts: { boostBps?: number; tierBonusBps?: number; lockBonusBps?: number }): number {
+  const base = Number.isFinite(Number(baseBps)) ? Math.trunc(Number(baseBps)) : 0;
+  return Math.max(0, base + Math.trunc(Number(parts.boostBps) || 0) + Math.trunc(Number(parts.tierBonusBps) || 0) + Math.trunc(Number(parts.lockBonusBps) || 0));
+}
+
+/** True while a limited-time boost campaign is configured and not yet expired. */
+export function __testBoostActive(settings: Pick<StakeEarnSettings, "boostRateBps" | "boostEndsAt">, now: number): boolean {
+  if (!(Number(settings.boostRateBps) > 0)) return false;
+  if (!settings.boostEndsAt) return true;
+  const ends = Date.parse(settings.boostEndsAt);
+  return Number.isFinite(ends) ? now < ends : true;
+}
+
+const REFERRAL_MOD = 36n ** 6n; // six base-36 characters
+const REFERRAL_K = 2654435761n % REFERRAL_MOD;
+
+function modInverse(a: bigint, m: bigint): bigint {
+  let [oldR, r] = [a, m];
+  let [oldS, s] = [1n, 0n];
+  while (r !== 0n) {
+    const q = oldR / r;
+    [oldR, r] = [r, oldR - q * r];
+    [oldS, s] = [s, oldS - q * s];
+  }
+  return ((oldS % m) + m) % m;
+}
+
+/** Deterministic, non-sequential customer referral code. */
+export function __testReferralCode(userId: number): string {
+  const id = Math.abs(Math.trunc(Number(userId) || 0));
+  const n = (BigInt(id) * 2654435761n) % REFERRAL_MOD;
+  return `STK${n.toString(36).toUpperCase().padStart(6, "0")}`;
+}
+
+/** Decode a referral code back to the referrer's user id, or null when invalid. */
+export function referralCodeToUserId(code: string): number | null {
+  const match = /^STK([0-9A-Z]{1,6})$/.exec(String(code || "").trim().toUpperCase());
+  if (!match) return null;
+  const token = match[1];
+  const n = BigInt(parseInt(token, 36));
+  if (n <= 0n) return null;
+  const inv = modInverse(REFERRAL_K, REFERRAL_MOD);
+  const id = (n * inv) % REFERRAL_MOD;
+  if (id <= 0n) return null;
+  const asNumber = Number(id);
+  if (!Number.isSafeInteger(asNumber)) return null;
+  return __testReferralCode(asNumber) === `STK${token}` ? asNumber : null;
+}
+
+export type StakeAchievement = { code: string; label: string; detail: string };
+
+/** Derive the customer's achievement badges from their position history. */
+export function __testStakeAchievements(summary: { total: number; active: number; completed: number; categories: number; principalMinor: number; maxPrincipalMinor: number; referrals: number; rollovers: number }): StakeAchievement[] {
+  const badges: StakeAchievement[] = [];
+  if (summary.total > 0) badges.push({ code: "FIRST_STAKE", label: "First Stake", detail: "Opened your first Stake & Earn position." });
+  if (summary.categories >= 3) badges.push({ code: "DIVERSIFIED", label: "Diversified", detail: "Allocated across three or more stake categories." });
+  if (summary.maxPrincipalMinor >= 1_000_000) badges.push({ code: "HIGH_ROLLER", label: "High Roller", detail: "Held a single position of 10,000.00 or more." });
+  if (summary.completed >= 1) badges.push({ code: "COMPLETER", label: "Matured", detail: "Completed at least one full term." });
+  if (summary.rollovers >= 1) badges.push({ code: "COMPOUNDER", label: "Compounder", detail: "Rolled a matured position into a new term." });
+  if (summary.referrals >= 1) badges.push({ code: "CONNECTOR", label: "Connector", detail: "Referred another customer to Stake & Earn." });
+  if (summary.principalMinor >= 5_000_000) badges.push({ code: "PORTFOLIO_BUILDER", label: "Portfolio Builder", detail: "Committed 50,000.00 or more across open positions." });
+  return badges;
+}
 
 const CREATE_STAKE_PRODUCTS_TABLE_SQL = `
 CREATE TABLE IF NOT EXISTS \`stake_products\` (
@@ -115,10 +224,53 @@ CREATE TABLE IF NOT EXISTS \`stake_products\` (
   \`riskLevel\` enum('LOW','MODERATE','ELEVATED','HIGH') NOT NULL,
   \`status\` enum('AVAILABLE','PAUSED') NOT NULL DEFAULT 'AVAILABLE',
   \`supportsCompounding\` boolean NOT NULL DEFAULT false,
+  \`capacityMinor\` bigint NOT NULL DEFAULT 0,
   \`createdAt\` timestamp NOT NULL DEFAULT (now()),
   \`updatedAt\` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT \`stake_products_id\` PRIMARY KEY(\`id\`),
   CONSTRAINT \`stake_products_name_unique\` UNIQUE(\`name\`)
+);`;
+
+/* New tables that back the advanced Stake & Earn features. All are additive. */
+const CREATE_STAKE_REFERRALS_TABLE_SQL = `
+CREATE TABLE IF NOT EXISTS \`stake_referrals\` (
+  \`id\` int AUTO_INCREMENT NOT NULL,
+  \`referrerUserId\` int NOT NULL,
+  \`referredUserId\` int NOT NULL,
+  \`positionId\` int NOT NULL,
+  \`principalMinor\` bigint NOT NULL,
+  \`commissionMinor\` bigint NOT NULL,
+  \`asset\` varchar(32) NOT NULL,
+  \`ledgerReference\` varchar(160) NOT NULL,
+  \`createdAt\` timestamp NOT NULL DEFAULT (now()),
+  CONSTRAINT \`stake_referrals_id\` PRIMARY KEY(\`id\`),
+  CONSTRAINT \`stake_referrals_position_unique\` UNIQUE(\`positionId\`)
+);`;
+
+const CREATE_STAKE_GOALS_TABLE_SQL = `
+CREATE TABLE IF NOT EXISTS \`stake_goals\` (
+  \`id\` int AUTO_INCREMENT NOT NULL,
+  \`userId\` int NOT NULL,
+  \`label\` varchar(120) NOT NULL,
+  \`targetMinor\` bigint NOT NULL,
+  \`productId\` int NOT NULL,
+  \`asset\` varchar(32) NOT NULL,
+  \`status\` enum('ACTIVE','ACHIEVED','ARCHIVED') NOT NULL DEFAULT 'ACTIVE',
+  \`createdAt\` timestamp NOT NULL DEFAULT (now()),
+  \`updatedAt\` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT \`stake_goals_id\` PRIMARY KEY(\`id\`)
+);`;
+
+const CREATE_STAKE_WAITLIST_TABLE_SQL = `
+CREATE TABLE IF NOT EXISTS \`stake_waitlist\` (
+  \`id\` int AUTO_INCREMENT NOT NULL,
+  \`productId\` int NOT NULL,
+  \`userId\` int NOT NULL,
+  \`status\` enum('WAITING','NOTIFIED','CONVERTED','CANCELLED') NOT NULL DEFAULT 'WAITING',
+  \`createdAt\` timestamp NOT NULL DEFAULT (now()),
+  \`updatedAt\` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT \`stake_waitlist_id\` PRIMARY KEY(\`id\`),
+  CONSTRAINT \`stake_waitlist_unique\` UNIQUE(\`productId\`,\`userId\`)
 );`;
 
 async function withConnection<T>(fn: (conn: Db) => Promise<T>) {
@@ -128,13 +280,41 @@ async function withConnection<T>(fn: (conn: Db) => Promise<T>) {
 
 let schemaReady: Promise<void> | null = null;
 
-/** Idempotently ensure the stake_products table exists (memoized). */
+/** Add a column only when the table exists and the column does not. */
+async function ensureColumn(conn: Db, table: string, column: string, ddl: string) {
+  const [[existing]] = await conn.query<any[]>(
+    `SELECT COUNT(*) total FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?`,
+    [table, column],
+  );
+  if (Number(existing?.total || 0) > 0) return;
+  const [[tableExists]] = await conn.query<any[]>(
+    `SELECT COUNT(*) total FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?`,
+    [table],
+  );
+  if (Number(tableExists?.total || 0) === 0) return;
+  await conn.query(`ALTER TABLE \`${table}\` ADD COLUMN ${ddl}`);
+}
+
+/**
+ * Idempotently ensure the Stake & Earn schema exists (memoized): the product
+ * catalogue, the additive feature tables, and the columns the advanced features
+ * read/write. Every step is guarded so it is safe to run on an existing deploys.
+ */
 export function ensureStakeProductsSchema(): Promise<void> {
   if (schemaReady) return schemaReady;
   schemaReady = (async () => {
     try {
       if (!process.env.DATABASE_URL) return;
-      await withConnection(async (conn) => { await conn.query(CREATE_STAKE_PRODUCTS_TABLE_SQL); });
+      await withConnection(async (conn) => {
+        await conn.query(CREATE_STAKE_PRODUCTS_TABLE_SQL);
+        await conn.query(CREATE_STAKE_REFERRALS_TABLE_SQL);
+        await conn.query(CREATE_STAKE_GOALS_TABLE_SQL);
+        await conn.query(CREATE_STAKE_WAITLIST_TABLE_SQL);
+        await ensureColumn(conn, "stake_products", "capacityMinor", "`capacityMinor` bigint NOT NULL DEFAULT 0");
+        await ensureColumn(conn, "stake_positions", "compounding", "`compounding` boolean NOT NULL DEFAULT false");
+        await ensureColumn(conn, "stake_positions", "maturityAction", "`maturityAction` varchar(16) NOT NULL DEFAULT 'SETTLE'");
+        await ensureColumn(conn, "stake_positions", "effectiveRateBps", "`effectiveRateBps` int NULL");
+      });
     } catch (error) {
       schemaReady = null;
       console.error("[StakeEarnAdmin] Failed to ensure schema:", error instanceof Error ? error.message : "UnknownError");
@@ -183,6 +363,9 @@ function normalizeInput(input: AdminStakeProductInput) {
 
   const status: StakeProductStatus = input.status === "PAUSED" ? "PAUSED" : "AVAILABLE";
 
+  const capacityMinor = integer(input.capacityMinor ?? 0);
+  if (!Number.isSafeInteger(capacityMinor) || capacityMinor < 0) throw new Error("Set a product capacity of 0 (unlimited) or a positive minor-unit amount");
+
   return {
     name,
     category: input.category,
@@ -196,6 +379,7 @@ function normalizeInput(input: AdminStakeProductInput) {
     riskLevel: input.riskLevel,
     status,
     supportsCompounding: Boolean(input.supportsCompounding),
+    capacityMinor,
   };
 }
 
@@ -221,6 +405,7 @@ function rowToProduct(row: any): AdminStakeProductRow {
     riskLevel: row.riskLevel as StakeRiskLevel,
     status: row.status as StakeProductStatus,
     supportsCompounding: row.supportsCompounding === 1 || row.supportsCompounding === true,
+    capacityMinor: Number(row.capacityMinor || 0),
     positionsTotal: Number(row.positionsTotal || 0),
     positionsActive: Number(row.positionsActive || 0),
     principalActiveMinor: Number(row.principalActiveMinor || 0),
@@ -282,9 +467,9 @@ export async function createAdminStakeProduct(actorUserId: number, input: AdminS
     const [duplicate] = await conn.query<any[]>(`SELECT id FROM stake_products WHERE name=? LIMIT 1`, [value.name]);
     if (duplicate.length) throw new Error("A stake product with this name already exists");
     const [result] = await conn.execute<any>(
-      `INSERT INTO stake_products (name,category,asset,annualRateBps,durationDays,minMinor,maxMinor,rewardFrequency,lockDays,riskLevel,status,supportsCompounding)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-      [value.name, value.category, value.asset, value.annualRateBps, value.durationDays, value.minMinor, value.maxMinor, value.rewardFrequency, value.lockDays, value.riskLevel, value.status, value.supportsCompounding ? 1 : 0],
+      `INSERT INTO stake_products (name,category,asset,annualRateBps,durationDays,minMinor,maxMinor,rewardFrequency,lockDays,riskLevel,status,supportsCompounding,capacityMinor)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [value.name, value.category, value.asset, value.annualRateBps, value.durationDays, value.minMinor, value.maxMinor, value.rewardFrequency, value.lockDays, value.riskLevel, value.status, value.supportsCompounding ? 1 : 0, value.capacityMinor],
     );
     const id = Number(result.insertId);
     await recordAudit(conn, actorUserId, "stake_product_created", String(id), input.reason, { ...value });
@@ -301,8 +486,8 @@ export async function updateAdminStakeProduct(actorUserId: number, productId: nu
     const [duplicate] = await conn.query<any[]>(`SELECT id FROM stake_products WHERE name=? AND id<>? LIMIT 1`, [value.name, productId]);
     if (duplicate.length) throw new Error("Another stake product already uses this name");
     await conn.execute(
-      `UPDATE stake_products SET name=?, category=?, asset=?, annualRateBps=?, durationDays=?, minMinor=?, maxMinor=?, rewardFrequency=?, lockDays=?, riskLevel=?, status=?, supportsCompounding=?, updatedAt=NOW() WHERE id=?`,
-      [value.name, value.category, value.asset, value.annualRateBps, value.durationDays, value.minMinor, value.maxMinor, value.rewardFrequency, value.lockDays, value.riskLevel, value.status, value.supportsCompounding ? 1 : 0, productId],
+      `UPDATE stake_products SET name=?, category=?, asset=?, annualRateBps=?, durationDays=?, minMinor=?, maxMinor=?, rewardFrequency=?, lockDays=?, riskLevel=?, status=?, supportsCompounding=?, capacityMinor=?, updatedAt=NOW() WHERE id=?`,
+      [value.name, value.category, value.asset, value.annualRateBps, value.durationDays, value.minMinor, value.maxMinor, value.rewardFrequency, value.lockDays, value.riskLevel, value.status, value.supportsCompounding ? 1 : 0, value.capacityMinor, productId],
     );
     await recordAudit(conn, actorUserId, "stake_product_updated", String(productId), input.reason, { before: { name: existing.name, annualRateBps: Number(existing.annualRateBps), status: existing.status }, after: value });
     return getProductOrThrow(conn, productId);
@@ -381,6 +566,64 @@ export async function listAdminStakePositions(filter: { status?: string; search?
       nextCursor: rows.length === limit ? Number(rows[rows.length - 1].id) : null,
       total: Number(totals?.total || 0),
     };
+  });
+}
+
+/** Referral commissions earned across the desk, newest first. */
+export async function listAdminStakeReferrals(limit = 100) {
+  await ensureStakeProductsSchema();
+  const take = Math.min(200, Math.max(1, Math.trunc(Number(limit) || 100)));
+  return withConnection(async (conn) => {
+    const [rows] = await conn.query<any[]>(`
+      SELECT r.*, ru.email AS referrerEmail, du.email AS referredEmail
+      FROM stake_referrals r
+      LEFT JOIN users ru ON ru.id=r.referrerUserId
+      LEFT JOIN users du ON du.id=r.referredUserId
+      ORDER BY r.id DESC LIMIT ?
+    `, [take]);
+    const [[totals]] = await conn.query<any[]>(`SELECT COUNT(*) total, COALESCE(SUM(commissionMinor),0) commissionMinor FROM stake_referrals`);
+    return {
+      referrals: rows.map((row) => ({
+        id: Number(row.id),
+        referrerUserId: Number(row.referrerUserId),
+        referredUserId: Number(row.referredUserId),
+        referrerEmail: row.referrerEmail ? String(row.referrerEmail) : null,
+        referredEmail: row.referredEmail ? String(row.referredEmail) : null,
+        positionId: Number(row.positionId),
+        principalMinor: Number(row.principalMinor),
+        commissionMinor: Number(row.commissionMinor),
+        asset: String(row.asset),
+        createdAt: new Date(row.createdAt).toISOString(),
+      })),
+      total: Number(totals?.total || 0),
+      commissionMinor: Number(totals?.commissionMinor || 0),
+    };
+  });
+}
+
+/** Customers waiting on paused or sold-out products, newest first. */
+export async function listAdminStakeWaitlist(limit = 100) {
+  await ensureStakeProductsSchema();
+  const take = Math.min(200, Math.max(1, Math.trunc(Number(limit) || 100)));
+  return withConnection(async (conn) => {
+    const [rows] = await conn.query<any[]>(`
+      SELECT w.*, sp.name AS productName, u.email AS customerEmail, u.name AS customerName
+      FROM stake_waitlist w
+      JOIN stake_products sp ON sp.id=w.productId
+      LEFT JOIN users u ON u.id=w.userId
+      WHERE w.status='WAITING'
+      ORDER BY w.id DESC LIMIT ?
+    `, [take]);
+    return rows.map((row) => ({
+      id: Number(row.id),
+      productId: Number(row.productId),
+      productName: String(row.productName),
+      userId: Number(row.userId),
+      customerEmail: row.customerEmail ? String(row.customerEmail) : null,
+      customerName: row.customerName ? String(row.customerName) : null,
+      status: String(row.status),
+      createdAt: new Date(row.createdAt).toISOString(),
+    }));
   });
 }
 
@@ -464,6 +707,36 @@ export async function updateStakeEarnSettings(actorUserId: number, patch: Partia
       .map((value) => integer(value))
       .filter((value) => Number.isInteger(value) && value > 0)
       .slice(0, 12);
+  }
+  if (patch.boostEndsAt !== undefined) {
+    const value = text(patch.boostEndsAt, 40);
+    if (value && Number.isNaN(Date.parse(value))) throw new Error("Boost end must be a valid date/time or left blank");
+    next.boostEndsAt = value;
+  }
+  if (typeof patch.referralProgramEnabled === "boolean") next.referralProgramEnabled = patch.referralProgramEnabled;
+  if (patch.lockBonusBps !== undefined) {
+    const value = integer(patch.lockBonusBps);
+    if (!Number.isInteger(value) || value < 0 || value > 100000) throw new Error("Lock bonus rate must be between 0% and 1000%");
+    next.lockBonusBps = value;
+  }
+  if (patch.lockBonusMinDays !== undefined) {
+    const value = integer(patch.lockBonusMinDays);
+    if (!Number.isInteger(value) || value < 0 || value > 3650) throw new Error("Lock-bonus minimum days must be between 0 and 3650");
+    next.lockBonusMinDays = value;
+  }
+  if (Array.isArray(patch.volumeTiers)) {
+    next.volumeTiers = patch.volumeTiers
+      .map((tier) => ({ minMinor: integer((tier as any)?.minMinor), bonusBps: integer((tier as any)?.bonusBps) }))
+      .filter((tier) => Number.isSafeInteger(tier.minMinor) && tier.minMinor >= 0 && Number.isInteger(tier.bonusBps) && tier.bonusBps >= 0 && tier.bonusBps <= 100000)
+      .sort((a, b) => a.minMinor - b.minMinor)
+      .slice(0, 20);
+  }
+  if (typeof patch.topUpEnabled === "boolean") next.topUpEnabled = patch.topUpEnabled;
+  if (typeof patch.goalsEnabled === "boolean") next.goalsEnabled = patch.goalsEnabled;
+  if (typeof patch.achievementsEnabled === "boolean") next.achievementsEnabled = patch.achievementsEnabled;
+  if (patch.maturityDefaultAction !== undefined) {
+    if (patch.maturityDefaultAction !== "SETTLE" && patch.maturityDefaultAction !== "ROLLOVER") throw new Error("Maturity action must be SETTLE or ROLLOVER");
+    next.maturityDefaultAction = patch.maturityDefaultAction;
   }
   await setAppSetting(STAKE_SETTINGS_KEY, JSON.stringify(next), actorUserId);
   return next;
