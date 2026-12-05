@@ -1581,6 +1581,12 @@ export const appRouter = router({
         theme: z.string().trim().min(1).max(40),
         reason: z.string().trim().min(5).max(500),
       }).strict()).mutation(({ ctx, input }) => themeColorsService.resetThemeColors(ctx.user.id, input)),
+      copyFromTheme: adminProcedure.input(z.object({
+        fromTheme: z.string().trim().min(1).max(40),
+        toTheme: z.string().trim().min(1).max(40),
+        includeRegions: z.boolean().optional(),
+        reason: z.string().trim().min(5).max(500),
+      }).strict()).mutation(({ ctx, input }) => themeColorsService.copyThemePalette(ctx.user.id, input)),
     }),
     workerHealth: adminProcedure.query(() => getWorkerHealthSummary()),
     deviceOversightSummary: adminProcedure.query(() => getDeviceOversightSummary()),

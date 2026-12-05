@@ -9,31 +9,47 @@
 //     with colour slots.
 //
 // Every theme keeps its own colours, so switching the customer theme switches the
-// whole colour set. Each slot can be restored to the shipped default, and the
-// whole theme can be restored in one action; the shipped token defaults live in
-// shared/theme-color-tokens.ts and are never overwritten.
+// whole colour set. Each slot can be restored to the shipped default, the whole
+// theme can be restored in one action, and the palette can be copied from another
+// theme; the shipped token defaults live in shared/theme-color-tokens.ts and are
+// never overwritten.
+//
+// So the administrator always knows what a control changes, the console embeds a
+// live preview of the customer portal, outlines the exact elements a region
+// affects, supports an "Identify" mode that maps preview elements back to their
+// control, and shows a sticky Theme → Region → Slot context bar.
 
-import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Palette, RotateCcw, Save } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, ChevronRight, Copy, Crosshair, Palette, RotateCcw, Save } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { ARBITRADE_THEMES, ARBITRADE_THEME_LABELS, type ArbitradeTheme } from "@/contexts/ThemeContext";
 import {
   THEME_COLOR_GROUP_LABELS,
   THEME_COLOR_TOKENS,
+  normalizeThemeColorValue,
   themeColorDefault,
+  themeColorToken,
+  type ThemeColorOverrideRule,
   type ThemeColorTokenDef,
   type ThemeColorTokenGroup,
 } from "@shared/theme-color-tokens";
 import {
   THEME_COLOR_REGIONS,
-  THEME_COLOR_SLOT_DEFS,
+  themeColorRegion,
   themeColorSlot,
   type ThemeColorRegionDef,
 } from "@shared/theme-color-regions";
+import { ThemeColorsPreview } from "./ThemeColorsPreview";
 
 type Notice = { kind: "success" | "error"; text: string } | null;
 
+/** The editing target shown in the sticky context bar. */
+type EditContext = { kind: "token"; tokenKey: string } | { kind: "region"; regionKey: string; slot?: string } | null;
+
 const GROUP_ORDER: ThemeColorTokenGroup[] = ["canvas", "border", "text", "accent", "status", "focus"];
+
+/** The token whose theme default best approximates a region slot's shipped look. */
+const SLOT_HINT_TOKEN: Record<string, string> = { background: "surface-raised", text: "text", border: "border", accent: "accent" };
 
 /** The stored-override identity of one region slot. */
 function regionSlotKey(regionId: string, slot: string): string {
@@ -63,6 +79,13 @@ export function AdminThemeColors() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
+  const [sourceTheme, setSourceTheme] = useState<ArbitradeTheme>(ARBITRADE_THEMES[1] ?? ARBITRADE_THEMES[0]);
+  const [includeRegions, setIncludeRegions] = useState(false);
+  const [identify, setIdentify] = useState(false);
+  const [previewHover, setPreviewHover] = useState<string | null>(null);
+  const [locatedRegion, setLocatedRegion] = useState<string | null>(null);
+  const [context, setContext] = useState<EditContext>(null);
+  const regionRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   /** The stored token overrides for the selected theme, keyed by token. */
   const overridesByToken = useMemo(() => {
@@ -112,6 +135,9 @@ export function AdminThemeColors() {
       }
     }
     setRegionDraft(nextRegion);
+    setContext(null);
+    setLocatedRegion(null);
+    setPreviewHover(null);
     setNotice(null);
   }, [theme, overridesByToken, overridesByRegion]);
 
@@ -131,19 +157,47 @@ export function AdminThemeColors() {
 
   const dirtyCount = dirtyTokenKeys.length + dirtyRegionSlots.length;
 
+  /** The draft token values, applied as design tokens on the live preview. */
+  const previewTokenStyle = useMemo(() => {
+    const style: Record<string, string> = {};
+    for (const token of THEME_COLOR_TOKENS) {
+      const value = normalizeThemeColorValue(draft[token.key]);
+      if (value) style[token.cssVar] = value;
+    }
+    return style as React.CSSProperties;
+  }, [draft]);
+
+  /** The draft region rules for the selected theme, applied on the live preview. */
+  const previewRegionRules = useMemo<ThemeColorOverrideRule[]>(() => {
+    const rules: ThemeColorOverrideRule[] = [];
+    let id = 0;
+    for (const region of THEME_COLOR_REGIONS) {
+      for (const slot of region.slots) {
+        const value = (regionDraft[regionSlotKey(region.id, slot)] ?? "").trim();
+        if (!value) continue;
+        rules.push({ id: (id += 1), theme, scopeType: "region", tokenKey: "", regionKey: region.id, slot, colorValue: value, enabled: true });
+      }
+    }
+    return rules;
+  }, [regionDraft, theme]);
+
   const save = trpc.adminOperations.themeColors.save.useMutation();
   const resetToken = trpc.adminOperations.themeColors.resetToken.useMutation();
   const resetRegion = trpc.adminOperations.themeColors.resetRegion.useMutation();
   const resetTheme = trpc.adminOperations.themeColors.resetTheme.useMutation();
+  const copyFromTheme = trpc.adminOperations.themeColors.copyFromTheme.useMutation();
 
   const invalidate = () => utils.adminOperations.themeColors.list.invalidate();
   const reasonValid = reason.trim().length >= 5 && reason.trim().length <= 500;
 
+  function requireReason(): boolean {
+    if (reasonValid) return true;
+    setNotice({ kind: "error", text: "Enter an administrator reason (5–500 characters)." });
+    return false;
+  }
+
   async function saveAll() {
-    if (!reasonValid) {
-      setNotice({ kind: "error", text: "Enter an administrator reason (5–500 characters)." });
-      return;
-    }
+    if (!requireReason()) return;
     if (!dirtyCount) {
       setNotice({ kind: "success", text: "No changes to save." });
       return;
@@ -168,10 +222,7 @@ export function AdminThemeColors() {
   }
 
   async function restoreToken(token: ThemeColorTokenDef) {
-    if (!reasonValid) {
-      setNotice({ kind: "error", text: "Enter an administrator reason (5–500 characters)." });
-      return;
-    }
+    if (!requireReason()) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -186,10 +237,7 @@ export function AdminThemeColors() {
   }
 
   async function restoreRegionSlot(region: ThemeColorRegionDef, slot: string) {
-    if (!reasonValid) {
-      setNotice({ kind: "error", text: "Enter an administrator reason (5–500 characters)." });
-      return;
-    }
+    if (!requireReason()) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -204,10 +252,7 @@ export function AdminThemeColors() {
   }
 
   async function restoreTheme() {
-    if (!reasonValid) {
-      setNotice({ kind: "error", text: "Enter an administrator reason (5–500 characters)." });
-      return;
-    }
+    if (!requireReason()) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -221,206 +266,336 @@ export function AdminThemeColors() {
     }
   }
 
+  async function copyPaletteFromSource() {
+    if (!requireReason()) return;
+    if (sourceTheme === theme) {
+      setNotice({ kind: "error", text: "Choose a source theme different from the theme being edited." });
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const result = await copyFromTheme.mutateAsync({ fromTheme: sourceTheme, toTheme: theme, includeRegions, reason: reason.trim() });
+      await invalidate();
+      setNotice({
+        kind: "success",
+        text: `Copied ${result.copied} colour${result.copied === 1 ? "" : "s"} from ${ARBITRADE_THEME_LABELS[sourceTheme]} to ${ARBITRADE_THEME_LABELS[theme]}${result.removed ? ` (${result.removed} reset to default)` : ""}.`,
+      });
+    } catch (error) {
+      setNotice({ kind: "error", text: error instanceof Error ? error.message : "Could not copy the palette." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function pickRegion(regionId: string) {
+    setExpanded(regionId);
+    requestAnimationFrame(() => regionRefs.current[regionId]?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  }
+
+  const located = identify ? previewHover ?? locatedRegion : locatedRegion;
+
+  const contextText = (() => {
+    const base = ARBITRADE_THEME_LABELS[theme];
+    if (context?.kind === "token") return `${base} → Theme palette → ${themeColorToken(context.tokenKey)?.label ?? context.tokenKey}`;
+    if (context?.kind === "region") {
+      const region = themeColorRegion(context.regionKey);
+      const slot = context.slot ? themeColorSlot(context.slot)?.label : "";
+      return `${base} → ${region?.label ?? context.regionKey}${slot ? ` → ${slot}` : ""}`;
+    }
+    return `${base} → Hover a control to see exactly what it changes`;
+  })();
+
+  const contextSelector = (() => {
+    if (context?.kind === "token") return themeColorToken(context.tokenKey)?.cssVar ?? "";
+    if (context?.kind === "region") return themeColorRegion(context.regionKey)?.selector ?? "";
+    return "";
+  })();
+
+  function regionSwatches(region: ThemeColorRegionDef) {
+    return region.slots.map((slot) => {
+      const override = overridesByRegion.get(regionSlotKey(region.id, slot));
+      const hint = themeColorDefault(theme, SLOT_HINT_TOKEN[slot] ?? "") ?? "transparent";
+      const color = override ?? hint;
+      const label = themeColorSlot(slot)?.label ?? slot;
+      return (
+        <span
+          key={slot}
+          title={`${label}: ${override ? `set ${override}` : `shipped (${hint})`}`}
+          aria-hidden
+          style={{ width: 14, height: 14, borderRadius: 4, border: "1px solid var(--arb-color-border)", background: color, display: "inline-block" }}
+        />
+      );
+    });
+  }
+
   return (
     <div className="arb-page portal-page">
       <div className="portal-page-top">
         <div>
           <h1><Palette size={20} aria-hidden /> Theme Colors</h1>
-          <p>Recolour each customer-portal theme independently. Colours apply to the customer portal only and stay separate per theme, so switching the theme switches the whole colour set. Edit the theme palette and every named page region, and restore any slot — or a whole theme — to its shipped default at any time.</p>
+          <p>Recolour each customer-portal theme independently. Colours apply to the customer portal only and stay separate per theme, so switching the theme switches the whole colour set. Edit the theme palette and every named page region, preview the result live, and restore any slot — or a whole theme — to its shipped default at any time.</p>
         </div>
       </div>
 
-      <section className="settings-card">
-        <div role="tablist" aria-label="Themes" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
-          {ARBITRADE_THEMES.map((option) => {
-            const count = overrideCounts.get(option) ?? 0;
-            const active = option === theme;
-            return (
-              <button
-                key={option}
-                role="tab"
-                aria-selected={active}
-                className={active ? "primary-button" : "secondary-button"}
-                onClick={() => setTheme(option)}
-                style={{ padding: "6px 12px", borderRadius: 8 }}
-              >
-                {ARBITRADE_THEME_LABELS[option]}{count ? ` · ${count}` : ""}
-              </button>
-            );
-          })}
-        </div>
-
-        <label className="admin-policy-reason" style={{ display: "block", marginBottom: 12 }}>
-          Administrator reason (required, 5–500 characters)
-          <textarea
-            maxLength={500}
-            rows={2}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            placeholder="Explain why the customer theme colours are changing."
-            style={{ width: "100%" }}
-          />
-        </label>
-
-        {notice && (
-          <div
-            role={notice.kind === "error" ? "alert" : "status"}
-            aria-live="polite"
-            className={notice.kind === "error" ? "admin-trading-global-controls__message is-error" : "admin-trading-global-controls__message"}
-            style={{ marginBottom: 12 }}
-          >
-            {notice.text}
-          </div>
-        )}
-
-        {listQuery.isError && (
-          <div role="alert" className="admin-trading-global-controls__message is-error" style={{ marginBottom: 12 }}>
-            {listQuery.error instanceof Error ? listQuery.error.message : "Could not load the theme colours."}
-          </div>
-        )}
-
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-          <button type="button" className="primary-button" onClick={saveAll} disabled={busy || !dirtyCount}>
-            <Save size={16} aria-hidden /> {busy ? "Saving…" : dirtyCount ? `Save ${dirtyCount} change${dirtyCount === 1 ? "" : "s"}` : "Save changes"}
-          </button>
-          <button type="button" className="secondary-button" onClick={restoreTheme} disabled={busy || !(overrideCounts.get(theme) ?? 0)}>
-            <RotateCcw size={16} aria-hidden /> Restore {ARBITRADE_THEME_LABELS[theme]} to defaults
-          </button>
-        </div>
-
-        <h2 style={{ margin: "0 0 8px" }}>Theme palette</h2>
-        {GROUP_ORDER.map((group) => {
-          const tokens = THEME_COLOR_TOKENS.filter((token) => token.group === group);
-          if (!tokens.length) return null;
-          return (
-            <div key={group} style={{ marginBottom: 18 }}>
-              <h3 style={{ margin: "0 0 8px" }}>{THEME_COLOR_GROUP_LABELS[group]}</h3>
-              <div style={{ display: "grid", gap: 8 }}>
-                {tokens.map((token) => {
-                  const stored = overridesByToken.get(token.key);
-                  const shippedDefault = themeColorDefault(theme, token.key);
-                  const value = draft[token.key] ?? "";
-                  return (
-                    <div
-                      key={token.key}
-                      style={{ display: "grid", gridTemplateColumns: "28px 1fr 56px 160px auto auto", alignItems: "center", gap: 10 }}
-                    >
-                      <span aria-hidden style={{ width: 24, height: 24, borderRadius: 6, border: "1px solid var(--arb-color-border)", background: toHexInput(value, shippedDefault) }} />
-                      <span>
-                        <strong style={{ display: "block" }}>{token.label}</strong>
-                        <small style={{ opacity: 0.75 }}>{token.help}</small>
-                      </span>
-                      <input
-                        type="color"
-                        aria-label={`${token.label} colour`}
-                        value={toHexInput(value, shippedDefault)}
-                        onChange={(event) => setDraft((current) => ({ ...current, [token.key]: event.target.value }))}
-                        style={{ width: 48, height: 32, padding: 0, background: "none", border: "none" }}
-                      />
-                      <input
-                        type="text"
-                        aria-label={`${token.label} colour value`}
-                        value={value}
-                        maxLength={64}
-                        placeholder={shippedDefault ?? "#rrggbb"}
-                        onChange={(event) => setDraft((current) => ({ ...current, [token.key]: event.target.value }))}
-                      />
-                      <button
-                        type="button"
-                        className="secondary-button"
-                        onClick={() => restoreToken(token)}
-                        disabled={busy || !stored}
-                        title={stored ? "Restore this colour to the shipped default" : "Already the shipped default"}
-                      >
-                        <RotateCcw size={14} aria-hidden /> Restore
-                      </button>
-                      <small style={{ minWidth: 96, opacity: 0.75 }}>
-                        Default {shippedDefault ?? "—"}
-                      </small>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-
-        <h2 style={{ margin: "24px 0 8px" }}>Page regions</h2>
-        <p style={{ marginTop: 0, opacity: 0.8 }}>
-          Recolour named parts of the page — the header, sidebar, workspace menu, hero panels, cards, metric tiles, tables, forms, buttons, badges and banners. Each region shows the colour slots it supports.
-        </p>
-        <div style={{ display: "grid", gap: 8 }}>
-          {THEME_COLOR_REGIONS.map((region) => {
-            const open = expanded === region.id;
-            const overriddenCount = region.slots.filter((slot) => overridesByRegion.has(regionSlotKey(region.id, slot))).length;
-            return (
-              <div key={region.id} style={{ border: "1px solid var(--arb-color-border)", borderRadius: 10, overflow: "hidden" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16, alignItems: "start" }}>
+        <section className="settings-card">
+          <div role="tablist" aria-label="Themes" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
+            {ARBITRADE_THEMES.map((option) => {
+              const count = overrideCounts.get(option) ?? 0;
+              const active = option === theme;
+              return (
                 <button
-                  type="button"
-                  className="secondary-button"
-                  aria-expanded={open}
-                  onClick={() => setExpanded(open ? null : region.id)}
-                  style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", justifyContent: "flex-start", borderRadius: 0, border: 0 }}
+                  key={option}
+                  role="tab"
+                  aria-selected={active}
+                  className={active ? "primary-button" : "secondary-button"}
+                  onClick={() => setTheme(option)}
+                  style={{ padding: "6px 12px", borderRadius: 8 }}
                 >
-                  {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
-                  <strong>{region.label}</strong>
-                  <small style={{ opacity: 0.75 }}>{region.help}</small>
-                  {overriddenCount ? <small style={{ marginLeft: "auto", opacity: 0.85 }}>{overriddenCount} overridden</small> : null}
+                  {ARBITRADE_THEME_LABELS[option]}{count ? ` · ${count}` : ""}
                 </button>
-                {open && (
-                  <div style={{ display: "grid", gap: 8, padding: 12 }}>
-                    {region.slots.map((slot) => {
-                      const slotDef = themeColorSlot(slot);
-                      const key = regionSlotKey(region.id, slot);
-                      const stored = overridesByRegion.get(key);
-                      const value = regionDraft[key] ?? "";
-                      return (
-                        <div
-                          key={slot}
-                          style={{ display: "grid", gridTemplateColumns: "28px 1fr 56px 160px auto auto", alignItems: "center", gap: 10 }}
+              );
+            })}
+          </div>
+
+          <label className="admin-policy-reason" style={{ display: "block", marginBottom: 12 }}>
+            Administrator reason (required, 5–500 characters)
+            <textarea
+              maxLength={500}
+              rows={2}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="Explain why the customer theme colours are changing."
+              style={{ width: "100%" }}
+            />
+          </label>
+
+          {notice && (
+            <div
+              role={notice.kind === "error" ? "alert" : "status"}
+              aria-live="polite"
+              className={notice.kind === "error" ? "admin-trading-global-controls__message is-error" : "admin-trading-global-controls__message"}
+              style={{ marginBottom: 12 }}
+            >
+              {notice.text}
+            </div>
+          )}
+
+          {listQuery.isError && (
+            <div role="alert" className="admin-trading-global-controls__message is-error" style={{ marginBottom: 12 }}>
+              {listQuery.error instanceof Error ? listQuery.error.message : "Could not load the theme colours."}
+            </div>
+          )}
+
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+            <button type="button" className="primary-button" onClick={saveAll} disabled={busy || !dirtyCount}>
+              <Save size={16} aria-hidden /> {busy ? "Saving…" : dirtyCount ? `Save ${dirtyCount} change${dirtyCount === 1 ? "" : "s"}` : "Save changes"}
+            </button>
+            <button type="button" className="secondary-button" onClick={restoreTheme} disabled={busy || !(overrideCounts.get(theme) ?? 0)}>
+              <RotateCcw size={16} aria-hidden /> Restore {ARBITRADE_THEME_LABELS[theme]} to defaults
+            </button>
+          </div>
+
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 18, padding: 10, border: "1px solid var(--arb-color-border)", borderRadius: 10 }}>
+            <Copy size={16} aria-hidden />
+            <span style={{ fontSize: 13 }}>Copy colours from</span>
+            <select
+              aria-label="Copy colours from theme"
+              value={sourceTheme}
+              onChange={(event) => setSourceTheme(event.target.value as ArbitradeTheme)}
+            >
+              {ARBITRADE_THEMES.filter((option) => option !== theme).map((option) => (
+                <option key={option} value={option}>{ARBITRADE_THEME_LABELS[option]}</option>
+              ))}
+            </select>
+            <label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 13 }}>
+              <input type="checkbox" checked={includeRegions} onChange={(event) => setIncludeRegions(event.target.checked)} />
+              Include page regions
+            </label>
+            <button type="button" className="secondary-button" onClick={copyPaletteFromSource} disabled={busy || sourceTheme === theme}>
+              Copy into {ARBITRADE_THEME_LABELS[theme]}
+            </button>
+          </div>
+
+          <h2 style={{ margin: "0 0 8px" }}>Theme palette</h2>
+          {GROUP_ORDER.map((group) => {
+            const tokens = THEME_COLOR_TOKENS.filter((token) => token.group === group);
+            if (!tokens.length) return null;
+            return (
+              <div key={group} style={{ marginBottom: 18 }}>
+                <h3 style={{ margin: "0 0 8px" }}>{THEME_COLOR_GROUP_LABELS[group]}</h3>
+                <div style={{ display: "grid", gap: 8 }}>
+                  {tokens.map((token) => {
+                    const stored = overridesByToken.get(token.key);
+                    const shippedDefault = themeColorDefault(theme, token.key);
+                    const value = draft[token.key] ?? "";
+                    return (
+                      <div
+                        key={token.key}
+                        onMouseEnter={() => { setContext({ kind: "token", tokenKey: token.key }); setLocatedRegion(null); }}
+                        onFocus={() => { setContext({ kind: "token", tokenKey: token.key }); setLocatedRegion(null); }}
+                        style={{ display: "grid", gridTemplateColumns: "28px 1fr 56px 160px auto auto", alignItems: "center", gap: 10 }}
+                      >
+                        <span aria-hidden style={{ width: 24, height: 24, borderRadius: 6, border: "1px solid var(--arb-color-border)", background: toHexInput(value, shippedDefault) }} />
+                        <span>
+                          <strong style={{ display: "block" }}>{token.label}</strong>
+                          <small style={{ opacity: 0.75 }}>{token.help}</small>
+                        </span>
+                        <input
+                          type="color"
+                          aria-label={`${token.label} colour`}
+                          value={toHexInput(value, shippedDefault)}
+                          onChange={(event) => setDraft((current) => ({ ...current, [token.key]: event.target.value }))}
+                          style={{ width: 48, height: 32, padding: 0, background: "none", border: "none" }}
+                        />
+                        <input
+                          type="text"
+                          aria-label={`${token.label} colour value`}
+                          value={value}
+                          maxLength={64}
+                          placeholder={shippedDefault ?? "#rrggbb"}
+                          onChange={(event) => setDraft((current) => ({ ...current, [token.key]: event.target.value }))}
+                        />
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          onClick={() => restoreToken(token)}
+                          disabled={busy || !stored}
+                          title={stored ? "Restore this colour to the shipped default" : "Already the shipped default"}
                         >
-                          <span aria-hidden style={{ width: 24, height: 24, borderRadius: 6, border: "1px solid var(--arb-color-border)", background: toHexInput(value, null) }} />
-                          <span>
-                            <strong style={{ display: "block" }}>{slotDef?.label ?? slot}</strong>
-                            <small style={{ opacity: 0.75 }}>{slotDef?.help}</small>
-                          </span>
-                          <input
-                            type="color"
-                            aria-label={`${region.label} ${slotDef?.label ?? slot} colour`}
-                            value={toHexInput(value, null)}
-                            onChange={(event) => setRegionDraft((current) => ({ ...current, [key]: event.target.value }))}
-                            style={{ width: 48, height: 32, padding: 0, background: "none", border: "none" }}
-                          />
-                          <input
-                            type="text"
-                            aria-label={`${region.label} ${slotDef?.label ?? slot} colour value`}
-                            value={value}
-                            maxLength={64}
-                            placeholder={stored ? stored : "#rrggbb"}
-                            onChange={(event) => setRegionDraft((current) => ({ ...current, [key]: event.target.value }))}
-                          />
-                          <button
-                            type="button"
-                            className="secondary-button"
-                            onClick={() => restoreRegionSlot(region, slot)}
-                            disabled={busy || !stored}
-                            title={stored ? "Restore this region slot" : "Not overridden"}
-                          >
-                            <RotateCcw size={14} aria-hidden /> Restore
-                          </button>
-                          <small style={{ minWidth: 96, opacity: 0.75 }}>
-                            {stored ? `Set ${stored}` : "Shipped"}
-                          </small>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                          <RotateCcw size={14} aria-hidden /> Restore
+                        </button>
+                        <small style={{ minWidth: 96, opacity: 0.75 }}>
+                          Default {shippedDefault ?? "—"}
+                        </small>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             );
           })}
-        </div>
-      </section>
+
+          <h2 style={{ margin: "24px 0 8px" }}>Page regions</h2>
+          <p style={{ marginTop: 0, opacity: 0.8 }}>
+            Recolour named parts of the page. Hover a region to outline the exact elements it changes in the preview.
+          </p>
+          <div style={{ display: "grid", gap: 8 }}>
+            {THEME_COLOR_REGIONS.map((region) => {
+              const open = expanded === region.id;
+              const overriddenCount = region.slots.filter((slot) => overridesByRegion.has(regionSlotKey(region.id, slot))).length;
+              return (
+                <div
+                  key={region.id}
+                  ref={(element) => { regionRefs.current[region.id] = element; }}
+                  style={{ border: `1px solid ${located === region.id ? "var(--arb-color-accent)" : "var(--arb-color-border)"}`, borderRadius: 10, overflow: "hidden" }}
+                >
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    aria-expanded={open}
+                    onClick={() => { setExpanded(open ? null : region.id); setLocatedRegion(region.id); setContext({ kind: "region", regionKey: region.id }); }}
+                    onMouseEnter={() => { setLocatedRegion(region.id); setContext({ kind: "region", regionKey: region.id }); }}
+                    onFocus={() => { setLocatedRegion(region.id); setContext({ kind: "region", regionKey: region.id }); }}
+                    style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", justifyContent: "flex-start", borderRadius: 0, border: 0 }}
+                  >
+                    {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
+                    <strong>{region.label}</strong>
+                    <span style={{ display: "inline-flex", gap: 3 }} aria-hidden>{regionSwatches(region)}</span>
+                    <small style={{ opacity: 0.75 }}>{region.help}</small>
+                    {overriddenCount ? <small style={{ marginLeft: "auto", opacity: 0.85 }}>{overriddenCount} overridden</small> : null}
+                  </button>
+                  {open && (
+                    <div style={{ display: "grid", gap: 8, padding: 12 }}>
+                      {region.slots.map((slot) => {
+                        const slotDef = themeColorSlot(slot);
+                        const key = regionSlotKey(region.id, slot);
+                        const stored = overridesByRegion.get(key);
+                        const value = regionDraft[key] ?? "";
+                        return (
+                          <div
+                            key={slot}
+                            onMouseEnter={() => { setLocatedRegion(region.id); setContext({ kind: "region", regionKey: region.id, slot }); }}
+                            onFocus={() => { setLocatedRegion(region.id); setContext({ kind: "region", regionKey: region.id, slot }); }}
+                            style={{ display: "grid", gridTemplateColumns: "28px 1fr 56px 160px auto auto", alignItems: "center", gap: 10 }}
+                          >
+                            <span aria-hidden style={{ width: 24, height: 24, borderRadius: 6, border: "1px solid var(--arb-color-border)", background: toHexInput(value, null) }} />
+                            <span>
+                              <strong style={{ display: "block" }}>{slotDef?.label ?? slot}</strong>
+                              <small style={{ opacity: 0.75 }}>{slotDef?.help}</small>
+                            </span>
+                            <input
+                              type="color"
+                              aria-label={`${region.label} ${slotDef?.label ?? slot} colour`}
+                              value={toHexInput(value, null)}
+                              onChange={(event) => setRegionDraft((current) => ({ ...current, [key]: event.target.value }))}
+                              style={{ width: 48, height: 32, padding: 0, background: "none", border: "none" }}
+                            />
+                            <input
+                              type="text"
+                              aria-label={`${region.label} ${slotDef?.label ?? slot} colour value`}
+                              value={value}
+                              maxLength={64}
+                              placeholder={stored ? stored : "#rrggbb"}
+                              onChange={(event) => setRegionDraft((current) => ({ ...current, [key]: event.target.value }))}
+                            />
+                            <button
+                              type="button"
+                              className="secondary-button"
+                              onClick={() => restoreRegionSlot(region, slot)}
+                              disabled={busy || !stored}
+                              title={stored ? "Restore this region slot" : "Not overridden"}
+                            >
+                              <RotateCcw size={14} aria-hidden /> Restore
+                            </button>
+                            <small style={{ minWidth: 96, opacity: 0.75 }}>
+                              {stored ? `Set ${stored}` : "Shipped"}
+                            </small>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="settings-card" style={{ position: "sticky", top: 12 }}>
+          <div
+            role="status"
+            aria-live="polite"
+            style={{ marginBottom: 10, padding: "8px 10px", borderRadius: 8, background: "var(--arb-color-surface-raised)", border: "1px solid var(--arb-color-border)" }}
+          >
+            <strong style={{ display: "block", fontSize: 13 }}>{contextText}</strong>
+            {contextSelector && <code style={{ fontSize: 11, opacity: 0.8, wordBreak: "break-all" }}>{contextSelector}</code>}
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+            <button
+              type="button"
+              className={identify ? "primary-button" : "secondary-button"}
+              aria-pressed={identify}
+              onClick={() => { setIdentify((current) => !current); setPreviewHover(null); }}
+            >
+              <Crosshair size={16} aria-hidden /> {identify ? "Identifying…" : "Identify in preview"}
+            </button>
+            <small style={{ opacity: 0.75 }}>{identify ? "Hover the preview to find a control; click to open it." : "Hover a control to outline it in the preview."}</small>
+          </div>
+
+          <ThemeColorsPreview
+            theme={theme}
+            tokenStyle={previewTokenStyle}
+            regionRules={previewRegionRules}
+            identify={identify}
+            locatedRegion={located}
+            onHoverRegion={setPreviewHover}
+            onPickRegion={pickRegion}
+          />
+        </section>
+      </div>
     </div>
   );
 }

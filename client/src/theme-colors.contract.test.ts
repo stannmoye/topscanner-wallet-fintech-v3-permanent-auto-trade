@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 const navigation = readFileSync(new URL("./admin-navigation.ts", import.meta.url), "utf8");
 const app = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
 const component = readFileSync(new URL("./components/AdminThemeColors.tsx", import.meta.url), "utf8");
+const preview = readFileSync(new URL("./components/ThemeColorsPreview.tsx", import.meta.url), "utf8");
 const engine = readFileSync(new URL("./lib/theme-color-engine.ts", import.meta.url), "utf8");
 const tokens = readFileSync(new URL("../../shared/theme-color-tokens.ts", import.meta.url), "utf8");
 const regions = readFileSync(new URL("../../shared/theme-color-regions.ts", import.meta.url), "utf8");
@@ -87,7 +88,7 @@ describe("Theme Colors region rules (Stage 2)", () => {
     expect(tokens).toContain("regionExposesSlot");
     expect(tokens).toContain("themeColorRegion");
     // The builder wraps every region in `:is(...)` and the theme scope.
-    expect(tokens).toContain('blocks.push(`:root[data-arb-theme="${theme}"] .customer-portal :is(${region.selector})');
+    expect(tokens).toContain('blocks.push(`${rootSelector(theme)} :is(${region.selector})');
   });
 
   it("validates and stores region slots server-side and audits them", () => {
@@ -108,6 +109,44 @@ describe("Theme Colors region rules (Stage 2)", () => {
     expect(component).toContain("restoreRegionSlot");
     expect(component).toContain("resetRegion.mutateAsync");
     expect(component).toContain('type="color"');
+  });
+});
+
+describe("Theme Colors admin console (Stage 3)", () => {
+  it("embeds a live preview of the customer portal that reuses the engine", () => {
+    expect(component).toContain("ThemeColorsPreview");
+    expect(preview).toContain("THEME_COLORS_PREVIEW_ROOT_ID");
+    // The same engine drives the preview, scoped to the preview root.
+    expect(preview).toContain("buildThemeColorCss(regionRules, { rootSelector:");
+    expect(tokens).toContain("rootSelector");
+    // The preview uses the real region class names so the locator resolves them.
+    expect(preview).toContain("customer-metric-grid");
+    expect(preview).toContain("portal-header");
+  });
+
+  it("supports the two-way region locator", () => {
+    // Editor -> preview: outline the region's real elements.
+    expect(preview).toContain("regionForElement");
+    expect(preview).toContain("is-located");
+    // Preview -> editor: an Identify toggle maps a preview element to its control.
+    expect(component).toContain("identify");
+    expect(component).toContain("setPreviewHover");
+    expect(component).toContain("scrollIntoView");
+  });
+
+  it("shows named regions with live swatches and a sticky context bar", () => {
+    expect(component).toContain("regionSwatches");
+    expect(component).toContain("contextText");
+    expect(component).toContain("Theme palette");
+    expect(component).toContain("→");
+  });
+
+  it("copies a theme's colours from another theme (audited)", () => {
+    expect(component).toContain("copyFromTheme");
+    expect(routers).toContain("copyFromTheme: adminProcedure.input");
+    expect(routers).toContain("themeColorsService.copyThemePalette");
+    expect(service).toContain("copyThemePalette");
+    expect(service).toContain("content.theme_color.copied");
   });
 });
 

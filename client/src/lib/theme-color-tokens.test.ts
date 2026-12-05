@@ -140,4 +140,17 @@ describe("buildThemeColorCss", () => {
     ]);
     expect(css).toBe("");
   });
+
+  it("honours a custom root selector so the admin preview reuses the engine", () => {
+    const css = buildThemeColorCss(
+      [
+        rule({ id: 1, tokenKey: "text", colorValue: "#abcdef" }),
+        rule({ id: 2, scopeType: "region", tokenKey: "", regionKey: "header", slot: "background", colorValue: "#101010" }),
+      ],
+      { rootSelector: () => "#preview-root .customer-portal" },
+    );
+    expect(css).toContain("#preview-root .customer-portal{--arb-color-text:#abcdef;}");
+    expect(css).toContain("#preview-root .customer-portal :is(.portal-header){background:#101010 !important;}");
+    expect(css).not.toContain(":root[data-arb-theme");
+  });
 });

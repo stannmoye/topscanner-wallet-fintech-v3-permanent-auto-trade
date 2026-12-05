@@ -194,6 +194,16 @@ export function themeColorOverrideKey(input: Pick<ThemeColorOverrideRule, "theme
   return [input.theme, input.scopeType, input.tokenKey, input.regionKey, input.slot].join("|");
 }
 
+export type ThemeColorCssOptions = {
+  /**
+   * The selector each block is anchored to for a given theme. Defaults to the
+   * live customer portal of that theme
+   * (`:root[data-arb-theme="<theme>"] .customer-portal`). The admin console
+   * passes its own preview root so the same engine drives the embedded preview.
+   */
+  rootSelector?: (theme: string) => string;
+};
+
 /**
  * Build the stylesheet text that applies the enabled rules. Pure (no DOM) so it
  * can be unit-tested. Every rule is scoped to the customer portal
@@ -201,11 +211,13 @@ export function themeColorOverrideKey(input: Pick<ThemeColorOverrideRule, "theme
  * theme so switching themes switches the whole colour set.
  *
  * Two layers are emitted per theme:
- *   * token rules   -> `:root[data-arb-theme="X"] .customer-portal{--arb-color-…:…;}`
- *   * region rules  -> `:root[data-arb-theme="X"] .customer-portal :is(<selectors>){prop:… !important;}`
+ *   * token rules   -> `<root>{--arb-color-…:…;}`
+ *   * region rules  -> `<root> :is(<selectors>){prop:… !important;}`
+ * where `<root>` is the theme's root selector (see {@link ThemeColorCssOptions}).
  * Themes are iterated in canonical order so the output is stable.
  */
-export function buildThemeColorCss(rules: readonly ThemeColorOverrideRule[]): string {
+export function buildThemeColorCss(rules: readonly ThemeColorOverrideRule[], options: ThemeColorCssOptions = {}): string {
+  const rootSelector = options.rootSelector ?? ((theme: string) => `:root[data-arb-theme="${theme}"] .customer-portal`);
   // Token declarations per theme.
   const tokensByTheme = new Map<string, string[]>();
   // Region declarations per theme, then per region, in catalogue order.
@@ -241,13 +253,13 @@ export function buildThemeColorCss(rules: readonly ThemeColorOverrideRule[]): st
   const blocks: string[] = [];
   for (const theme of ARBITRADE_THEME_IDS) {
     const tokenDeclarations = tokensByTheme.get(theme);
-    if (tokenDeclarations?.length) blocks.push(`:root[data-arb-theme="${theme}"] .customer-portal{${tokenDeclarations.join(";")};}`);
+    if (tokenDeclarations?.length) blocks.push(`${rootSelector(theme)}{${tokenDeclarations.join(";")};}`);
     const themeRegions = regionsByTheme.get(theme);
     if (!themeRegions) continue;
     for (const region of THEME_COLOR_REGIONS) {
       const declarations = themeRegions.get(region.id);
       if (!declarations?.length) continue;
-      blocks.push(`:root[data-arb-theme="${theme}"] .customer-portal :is(${region.selector}){${declarations.join(";")};}`);
+      blocks.push(`${rootSelector(theme)} :is(${region.selector}){${declarations.join(";")};}`);
     }
   }
   return blocks.join("\n");

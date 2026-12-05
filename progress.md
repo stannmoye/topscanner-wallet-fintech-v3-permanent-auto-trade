@@ -1,3 +1,19 @@
+## 2026-12-06 (main) — Theme Colors (Stage 3): live preview, region locator & copy-from-theme
+
+- **Ask** — Stage 3 of the Theme Colors roadmap: the admin console itself — per-theme sub-menus, colour pickers, a **live preview**, **copy palette from another theme**, and the findability layer (two-way region locator, live region swatches, sticky `Theme → Region → Slot` context bar) so the admin always sees exactly what a colour changes.
+- **`client/src/components/ThemeColorsPreview.tsx`** (new) — an embedded live preview of the customer portal built from the **real region class names** (`.portal-header`, `.portal-rail`, `.customer-metric-grid > div`, `.customer-table-wrap`, `.primary-button`, badges, banners, forms…), so the locator resolves the exact elements a region rule affects. It is self-contained (no customer session): the selected theme's effective tokens are applied as inline design tokens on the preview surface and the draft region rules are applied through the same engine — `buildThemeColorCss(rules, { rootSelector })` scoped to the preview root, so the admin portal is never touched.
+- **`shared/theme-color-tokens.ts`** — `buildThemeColorCss` now takes an optional `rootSelector(theme)`; the default stays `:root[data-arb-theme="X"] .customer-portal` (live portal) and the console passes its own preview root. The pure engine therefore drives both the live portal and the preview.
+- **`client/src/components/AdminThemeColors.tsx`** — two-column console:
+  - **Live preview** in a sticky column that recolours instantly from the drafts (theme switch + palette + region edits) and outlines the located region's real elements.
+  - **Two-way region locator** — *editor → preview*: hovering a region header or any slot control outlines the affected elements; *preview → editor*: an **Identify in preview** toggle maps a hovered preview element back to its region (nearest matching ancestor), highlights it, and a click expands and scrolls its control into view.
+  - **Named regions with live swatches** — each region header shows a swatch per slot (its override, or the theme's token-default hint), plus an "N overridden" count.
+  - **Sticky `Theme → Region → Slot` context bar** that names the editing target and prints the affected CSS selector / token variable.
+  - **Copy colours from another theme** — pick a source theme and optionally include page regions.
+- **`server/themeColors.ts`** — `copyThemePalette()` copies a theme onto another: the target ends up with the source theme's effective token colours (storing an override only where it differs from the target's own default, deleting rows that would equal it) and, on request, the source's region-slot rules; audited as `content.theme_color.copied`.
+- **`server/routers.ts`** — new `adminOperations.themeColors.copyFromTheme` endpoint (`adminProcedure`, reason required).
+- **Tests** — new `rootSelector` case in `client/src/lib/theme-color-tokens.test.ts`, and a "Stage 3" block in `client/src/theme-colors.contract.test.ts` (live preview reusing the engine, two-way locator, live swatches + context bar, audited copy-from-theme).
+- Verification: `pnpm check`, `pnpm test` (2,475 passed, 43 skipped), and `pnpm build` pass.
+
 ## 2026-12-06 (main) — Theme Colors (Stage 2): per-region colour rules
 
 - **Ask** — Stage 2 of the Theme Colors roadmap: extend the engine and editor from whole-theme palette tokens to **named page regions**, so the admin can recolour each part of the customer portal (header, sidebar/rail, workspace menu, hero panels, cards, metric tiles, tables, forms, buttons, badges, banners) per theme, with a per-slot **Restore** — still with zero colour bleed between themes.

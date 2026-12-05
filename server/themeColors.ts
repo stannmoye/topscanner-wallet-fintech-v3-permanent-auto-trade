@@ -20,6 +20,7 @@ import {
   isArbitradeThemeId,
   isThemeColorTokenKey,
   normalizeThemeColorValue,
+  THEME_COLOR_TOKENS,
   themeColorDefault,
   type ThemeColorOverrideRule,
   type ThemeColorScopeType,
@@ -277,4 +278,77 @@ export async function resetThemeColors(actorUserId: number, input: { theme: unkn
   await db.delete(v5ThemeColorOverrides).where(eq(v5ThemeColorOverrides.theme, input.theme));
   await recordAudit(actorUserId, "content.theme_color.reset_theme", input.theme, input.reason, { theme: input.theme, removed: existing.length });
   return { success: true, removed: existing.length };
+}
+
+export interface CopyThemePaletteInput {
+  fromTheme: unknown;
+  toTheme: unknown;
+  includeRegions?: boolean;
+  reason: string;
+}
+
+/**
+ * Copy one theme's colours onto another theme. For every token the target theme
+ * ends up with the SOURCE theme's effective colour — an override is stored only
+ * where that differs from the target's own shipped default, and any target row
+ * that would equal the target default is removed. Optionally copies the source
+ * theme's region-slot rules too. One audited action.
+ */
+export async function copyThemePalette(actorUserId: number, input: CopyThemePaletteInput): Promise<{ copied: number; removed: number }> {
+  if (!isArbitradeThemeId(input.fromTheme)) throw new TRPCError({ code: "BAD_REQUEST", message: "Choose a recognised source theme." });
+  if (!isArbitradeThemeId(input.toTheme)) throw new TRPCError({ code: "BAD_REQUEST", message: "Choose a recognised target theme." });
+  if (input.fromTheme === input.toTheme) throw new TRPCError({ code: "BAD_REQUEST", message: "Choose two different themes to copy between." });
+  const includeRegions = input.includeRegions === true;
+
+  const db = await requireDb();
+  const sourceRows = await db.select().from(v5ThemeColorOverrides).where(eq(v5ThemeColorOverrides.theme, input.fromTheme));
+  const sourceTokenByKey = new Map<string, string>();
+  const sourceRegionByKey = new Map<string, string>();
+  for (const row of sourceRows) {
+    if (row.scopeType === "token") sourceTokenByKey.set(row.tokenKey ?? "", row.colorValue);
+    else sourceRegionByKey.set(`${row.regionKey ?? ""}:${row.slot ?? ""}`, row.colorValue);
+  }
+
+  let copied = 0;
+  let removed = 0;
+
+  // Tokens: the target must show the source theme's effective colour.
+  for (const token of THEME_COLOR_TOKENS) {
+    const sourceEffective = normalizeThemeColorValue(sourceTokenByKey.get(token.key) ?? themeColorDefault(input.fromTheme, token.key));
+    const targetDefault = normalizeThemeColorValue(themeColorDefault(input.toTheme, token.key));
+    const existing = await findOverride(db, input.toTheme, "token", token.key, "", "");
+    if (!sourceEffective || (targetDefault && targetDefault === sourceEffective)) {
+      if (existing) {
+        await deleteOverrideRows(db, input.toTheme, "token", token.key, "", "");
+        removed += 1;
+      }
+      continue;
+    }
+    if (existing) {
+      await db.update(v5ThemeColorOverrides).set({ colorValue: sourceEffective, enabled: true, updatedBy: actorUserId }).where(eq(v5ThemeColorOverrides.id, existing.id));
+    } else {
+      await db.insert(v5ThemeColorOverrides).values({ theme: input.toTheme, scopeType: "token", tokenKey: token.key, regionKey: "", slot: "", colorValue: sourceEffective, enabled: true, createdBy: actorUserId, updatedBy: actorUserId });
+    }
+    copied += 1;
+  }
+
+  // Region slots: copied only on request, and only when the target region exists.
+  if (includeRegions) {
+    for (const [key, colorValue] of sourceRegionByKey) {
+      const [regionKey, slot] = key.split(":");
+      if (!isThemeColorRegionId(regionKey) || !regionExposesSlot(regionKey, slot)) continue;
+      const color = normalizeThemeColorValue(colorValue);
+      if (!color) continue;
+      const existing = await findOverride(db, input.toTheme, "region", "", regionKey, slot);
+      if (existing) {
+        await db.update(v5ThemeColorOverrides).set({ colorValue: color, enabled: true, updatedBy: actorUserId }).where(eq(v5ThemeColorOverrides.id, existing.id));
+      } else {
+        await db.insert(v5ThemeColorOverrides).values({ theme: input.toTheme, scopeType: "region", tokenKey: "", regionKey, slot, colorValue: color, enabled: true, createdBy: actorUserId, updatedBy: actorUserId });
+      }
+      copied += 1;
+    }
+  }
+
+  await recordAudit(actorUserId, "content.theme_color.copied", `${input.fromTheme}->${input.toTheme}`, input.reason, { fromTheme: input.fromTheme, toTheme: input.toTheme, includeRegions, copied, removed });
+  return { copied, removed };
 }
