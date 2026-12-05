@@ -9,13 +9,14 @@
 //     preview what a rule affects, revert to the original copy and review the
 //     page's change history.
 //   * AdminEditCustomerData — find a customer by email and edit the records the
-//     platform stores for them. Delivered in a later stage; the Customer UI menu
-//     is live now.
+//     platform stores for them (profile, account controls and preferences), one
+//     field at a time, audited. Money is never edited here.
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, Database, History, PenLine, RotateCcw, Search, ShieldCheck, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Database, History, PenLine, RotateCcw, Save, Search, ShieldCheck, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { CUSTOMER_UI_PAGE_GROUPS, customerUiPageLabel } from "@shared/customer-ui-pages";
+import { GROUP_LABELS, type CustomerDataGroup } from "@shared/customer-data-fields";
 import {
   MAX_UI_OVERRIDE_TEXT_LENGTH,
   applyOverrideRules,
@@ -405,23 +406,220 @@ export function AdminEditCustomerUI() {
   );
 }
 
+type CustomerFieldView = {
+  key: string;
+  label: string;
+  group: CustomerDataGroup;
+  kind: "text" | "boolean" | "enum" | "stringList";
+  store: "profile" | "controls" | "preferences";
+  options?: string[];
+  sensitive: boolean;
+  help?: string;
+  value: string | boolean | string[];
+};
+
+/** One editable customer field: shows the current value and saves a change. */
+function CustomerFieldRow({
+  field,
+  version,
+  reasonValid,
+  saving,
+  onSave,
+}: {
+  field: CustomerFieldView;
+  version: string;
+  reasonValid: boolean;
+  saving: boolean;
+  onSave: (value: string | boolean, confirm: boolean) => void;
+}) {
+  const initialText = Array.isArray(field.value) ? field.value.join(", ") : String(field.value ?? "");
+  const [text, setText] = useState(initialText);
+  const [flag, setFlag] = useState(Boolean(field.value));
+  const [confirmed, setConfirmed] = useState(false);
+
+  const save = () => onSave(field.kind === "boolean" ? flag : text, field.sensitive ? confirmed : true);
+
+  return (
+    <div className="customer-table-row">
+      <span>
+        <strong>{field.label}</strong>
+        {field.help && <small>{field.help}</small>}
+      </span>
+      <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
+        {field.kind === "boolean" ? (
+          <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <input type="checkbox" checked={flag} onChange={(event) => setFlag(event.target.checked)} />
+            <span>{flag ? "Yes" : "No"}</span>
+          </label>
+        ) : field.kind === "enum" ? (
+          <select value={text} onChange={(event) => setText(event.target.value)}>
+            <option value="">—</option>
+            {(field.options ?? []).map((option) => <option key={option} value={option}>{option}</option>)}
+          </select>
+        ) : (
+          <input
+            value={text}
+            placeholder={field.kind === "stringList" ? "Comma-separated" : ""}
+            onChange={(event) => setText(event.target.value)}
+            style={{ minWidth: 220 }}
+          />
+        )}
+        {field.sensitive && (
+          <label style={{ display: "flex", alignItems: "center", gap: 6 }} title="Sensitive change">
+            <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
+            <AlertTriangle size={13} />
+            <span>Confirm</span>
+          </label>
+        )}
+        <button
+          type="button"
+          disabled={saving || !reasonValid || (field.sensitive && !confirmed)}
+          title={!reasonValid ? "Enter an administrator reason above first" : "Save this field"}
+          onClick={save}
+          data-version={version}
+        >
+          <Save size={14} /> Save
+        </button>
+      </span>
+    </div>
+  );
+}
+
 export function AdminEditCustomerData() {
+  const [emailInput, setEmailInput] = useState("");
+  const [submittedEmail, setSubmittedEmail] = useState("");
+  const [reason, setReason] = useState("");
+  const [notice, setNotice] = useState<Notice>(null);
+
+  const directory = trpc.adminOperations.customers.useQuery();
+  const record = trpc.adminOperations.customerData.get.useQuery(
+    { email: submittedEmail },
+    { enabled: submittedEmail.length > 0 },
+  );
+  const updateField = trpc.adminOperations.customerData.updateField.useMutation({
+    onSuccess: (result) => {
+      void record.refetch();
+      setNotice({ kind: "success", text: `Saved. The customer sees the new value on their next render. (${result.value === "" || (Array.isArray(result.value) && result.value.length === 0) ? "value cleared" : "updated"})` });
+    },
+    onError: (error) => setNotice({ kind: "error", text: error.message }),
+  });
+
+  const reasonValid = reason.trim().length >= 5;
+
+  const submitLookup = () => {
+    const email = emailInput.trim().toLowerCase();
+    if (!email) return;
+    setNotice(null);
+    setSubmittedEmail(email);
+  };
+
+  const data = record.data;
+  const groups: CustomerDataGroup[] = ["profile", "controls", "preferences"];
+  const fieldsByGroup = useMemo(() => {
+    const map = new Map<CustomerDataGroup, CustomerFieldView[]>();
+    for (const field of (data?.fields ?? []) as CustomerFieldView[]) {
+      const list = map.get(field.group) ?? [];
+      list.push(field);
+      map.set(field.group, list);
+    }
+    return map;
+  }, [data]);
+
   return (
     <div className="arb-page portal-page">
       <div className="portal-page-top">
         <div>
           <div className="eyebrow">Edit Content · Customer Database</div>
-          <h1>Edit each customer's stored details</h1>
-          <p>Select a customer by email and edit the records the platform stores for them. This console is delivered in stages; Customer UI editing is live now.</p>
+          <h1>Edit a customer's stored details</h1>
+          <p>Find a customer by e-mail, then change any field below. Every change is validated, saved against a recorded reason and audited with the old and new value. Balances and money are never edited here — those stay on the audited ledger.</p>
         </div>
       </div>
+
+      {notice && (
+        <div className={notice.kind === "error" ? "auth-error" : "test-notice"} role={notice.kind === "error" ? "alert" : "status"}>
+          <ShieldCheck size={14} /><span>{notice.text}</span>
+        </div>
+      )}
+
       <div className="settings-card">
-        <div className="eyebrow">Next stage</div>
-        <h2><Database size={16} /> Find by email, edit field by field</h2>
-        <p>The next stage adds a find-by-email picker and a field-by-field editor for the safe customer record set — profile, contact and preference fields — with each change saved against a recorded reason and an audit entry, so the whole customer database can be edited from here.</p>
-        <p>Money is never edited directly from this surface. Balances and ledger amounts stay on the audited credit and debit paths so every movement remains reconciled.</p>
-        <div className="admin-note"><Check size={14} /><span>Nothing here is wired to customer money; the Customer UI editor above is active today.</span></div>
+        <div className="eyebrow">Find the customer</div>
+        <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
+          <label style={{ flex: "1 1 260px" }}>
+            Customer e-mail
+            <input
+              list="customer-email-options"
+              value={emailInput}
+              placeholder="customer@example.com"
+              onChange={(event) => setEmailInput(event.target.value)}
+              onKeyDown={(event) => { if (event.key === "Enter") submitLookup(); }}
+            />
+          </label>
+          <button className="primary-button" type="button" onClick={submitLookup} disabled={!emailInput.trim() || record.isFetching}>
+            <Search size={14} /> {record.isFetching ? "Searching…" : "Find customer"}
+          </button>
+        </div>
+        <datalist id="customer-email-options">
+          {(directory.data ?? []).slice(0, 500).map((customer) => <option key={customer.id} value={customer.email} />)}
+        </datalist>
+        <label style={{ marginTop: 8 }}>
+          Administrator reason (required, 5–500 characters) — applies to every save below
+          <textarea
+            value={reason}
+            maxLength={500}
+            rows={2}
+            placeholder="Explain why these customer records are changing."
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </label>
+      </div>
+
+      {submittedEmail && record.isLoading && <div className="settings-card" role="status">Loading the customer's records…</div>}
+      {submittedEmail && record.isError && <div className="settings-card auth-error" role="alert">The customer's records could not be loaded. {record.error.message}</div>}
+      {submittedEmail && !record.isLoading && !record.isError && data === null && (
+        <div className="settings-card empty-records">No customer exists with the e-mail “{submittedEmail}”.</div>
+      )}
+
+      {data && (
+        <div className="settings-card">
+          <div className="eyebrow">Editing customer</div>
+          <h2><Database size={16} /> {data.customer.name || data.customer.email}</h2>
+          <p>{data.customer.email}{data.customer.createdAt ? ` · joined ${new Date(data.customer.createdAt).toLocaleDateString()}` : ""}</p>
+          {groups.map((group) => (
+            <section key={group} aria-label={GROUP_LABELS[group]} style={{ marginTop: 12 }}>
+              <div className="eyebrow">{GROUP_LABELS[group]}</div>
+              {(fieldsByGroup.get(group) ?? []).length === 0 ? (
+                <div className="empty-records">No editable fields in this group.</div>
+              ) : (
+                (fieldsByGroup.get(group) ?? []).map((field) => (
+                  <CustomerFieldRow
+                    key={`${field.key}:${data.versions[field.store]}`}
+                    field={field}
+                    version={data.versions[field.store]}
+                    reasonValid={reasonValid}
+                    saving={updateField.isPending}
+                    onSave={(value, confirm) => updateField.mutate({
+                      email: data.customer.email,
+                      field: field.key,
+                      value,
+                      reason: reason.trim(),
+                      expectedVersion: data.versions[field.store],
+                      confirm,
+                    })}
+                  />
+                ))
+              )}
+            </section>
+          ))}
+        </div>
+      )}
+
+      <div className="settings-card">
+        <div className="eyebrow">About this menu</div>
+        <h2><Check size={16} /> Safe records only, audited</h2>
+        <p>This editor covers the customer's profile, account controls and preferences. Every save is recorded with the acting administrator, the old and new value, and your reason.</p>
+        <p>Money is never edited directly from this surface. Balances and ledger amounts stay on the audited credit and debit paths so every movement remains reconciled. Broader record coverage continues under the same rails in a later stage.</p>
       </div>
     </div>
   );
 }
+

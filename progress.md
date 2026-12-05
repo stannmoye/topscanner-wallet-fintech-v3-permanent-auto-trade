@@ -1,3 +1,14 @@
+## 2026-12-05 (main) — Edit Content (Stage 3): edit each customer's stored details by e-mail
+
+- **Ask** — continue the Edit Content roadmap. Stage 3 was defined as: the "Customer Database" menu finds a customer by e-mail and edits the *safe* record set — profile, account controls and preferences — field by field, each change validated and audited with old → new, and money kept strictly off this surface.
+- **`shared/customer-data-fields.ts`** (new) — the single allow-list of editable fields and their store (profile/controls/preferences), labels and validation. Kinds: text, boolean, enum and string-list. `normalizeCustomerDataFieldValue()` is fail-closed (trims, length-checks, enum-membership-checks, parses/dedupes lists). Money and ledger fields are deliberately absent.
+- **`server/customerData.ts`** (new) — `findCustomerDataByEmail()` returns the customer's safe records with a per-store optimistic-concurrency token (`versions`), and `updateCustomerDataField()` validates the field, requires confirmation for sensitive fields, checks `expectedVersion` (CONFLICT on drift), applies the change through the existing typed db helpers, and writes an old → new `customer_record` audit row into `v5_audit_events`.
+- **`server/routers.ts`** — `adminOperations.customerData.get` (find by e-mail) and `adminOperations.customerData.updateField` (one audited field change), both `adminProcedure`.
+- **`client/src/components/AdminEditContent.tsx`** — `AdminEditCustomerData` is now a real editor: find a customer by e-mail (with a directory datalist), a shared administrator reason, and every safe field grouped by Profile / Account controls / Preferences with a per-field Save. Sensitive fields (account status) need an explicit confirm; each save round-trips the version token.
+- **Tests** — `client/src/lib/customer-data-fields.test.ts` (allow-list, validation, money is never exposed) and a new Stage 3 block in `client/src/edit-content.contract.test.ts`.
+- No new table: Stage 3 edits the existing `customer_personal_details`, `customer_controls` and `customer_wallet_preferences` records.
+- Verification: `pnpm check`, `pnpm test` (2,426 passed, 43 skipped), and `pnpm build` pass.
+
 ## 2026-12-05 (main) — Edit Content (Stage 2): exact-string catalogue, preview, revert & per-page history
 
 - **Ask** — continue the Edit Content roadmap. Stage 2 was defined as: the customer portal reports the distinct strings each page renders (bounded, de-identified) so the admin editor can target an *exact* string instead of guessing; preview which strings a rule affects before submitting; add "revert to original", bulk enable/disable and a per-page change history.

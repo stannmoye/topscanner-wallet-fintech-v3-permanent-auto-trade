@@ -76,6 +76,7 @@ import * as privacyService from "./privacy";
 import * as publishingService from "./publishing";
 import * as customerUiOverridesService from "./customerUiOverrides";
 import * as customerUiStringsService from "./customerUiStrings";
+import * as customerDataService from "./customerData";
 import type { ContentCollectionKey, SaveContentPageInput } from "@shared/publishing";
 import { adminRestoreDevice, blockDevice, getDeviceOversightSummary, listBlockedDevicesForAdmin, listDeviceEvents, listDevicesForAdmin, listTrustedDevices, renameDevice } from "./trusted-devices";
 import { localIdentityService } from "./_core/localIdentityService";
@@ -2025,6 +2026,20 @@ export const appRouter = router({
     sendTestEmail: adminProcedure.input(z.object({ userId: z.number().int().positive().optional() }).optional()).mutation(({ ctx, input }) => sendEmailTest(input?.userId || ctx.user.id)),
     sendCustomerEmail: adminProcedure.input(z.object({ userId: z.number().int().positive(), subject: z.string().trim().min(3).max(160), body: z.string().trim().min(1).max(8000) })).mutation(({ ctx, input }) => enqueueAdminMessage(input.userId, input.subject, input.body, `admin:${ctx.user.id}:${Date.now()}:${input.userId}`)),
     customers: adminProcedure.query(() => listAdminCustomers()),
+    // Edit Content → Customer Database: find a customer by e-mail and edit the
+    // safe record set (profile, controls, preferences), one field at a time.
+    customerData: router({
+      get: adminProcedure.input(z.object({ email: z.string().trim().email().max(320) }).strict())
+        .query(({ input }) => customerDataService.findCustomerDataByEmail(input.email)),
+      updateField: adminProcedure.input(z.object({
+        email: z.string().trim().email().max(320),
+        field: z.string().trim().min(1).max(80),
+        value: z.union([z.string().max(4000), z.boolean(), z.array(z.string().max(200)).max(100)]),
+        reason: z.string().trim().min(5).max(500),
+        expectedVersion: z.string().max(40).optional(),
+        confirm: z.boolean().optional(),
+      }).strict()).mutation(({ ctx, input }) => customerDataService.updateCustomerDataField(ctx.user.id, input)),
+    }),
     resetOpportunityUsage: adminProcedure.input(z.discriminatedUnion("scope", [
       z.object({ scope: z.literal("customer"), customerId: z.number().int().positive(), reason: z.string().trim().min(8).max(500), operationId: z.string().uuid() }).strict(),
       z.object({ scope: z.literal("all"), confirmAllCustomers: z.literal(true), reason: z.string().trim().min(8).max(500), operationId: z.string().uuid() }).strict(),

@@ -80,3 +80,37 @@ describe("Edit Content Stage 2 — exact-string catalogue", () => {
     expect(component).toContain("Revert to original");
   });
 });
+
+describe("Edit Content Stage 3 — Customer Database", () => {
+  it("ships a field-allowlisted, audited customer-data service", () => {
+    const service = readFileSync(new URL("../../server/customerData.ts", import.meta.url), "utf8");
+    expect(service).toContain("findCustomerDataByEmail");
+    expect(service).toContain("updateCustomerDataField");
+    expect(service).toContain("customer_record");
+    expect(service).toContain("normalizeCustomerDataFieldValue");
+    expect(service).toContain("expectedVersion");
+  });
+
+  it("shares one field contract with the editor", () => {
+    const fields = readFileSync(new URL("../../shared/customer-data-fields.ts", import.meta.url), "utf8");
+    expect(fields).toContain("CUSTOMER_DATA_FIELDS");
+    expect(fields).toContain("normalizeCustomerDataFieldValue");
+    // Money must never be an editable customer-data field.
+    const fieldKeys = [...fields.matchAll(/key: "([a-zA-Z.]+)"/g)].map((match) => match[1]).join(" ");
+    expect(fieldKeys.length).toBeGreaterThan(0);
+    expect(fieldKeys).not.toMatch(/balance|ledger|amount|minor/i);
+  });
+
+  it("registers the find-by-email and update-field endpoints", () => {
+    const routers = readFileSync(new URL("../../server/routers.ts", import.meta.url), "utf8");
+    expect(routers).toContain("customerData: router(");
+    expect(routers).toContain("customerDataService.findCustomerDataByEmail");
+    expect(routers).toContain("customerDataService.updateCustomerDataField");
+  });
+
+  it("wires the find-by-email editor in the admin console", () => {
+    expect(component).toContain("customerData.get.useQuery");
+    expect(component).toContain("customerData.updateField.useMutation");
+    expect(component).toContain("Find customer");
+  });
+});
