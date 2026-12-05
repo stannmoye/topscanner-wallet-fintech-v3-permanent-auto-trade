@@ -74,6 +74,7 @@ import { invalidateUserSessions } from "./authSessions";
 import { getLocalSessionFromRequest, createLocalSession, passwordHash, verifyPassword } from "./_core/localAuth";
 import * as privacyService from "./privacy";
 import * as publishingService from "./publishing";
+import * as customerUiOverridesService from "./customerUiOverrides";
 import type { ContentCollectionKey, SaveContentPageInput } from "@shared/publishing";
 import { adminRestoreDevice, blockDevice, getDeviceOversightSummary, listBlockedDevicesForAdmin, listDeviceEvents, listDevicesForAdmin, listTrustedDevices, renameDevice } from "./trusted-devices";
 import { localIdentityService } from "./_core/localIdentityService";
@@ -1136,6 +1137,13 @@ export const appRouter = router({
     personalDetails: protectedProcedure.query(({ ctx }) => getCustomerPersonalDetails(ctx.user.id)),
     updatePersonalDetails: protectedProcedure.input(z.object({ firstName: z.string().trim().max(80).optional(), lastName: z.string().trim().max(80).optional(), gender: z.enum(["Male", "Female", "Other", "Prefer not to say"]).optional(), country: z.string().trim().max(80).optional(), state: z.string().trim().max(120).optional(), address: z.string().trim().max(255).optional(), telephone: z.string().trim().max(40).optional() })).mutation(({ ctx, input }) => updateCustomerPersonalDetails(ctx.user.id, input)),
     soundSettings: protectedProcedure.query(async () => { const raw = await getAppSetting("sound.settings"); try { return JSON.parse(raw || "{}"); } catch { return {}; } }),
+    // Administrator-authored customer UI copy overrides. The customer workspace
+    // fetches the enabled rules and applies them to the live DOM so an
+    // administrator can edit existing customer copy without a redeploy.
+    uiOverrides: protectedProcedure.query(({ ctx }) => {
+      if (ctx.user.role !== "user") throw new TRPCError({ code: "FORBIDDEN", message: "Customer UI overrides are only read by the customer workspace." });
+      return customerUiOverridesService.listEnabledCustomerUiOverrides();
+    }),
     transactionConsole: protectedProcedure.query(({ ctx }) => listTransactionConsoleEvents(ctx.user.id, ctx.req)),
     transactionConsolePulse: protectedProcedure.mutation(({ ctx }) => recordTransactionConsolePulse(ctx.user.id, ctx.req)),
     // Session primer: the first page of every investment-desk catalogue in one
@@ -1491,6 +1499,30 @@ export const appRouter = router({
   }),
 
   adminOperations: router({
+    // "Edit Content → Customer UI": administrator-authored search/replace rules
+    // applied to the live customer DOM. Every write is audited with a reason.
+    uiContent: router({
+      list: adminProcedure.query(() => customerUiOverridesService.listAdminUiOverrides()),
+      save: adminProcedure.input(z.object({
+        id: z.number().int().positive().optional(),
+        scopeType: z.enum(["section", "global"]),
+        section: z.string().trim().max(64).nullable().optional(),
+        searchText: z.string().min(1).max(400),
+        replaceText: z.string().max(400),
+        matchMode: z.enum(["contains", "exact"]),
+        enabled: z.boolean().optional(),
+        reason: z.string().trim().min(5).max(500),
+      }).strict()).mutation(({ ctx, input }) => customerUiOverridesService.saveUiOverride(ctx.user.id, input)),
+      remove: adminProcedure.input(z.object({
+        id: z.number().int().positive(),
+        reason: z.string().trim().min(5).max(500),
+      }).strict()).mutation(({ ctx, input }) => customerUiOverridesService.deleteUiOverride(ctx.user.id, input.id, input.reason)),
+      setEnabled: adminProcedure.input(z.object({
+        id: z.number().int().positive(),
+        enabled: z.boolean(),
+        reason: z.string().trim().min(5).max(500),
+      }).strict()).mutation(({ ctx, input }) => customerUiOverridesService.setUiOverrideEnabled(ctx.user.id, input.id, input.enabled, input.reason)),
+    }),
     workerHealth: adminProcedure.query(() => getWorkerHealthSummary()),
     deviceOversightSummary: adminProcedure.query(() => getDeviceOversightSummary()),
     blockedDevices: adminProcedure.query(() => listBlockedDevicesForAdmin()),

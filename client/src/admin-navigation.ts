@@ -11,6 +11,7 @@ import {
   Clock3,
   Coins,
   Cpu,
+  Database,
   Inbox,
   FileCheck2,
   FileClock,
@@ -32,6 +33,7 @@ import {
   Newspaper,
   PackageCheck,
   Palette,
+  PenLine,
   PlugZap,
   ReceiptText,
   Scale,
@@ -273,6 +275,17 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Publication history", detail: "Each published notice with the date it replaced the previous one" },
     ]},
     { id: "publish-privacy-requests", target: "publishPrivacyRequests", label: "Privacy Requests", detail: "Review customer privacy rights requests, update their status and keep the recorded history", icon: Inbox },
+  ]},
+  { id: "edit-content", label: "Edit Content", detail: "Where every customer-facing page and every customer's stored database details are edited", items: [
+    { id: "edit-customer-ui", target: "editCustomerUI", label: "Customer UI", detail: "Choose any customer page as a sub-menu, find a word or phrase and replace it across the live customer interface", icon: PenLine, children: [
+      { label: "Choose a page", detail: "Every customer menu appears as a sub-menu named with its menu title" },
+      { label: "Find & replace", detail: "Search for the text, type the replacement and submit to update the customer UI" },
+      { label: "Active rules", detail: "Review, disable, re-enable or remove the stored replacement rules" },
+    ]},
+    { id: "edit-customer-data", target: "editCustomerData", label: "Customer Database", detail: "Select a customer by email and edit the records the platform stores for that customer", icon: Database, children: [
+      { label: "Find by email", detail: "Pick the customer whose stored records you want to edit" },
+      { label: "Edit records", detail: "Change safe account records field by field, each with a recorded reason" },
+    ]},
   ]},
   { id: "bonuses", label: "Bonus & Promo Codes", detail: "Mint universal or single-use promo codes, credit or percentage rewards, bulk batches and the customer banner", items: [
     { id: "bonus-programme", target: "bonuses", label: "Bonus Programme", detail: "Design, schedule and publish bonus codes with expiry, budgets and the customer banner policy", icon: Gift, children: [

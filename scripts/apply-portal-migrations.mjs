@@ -90,6 +90,9 @@ const migrationFiles = [
   // deposit addresses, the derivation counters, the detected-deposit queue and
   // the append-only audit trail. Idempotent/additive, safe to replay.
   "0142_crypto_deposits.sql",
+  // Administrator "Edit Content → Customer UI" search/replace rules applied to
+  // the live customer portal DOM. Idempotent/additive, safe to replay.
+  "0144_customer_ui_overrides.sql",
   // 0101/0102 are canonical Drizzle-journal migrations. They must not be
   // replayed by this legacy portal tracker after guarded-main-migrate.
 ];
@@ -102,6 +105,7 @@ const targetTables = [
   "privacy_policy_versions", "privacy_requests", "privacy_request_events", "privacy_audit_events",
   "content_pages", "content_page_versions", "content_audit_events",
   "crypto_deposit_addresses", "crypto_deposit_derivation_counters", "crypto_deposits", "crypto_deposit_audit_events",
+  "customer_ui_overrides",
 ];
 const baselineReviewed = process.argv.includes("--baseline-reviewed");
 let url;

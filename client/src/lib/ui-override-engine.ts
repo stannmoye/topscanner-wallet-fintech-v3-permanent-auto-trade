@@ -1,0 +1,180 @@
+/**
+ * Customer UI override engine.
+ *
+ * The administrator "Edit Content → Customer UI" console stores search/replace
+ * rules; this module applies them to the live customer DOM at runtime so an
+ * administrator can edit existing customer copy without touching every
+ * component. It mirrors the proven approach of the DOM auto-translator
+ * (client/src/i18n/dom-translator.ts): walk text nodes and a small set of
+ * human-readable attributes, and keep a MutationObserver so newly rendered
+ * content is handled as the single-page app re-renders.
+ *
+ * Each node remembers the English source it was overridden from, so removing or
+ * disabling a rule restores the original copy exactly, and React overwriting a
+ * node with fresh English is detected and re-processed instead of looping.
+ */
+
+import { applyOverrideRules, ruleAppliesToSection, type CustomerUiOverrideRule } from "@shared/customer-ui-overrides";
+import { readPortalRoute } from "./portal-route";
+
+/** Elements whose text content must never be overridden (machine/code values). */
+const SKIP_TAGS = new Set([
+  "SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "CODE", "PRE",
+  "SVG", "CANVAS", "IFRAME", "TEMPLATE", "OPTION", "SELECT",
+]);
+
+/** Human-readable attributes an override may rewrite, matching the translator. */
+const TRANSLATABLE_ATTRIBUTES = ["placeholder", "title", "aria-label", "alt"] as const;
+
+/** The customer workspace opens on the dashboard, which has no URL section param. */
+export const DEFAULT_CUSTOMER_SECTION = "dashboard";
+
+type TextRecord = { src: string; out: string };
+
+export type UiOverrideEngine = {
+  /** Replace the rule set and re-apply across the whole document. */
+  setRules: (rules: CustomerUiOverrideRule[]) => void;
+  /** Re-read the active section from the URL and re-apply (used after a rule poll). */
+  refresh: () => void;
+  /** Disconnect the observer and stop applying. */
+  destroy: () => void;
+};
+
+/** The customer section currently in the URL (dashboard when unset). */
+export function activeCustomerSection(): string {
+  return readPortalRoute().section || DEFAULT_CUSTOMER_SECTION;
+}
+
+function isSkippedElement(element: Element | null): boolean {
+  let current: Element | null = element;
+  while (current) {
+    if (SKIP_TAGS.has(current.tagName)) return true;
+    if (current.hasAttribute("data-no-override") || current.hasAttribute("data-no-translate")) return true;
+    current = current.parentElement;
+  }
+  return false;
+}
+
+function walkElements(root: Node, visit: (element: Element) => void): void {
+  if (root.nodeType === Node.ELEMENT_NODE && !isSkippedElement(root as Element)) visit(root as Element);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+  let node = walker.nextNode();
+  while (node) {
+    if (!isSkippedElement(node as Element)) visit(node as Element);
+    node = walker.nextNode();
+  }
+}
+
+export function createUiOverrideEngine(): UiOverrideEngine {
+  const textRecords = new WeakMap<Node, TextRecord>();
+  const attributeRecords = new WeakMap<Element, Map<string, TextRecord>>();
+  let allRules: CustomerUiOverrideRule[] = [];
+  let section = activeCustomerSection();
+  let active = computeActive(allRules, section);
+  let observer: MutationObserver | null = null;
+
+  function computeActive(rules: CustomerUiOverrideRule[], forSection: string): CustomerUiOverrideRule[] {
+    return rules.filter((rule) => rule.enabled && ruleAppliesToSection(rule, forSection));
+  }
+
+  function applyTextNode(node: Node): void {
+    if (isSkippedElement(node.parentElement)) return;
+    const current = node.nodeValue ?? "";
+    const record = textRecords.get(node);
+    // If React replaced this node's content, `current` is fresh English and must
+    // become the new source; otherwise reuse the remembered English original.
+    const src = record && current === record.out ? record.src : current;
+    const out = active.length ? applyOverrideRules(src, active) : src;
+    if (out !== current) node.nodeValue = out;
+    if (out === src) textRecords.delete(node);
+    else textRecords.set(node, { src, out });
+  }
+
+  function applyAttribute(element: Element, attribute: string): void {
+    if (!element.hasAttribute(attribute)) return;
+    const records = attributeRecords.get(element) ?? new Map<string, TextRecord>();
+    const record = records.get(attribute);
+    const current = element.getAttribute(attribute) ?? "";
+    const src = record && current === record.out ? record.src : current;
+    const out = active.length ? applyOverrideRules(src, active) : src;
+    if (out !== current) element.setAttribute(attribute, out);
+    if (out === src) records.delete(attribute);
+    else records.set(attribute, { src, out });
+    attributeRecords.set(element, records);
+  }
+
+  function applySubtree(root: Node): void {
+    if (!root) return;
+    if (root.nodeType === Node.TEXT_NODE) {
+      applyTextNode(root);
+      return;
+    }
+    walkElements(root, (element) => {
+      for (const attribute of TRANSLATABLE_ATTRIBUTES) applyAttribute(element, attribute);
+    });
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node) {
+      applyTextNode(node);
+      node = walker.nextNode();
+    }
+  }
+
+  function applyAll(): void {
+    if (typeof document === "undefined" || !document.body) return;
+    applySubtree(document.body);
+  }
+
+  function syncSection(): boolean {
+    const next = activeCustomerSection();
+    if (next === section) return false;
+    section = next;
+    active = computeActive(allRules, section);
+    applyAll();
+    return true;
+  }
+
+  function handleMutations(mutations: MutationRecord[]): void {
+    if (syncSection()) return;
+    if (!active.length) return;
+    for (const mutation of mutations) {
+      if (mutation.type === "characterData") {
+        if (mutation.target) applyTextNode(mutation.target);
+      } else if (mutation.type === "attributes") {
+        if (mutation.target instanceof Element && mutation.attributeName) applyAttribute(mutation.target, mutation.attributeName);
+      } else if (mutation.type === "childList") {
+        mutation.addedNodes.forEach((node) => applySubtree(node));
+      }
+    }
+  }
+
+  if (typeof document !== "undefined" && document.body) {
+    observer = new MutationObserver(handleMutations);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: [...TRANSLATABLE_ATTRIBUTES],
+    });
+    applyAll();
+  }
+
+  return {
+    setRules(rules: CustomerUiOverrideRule[]) {
+      allRules = Array.isArray(rules) ? rules : [];
+      section = activeCustomerSection();
+      active = computeActive(allRules, section);
+      applyAll();
+    },
+    refresh() {
+      section = activeCustomerSection();
+      active = computeActive(allRules, section);
+      applyAll();
+    },
+    destroy() {
+      observer?.disconnect();
+      observer = null;
+    },
+  };
+}

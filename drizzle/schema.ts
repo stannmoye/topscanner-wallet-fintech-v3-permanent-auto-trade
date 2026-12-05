@@ -2052,6 +2052,35 @@ export type ContentAuditEventRow = typeof contentAuditEvents.$inferSelect;
 export type InsertContentAuditEventRow = typeof contentAuditEvents.$inferInsert;
 
 /**
+ * Administrator "Edit Content → Customer UI" search/replace rules.
+ *
+ * Each rule names a piece of customer-facing copy to find on a rendered customer
+ * page and the text that replaces it. `scopeType` is `section` (the rule only
+ * applies while its customer page is open) or `global` (applies on every page).
+ * The customer portal applies enabled rules to the live DOM at runtime; this
+ * table is the durable, auditable store the admin console writes to.
+ */
+export const customerUiOverrides = mysqlTable("customer_ui_overrides", {
+  id: int("id").autoincrement().primaryKey(),
+  scopeType: mysqlEnum("scopeType", ["section", "global"]).notNull().default("section"),
+  /** Customer page id the rule is scoped to, or null for a global rule. */
+  section: varchar("section", { length: 64 }),
+  searchText: varchar("searchText", { length: 400 }).notNull(),
+  replaceText: varchar("replaceText", { length: 400 }).notNull(),
+  matchMode: mysqlEnum("matchMode", ["contains", "exact"]).notNull().default("contains"),
+  enabled: boolean("enabled").notNull().default(true),
+  createdBy: int("createdBy"),
+  updatedBy: int("updatedBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  scopeIdx: index("customer_ui_overrides_scope_idx").on(table.scopeType, table.section, table.enabled),
+}));
+
+export type CustomerUiOverrideRow = typeof customerUiOverrides.$inferSelect;
+export type InsertCustomerUiOverrideRow = typeof customerUiOverrides.$inferInsert;
+
+/**
  * Crypto deposits (BTC / ETH / USDT).
  *
  * `cryptoDepositAddresses` holds one permanent, non-expiring deposit address per
