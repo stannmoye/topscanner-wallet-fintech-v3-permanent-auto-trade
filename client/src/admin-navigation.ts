@@ -1,6 +1,5 @@
 import {
   Activity,
-  BadgeCheck,
   BookMarked,
   BookOpen,
   Building2,
@@ -250,33 +249,34 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Enable / Disable", detail: "Stop or resume future polling; stored tenders remain visible" },
     ]},
   ]},
-  { id: "verification-risk", label: "Verification & Risk", detail: "KYC, review, risk and session oversight", items: [
-    { id: "kyc-overview", target: "kycCenter", label: "KYC Overview", detail: "Stages, metrics, settings and review posture", icon: ShieldCheck },
-    { id: "verification-queue", target: "verificationOversight", label: "Verification Queue", detail: "Human decisions and verification status", icon: FileCheck2 },
-    { id: "customer-verification", target: "verificationOversight", label: "Customer Verification", detail: "Searchable customer verification directory", icon: BadgeCheck },
-    { id: "risk-watchlist", target: "riskWatchlist", label: "Risk Watchlist", detail: "Risk tiers, alerts and account state", icon: ShieldAlert },
-    { id: "alert-governance", target: "riskWatchlist", label: "Alert Governance", detail: "Review and govern risk signals", icon: Bell },
-    { id: "session-device-oversight", target: "riskWatchlist", label: "Session & Device Oversight", detail: "Review and revoke customer sessions", icon: ShieldAlert },
+  { id: "verification-risk", label: "Verification & Risk", detail: "KYC review, risk and access oversight", items: [
+    { id: "kyc-overview", target: "kycCenter", label: "KYC Overview", detail: "Stages, metrics, settings, the signed audit chain and review posture", icon: ShieldCheck },
+    { id: "verification-queue", target: "verificationOversight", label: "Verification Queue", detail: "Searchable customer verification directory with human decisions and status", icon: FileCheck2 },
+    { id: "risk-watchlist", target: "riskWatchlist", label: "Risk Watchlist", detail: "Risk tiers, governed alerts and customer sessions in one register", icon: ShieldAlert },
     { id: "device-oversight", target: "deviceOversight", label: "Device Oversight", detail: "All registered devices and the devices each customer has blocked", icon: ShieldAlert },
     { id: "sign-in-activity", target: "signInActivity", label: "Sign in Activity", detail: "Every customer and administrator sign-in for the last 30 days, cleared automatically as it ages out", icon: History, children: [
       { label: "Recent Sign-ins", detail: "Who signed in, from where and on which device, newest first" },
       { label: "30-day Window", detail: "Only the last 30 days are kept — older records are cleared automatically" },
     ]},
-    { id: "kyc-audit-trail", target: "kycCenter", label: "KYC Audit Trail", detail: "Signed KYC chain and minimized events", icon: FileText },
   ]},
-  { id: "communications", label: "Communications", detail: "Email operations and support work", items: [
-    { id: "email-activity-queue", target: "emailCenter", label: "Email Activity & Queue", detail: "Customer communications and queued actions", icon: Mail },
-    { id: "smtp-transport", target: "smtpCenter", label: "Email & SMTP Settings", detail: "Configure local mail, SendGrid, Amazon SES or another SMTP provider", icon: Mail },
-    { id: "compose-email", target: "smtpCenter", label: "Compose Email", detail: "Recipients, rich text and attachments", icon: Mail },
-    { id: "support-tickets", target: "suiteTickets", label: "Support Tickets", detail: "Canonical customer support queue", icon: TicketCheck },
-    { id: "customer-notifications", target: "notificationCenter", label: "Announcements & Notifications", detail: "Publish customer updates and review operational alerts", icon: Bell },
-    { id: "communication-settings", target: "communicationSettings", label: "Message Templates & WhatsApp", detail: "Configure WhatsApp contact, customer message copy and planned wallet-provider details", icon: MessageSquare },
+  { id: "email-smtp", label: "Email & SMTP", detail: "One server-side mail transport for every outbound email", items: [
+    { id: "smtp-transport", target: "smtpCenter", label: "Email & SMTP Settings", detail: "Configure and securely store the mail transport (local sendmail, local relay, SendGrid, Amazon SES or any SMTP host) with sender identity, the composer and a test send", icon: Mail },
+    { id: "email-activity-queue", target: "emailCenter", label: "Email Sending & Status", detail: "Transport readiness plus one-to-one email to a verified customer", icon: Mail },
+  ]},
+  { id: "support-tickets", label: "Support Tickets", detail: "The canonical customer support queue", items: [
+    { id: "support-tickets", target: "suiteTickets", label: "Support Tickets", detail: "Triage, reply to and resolve every customer support conversation", icon: TicketCheck },
+  ]},
+  { id: "notifications", label: "Notifications & Announcements", detail: "Publish customer updates and review operational alerts", items: [
+    { id: "customer-notifications", target: "notificationCenter", label: "Announcements & Notifications", detail: "Publish audience-targeted customer updates and review delivery, categories and alerts", icon: Bell },
+  ]},
+  { id: "messaging", label: "Messaging & Templates", detail: "Outside-channel contact and reusable customer message copy", items: [
+    { id: "communication-settings", target: "communicationSettings", label: "Message Templates & WhatsApp", detail: "Configure the WhatsApp support number, customer message copy and planned wallet-provider details", icon: MessageSquare },
   ]},
   { id: "platform-configuration", label: "Platform Configuration", detail: "Signup, security and shared preferences", items: [
     { id: "signup-onboarding", target: "signup", label: "Signup & Onboarding", detail: "Signup rules, gates and jurisdiction matrix", icon: Globe2 },
     { id: "security-policies", target: "policies", label: "Security Policies", detail: "KYC, withdrawals, 2FA and facial defaults", icon: ShieldCheck },
     { id: "general-settings", target: "settings", label: "General Settings", detail: "Shared operational settings", icon: Settings2 },
-    { id: "sound-notifications", target: "sound", label: "Sound & Notifications", detail: "Notification sound and preference controls", icon: Bell },
+    { id: "sound-notifications", target: "sound", label: "Alert Sounds", detail: "Choose the admin browser notification sound and its volume", icon: Bell },
     { id: "branding-identity", target: "branding", label: "Branding & Identity", detail: "Brand and identity presentation", icon: Settings2 },
     { id: "appearance-themes", target: "appearance", label: "Appearance & Themes", detail: "Default theme, previews and customer theme permissions", icon: Palette },
     { id: "promotional-banners", target: "promotionalBanners", label: "Promotional Banners", detail: "Rotating promotion banners shown in the customer rail, with rotation speed and up to 100 stored banners", icon: Sparkles, children: [
@@ -346,7 +346,10 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
 /** Groups shown in the right-side secondary navigation drawer. */
 export const adminSecondaryNavigationGroupIds = [
   "verification-risk",
-  "communications",
+  "email-smtp",
+  "support-tickets",
+  "notifications",
+  "messaging",
   "platform-configuration",
   "integrations",
   "governance-reports",

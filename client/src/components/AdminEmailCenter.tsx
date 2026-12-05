@@ -13,9 +13,9 @@ export function AdminEmailCenter() {
   const test = trpc.adminOperations.sendTestEmail.useMutation({ onSuccess: () => setMessage("Test message queued for delivery. Check the recipient inbox after SMTP processes the outbox."), onError: e => setMessage(e.message) });
   const selected = (customers.data || []).find((c: any) => c.id === userId);
   return <div className="portal-page arb-page">
-    <div className="portal-page-top"><div><div className="eyebrow">Outbound communication</div><h1>Email center</h1><p>One-to-one messages only. Bulk sending is not enabled.</p></div></div>
+    <div className="portal-page-top"><div><div className="eyebrow">Outbound communication</div><h1>Email sending &amp; status</h1><p>Check the shared mail transport and send a one-to-one message to a verified customer. Configure the transport under Email &amp; SMTP → SMTP Transport Settings.</p></div></div>
     <div className="settings-card"><div className="customer-panel-head"><div><div className="eyebrow">Transport status</div><h2>{status.data?.smtpConfigured ? "SMTP configured" : "SMTP not configured"}</h2></div><span className={status.data?.smtpConfigured ? "admin-live-chip" : "status-pill warning"}>{status.data?.smtpConfigured ? "Ready" : "Disabled"}</span></div>
-      <p className="settings-copy">SMTP credentials are server-only environment secrets; they are never stored in admin settings or returned to the browser. No email is sent while the transport is disabled.</p>
+      <p className="settings-copy">The mail transport is configured once under Email &amp; SMTP → SMTP Transport Settings. Credentials are stored server-side, encrypted, and are never returned to the browser. No email is sent while the transport is disabled.</p>
       <p className="settings-copy">Daily digest: {status.data?.dailyDigestSchedule ? `${status.data.dailyDigestSchedule.time} · ${status.data.dailyDigestSchedule.timezone}` : "not configured (set EMAIL_DAILY_DIGEST_TIME and EMAIL_DAILY_DIGEST_TIMEZONE on the host)"}.</p>
       <button type="button" className="secondary-button" onClick={() => test.mutate({})} disabled={test.isPending || !status.data?.smtpConfigured}>{test.isPending ? "Queuing…" : "Send test to admin inbox"}</button>
     </div>

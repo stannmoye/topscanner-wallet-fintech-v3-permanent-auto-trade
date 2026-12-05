@@ -70,14 +70,32 @@ describe("Trading administrator navigation", () => {
     expect(group("trade-settings")?.items.find((item) => item.id === "trade-capital-funding")?.detail).toMatch(/unavailable; read-only/i);
   });
 
-  it("moves the five requested administrative sections and all their submenu entries to the right drawer", () => {
+  it("gives each right-drawer function its own dedicated menu and keeps every submenu entry there", () => {
     expect(adminSecondaryNavigationGroups.map((item) => item.id)).toEqual([...adminSecondaryNavigationGroupIds]);
     expect(adminSecondaryNavigationGroups.map((item) => item.label)).toEqual([
-      "Verification & Risk", "Communications", "Platform Configuration", "Integrations", "Governance & Reports",
+      "Verification & Risk",
+      "Email & SMTP",
+      "Support Tickets",
+      "Notifications & Announcements",
+      "Messaging & Templates",
+      "Platform Configuration",
+      "Integrations",
+      "Governance & Reports",
     ]);
     expect(adminPrimaryNavigationGroups.some((item) => adminSecondaryNavigationGroupIds.includes(item.id as typeof adminSecondaryNavigationGroupIds[number]))).toBe(false);
     expect(adminSecondaryNavigationGroups.flatMap((group) => group.items).map((item) => item.label)).toContain("Support Tickets");
     expect(adminSecondaryNavigationGroups.flatMap((group) => group.items).map((item) => item.label)).toContain("Reports & Exports");
+  });
+
+  it("keeps one owner per right-drawer target so no two menus offer the same screen", () => {
+    const secondaryItems = adminSecondaryNavigationGroups.flatMap((group) => group.items);
+    const targetCounts = new Map<string, number>();
+    for (const item of secondaryItems) targetCounts.set(item.target, (targetCounts.get(item.target) ?? 0) + 1);
+    for (const [target, count] of targetCounts) {
+      expect(count, `${target} must have exactly one right-drawer menu`).toBe(1);
+    }
+    const ids = secondaryItems.map((item) => item.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it("exposes the API key manager under Tender Bid and keeps provider health under Integrations", () => {

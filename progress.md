@@ -1,3 +1,21 @@
+## 2026-12-06 (main) — Admin right drawer (Stage 1): one dedicated menu per function, duplicates removed
+
+- **Ask** — finish the right-side **Admin Menus** drawer: separate it so every function has its own dedicated menu, remove conflicting/duplicate entries that offer the same screen (within the drawer and versus the left menu), and make **support tickets, notifications, SMTP and email settings** easy to understand. Ship stage-by-stage and push every stage to `main`.
+- **`client/src/admin-navigation.ts`** — the single catch-all **Communications** group is split into four dedicated right-drawer menus and the duplicate rows are deleted:
+  - **Verification & Risk** — removed four rows that pointed at screens already owned in the same group (`customer-verification`≡`verification-queue`→`verificationOversight`; `alert-governance` and `session-device-oversight`≡`risk-watchlist`→`riskWatchlist`; `kyc-audit-trail`≡`kyc-overview`→`kycCenter`). Now one owner per screen: KYC Overview, Verification Queue, Risk Watchlist, Device Oversight, Sign in Activity.
+  - **Email & SMTP** (new) — `Email & SMTP Settings`→`smtpCenter` (transport config + composer) and `Email Sending & Status`→`emailCenter`; removed the duplicate `compose-email` row that pointed at `smtpCenter`.
+  - **Support Tickets** (new) — `Support Tickets`→`suiteTickets`.
+  - **Notifications & Announcements** (new) — `Announcements & Notifications`→`notificationCenter`.
+  - **Messaging & Templates** (new) — `Message Templates & WhatsApp`→`communicationSettings`.
+  - Renamed the Platform Configuration `sound` row to **Alert Sounds** so it no longer reads like the customer-notifications menu.
+  - `adminSecondaryNavigationGroupIds` is now `verification-risk, email-smtp, support-tickets, notifications, messaging, platform-configuration, integrations, governance-reports`; the removed `BadgeCheck` import is gone. No secondary target overlaps a primary (left-menu) target.
+- **`client/src/components/AdminSlideMenu.tsx`** — the drawer footer now names the eight dedicated menus.
+- **`client/src/index.css`** — distinct `--nav-accent` colours added for the four new group ids (`email-smtp`, `support-tickets`, `notifications`, `messaging`); `communications` accent removed.
+- **`client/src/components/AdminEmailCenter.tsx`** — removed the copy that claimed SMTP credentials are "server-only environment secrets … never stored in admin settings" (they are saved, encrypted, under SMTP Transport Settings) and retitled the page **Email sending & status** to match its drawer row.
+- **Tests** — `client/src/admin-navigation.test.ts` pins the eight dedicated labels and adds a **one-owner-per-target** guard (no two right-drawer menus may offer the same screen); `client/src/trading-experience.styles.test.ts` menu-id and accent lists updated; `server/sign-in-activity.contract.test.ts` string kept intact.
+- Verification: `pnpm check`, `pnpm build` and `npx vitest run` (2,494 passed / 43 skipped) pass.
+
+
 ## 2026-12-06 (main) — Stake & Earn (Stage 4): advanced features, admin oversight & the customer growth desk
 
 - **Ask** — add ~10 advanced/unique features to Stake & Earn, make sure the administrator can publish products customers can buy, and fix anything broken on the customer UI; ship stage-by-stage and push every stage to `main`.

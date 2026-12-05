@@ -93,7 +93,7 @@ export function AdminSlideMenu({ section, focus, onNavigate }: AdminSlideMenuPro
         })}
         {!visibleGroups.length && <p className="quick-actions-empty" role="status">No matching admin sections.</p>}
       </nav>
-      <div className="admin-slide-footer"><div className="admin-slide-footer-note">Use these sections to manage verification, communications, platform settings, integrations and governance.</div></div>
+      <div className="admin-slide-footer"><div className="admin-slide-footer-note">Use these menus to manage verification and risk, email and SMTP, support tickets, notifications, messaging, platform configuration, integrations and governance.</div></div>
     </aside>
       </div>
       </>,

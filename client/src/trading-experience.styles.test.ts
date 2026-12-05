@@ -33,8 +33,8 @@ describe("Trade experience visual system", () => {
   it("gives every administrator menu a distinct parent accent and keeps expanded submenus fully sized", () => {
     expect(appSource).toContain("admin-nav-group--${group.id}");
     const menuIds = [
-      "overview", "customers", "finance", "mining", "trade-settings", "verification-risk", "communications",
-      "platform-configuration", "integrations", "governance-reports",
+      "overview", "customers", "finance", "mining", "trade-settings", "verification-risk", "email-smtp",
+      "support-tickets", "notifications", "messaging", "platform-configuration", "integrations", "governance-reports",
     ];
     for (const id of menuIds) {
       expect(portalStylesheet).toContain(`.admin-nav-group--${id}`);
@@ -89,9 +89,10 @@ describe("Trade experience visual system", () => {
 
   it("uses a restrained professional financial palette with a distinct accent for every menu", () => {
     const accents = [
-      "#315B7D", "#80627A", "#8B6A3E", "#536A9A", "#8A7848", "#557A65", "#765E68", "#477A82", "#696F78",
+      "#315B7D", "#80627A", "#8B6A3E", "#536A9A", "#2F8F73", "#8A7848", "#765E68", "#477A82", "#696F78",
+      "#3F7E8C", "#4C8B6E", "#8A6A3E", "#6A5E96",
     ];
-    expect(new Set(accents).size).toBe(9);
+    expect(new Set(accents).size).toBe(accents.length);
     for (const accent of accents) expect(portalStylesheet).toContain(`--nav-accent:${accent}`);
   });
 
