@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { startTenderLiveRefresh } from "@/lib/tender-live-refresh";
 import { readTenderDeskHead } from "@/lib/tender-desk-session";
+import { readTenderCatalogueWindow, writeTenderCatalogueWindow } from "@/lib/tender-catalogue-store";
 import "./tender-bid.css";
 import { SectorArt } from "./SectorArt";
 import { countryName, flagFor } from "@shared/country-options";
@@ -66,6 +67,16 @@ const TENDER_PAGE_SIZE = 6;
  * quiet for this long the walk is abandoned and resumed from its last offset.
  */
 const CATALOGUE_STALL_MS = 30_000;
+
+/**
+ * How long the desk may go without a full per-country coverage refresh while
+ * the catalogue data itself is unchanged. The catalogue version tells the desk
+ * when a tender has been added or edited, so an unchanged catalogue needs no
+ * heavy re-read on every beat — but a tender's status is derived from the clock
+ * server-side, so this ceiling forces a periodic refresh to keep statuses from
+ * going stale. It is only the bound; an actual data change refreshes sooner.
+ */
+const CATALOGUE_REFRESH_MS = 5 * 60_000;
 
 function usd(minor: number | null | undefined): string {
   if (minor == null || !Number.isFinite(Number(minor))) return "Not available";
@@ -198,6 +209,11 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
   // heartbeat has gone quiet for longer than `CATALOGUE_STALL_MS` was frozen (the
   // browser suspended the hidden tab mid-fetch), so it is abandoned and resumed.
   const catalogueProgressAt = useRef(0);
+  // The catalogue version the browser-memory window belongs to, and when the
+  // catalogue was last fully refreshed. Together they let the background beat
+  // skip the heavy coverage re-read while the catalogue is unchanged.
+  const catalogueVersion = useRef<string | null>(null);
+  const catalogueRefreshedAt = useRef(0);
 
   // Merge freshly fetched rows into the painted catalogue. First-write wins by
   // default (pages arrive newest-first, so the first row for a dedupe group is the
@@ -251,8 +267,10 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
     setCatalogueComplete(false);
     try {
       // Every country's newest tenders first, so the desk is populated at once.
-      mergeRows((await utils.customer.tender.deskCoverage.fetch()).tenders, true);
+      const coverage = await utils.customer.tender.deskCoverage.fetch();
       if (run !== catalogueRun.current) return;
+      mergeRows(coverage.tenders, true);
+      catalogueRefreshedAt.current = Date.now();
       await walkCatalogue(run);
     } catch {
       if (run === catalogueRun.current) setCatalogueError(true);
@@ -264,14 +282,37 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
     }
   }, [utils, mergeRows, walkCatalogue]);
 
+  // Reconcile the browser-memory window with the server's catalogue version. The
+  // desk painted the stored window (if any) on open; this checks whether it is
+  // still current. A `notModified` reply means it is, and nothing more is fetched
+  // for the window; a newer version is merged (so brand-new tenders appear at
+  // once) and stored so the next open paints it instantly. Optimisation only —
+  // a failure leaves the live stream to fill the grid.
+  const reconcileWindow = useCallback(async (knownVersion: string | undefined, run: number) => {
+    try {
+      const snapshot = await utils.customer.tender.deskSnapshot.fetch({ version: knownVersion });
+      if (run !== catalogueRun.current) return;
+      catalogueVersion.current = snapshot.version;
+      if (snapshot.notModified || !snapshot.tenders.length) return;
+      await writeTenderCatalogueWindow(snapshot.version, snapshot.tenders);
+      if (run !== catalogueRun.current) return;
+      mergeRows(snapshot.tenders, true);
+    } catch {
+      // The window is a first-paint optimisation; never let it break the desk.
+    }
+  }, [utils, mergeRows]);
+
   // The background beat, run by the heartbeat and again the moment the tab
   // returns or connectivity is restored. It reconciles the catalogue in three
   // ways depending on where the last read got to:
   //   * a walk is still running — leave it be, unless it has gone quiet so long
   //     that the tab must have been suspended mid-fetch, in which case it is
   //     superseded and resumed below;
-  //   * the whole catalogue is in — re-read the bounded per-country coverage so
-  //     newly published tenders surface and the counts climb;
+  //   * the whole catalogue is in — check the catalogue version first: while it
+  //     is unchanged the grid already holds everything current, so the heavy
+  //     per-country coverage re-read is skipped, and only when the data moved (or
+  //     the refresh ceiling is due, to keep clock-derived statuses fresh) is the
+  //     coverage re-read and merged;
   //   * the walk never finished — resume it from the saved offset, so a returning
   //     customer's counts carry on climbing instead of freezing.
   const keepCatalogueLive = useCallback(async (force = false) => {
@@ -292,8 +333,28 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
     catalogueProgressAt.current = Date.now();
     try {
       if (catalogueOffset.current == null) {
-        const coverage = await utils.customer.tender.deskCoverage.fetch();
-        if (run === catalogueRun.current) mergeRows(coverage.tenders, true);
+        // Probe the version first — it is a cheap, memoised read. While the
+        // catalogue is unchanged and the refresh ceiling is not yet due, the grid
+        // we already hold is current, so the heavy coverage read is skipped
+        // entirely: this is the server-load saving the browser window buys.
+        const dueForCoverage = Date.now() - catalogueRefreshedAt.current >= CATALOGUE_REFRESH_MS;
+        const probe = await utils.customer.tender.deskSnapshot.fetch({ version: catalogueVersion.current ?? undefined });
+        if (run !== catalogueRun.current) return;
+        catalogueVersion.current = probe.version;
+        if (probe.notModified && !dueForCoverage) return;
+        if (!probe.notModified && probe.tenders.length) {
+          // The data moved: adopt the fresh window (new tenders surface at once)
+          // and store it so the next open paints it instantly.
+          mergeRows(probe.tenders, true);
+          void writeTenderCatalogueWindow(probe.version, probe.tenders);
+        }
+        if (dueForCoverage) {
+          const coverage = await utils.customer.tender.deskCoverage.fetch();
+          if (run === catalogueRun.current) {
+            mergeRows(coverage.tenders, true);
+            catalogueRefreshedAt.current = Date.now();
+          }
+        }
       } else {
         await walkCatalogue(run);
       }
@@ -311,12 +372,22 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
   }, [utils, mergeRows, walkCatalogue]);
 
   useEffect(() => {
-    // Seed the instant first paint from the session head the primer stored at
-    // sign-in, then reconcile with the live catalogue.
-    void streamCatalogue(sessionHead);
+    let cancelled = false;
+    void (async () => {
+      // Paint the instant first frame from the browser-memory window — an async
+      // IndexedDB read that never blocks the main thread — falling back to the
+      // small session head the primer stored at sign-in when there is no window.
+      const cached = await readTenderCatalogueWindow();
+      if (cancelled) return;
+      const cachedRows = (cached?.rows as Tender[]) ?? [];
+      void streamCatalogue(cachedRows.length ? cachedRows : sessionHead);
+      // Then reconcile the stored window against the server's catalogue version
+      // in the background: a `notModified` reply means it is still current.
+      void reconcileWindow(cached?.version, catalogueRun.current);
+    })();
     // Stop an in-flight stream the moment the menu is left.
-    return () => { catalogueRun.current += 1; };
-  }, [streamCatalogue, sessionHead]);
+    return () => { cancelled = true; catalogueRun.current += 1; };
+  }, [streamCatalogue, reconcileWindow, sessionHead]);
 
   // Keep the desk live for as long as the tab is open — including when the
   // customer has switched to another application — through a Worker heartbeat

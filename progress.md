@@ -1,3 +1,15 @@
+## 2026-12-05 (main) — Tender Bid: serve the catalogue from a bounded browser-memory window
+
+- **Ask** — the owner proposed offloading the tender catalogue into the customer's browser memory so the menu is served quickly from local memory and the server does less work, while never freezing a tiny/low-memory browser, and asked for a bounded, safe design.
+- **Design (bounded hybrid)** — a versioned server window plus an async, capped browser store: instant first paint from a stored window, stale-while-revalidate against a catalogue version, and a version-gated background beat so an unchanged catalogue never triggers the heavy read. Storing the whole feed was rejected — it would freeze a small browser; only a few hundred rows are ever held.
+- **`server/modules/tender/customerDesk.ts`** — added `TENDER_DESK_SNAPSHOT_ROWS` (500), `getTenderCatalogueVersion()` (a cheap `max(id)`+`max(updatedAt)` content token, memoised 60s) and `getTenderDeskSnapshot({ version })` returning `{ version, tenders, truncated, notModified }` (memoised 5 min per version; `notModified` returns no rows when the caller is already current).
+- **`server/routers.ts`** — exposed `customer.tender.deskSnapshot({ version? })`.
+- **`client/src/lib/tender-catalogue-store.ts`** (new) — an IndexedDB-backed (async, non-blocking) window keyed by catalogue version, with a 24-hour freshness bound, a device-scaled row cap (`navigator.deviceMemory` → 150/300/500), an in-memory fallback, and a never-throws contract.
+- **`client/src/components/CustomerTenderBid.tsx`** — on open it paints the stored window instantly (falling back to the session head), then reconciles against the catalogue version; the background beat now probes the version first and skips the heavy per-country coverage re-read while the catalogue is unchanged (bounded by a 5-minute refresh ceiling so clock-derived statuses stay fresh), persisting the window for the next open.
+- **`client/src/App.tsx`** — clears the stored window on sign-out.
+- **`server/modules/tender/tender-stage3.contract.test.ts`** — updated the pinned router import for the new reader.
+- Verification: `pnpm check`, `pnpm test` (2,379 passed, 43 skipped), and `pnpm build` pass.
+
 ## 2026-12-05 (main) — Tender Bid: preload the newest 10 tenders at sign-in so the tab paints instantly
 
 - **Cause** — opening the Tender Bid menu paid a catalogue round-trip every time the tab was switched to: the desk streams its catalogue and was the one investment menu left out of the sign-in desk-head primer, so the owner still saw a wait. Ask: "always load 10 down and always store in session as soon as the user is login … that way we reduce waiting time while others load when it's switched to the tab".

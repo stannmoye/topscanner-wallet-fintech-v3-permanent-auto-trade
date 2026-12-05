@@ -34,7 +34,7 @@ import { createAdminCarbonDossier, deleteAdminCarbonDossier, listAdminCarbonDoss
 import { getGreenEnergyInvestmentDashboard, listGreenEnergyOpenInstruments, purchaseGreenEnergyOpportunity, quoteGreenEnergyPurchase, recordGreenEnergyDistribution, settleGreenEnergyInstrument } from "./greenEnergy";
 import { createAdminGreenEnergyDossier, deleteAdminGreenEnergyDossier, listAdminGreenEnergyDossiers, reachAdminGreenEnergyMilestone, setAdminGreenEnergyDossierEnabled, setAdminGreenEnergyDossierStatus, updateAdminGreenEnergyDossier } from "./greenEnergyDossiers";
 import { disburseLendingLoan, fundLendingLoan, getLendingDesk, getLendingLoanView, listLendingLoanBids, listLendingLoansForSettlement, placeLendingBid, quoteLendingFunding, raiseLendingBid, settleLendingLoan, withdrawLendingBid } from "./lending";
-import { getCustomerTender, getTenderDeskCoverage, getTenderDeskHead, getTenderDeskOverview, getTenderDeskPage, TENDER_DESK_MAX_ROWS, TENDER_DESK_PAGE_ROWS } from "./modules/tender/customerDesk";
+import { getCustomerTender, getTenderDeskCoverage, getTenderDeskHead, getTenderDeskOverview, getTenderDeskPage, getTenderDeskSnapshot, TENDER_DESK_MAX_ROWS, TENDER_DESK_PAGE_ROWS } from "./modules/tender/customerDesk";
 import { applyTenderBidCharge, declineTenderBid, getTenderBidContext, listTenderBidsForAdmin, placeTenderBid, recordTenderBidOutcome } from "./modules/tender/bidding";
 import { correctTenderField, getTenderForAdmin, listTenderCorrectionFields, listTenderSourcesForAdmin, listTendersForAdmin, listTendersForAdminHead, revertTenderField, runTenderIngestNow, setTenderSourceEnabled } from "./modules/tender/admin";
 import { clearTenderApiCredential, listTenderApiCredentialsForAdmin, saveTenderApiCredential, testTenderApiCredential } from "./modules/tender/credentials";
@@ -1448,6 +1448,13 @@ export const appRouter = router({
         offset: z.number().int().min(0).max(TENDER_DESK_MAX_ROWS),
         limit: z.number().int().min(1).max(TENDER_DESK_PAGE_ROWS).optional(),
       })).query(({ input }) => getTenderDeskPage(input)),
+      // Browser-memory window: the newest rows plus a content version. The desk
+      // caches this in the browser so re-opening the menu paints instantly, and
+      // a caller that already holds `version` gets `notModified` (no rows) so an
+      // unchanged catalogue never triggers a fresh read.
+      deskSnapshot: protectedProcedure.input(z.object({
+        version: z.string().trim().max(120).optional(),
+      })).query(({ input }) => getTenderDeskSnapshot({ version: input.version })),
       detail: protectedProcedure.input(z.object({ tenderId: z.number().int().positive() })).query(({ input }) => getCustomerTender(input.tenderId)),
       // The customer's own bids and combined eligible balance, for the bid panel.
       bidContext: protectedProcedure.query(({ ctx }) => getTenderBidContext(ctx.user.id)),

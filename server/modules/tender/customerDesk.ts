@@ -60,6 +60,18 @@ export const TENDER_DESK_HEAD_ROWS = 60;
  */
 export const TENDER_DESK_PAGE_ROWS = 200;
 
+/**
+ * Rows in the browser-memory window the customer desk keeps. The desk loads this
+ * bounded prefix of the catalogue into the browser once (see
+ * `client/src/lib/tender-catalogue-store.ts`), so re-opening the menu paints
+ * instantly from local memory instead of waiting on a fresh read — while the
+ * rest of the catalogue still streams live. It is deliberately small (a few
+ * hundred rows) so storing it can never burden a low-memory browser, and it is
+ * always a strict prefix of the newest-first order the live stream uses, so it
+ * reconciles seamlessly.
+ */
+export const TENDER_DESK_SNAPSHOT_ROWS = 500;
+
 export type TenderDeskSourceRef = {
   key: string | null;
   label: string;
@@ -531,6 +543,104 @@ export async function getTenderDeskPage(input: { offset: number; limit?: number 
   const nextOffset = rows.length < limit || consumed >= TENDER_DESK_MAX_ROWS ? null : consumed;
 
   return { tenders: groupTenders(rows), nextOffset, generatedAt: new Date().toISOString() };
+}
+
+export type TenderDeskSnapshot = {
+  /** Content token for the catalogue; changes when a tender is added or edited. */
+  version: string;
+  generatedAt: string;
+  /** The bounded browser-memory window (empty when `notModified`). */
+  tenders: CustomerTender[];
+  /** True when the catalogue holds more rows than the window returned. */
+  truncated: boolean;
+  /** True when the caller's version already matches — the window is unchanged. */
+  notModified: boolean;
+};
+
+/** How long a computed catalogue version is reused before it is recomputed. */
+const CATALOGUE_VERSION_TTL_MS = 60_000;
+
+let catalogueVersionMemo: { version: string; at: number } | null = null;
+
+/**
+ * A cheap content token for the customer catalogue. It only changes when a
+ * tender is added or edited — `max(id)` catches inserts, `max(updatedAt)`
+ * catches edits and administrator corrections — so the browser can tell whether
+ * its cached window is still current with a single bounded query instead of
+ * re-reading the whole catalogue. The result is memoised for a minute, so the
+ * desk's background beat costs at most one cheap read a minute however many
+ * customers are connected.
+ */
+export async function getTenderCatalogueVersion(): Promise<string> {
+  const now = Date.now();
+  if (catalogueVersionMemo && now - catalogueVersionMemo.at < CATALOGUE_VERSION_TTL_MS) {
+    return catalogueVersionMemo.version;
+  }
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  const rows = await db
+    .select({
+      maxId: sql<number>`coalesce(max(${tenders.id}), 0)`,
+      maxUpdatedAt: sql<number | null>`unix_timestamp(max(${tenders.updatedAt}))`,
+    })
+    .from(tenders);
+  const row = rows[0];
+  const version = `t${row?.maxId ?? 0}.${row?.maxUpdatedAt ?? 0}`;
+  catalogueVersionMemo = { version, at: now };
+  return version;
+}
+
+/** How long a compiled browser-memory window is reused before it is rebuilt. */
+const SNAPSHOT_TTL_MS = 5 * 60_000;
+
+let snapshotMemo: { version: string; at: number; snapshot: TenderDeskSnapshot } | null = null;
+
+/**
+ * The browser-memory window of the customer catalogue: the newest
+ * {@link TENDER_DESK_SNAPSHOT_ROWS} tenders plus the catalogue version. The desk
+ * loads this once into the browser (IndexedDB) so re-opening the menu paints
+ * instantly from local memory; it then streams the remainder live. When the
+ * caller already holds `version`, `notModified` is returned with no rows, so a
+ * browser that is already current pays only the version query — never a fresh
+ * catalogue read — which is what keeps the desk cheap for the server too.
+ */
+export async function getTenderDeskSnapshot(
+  input: { version?: string; limit?: number } = {},
+): Promise<TenderDeskSnapshot> {
+  const version = await getTenderCatalogueVersion();
+  if (input.version && input.version === version) {
+    return { version, generatedAt: new Date().toISOString(), tenders: [], truncated: false, notModified: true };
+  }
+  const now = Date.now();
+  if (snapshotMemo && snapshotMemo.version === version && now - snapshotMemo.at < SNAPSHOT_TTL_MS) {
+    return snapshotMemo.snapshot;
+  }
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  const limit = Math.max(
+    1,
+    Math.min(TENDER_DESK_SNAPSHOT_ROWS, Math.floor(Number(input.limit) || TENDER_DESK_SNAPSHOT_ROWS)),
+  );
+  const rows: JoinedRow[] = await db
+    .select({
+      tender: listTenderColumns,
+      sourceKey: tenderSources.key,
+      sourceLabel: tenderSources.label,
+      sourceKind: tenderSources.kind,
+    })
+    .from(tenders)
+    .innerJoin(tenderSources, eq(tenders.sourceId, tenderSources.id))
+    .orderBy(desc(tenders.publishedAt), desc(tenders.id))
+    .limit(limit);
+  const snapshot: TenderDeskSnapshot = {
+    version,
+    generatedAt: new Date().toISOString(),
+    tenders: groupTenders(rows),
+    truncated: rows.length >= limit,
+    notModified: false,
+  };
+  snapshotMemo = { version, at: now, snapshot };
+  return snapshot;
 }
 
 /**
