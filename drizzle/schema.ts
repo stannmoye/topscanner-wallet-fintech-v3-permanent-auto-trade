@@ -2105,6 +2105,42 @@ export type CustomerUiStringRow = typeof customerUiStrings.$inferSelect;
 export type InsertCustomerUiStringRow = typeof customerUiStrings.$inferInsert;
 
 /**
+ * Administrator "Theme Colors" overrides.
+ *
+ * Each row recolours one slot of one theme: for token scope it is a semantic
+ * design token (e.g. `text`, `surface`); for region scope it is a colour slot
+ * inside a named page region (Stage 2). Overrides are scoped to the customer
+ * portal at runtime and to a single theme, so switching themes switches the whole
+ * colour set. A row is stored ONLY when it differs from the shipped default;
+ * "restoring" deletes the row so the shipped stylesheet value applies again.
+ */
+export const v5ThemeColorOverrides = mysqlTable("v5_theme_color_overrides", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Theme id the override belongs to (see shared/theme-color-tokens.ts). */
+  theme: varchar("theme", { length: 40 }).notNull(),
+  scopeType: mysqlEnum("scopeType", ["token", "region"]).notNull().default("token"),
+  /** Token key for token scope; empty string otherwise. */
+  tokenKey: varchar("tokenKey", { length: 40 }).notNull().default(""),
+  /** Region key for region scope; empty string otherwise (Stage 2). */
+  regionKey: varchar("regionKey", { length: 60 }).notNull().default(""),
+  /** Colour slot inside a region; empty string otherwise (Stage 2). */
+  slot: varchar("slot", { length: 40 }).notNull().default(""),
+  /** Validated colour value (hex / rgb / hsl). */
+  colorValue: varchar("colorValue", { length: 64 }).notNull(),
+  enabled: boolean("enabled").notNull().default(true),
+  createdBy: int("createdBy"),
+  updatedBy: int("updatedBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  targetUnique: uniqueIndex("v5_theme_color_overrides_target").on(table.theme, table.scopeType, table.tokenKey, table.regionKey, table.slot),
+  themeScopeIdx: index("v5_theme_color_overrides_theme_idx").on(table.theme, table.scopeType, table.enabled),
+}));
+
+export type V5ThemeColorOverrideRow = typeof v5ThemeColorOverrides.$inferSelect;
+export type InsertV5ThemeColorOverrideRow = typeof v5ThemeColorOverrides.$inferInsert;
+
+/**
  * Crypto deposits (BTC / ETH / USDT).
  *
  * `cryptoDepositAddresses` holds one permanent, non-expiring deposit address per

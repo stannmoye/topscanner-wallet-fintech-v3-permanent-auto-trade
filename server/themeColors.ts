@@ -1,0 +1,245 @@
+/**
+ * Administrator "Theme Colors" service (Stage 1: semantic tokens).
+ *
+ * The customer-portal themes declare semantic design tokens per
+ * `:root[data-arb-theme="<theme>"]` (client/src/theme-system.css). This service
+ * owns the durable store of administrator colour overrides: the defensive schema
+ * ensure, the read the customer portal performs, and the audited administrator
+ * save / restore actions.
+ *
+ * An override is stored ONLY when its colour differs from the shipped default
+ * (see shared/theme-color-tokens.ts). "Restoring" therefore deletes the row and
+ * the element falls back to the shipped stylesheet value — the default is never
+ * copied into the database. Every write records an append-only row in
+ * `v5_audit_events` with the acting administrator and the supplied reason.
+ */
+import { and, asc, eq } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import { v5AuditEvents, v5ThemeColorOverrides, type V5ThemeColorOverrideRow } from "../drizzle/schema";
+import {
+  isArbitradeThemeId,
+  isThemeColorTokenKey,
+  normalizeThemeColorValue,
+  themeColorDefault,
+  type ThemeColorOverrideRule,
+  type ThemeColorScopeType,
+} from "../shared/theme-color-tokens";
+import { getDb, getRawDbPool } from "./db";
+
+// ---------------------------------------------------------------------------
+// Schema (defensive, memoized)
+// ---------------------------------------------------------------------------
+
+const CREATE_OVERRIDES_SQL = `CREATE TABLE IF NOT EXISTS v5_theme_color_overrides (
+  id int NOT NULL AUTO_INCREMENT,
+  theme varchar(40) NOT NULL,
+  scopeType enum('token','region') NOT NULL DEFAULT 'token',
+  tokenKey varchar(40) NOT NULL DEFAULT '',
+  regionKey varchar(60) NOT NULL DEFAULT '',
+  slot varchar(40) NOT NULL DEFAULT '',
+  colorValue varchar(64) NOT NULL,
+  enabled tinyint(1) NOT NULL DEFAULT 1,
+  createdBy int NULL,
+  updatedBy int NULL,
+  createdAt timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY v5_theme_color_overrides_target (theme, scopeType, tokenKey, regionKey, slot),
+  KEY v5_theme_color_overrides_theme_idx (theme, scopeType, enabled)
+) ENGINE=InnoDB`;
+
+let overridesSchemaReady: Promise<void> | null = null;
+
+/** Idempotently ensure the override table exists (memoized). */
+export function ensureThemeColorOverridesSchema(): Promise<void> {
+  if (overridesSchemaReady) return overridesSchemaReady;
+  overridesSchemaReady = (async () => {
+    try {
+      if (!process.env.DATABASE_URL) return;
+      const pool = await getRawDbPool();
+      if (!pool) return;
+      await pool.query(CREATE_OVERRIDES_SQL);
+    } catch (error) {
+      overridesSchemaReady = null;
+      console.error("[ThemeColors] Failed to ensure schema:", error instanceof Error ? error.message : "UnknownError");
+    }
+  })();
+  return overridesSchemaReady;
+}
+
+async function requireDb() {
+  await ensureThemeColorOverridesSchema();
+  const db = await getDb();
+  if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Theme colour editing is temporarily unavailable." });
+  return db;
+}
+
+function toIso(value: unknown): string {
+  if (!value) return "";
+  const date = value instanceof Date ? value : new Date(String(value));
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+}
+
+export type ThemeColorOverride = ThemeColorOverrideRule & {
+  createdBy: number | null;
+  updatedBy: number | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+function asOverride(row: V5ThemeColorOverrideRow): ThemeColorOverride {
+  return {
+    id: row.id,
+    theme: row.theme,
+    scopeType: row.scopeType as ThemeColorScopeType,
+    tokenKey: row.tokenKey ?? "",
+    regionKey: row.regionKey ?? "",
+    slot: row.slot ?? "",
+    colorValue: row.colorValue,
+    enabled: Boolean(row.enabled),
+    createdBy: row.createdBy ?? null,
+    updatedBy: row.updatedBy ?? null,
+    createdAt: toIso(row.createdAt),
+    updatedAt: toIso(row.updatedAt),
+  };
+}
+
+async function recordAudit(adminId: number, action: string, entityId: string, reason: string, metadata?: unknown): Promise<void> {
+  try {
+    const db = await getDb();
+    if (!db) return;
+    await db.insert(v5AuditEvents).values({
+      actorUserId: adminId,
+      action,
+      entityType: "theme_color_override",
+      entityId,
+      reason: reason.slice(0, 500),
+      reference: `theme-color-override:${entityId}`,
+      metadataJson: metadata ? JSON.stringify(metadata) : null,
+    });
+  } catch {
+    // Audit is best-effort; it must not fail the administrative action.
+  }
+}
+
+/** Every override, for the administrator editor. */
+export async function listAdminThemeColorOverrides(): Promise<ThemeColorOverride[]> {
+  const db = await requireDb();
+  const rows = await db.select().from(v5ThemeColorOverrides).orderBy(asc(v5ThemeColorOverrides.theme), asc(v5ThemeColorOverrides.scopeType), asc(v5ThemeColorOverrides.id));
+  return rows.map(asOverride);
+}
+
+/** Enabled overrides in the minimal shape the customer portal applies. */
+export async function listPublishedThemeColorOverrides(): Promise<ThemeColorOverrideRule[]> {
+  const db = await requireDb();
+  const rows = await db.select().from(v5ThemeColorOverrides).where(eq(v5ThemeColorOverrides.enabled, true)).orderBy(asc(v5ThemeColorOverrides.id));
+  return rows.map((row) => {
+    const override = asOverride(row);
+    return {
+      id: override.id,
+      theme: override.theme,
+      scopeType: override.scopeType,
+      tokenKey: override.tokenKey,
+      regionKey: override.regionKey,
+      slot: override.slot,
+      colorValue: override.colorValue,
+      enabled: override.enabled,
+    };
+  });
+}
+
+export interface SaveThemeColorInput {
+  theme: unknown;
+  scopeType?: unknown;
+  tokenKey: unknown;
+  colorValue: unknown;
+  enabled?: boolean;
+  reason: string;
+}
+
+async function findOverride(db: Awaited<ReturnType<typeof requireDb>>, theme: string, scopeType: ThemeColorScopeType, tokenKey: string, regionKey: string, slot: string) {
+  return (await db
+    .select()
+    .from(v5ThemeColorOverrides)
+    .where(and(
+      eq(v5ThemeColorOverrides.theme, theme),
+      eq(v5ThemeColorOverrides.scopeType, scopeType),
+      eq(v5ThemeColorOverrides.tokenKey, tokenKey),
+      eq(v5ThemeColorOverrides.regionKey, regionKey),
+      eq(v5ThemeColorOverrides.slot, slot),
+    ))
+    .limit(1))[0];
+}
+
+async function deleteOverrideRows(db: Awaited<ReturnType<typeof requireDb>>, theme: string, scopeType: ThemeColorScopeType, tokenKey: string, regionKey: string, slot: string): Promise<void> {
+  await db.delete(v5ThemeColorOverrides).where(and(
+    eq(v5ThemeColorOverrides.theme, theme),
+    eq(v5ThemeColorOverrides.scopeType, scopeType),
+    eq(v5ThemeColorOverrides.tokenKey, tokenKey),
+    eq(v5ThemeColorOverrides.regionKey, regionKey),
+    eq(v5ThemeColorOverrides.slot, slot),
+  ));
+}
+
+/**
+ * Save one override. Saving the shipped default colour is treated as a restore:
+ * the row is removed so the element falls back to the stylesheet value.
+ */
+export async function saveThemeColorOverride(actorUserId: number, input: SaveThemeColorInput): Promise<ThemeColorOverride | null> {
+  const theme = input.theme;
+  if (!isArbitradeThemeId(theme)) throw new TRPCError({ code: "BAD_REQUEST", message: "Choose a recognised theme." });
+  const scopeType: ThemeColorScopeType = input.scopeType === "region" ? "region" : "token";
+  const tokenKey = typeof input.tokenKey === "string" ? input.tokenKey.trim() : "";
+  if (scopeType === "token" && !isThemeColorTokenKey(tokenKey)) throw new TRPCError({ code: "BAD_REQUEST", message: "That theme colour is not recognised." });
+  const color = normalizeThemeColorValue(input.colorValue);
+  if (!color) throw new TRPCError({ code: "BAD_REQUEST", message: "Enter a valid colour (hex, rgb or hsl)." });
+  const enabled = input.enabled === false ? false : true;
+
+  const db = await requireDb();
+
+  // Saving the shipped default restores the original colour: store nothing.
+  const shippedDefault = scopeType === "token" ? normalizeThemeColorValue(themeColorDefault(theme, tokenKey)) : null;
+  if (scopeType === "token" && shippedDefault && shippedDefault === color) {
+    await deleteOverrideRows(db, theme, scopeType, tokenKey, "", "");
+    await recordAudit(actorUserId, "content.theme_color.reset", `${theme}:${tokenKey}`, input.reason, { theme, scopeType, tokenKey, color, restoredToDefault: true });
+    return null;
+  }
+
+  const existing = await findOverride(db, theme, scopeType, tokenKey, "", "");
+  if (existing) {
+    await db.update(v5ThemeColorOverrides).set({ colorValue: color, enabled, updatedBy: actorUserId }).where(eq(v5ThemeColorOverrides.id, existing.id));
+    await recordAudit(actorUserId, "content.theme_color.updated", String(existing.id), input.reason, { theme, scopeType, tokenKey, color, enabled });
+    const row = await findOverride(db, theme, scopeType, tokenKey, "", "");
+    return row ? asOverride(row) : null;
+  }
+
+  const result = await db.insert(v5ThemeColorOverrides).values({
+    theme, scopeType, tokenKey, regionKey: "", slot: "", colorValue: color, enabled,
+    createdBy: actorUserId, updatedBy: actorUserId,
+  });
+  const id = Number(result[0].insertId);
+  await recordAudit(actorUserId, "content.theme_color.created", String(id), input.reason, { theme, scopeType, tokenKey, color, enabled });
+  const row = (await db.select().from(v5ThemeColorOverrides).where(eq(v5ThemeColorOverrides.id, id)).limit(1))[0];
+  return row ? asOverride(row) : null;
+}
+
+/** Restore one token to its shipped default by deleting its override. */
+export async function resetThemeColorToken(actorUserId: number, input: { theme: unknown; tokenKey: unknown; reason: string }): Promise<{ success: true }> {
+  if (!isArbitradeThemeId(input.theme)) throw new TRPCError({ code: "BAD_REQUEST", message: "Choose a recognised theme." });
+  const tokenKey = typeof input.tokenKey === "string" ? input.tokenKey.trim() : "";
+  if (!isThemeColorTokenKey(tokenKey)) throw new TRPCError({ code: "BAD_REQUEST", message: "That theme colour is not recognised." });
+  const db = await requireDb();
+  await deleteOverrideRows(db, input.theme, "token", tokenKey, "", "");
+  await recordAudit(actorUserId, "content.theme_color.reset", `${input.theme}:${tokenKey}`, input.reason, { theme: input.theme, scopeType: "token", tokenKey });
+  return { success: true };
+}
+
+/** Restore an entire theme to its shipped defaults by deleting every override. */
+export async function resetThemeColors(actorUserId: number, input: { theme: unknown; reason: string }): Promise<{ success: true; removed: number }> {
+  if (!isArbitradeThemeId(input.theme)) throw new TRPCError({ code: "BAD_REQUEST", message: "Choose a recognised theme." });
+  const db = await requireDb();
+  const existing = await db.select().from(v5ThemeColorOverrides).where(eq(v5ThemeColorOverrides.theme, input.theme));
+  await db.delete(v5ThemeColorOverrides).where(eq(v5ThemeColorOverrides.theme, input.theme));
+  await recordAudit(actorUserId, "content.theme_color.reset_theme", input.theme, input.reason, { theme: input.theme, removed: existing.length });
+  return { success: true, removed: existing.length };
+}

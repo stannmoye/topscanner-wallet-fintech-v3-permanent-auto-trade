@@ -76,6 +76,7 @@ import * as privacyService from "./privacy";
 import * as publishingService from "./publishing";
 import * as customerUiOverridesService from "./customerUiOverrides";
 import * as customerUiStringsService from "./customerUiStrings";
+import * as themeColorsService from "./themeColors";
 import * as customerDataService from "./customerData";
 import * as editContentHistoryService from "./editContentHistory";
 import type { ContentCollectionKey, SaveContentPageInput } from "@shared/publishing";
@@ -720,6 +721,10 @@ export const appRouter = router({
   appearanceConfig: publicProcedure.query(async () =>
     normalizeAppearanceSettings(await getAppSetting("appearance.settings"))
   ),
+  // Published per-theme colour overrides (see shared/theme-color-tokens.ts). The
+  // customer portal applies them at runtime; colours are not sensitive, so this is
+  // public and works before the visitor signs in.
+  themeColors: publicProcedure.query(() => themeColorsService.listPublishedThemeColorOverrides()),
 
   companyCatalogueReference: router({
     // The complete source catalogue and its status controls are administrator-only.
@@ -1545,6 +1550,29 @@ export const appRouter = router({
         section: z.string().trim().min(1).max(64),
         limit: z.number().int().min(1).max(200).optional(),
       }).strict()).query(({ input }) => customerUiOverridesService.listUiOverrideHistory(input.section, input.limit)),
+    }),
+    // "Theme Colors": per-theme customer-portal colour overrides. Every write is
+    // audited with a reason and inherits the administrator role gate + mutation
+    // rate limit from adminProcedure.
+    themeColors: router({
+      list: adminProcedure.query(() => themeColorsService.listAdminThemeColorOverrides()),
+      save: adminProcedure.input(z.object({
+        theme: z.string().trim().min(1).max(40),
+        scopeType: z.enum(["token", "region"]).optional(),
+        tokenKey: z.string().trim().max(40),
+        colorValue: z.string().trim().min(1).max(64),
+        enabled: z.boolean().optional(),
+        reason: z.string().trim().min(5).max(500),
+      }).strict()).mutation(({ ctx, input }) => themeColorsService.saveThemeColorOverride(ctx.user.id, input)),
+      resetToken: adminProcedure.input(z.object({
+        theme: z.string().trim().min(1).max(40),
+        tokenKey: z.string().trim().min(1).max(40),
+        reason: z.string().trim().min(5).max(500),
+      }).strict()).mutation(({ ctx, input }) => themeColorsService.resetThemeColorToken(ctx.user.id, input)),
+      resetTheme: adminProcedure.input(z.object({
+        theme: z.string().trim().min(1).max(40),
+        reason: z.string().trim().min(5).max(500),
+      }).strict()).mutation(({ ctx, input }) => themeColorsService.resetThemeColors(ctx.user.id, input)),
     }),
     workerHealth: adminProcedure.query(() => getWorkerHealthSummary()),
     deviceOversightSummary: adminProcedure.query(() => getDeviceOversightSummary()),

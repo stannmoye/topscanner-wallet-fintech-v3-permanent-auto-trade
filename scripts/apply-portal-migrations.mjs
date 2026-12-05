@@ -97,6 +97,9 @@ const migrationFiles = [
   // renders, so the administrator editor can target an exact string.
   // Idempotent/additive, safe to replay.
   "0145_customer_ui_strings.sql",
+  // Administrator "Theme Colors" per-theme customer-portal colour overrides
+  // (semantic design tokens, then region rules). Idempotent/additive, safe to replay.
+  "0146_theme_color_overrides.sql",
   // 0101/0102 are canonical Drizzle-journal migrations. They must not be
   // replayed by this legacy portal tracker after guarded-main-migrate.
 ];
@@ -109,7 +112,7 @@ const targetTables = [
   "privacy_policy_versions", "privacy_requests", "privacy_request_events", "privacy_audit_events",
   "content_pages", "content_page_versions", "content_audit_events",
   "crypto_deposit_addresses", "crypto_deposit_derivation_counters", "crypto_deposits", "crypto_deposit_audit_events",
-  "customer_ui_overrides", "customer_ui_strings",
+  "customer_ui_overrides", "customer_ui_strings", "v5_theme_color_overrides",
 ];
 const baselineReviewed = process.argv.includes("--baseline-reviewed");
 let url;

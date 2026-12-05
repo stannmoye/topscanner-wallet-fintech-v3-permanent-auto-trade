@@ -287,6 +287,13 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Edit records", detail: "Change safe account records field by field, each with a recorded reason" },
     ]},
   ]},
+  { id: "theme-colors", label: "Theme Colors", detail: "Edit the colours of every customer-portal theme — text, backgrounds, borders and accents — each theme kept separate, with a colour picker and a restore-to-default", items: [
+    { id: "theme-colors-editor", target: "themeColors", label: "Theme Colors", detail: "Choose a theme as a sub-menu, then recolour its tokens for the customer portal; every theme keeps its own colours and each change can be restored to the shipped default", icon: Palette, children: [
+      { label: "Choose a theme", detail: "Every customer theme appears as a sub-menu named with its theme name" },
+      { label: "Recolour", detail: "Pick a colour for each text, background, border and accent token; the change applies to the customer portal only" },
+      { label: "Restore to default", detail: "Fall back to the shipped colour for a single slot or for the whole theme" },
+    ]},
+  ]},
   { id: "bonuses", label: "Bonus & Promo Codes", detail: "Mint universal or single-use promo codes, credit or percentage rewards, bulk batches and the customer banner", items: [
     { id: "bonus-programme", target: "bonuses", label: "Bonus Programme", detail: "Design, schedule and publish bonus codes with expiry, budgets and the customer banner policy", icon: Gift, children: [
       { label: "Banner policy", detail: "Headline, subheading and whether the customer rail reveals claimable codes" },
