@@ -14,6 +14,7 @@ const app = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
 const component = readFileSync(new URL("./components/AdminThemeColors.tsx", import.meta.url), "utf8");
 const engine = readFileSync(new URL("./lib/theme-color-engine.ts", import.meta.url), "utf8");
 const tokens = readFileSync(new URL("../../shared/theme-color-tokens.ts", import.meta.url), "utf8");
+const regions = readFileSync(new URL("../../shared/theme-color-regions.ts", import.meta.url), "utf8");
 const service = readFileSync(new URL("../../server/themeColors.ts", import.meta.url), "utf8");
 const routers = readFileSync(new URL("../../server/routers.ts", import.meta.url), "utf8");
 const schema = readFileSync(new URL("../../drizzle/schema.ts", import.meta.url), "utf8");
@@ -68,6 +69,45 @@ describe("Theme Colors safety net", () => {
   it("uses a colour picker for every slot", () => {
     expect(component).toContain('type="color"');
     expect(component).toContain("THEME_COLOR_TOKENS");
+  });
+});
+
+describe("Theme Colors region rules (Stage 2)", () => {
+  it("ships a named region catalogue with colour slots", () => {
+    expect(regions).toContain("THEME_COLOR_REGIONS");
+    expect(regions).toContain("THEME_COLOR_SLOTS");
+    expect(regions).toContain("regionExposesSlot");
+    // A representative spread of the named regions the owner asked for.
+    for (const id of ['id: "header"', 'id: "rail"', 'id: "workspace-menu"', 'id: "hero"', 'id: "cards"', 'id: "tables"', 'id: "forms"', 'id: "primary-buttons"', 'id: "badges"', 'id: "banners"']) {
+      expect(regions).toContain(id);
+    }
+  });
+
+  it("emits region rules scoped to the customer portal of one theme", () => {
+    expect(tokens).toContain("regionExposesSlot");
+    expect(tokens).toContain("themeColorRegion");
+    // The builder wraps every region in `:is(...)` and the theme scope.
+    expect(tokens).toContain('blocks.push(`:root[data-arb-theme="${theme}"] .customer-portal :is(${region.selector})');
+  });
+
+  it("validates and stores region slots server-side and audits them", () => {
+    expect(service).toContain("isThemeColorRegionId");
+    expect(service).toContain("regionExposesSlot");
+    expect(service).toContain("resetThemeColorRegion");
+    expect(service).toContain("content.theme_color.reset");
+  });
+
+  it("registers the per-region restore endpoint behind the administrator gate", () => {
+    expect(routers).toContain("resetRegion: adminProcedure.input");
+    expect(routers).toContain("themeColorsService.resetThemeColorRegion");
+  });
+
+  it("lets the console edit and restore every region slot with a colour picker", () => {
+    expect(component).toContain("THEME_COLOR_REGIONS");
+    expect(component).toContain("regionDraft");
+    expect(component).toContain("restoreRegionSlot");
+    expect(component).toContain("resetRegion.mutateAsync");
+    expect(component).toContain('type="color"');
   });
 });
 

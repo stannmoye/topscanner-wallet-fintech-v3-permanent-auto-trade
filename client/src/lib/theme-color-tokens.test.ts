@@ -106,8 +106,38 @@ describe("buildThemeColorCss", () => {
     expect(css).toBe("");
   });
 
-  it("ignores region-scope rules in Stage 1", () => {
+  it("emits a region rule scoped to its theme, the customer portal and the region selector", () => {
     const css = buildThemeColorCss([rule({ scopeType: "region", tokenKey: "", regionKey: "rail", slot: "text" })]);
+    expect(css).toBe(':root[data-arb-theme="original"] .customer-portal :is(.portal-rail, .customer-primary-rail, .customer-slide-menu){color:#123456 !important;}');
+  });
+
+  it("writes the right property for each region slot", () => {
+    const css = buildThemeColorCss([
+      rule({ id: 1, scopeType: "region", tokenKey: "", regionKey: "page", slot: "background", colorValue: "#101010" }),
+      rule({ id: 2, scopeType: "region", tokenKey: "", regionKey: "page", slot: "text", colorValue: "#f0f0f0" }),
+      rule({ id: 3, scopeType: "region", tokenKey: "", regionKey: "header", slot: "border", colorValue: "#202020" }),
+      rule({ id: 4, scopeType: "region", tokenKey: "", regionKey: "header", slot: "accent", colorValue: "#303030" }),
+    ]);
+    expect(css).toContain(":is(.portal-main){background:#101010 !important;color:#f0f0f0 !important;}");
+    expect(css).toContain(":is(.portal-header){border-color:#202020 !important;--arb-color-accent:#303030 !important;}");
+  });
+
+  it("keeps region colours separate per theme (no bleed)", () => {
+    const css = buildThemeColorCss([
+      rule({ id: 1, theme: "original", scopeType: "region", tokenKey: "", regionKey: "header", slot: "background", colorValue: "#111111" }),
+      rule({ id: 2, theme: "clean-light", scopeType: "region", tokenKey: "", regionKey: "header", slot: "background", colorValue: "#ffffff" }),
+    ]);
+    expect(css).toContain(':root[data-arb-theme="original"] .customer-portal :is(.portal-header){background:#111111 !important;}');
+    expect(css).toContain(':root[data-arb-theme="clean-light"] .customer-portal :is(.portal-header){background:#ffffff !important;}');
+  });
+
+  it("skips region rules for an unknown region, an unknown slot or a slot the region does not expose", () => {
+    const css = buildThemeColorCss([
+      rule({ id: 1, scopeType: "region", tokenKey: "", regionKey: "not-a-region", slot: "text" }),
+      rule({ id: 2, scopeType: "region", tokenKey: "", regionKey: "header", slot: "not-a-slot" }),
+      // "forms" exposes background/text/border but not accent.
+      rule({ id: 3, scopeType: "region", tokenKey: "", regionKey: "forms", slot: "accent" }),
+    ]);
     expect(css).toBe("");
   });
 });

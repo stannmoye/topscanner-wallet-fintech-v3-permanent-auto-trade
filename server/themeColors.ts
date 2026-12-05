@@ -24,6 +24,7 @@ import {
   type ThemeColorOverrideRule,
   type ThemeColorScopeType,
 } from "../shared/theme-color-tokens";
+import { isThemeColorRegionId, regionExposesSlot } from "../shared/theme-color-regions";
 import { getDb, getRawDbPool } from "./db";
 
 // ---------------------------------------------------------------------------
@@ -151,7 +152,9 @@ export async function listPublishedThemeColorOverrides(): Promise<ThemeColorOver
 export interface SaveThemeColorInput {
   theme: unknown;
   scopeType?: unknown;
-  tokenKey: unknown;
+  tokenKey?: unknown;
+  regionKey?: unknown;
+  slot?: unknown;
   colorValue: unknown;
   enabled?: boolean;
   reason: string;
@@ -182,22 +185,40 @@ async function deleteOverrideRows(db: Awaited<ReturnType<typeof requireDb>>, the
 }
 
 /**
- * Save one override. Saving the shipped default colour is treated as a restore:
- * the row is removed so the element falls back to the stylesheet value.
+ * Save one override — a theme token (Layer 1) or a region slot (Layer 2).
+ *
+ * For a token, saving the shipped default colour is treated as a restore: the row
+ * is removed so the element falls back to the stylesheet value. Region rules have
+ * no shipped default (they are clusters of existing elements), so a region colour
+ * is always stored; its Restore button removes the row.
  */
 export async function saveThemeColorOverride(actorUserId: number, input: SaveThemeColorInput): Promise<ThemeColorOverride | null> {
   const theme = input.theme;
   if (!isArbitradeThemeId(theme)) throw new TRPCError({ code: "BAD_REQUEST", message: "Choose a recognised theme." });
   const scopeType: ThemeColorScopeType = input.scopeType === "region" ? "region" : "token";
-  const tokenKey = typeof input.tokenKey === "string" ? input.tokenKey.trim() : "";
-  if (scopeType === "token" && !isThemeColorTokenKey(tokenKey)) throw new TRPCError({ code: "BAD_REQUEST", message: "That theme colour is not recognised." });
   const color = normalizeThemeColorValue(input.colorValue);
   if (!color) throw new TRPCError({ code: "BAD_REQUEST", message: "Enter a valid colour (hex, rgb or hsl)." });
+
+  // Resolve the target columns for the chosen scope. token scope uses tokenKey;
+  // region scope uses regionKey + slot. They are mutually exclusive.
+  let tokenKey = "";
+  let regionKey = "";
+  let slot = "";
+  if (scopeType === "token") {
+    tokenKey = typeof input.tokenKey === "string" ? input.tokenKey.trim() : "";
+    if (!isThemeColorTokenKey(tokenKey)) throw new TRPCError({ code: "BAD_REQUEST", message: "That theme colour is not recognised." });
+  } else {
+    regionKey = typeof input.regionKey === "string" ? input.regionKey.trim() : "";
+    slot = typeof input.slot === "string" ? input.slot.trim() : "";
+    if (!isThemeColorRegionId(regionKey) || !regionExposesSlot(regionKey, slot)) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "That page region or colour slot is not recognised." });
+    }
+  }
   const enabled = input.enabled === false ? false : true;
 
   const db = await requireDb();
 
-  // Saving the shipped default restores the original colour: store nothing.
+  // Saving a token's shipped default restores the original colour: store nothing.
   const shippedDefault = scopeType === "token" ? normalizeThemeColorValue(themeColorDefault(theme, tokenKey)) : null;
   if (scopeType === "token" && shippedDefault && shippedDefault === color) {
     await deleteOverrideRows(db, theme, scopeType, tokenKey, "", "");
@@ -205,20 +226,20 @@ export async function saveThemeColorOverride(actorUserId: number, input: SaveThe
     return null;
   }
 
-  const existing = await findOverride(db, theme, scopeType, tokenKey, "", "");
+  const existing = await findOverride(db, theme, scopeType, tokenKey, regionKey, slot);
   if (existing) {
     await db.update(v5ThemeColorOverrides).set({ colorValue: color, enabled, updatedBy: actorUserId }).where(eq(v5ThemeColorOverrides.id, existing.id));
-    await recordAudit(actorUserId, "content.theme_color.updated", String(existing.id), input.reason, { theme, scopeType, tokenKey, color, enabled });
-    const row = await findOverride(db, theme, scopeType, tokenKey, "", "");
+    await recordAudit(actorUserId, "content.theme_color.updated", String(existing.id), input.reason, { theme, scopeType, tokenKey, regionKey, slot, color, enabled });
+    const row = await findOverride(db, theme, scopeType, tokenKey, regionKey, slot);
     return row ? asOverride(row) : null;
   }
 
   const result = await db.insert(v5ThemeColorOverrides).values({
-    theme, scopeType, tokenKey, regionKey: "", slot: "", colorValue: color, enabled,
+    theme, scopeType, tokenKey, regionKey, slot, colorValue: color, enabled,
     createdBy: actorUserId, updatedBy: actorUserId,
   });
   const id = Number(result[0].insertId);
-  await recordAudit(actorUserId, "content.theme_color.created", String(id), input.reason, { theme, scopeType, tokenKey, color, enabled });
+  await recordAudit(actorUserId, "content.theme_color.created", String(id), input.reason, { theme, scopeType, tokenKey, regionKey, slot, color, enabled });
   const row = (await db.select().from(v5ThemeColorOverrides).where(eq(v5ThemeColorOverrides.id, id)).limit(1))[0];
   return row ? asOverride(row) : null;
 }
@@ -231,6 +252,20 @@ export async function resetThemeColorToken(actorUserId: number, input: { theme: 
   const db = await requireDb();
   await deleteOverrideRows(db, input.theme, "token", tokenKey, "", "");
   await recordAudit(actorUserId, "content.theme_color.reset", `${input.theme}:${tokenKey}`, input.reason, { theme: input.theme, scopeType: "token", tokenKey });
+  return { success: true };
+}
+
+/** Restore one region slot to its shipped look by deleting its override. */
+export async function resetThemeColorRegion(actorUserId: number, input: { theme: unknown; regionKey: unknown; slot: unknown; reason: string }): Promise<{ success: true }> {
+  if (!isArbitradeThemeId(input.theme)) throw new TRPCError({ code: "BAD_REQUEST", message: "Choose a recognised theme." });
+  const regionKey = typeof input.regionKey === "string" ? input.regionKey.trim() : "";
+  const slot = typeof input.slot === "string" ? input.slot.trim() : "";
+  if (!isThemeColorRegionId(regionKey) || !regionExposesSlot(regionKey, slot)) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "That page region or colour slot is not recognised." });
+  }
+  const db = await requireDb();
+  await deleteOverrideRows(db, input.theme, "region", "", regionKey, slot);
+  await recordAudit(actorUserId, "content.theme_color.reset", `${input.theme}:${regionKey}:${slot}`, input.reason, { theme: input.theme, scopeType: "region", regionKey, slot });
   return { success: true };
 }
 

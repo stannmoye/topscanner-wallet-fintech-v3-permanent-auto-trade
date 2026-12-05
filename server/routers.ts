@@ -1559,7 +1559,9 @@ export const appRouter = router({
       save: adminProcedure.input(z.object({
         theme: z.string().trim().min(1).max(40),
         scopeType: z.enum(["token", "region"]).optional(),
-        tokenKey: z.string().trim().max(40),
+        tokenKey: z.string().trim().max(40).optional(),
+        regionKey: z.string().trim().max(60).optional(),
+        slot: z.string().trim().max(40).optional(),
         colorValue: z.string().trim().min(1).max(64),
         enabled: z.boolean().optional(),
         reason: z.string().trim().min(5).max(500),
@@ -1569,6 +1571,12 @@ export const appRouter = router({
         tokenKey: z.string().trim().min(1).max(40),
         reason: z.string().trim().min(5).max(500),
       }).strict()).mutation(({ ctx, input }) => themeColorsService.resetThemeColorToken(ctx.user.id, input)),
+      resetRegion: adminProcedure.input(z.object({
+        theme: z.string().trim().min(1).max(40),
+        regionKey: z.string().trim().min(1).max(60),
+        slot: z.string().trim().min(1).max(40),
+        reason: z.string().trim().min(5).max(500),
+      }).strict()).mutation(({ ctx, input }) => themeColorsService.resetThemeColorRegion(ctx.user.id, input)),
       resetTheme: adminProcedure.input(z.object({
         theme: z.string().trim().min(1).max(40),
         reason: z.string().trim().min(5).max(500),

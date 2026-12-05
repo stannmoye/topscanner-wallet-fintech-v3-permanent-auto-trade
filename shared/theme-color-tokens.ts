@@ -12,8 +12,10 @@
 //
 // It also owns the pure colour validation and the pure CSS builder, so the admin
 // console, the customer portal runtime engine and the server all agree on exactly
-// the same semantics. Region/scoped rules arrive in Stage 2; the shape below
-// already carries the region columns so the durable store does not need to change.
+// the same semantics. Region/scoped rules (Layer 2) live in
+// shared/theme-color-regions.ts; the durable store already carries their columns.
+
+import { THEME_COLOR_REGIONS, regionExposesSlot, themeColorRegion, themeColorSlot } from "./theme-color-regions";
 
 /** The six shipped themes, in canonical product order. */
 export const ARBITRADE_THEME_IDS = [
@@ -196,28 +198,57 @@ export function themeColorOverrideKey(input: Pick<ThemeColorOverrideRule, "theme
  * Build the stylesheet text that applies the enabled rules. Pure (no DOM) so it
  * can be unit-tested. Every rule is scoped to the customer portal
  * (`.customer-portal`) so the admin portal is never affected, and to a single
- * theme so switching themes switches the whole colour set. Stage 1 emits token
- * rules only; region rules are added in Stage 2.
+ * theme so switching themes switches the whole colour set.
+ *
+ * Two layers are emitted per theme:
+ *   * token rules   -> `:root[data-arb-theme="X"] .customer-portal{--arb-color-…:…;}`
+ *   * region rules  -> `:root[data-arb-theme="X"] .customer-portal :is(<selectors>){prop:… !important;}`
+ * Themes are iterated in canonical order so the output is stable.
  */
 export function buildThemeColorCss(rules: readonly ThemeColorOverrideRule[]): string {
-  const byTheme = new Map<string, string[]>();
+  // Token declarations per theme.
+  const tokensByTheme = new Map<string, string[]>();
+  // Region declarations per theme, then per region, in catalogue order.
+  const regionsByTheme = new Map<string, Map<string, string[]>>();
+
   for (const rule of rules) {
     if (!rule.enabled) continue;
     if (!isArbitradeThemeId(rule.theme)) continue;
-    if (rule.scopeType !== "token") continue;
-    const token = themeColorToken(rule.tokenKey);
-    if (!token) continue;
     const color = normalizeThemeColorValue(rule.colorValue);
     if (!color) continue;
-    const declarations = byTheme.get(rule.theme) ?? [];
-    declarations.push(`${token.cssVar}:${color}`);
-    byTheme.set(rule.theme, declarations);
+
+    if (rule.scopeType === "token") {
+      const token = themeColorToken(rule.tokenKey);
+      if (!token) continue;
+      const declarations = tokensByTheme.get(rule.theme) ?? [];
+      declarations.push(`${token.cssVar}:${color}`);
+      tokensByTheme.set(rule.theme, declarations);
+      continue;
+    }
+
+    // Region scope.
+    const region = themeColorRegion(rule.regionKey);
+    if (!region) continue;
+    const slot = themeColorSlot(rule.slot) as { property: string } | null;
+    if (!slot || !regionExposesSlot(rule.regionKey, rule.slot)) continue;
+    const themeRegions = regionsByTheme.get(rule.theme) ?? new Map<string, string[]>();
+    const declarations = themeRegions.get(rule.regionKey) ?? [];
+    declarations.push(`${slot.property}:${color} !important`);
+    themeRegions.set(rule.regionKey, declarations);
+    regionsByTheme.set(rule.theme, themeRegions);
   }
+
   const blocks: string[] = [];
   for (const theme of ARBITRADE_THEME_IDS) {
-    const declarations = byTheme.get(theme);
-    if (!declarations || !declarations.length) continue;
-    blocks.push(`:root[data-arb-theme="${theme}"] .customer-portal{${declarations.join(";")};}`);
+    const tokenDeclarations = tokensByTheme.get(theme);
+    if (tokenDeclarations?.length) blocks.push(`:root[data-arb-theme="${theme}"] .customer-portal{${tokenDeclarations.join(";")};}`);
+    const themeRegions = regionsByTheme.get(theme);
+    if (!themeRegions) continue;
+    for (const region of THEME_COLOR_REGIONS) {
+      const declarations = themeRegions.get(region.id);
+      if (!declarations?.length) continue;
+      blocks.push(`:root[data-arb-theme="${theme}"] .customer-portal :is(${region.selector}){${declarations.join(";")};}`);
+    }
   }
   return blocks.join("\n");
 }
