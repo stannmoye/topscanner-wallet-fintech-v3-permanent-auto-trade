@@ -2039,6 +2039,10 @@ export const appRouter = router({
         expectedVersion: z.string().max(40).optional(),
         confirm: z.boolean().optional(),
       }).strict()).mutation(({ ctx, input }) => customerDataService.updateCustomerDataField(ctx.user.id, input)),
+      // Read-only visibility of the rest of the customer's records (KYC, wallets,
+      // ledger, trades, devices/sessions, API access). Bounded; no money edits.
+      records: adminProcedure.input(z.object({ email: z.string().trim().email().max(320) }).strict())
+        .query(({ input }) => customerDataService.getCustomerRecords(input.email)),
     }),
     resetOpportunityUsage: adminProcedure.input(z.discriminatedUnion("scope", [
       z.object({ scope: z.literal("customer"), customerId: z.number().int().positive(), reason: z.string().trim().min(8).max(500), operationId: z.string().uuid() }).strict(),

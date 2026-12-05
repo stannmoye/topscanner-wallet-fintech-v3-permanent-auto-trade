@@ -114,3 +114,27 @@ describe("Edit Content Stage 3 — Customer Database", () => {
     expect(component).toContain("Find customer");
   });
 });
+
+describe("Edit Content Stage 4 — broaden coverage (read-only)", () => {
+  it("exposes a bounded read-only records view for the whole customer database", () => {
+    const service = readFileSync(new URL("../../server/customerData.ts", import.meta.url), "utf8");
+    expect(service).toContain("getCustomerRecords");
+    expect(service).toContain("CustomerRecordsView");
+    // Money is read-only here: balances/ledger/trades are surfaced, never edited.
+    expect(service).toContain("listCustomerWalletLedger");
+    expect(service).toContain("listTradesPage");
+  });
+
+  it("registers the records endpoint", () => {
+    const routers = readFileSync(new URL("../../server/routers.ts", import.meta.url), "utf8");
+    expect(routers).toContain("records: adminProcedure");
+    expect(routers).toContain("customerDataService.getCustomerRecords");
+  });
+
+  it("renders the read-only records panel in the editor", () => {
+    expect(component).toContain("customerData.records.useQuery");
+    expect(component).toContain("Read-only records");
+    expect(component).toContain("Devices &amp; sessions");
+    expect(component).toContain("API access");
+  });
+});

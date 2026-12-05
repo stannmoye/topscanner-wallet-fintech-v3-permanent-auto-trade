@@ -14,7 +14,7 @@
  */
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import { users, v5AuditEvents } from "../drizzle/schema";
+import { kycProfiles, users, v5AuditEvents } from "../drizzle/schema";
 import {
   CUSTOMER_DATA_FIELDS,
   customerDataField,
@@ -26,11 +26,16 @@ import {
   ensureCustomerControls,
   getCustomerPersonalDetails,
   getCustomerWalletPreferences,
+  listBalances,
+  listCustomerWalletLedger,
+  listTradesPage,
   updateCustomerControls,
   updateCustomerPersonalDetails,
   updateCustomerWalletPreferences,
   getDb,
 } from "./db";
+import { listTrustedDevices } from "./trusted-devices";
+import { listApiKeys } from "./customer-api/keys";
 
 function toIso(value: unknown): string {
   if (!value) return "";
@@ -214,4 +219,105 @@ async function recordAudit(
   } catch {
     // Audit is best-effort; it must not fail the administrative action.
   }
+}
+
+// ---------------------------------------------------------------------------
+// Read-only visibility across the rest of the customer's records.
+//
+// Stage 4 broadens the editor's coverage to the whole customer database *for
+// viewing* — KYC profile, wallets, ledger, trades, devices/sessions and API
+// access — while keeping strict rails: nothing here is an editable money field.
+// Each list is bounded so opening a customer never materialises their history.
+// ---------------------------------------------------------------------------
+
+export interface CustomerRecordsView {
+  customer: { id: number; name: string; email: string; createdAt: string };
+  kyc: { overallStatus: string; currentLevel: string; riskLevel: string; grandfathered: boolean; updatedAt: string } | null;
+  balances: { currency: string; availableMinor: number; lockedMinor: number; promotionalMinor: number; earnedMinor: number }[];
+  ledger: { id: number; currency: string; amountMinor: number; entryType: string; createdAt: string }[];
+  trades: { id: number; stage: string; status: string; creditedRewardMinor: number | null; transactionReference: string | null; completionAt: string | null }[];
+  devices: { id: number; deviceName: string; deviceType: string; platform: string | null; browser: string | null; status: string; lastSeenAt: string; deviceIdShort: string }[];
+  apiKeys: { id: number; name: string; keyPrefix: string; environment: string; status: string; lastUsedAt: string | null; createdAt: string }[];
+}
+
+const RECORDS_LEDGER_LIMIT = 20;
+const RECORDS_TRADES_LIMIT = 20;
+const RECORDS_DEVICE_LIMIT = 50;
+const RECORDS_API_KEY_LIMIT = 50;
+
+/** A bounded, read-only view of a customer's records beyond the editable fields. */
+export async function getCustomerRecords(email: unknown): Promise<CustomerRecordsView | null> {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return null;
+  const db = await requireDb();
+  const user = (await db
+    .select({ id: users.id, name: users.name, email: users.email, role: users.role, createdAt: users.createdAt })
+    .from(users)
+    .where(eq(users.email, normalized))
+    .limit(1))[0];
+  if (!user || user.role !== "user") return null;
+
+  const [kycRow, balancesRaw, ledgerRaw, tradesPage, devicesRaw, apiKeysRaw] = await Promise.all([
+    db.select().from(kycProfiles).where(eq(kycProfiles.userId, user.id)).limit(1),
+    listBalances(user.id),
+    listCustomerWalletLedger(user.id, RECORDS_LEDGER_LIMIT),
+    listTradesPage(user.id, { limit: RECORDS_TRADES_LIMIT }),
+    listTrustedDevices(user.id),
+    listApiKeys(user.id),
+  ]);
+  const kyc = kycRow[0];
+
+  return {
+    customer: { id: user.id, name: user.name ?? "", email: user.email ?? normalized, createdAt: toIso(user.createdAt) },
+    kyc: kyc
+      ? {
+          overallStatus: kyc.overallStatus,
+          currentLevel: kyc.currentLevel,
+          riskLevel: kyc.riskLevel,
+          grandfathered: Boolean(kyc.grandfathered),
+          updatedAt: toIso(kyc.updatedAt),
+        }
+      : null,
+    balances: balancesRaw.map((row) => ({
+      currency: row.currency,
+      availableMinor: Number(row.availableMinor ?? 0),
+      lockedMinor: Number(row.lockedMinor ?? 0),
+      promotionalMinor: Number(row.promotionalMinor ?? 0),
+      earnedMinor: Number(row.earnedMinor ?? 0),
+    })),
+    ledger: ledgerRaw.map((row) => ({
+      id: row.id,
+      currency: row.currency,
+      amountMinor: Number(row.amountMinor ?? 0),
+      entryType: row.entryType,
+      createdAt: toIso(row.createdAt),
+    })),
+    trades: tradesPage.items.slice(0, RECORDS_TRADES_LIMIT).map((row) => ({
+      id: Number(row.id),
+      stage: String(row.stage ?? ""),
+      status: String(row.status ?? ""),
+      creditedRewardMinor: row.creditedRewardMinor === null || row.creditedRewardMinor === undefined ? null : Number(row.creditedRewardMinor),
+      transactionReference: row.transactionReference ?? null,
+      completionAt: toIso(row.completionAt) || null,
+    })),
+    devices: devicesRaw.devices.slice(0, RECORDS_DEVICE_LIMIT).map((row) => ({
+      id: row.id,
+      deviceName: row.deviceName,
+      deviceType: row.deviceType,
+      platform: row.platform ?? null,
+      browser: row.browser ?? null,
+      status: row.status,
+      lastSeenAt: toIso(row.lastSeenAt),
+      deviceIdShort: row.deviceIdShort,
+    })),
+    apiKeys: apiKeysRaw.slice(0, RECORDS_API_KEY_LIMIT).map((row) => ({
+      id: row.id,
+      name: row.name,
+      keyPrefix: row.keyPrefix,
+      environment: row.environment,
+      status: row.status,
+      lastUsedAt: row.lastUsedAt,
+      createdAt: row.createdAt,
+    })),
+  };
 }

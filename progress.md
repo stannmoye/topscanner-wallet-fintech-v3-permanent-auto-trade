@@ -1,3 +1,13 @@
+## 2026-12-05 (main) — Edit Content (Stage 4): broaden customer-database coverage (read-only)
+
+- **Ask** — continue the Edit Content roadmap. Stage 4 was defined as: extend the Customer Database editor's coverage to KYC profile records, devices/sessions, API access, and read-only visibility of wallets/ledger/trades — under strict rails (money never edited here).
+- **`server/customerData.ts`** — `getCustomerRecords(email)` returns a bounded, read-only view across the rest of the customer's database: KYC profile (status/level/risk/grandfathered), wallet balances, the latest 20 ledger entries, the latest 20 trades, devices/sessions (capped 50) and API keys (capped 50). Every list is bounded so opening a customer never materialises their history. Balances come from `listBalances` (no live FX), trades from `listTradesPage`, devices from `listTrustedDevices`, keys from the customer-API public projection.
+- **`server/routers.ts`** — `adminOperations.customerData.records` (`adminProcedure`, e-mail keyed) serves the read-only aggregate.
+- **`client/src/components/AdminEditContent.tsx`** — `AdminEditCustomerData` now shows a "Read-only records" card for the selected customer (KYC, wallets, ledger, trades, devices & sessions, API access) beneath the editable fields, with an explicit note that money and compliance changes keep their dedicated audited workflows.
+- **Rails kept** — no money or compliance field is editable from this surface; balances/ledger/trades are surfaced read-only and KYC/device/API changes remain on their dedicated audited paths.
+- **Tests** — a new Stage 4 block in `client/src/edit-content.contract.test.ts`.
+- Verification: `pnpm check`, `pnpm test` (2,429 passed, 43 skipped), and `pnpm build` pass.
+
 ## 2026-12-05 (main) — Edit Content (Stage 3): edit each customer's stored details by e-mail
 
 - **Ask** — continue the Edit Content roadmap. Stage 3 was defined as: the "Customer Database" menu finds a customer by e-mail and edits the *safe* record set — profile, account controls and preferences — field by field, each change validated and audited with old → new, and money kept strictly off this surface.

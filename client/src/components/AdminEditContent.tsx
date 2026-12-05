@@ -496,6 +496,11 @@ export function AdminEditCustomerData() {
     { email: submittedEmail },
     { enabled: submittedEmail.length > 0 },
   );
+  const data = record.data;
+  const records = trpc.adminOperations.customerData.records.useQuery(
+    { email: data?.customer.email ?? "" },
+    { enabled: Boolean(data?.customer.email) },
+  );
   const updateField = trpc.adminOperations.customerData.updateField.useMutation({
     onSuccess: (result) => {
       void record.refetch();
@@ -513,7 +518,6 @@ export function AdminEditCustomerData() {
     setSubmittedEmail(email);
   };
 
-  const data = record.data;
   const groups: CustomerDataGroup[] = ["profile", "controls", "preferences"];
   const fieldsByGroup = useMemo(() => {
     const map = new Map<CustomerDataGroup, CustomerFieldView[]>();
@@ -613,11 +617,82 @@ export function AdminEditCustomerData() {
         </div>
       )}
 
+      {records.data && (
+        <div className="settings-card">
+          <div className="eyebrow">Read-only records — the rest of this customer's database</div>
+          <h2><Database size={16} /> KYC, wallets, ledger, trades, devices &amp; API access</h2>
+          <p>These records are shown for oversight only. Money and compliance changes keep their dedicated audited workflows — nothing here can be edited on this screen.</p>
+
+          <section aria-label="KYC profile" style={{ marginTop: 12 }}>
+            <div className="eyebrow">KYC profile</div>
+            {records.data.kyc ? (
+              <>
+                <div className="customer-table-row"><span><strong>Overall status</strong></span><span>{records.data.kyc.overallStatus}</span></div>
+                <div className="customer-table-row"><span><strong>Current level</strong></span><span>{records.data.kyc.currentLevel}</span></div>
+                <div className="customer-table-row"><span><strong>Risk level</strong></span><span>{records.data.kyc.riskLevel}</span></div>
+                <div className="customer-table-row"><span><strong>Grandfathered</strong></span><span>{records.data.kyc.grandfathered ? "Yes" : "No"}</span></div>
+              </>
+            ) : <div className="empty-records">No KYC profile has been created for this customer.</div>}
+          </section>
+
+          <section aria-label="Wallet balances" style={{ marginTop: 12 }}>
+            <div className="eyebrow">Wallets</div>
+            {records.data.balances.length === 0 ? <div className="empty-records">No wallets.</div> : records.data.balances.map((balance) => (
+              <div className="customer-table-row" key={balance.currency}>
+                <span><strong>{balance.currency}</strong></span>
+                <span>available {balance.availableMinor.toLocaleString()} · locked {balance.lockedMinor.toLocaleString()} · promotional {balance.promotionalMinor.toLocaleString()} · earned {balance.earnedMinor.toLocaleString()}</span>
+              </div>
+            ))}
+            <small>Amounts are the stored minor units of each currency.</small>
+          </section>
+
+          <section aria-label="Recent ledger" style={{ marginTop: 12 }}>
+            <div className="eyebrow">Recent ledger entries (latest {records.data.ledger.length})</div>
+            {records.data.ledger.length === 0 ? <div className="empty-records">No ledger entries.</div> : records.data.ledger.map((entry) => (
+              <div className="customer-table-row" key={entry.id}>
+                <span><strong>{entry.entryType}</strong><small>{new Date(entry.createdAt).toLocaleString()}</small></span>
+                <span>{entry.amountMinor.toLocaleString()} {entry.currency}</span>
+              </div>
+            ))}
+          </section>
+
+          <section aria-label="Recent trades" style={{ marginTop: 12 }}>
+            <div className="eyebrow">Recent trades (latest {records.data.trades.length})</div>
+            {records.data.trades.length === 0 ? <div className="empty-records">No trades.</div> : records.data.trades.map((trade) => (
+              <div className="customer-table-row" key={trade.id}>
+                <span><strong>{trade.transactionReference || `trade-${trade.id}`}</strong><small>{trade.stage}</small></span>
+                <span>{trade.status}{trade.creditedRewardMinor !== null ? ` · credited ${trade.creditedRewardMinor.toLocaleString()}` : ""}</span>
+              </div>
+            ))}
+          </section>
+
+          <section aria-label="Devices and sessions" style={{ marginTop: 12 }}>
+            <div className="eyebrow">Devices &amp; sessions ({records.data.devices.length})</div>
+            {records.data.devices.length === 0 ? <div className="empty-records">No devices recorded.</div> : records.data.devices.map((device) => (
+              <div className="customer-table-row" key={device.id}>
+                <span><strong>{device.deviceName || "Unknown device"}</strong><small>{[device.deviceType, device.platform, device.browser].filter(Boolean).join(" · ")}</small></span>
+                <span>{device.status} · seen {device.lastSeenAt ? new Date(device.lastSeenAt).toLocaleString() : "—"}</span>
+              </div>
+            ))}
+          </section>
+
+          <section aria-label="API access" style={{ marginTop: 12 }}>
+            <div className="eyebrow">API access ({records.data.apiKeys.length})</div>
+            {records.data.apiKeys.length === 0 ? <div className="empty-records">No API keys.</div> : records.data.apiKeys.map((key) => (
+              <div className="customer-table-row" key={key.id}>
+                <span><strong>{key.name}</strong><small>{key.keyPrefix}… · {key.environment}</small></span>
+                <span>{key.status}{key.lastUsedAt ? ` · last used ${new Date(key.lastUsedAt).toLocaleString()}` : ""}</span>
+              </div>
+            ))}
+          </section>
+        </div>
+      )}
+
       <div className="settings-card">
         <div className="eyebrow">About this menu</div>
         <h2><Check size={16} /> Safe records only, audited</h2>
         <p>This editor covers the customer's profile, account controls and preferences. Every save is recorded with the acting administrator, the old and new value, and your reason.</p>
-        <p>Money is never edited directly from this surface. Balances and ledger amounts stay on the audited credit and debit paths so every movement remains reconciled. Broader record coverage continues under the same rails in a later stage.</p>
+        <p>Money is never edited directly from this surface. Balances and ledger amounts stay on the audited credit and debit paths so every movement remains reconciled. The customer's other records — KYC, wallets, ledger, trades, devices and API access — are shown read-only above for oversight.</p>
       </div>
     </div>
   );
