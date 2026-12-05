@@ -40,6 +40,20 @@ function historyActionLabel(action: string): string {
   }
 }
 
+/** Human label for a customer-database audit action. */
+function recordActionLabel(action: string): string {
+  switch (action) {
+    case "content.customer_record.updated": return "Record updated";
+    case "content.customer_record.reverted": return "Record reverted";
+    default: return action.replace(/^content\.customer_record\./, "");
+  }
+}
+
+/** Which Edit Content menu a unified-history entry belongs to. */
+function menuLabel(kind: string): string {
+  return kind === "database" ? "Customer Database" : "Customer UI";
+}
+
 export function AdminEditCustomerUI() {
   const utils = trpc.useUtils();
   const rulesQuery = trpc.adminOperations.uiContent.list.useQuery();
@@ -54,11 +68,17 @@ export function AdminEditCustomerUI() {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkPending, setBulkPending] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [unifiedOpen, setUnifiedOpen] = useState(false);
 
   const catalogQuery = trpc.adminOperations.uiContent.strings.useQuery({ section: selectedSection });
   const historyQuery = trpc.adminOperations.uiContent.history.useQuery(
     { section: selectedSection },
     { enabled: historyOpen },
+  );
+  // Governance view: every change across both Edit Content menus, newest first.
+  const unifiedQuery = trpc.adminOperations.editContent.history.useQuery(
+    { limit: 100 },
+    { enabled: unifiedOpen },
   );
 
   const invalidate = () => utils.adminOperations.uiContent.list.invalidate();
@@ -82,11 +102,11 @@ export function AdminEditCustomerUI() {
     onError: (error) => setNotice({ kind: "error", text: error.message }),
   });
   const remove = trpc.adminOperations.uiContent.remove.useMutation({
-    onSuccess: () => { void invalidate(); setPendingId(null); void historyQuery.refetch(); setNotice({ kind: "success", text: "Rule removed. The original customer copy shows again." }); },
+    onSuccess: () => { void invalidate(); setPendingId(null); void historyQuery.refetch(); void unifiedQuery.refetch(); setNotice({ kind: "success", text: "Rule removed. The original customer copy shows again." }); },
     onError: (error) => { setPendingId(null); setNotice({ kind: "error", text: error.message }); },
   });
   const toggle = trpc.adminOperations.uiContent.setEnabled.useMutation({
-    onSuccess: (rule) => { void invalidate(); setPendingId(null); void historyQuery.refetch(); setNotice({ kind: "success", text: rule.enabled ? "Rule enabled on the customer UI." : "Rule disabled; the original customer copy shows again." }); },
+    onSuccess: (rule) => { void invalidate(); setPendingId(null); void historyQuery.refetch(); void unifiedQuery.refetch(); setNotice({ kind: "success", text: rule.enabled ? "Rule enabled on the customer UI." : "Rule disabled; the original customer copy shows again." }); },
     onError: (error) => { setPendingId(null); setNotice({ kind: "error", text: error.message }); },
   });
   // A quiet twin of `toggle` for bulk edits, so the shared notice is not clobbered.
@@ -187,6 +207,7 @@ export function AdminEditCustomerUI() {
       setBulkPending(false);
       void invalidate();
       void historyQuery.refetch();
+      void unifiedQuery.refetch();
     }
   };
 
@@ -400,6 +421,34 @@ export function AdminEditCustomerUI() {
               </div>
             ))}
           </div>
+
+          <div className="settings-card">
+            <div className="eyebrow">Governance</div>
+            <h2><ShieldCheck size={16} /> All Edit Content changes (both menus)</h2>
+            <p>Every customer UI copy change and every customer database change in one place, newest first — read from the append-only audit trail.</p>
+            <button type="button" onClick={() => setUnifiedOpen((open) => !open)}>
+              <History size={14} /> {unifiedOpen ? "Hide all changes" : "Show all changes"}
+            </button>
+            {unifiedOpen && unifiedQuery.isLoading && <div role="status">Loading all changes…</div>}
+            {unifiedOpen && unifiedQuery.isError && <div className="auth-error" role="alert">All changes could not be read. {unifiedQuery.error.message}</div>}
+            {unifiedOpen && !unifiedQuery.isLoading && !unifiedQuery.isError && (unifiedQuery.data ?? []).length === 0 && (
+              <div className="empty-records">No Edit Content changes have been recorded yet.</div>
+            )}
+            {unifiedOpen && (unifiedQuery.data ?? []).map((entry) => (
+              <div className="customer-table-row" key={entry.id}>
+                <span>
+                  <strong>{entry.kind === "database" ? recordActionLabel(entry.action) : historyActionLabel(entry.action)}</strong>
+                  <small>
+                    {menuLabel(entry.kind)}
+                    {entry.metadata?.field ? ` · ${String(entry.metadata.field)}` : ""}
+                    {entry.metadata?.searchText !== undefined ? ` · “${String(entry.metadata.searchText)}” → “${String(entry.metadata.replaceText ?? "")}”` : ""}
+                  </small>
+                  {entry.reason && <small>Reason: {entry.reason}</small>}
+                </span>
+                <span><small>{entry.createdAt ? new Date(entry.createdAt).toLocaleString() : ""}</small></span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -425,12 +474,14 @@ function CustomerFieldRow({
   reasonValid,
   saving,
   onSave,
+  onRevert,
 }: {
   field: CustomerFieldView;
   version: string;
   reasonValid: boolean;
   saving: boolean;
   onSave: (value: string | boolean, confirm: boolean) => void;
+  onRevert: (confirm: boolean) => void;
 }) {
   const initialText = Array.isArray(field.value) ? field.value.join(", ") : String(field.value ?? "");
   const [text, setText] = useState(initialText);
@@ -438,6 +489,7 @@ function CustomerFieldRow({
   const [confirmed, setConfirmed] = useState(false);
 
   const save = () => onSave(field.kind === "boolean" ? flag : text, field.sensitive ? confirmed : true);
+  const revert = () => onRevert(field.sensitive ? confirmed : true);
 
   return (
     <div className="customer-table-row">
@@ -474,6 +526,14 @@ function CustomerFieldRow({
         <button
           type="button"
           disabled={saving || !reasonValid || (field.sensitive && !confirmed)}
+          title={!reasonValid ? "Enter an administrator reason above first" : "Revert this field to its most recently recorded earlier value"}
+          onClick={revert}
+        >
+          <RotateCcw size={14} /> Revert to previous
+        </button>
+        <button
+          type="button"
+          disabled={saving || !reasonValid || (field.sensitive && !confirmed)}
           title={!reasonValid ? "Enter an administrator reason above first" : "Save this field"}
           onClick={save}
           data-version={version}
@@ -504,10 +564,24 @@ export function AdminEditCustomerData() {
   const updateField = trpc.adminOperations.customerData.updateField.useMutation({
     onSuccess: (result) => {
       void record.refetch();
+      void history.refetch();
       setNotice({ kind: "success", text: `Saved. The customer sees the new value on their next render. (${result.value === "" || (Array.isArray(result.value) && result.value.length === 0) ? "value cleared" : "updated"})` });
     },
     onError: (error) => setNotice({ kind: "error", text: error.message }),
   });
+  const revertField = trpc.adminOperations.customerData.revertField.useMutation({
+    onSuccess: (result) => {
+      void record.refetch();
+      void history.refetch();
+      setNotice({ kind: "success", text: `Reverted. The field now holds its most recently recorded earlier value. (${result.value === "" || (Array.isArray(result.value) && result.value.length === 0) ? "value cleared" : "restored"})` });
+    },
+    onError: (error) => setNotice({ kind: "error", text: error.message }),
+  });
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const history = trpc.adminOperations.customerData.history.useQuery(
+    { email: data?.customer.email ?? "" },
+    { enabled: Boolean(data?.customer.email) && historyOpen },
+  );
 
   const reasonValid = reason.trim().length >= 5;
 
@@ -600,7 +674,7 @@ export function AdminEditCustomerData() {
                     field={field}
                     version={data.versions[field.store]}
                     reasonValid={reasonValid}
-                    saving={updateField.isPending}
+                    saving={updateField.isPending || revertField.isPending}
                     onSave={(value, confirm) => updateField.mutate({
                       email: data.customer.email,
                       field: field.key,
@@ -609,10 +683,41 @@ export function AdminEditCustomerData() {
                       expectedVersion: data.versions[field.store],
                       confirm,
                     })}
+                    onRevert={(confirm) => revertField.mutate({
+                      email: data.customer.email,
+                      field: field.key,
+                      reason: reason.trim(),
+                      confirm,
+                    })}
                   />
                 ))
               )}
             </section>
+          ))}
+        </div>
+      )}
+
+      {data && (
+        <div className="settings-card">
+          <div className="eyebrow">Change history</div>
+          <h2><History size={16} /> Recent changes to this customer's records</h2>
+          <button type="button" onClick={() => setHistoryOpen((open) => !open)}>
+            <History size={14} /> {historyOpen ? "Hide history" : "Show history"}
+          </button>
+          {historyOpen && history.isLoading && <div role="status">Loading history…</div>}
+          {historyOpen && history.isError && <div className="auth-error" role="alert">History could not be read. {history.error.message}</div>}
+          {historyOpen && !history.isLoading && !history.isError && (history.data ?? []).length === 0 && (
+            <div className="empty-records">No recorded changes for this customer yet.</div>
+          )}
+          {historyOpen && (history.data ?? []).map((entry) => (
+            <div className="customer-table-row" key={entry.id}>
+              <span>
+                <strong>{recordActionLabel(entry.action)} · {entry.field || "field"}</strong>
+                <small>{String(entry.previous ?? "(none)")} → {String(entry.next ?? "(none)")}</small>
+                {entry.reason && <small>Reason: {entry.reason}</small>}
+              </span>
+              <span><small>{entry.createdAt ? new Date(entry.createdAt).toLocaleString() : ""}</small></span>
+            </div>
           ))}
         </div>
       )}
@@ -690,9 +795,10 @@ export function AdminEditCustomerData() {
 
       <div className="settings-card">
         <div className="eyebrow">About this menu</div>
-        <h2><Check size={16} /> Safe records only, audited</h2>
-        <p>This editor covers the customer's profile, account controls and preferences. Every save is recorded with the acting administrator, the old and new value, and your reason.</p>
+        <h2><Check size={16} /> Safe records only, audited and reversible</h2>
+        <p>This editor covers the customer's profile, account controls and preferences. Every save is recorded with the acting administrator, the old and new value, and your reason. "Revert to previous" restores the most recently recorded earlier value as its own audited change.</p>
         <p>Money is never edited directly from this surface. Balances and ledger amounts stay on the audited credit and debit paths so every movement remains reconciled. The customer's other records — KYC, wallets, ledger, trades, devices and API access — are shown read-only above for oversight.</p>
+        <p>Access is restricted to administrators: every action here is role-checked and rate-limited, and the audit trail is append-only — historical entries are never edited or deleted.</p>
       </div>
     </div>
   );

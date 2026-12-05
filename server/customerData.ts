@@ -12,7 +12,7 @@
  * editable from this surface; those keep moving only through the audited
  * credit/debit ledger paths.
  */
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { kycProfiles, users, v5AuditEvents } from "../drizzle/schema";
 import {
@@ -176,19 +176,35 @@ export async function updateCustomerDataField(adminId: number, input: UpdateCust
     throw new TRPCError({ code: "CONFLICT", message: "This customer's records changed since you loaded them. Reload the customer and try again." });
   }
 
+  await applyFieldChange(adminId, user.id, def, normalized.value, input.reason, "content.customer_record.updated");
+  return await readBackField(user.id, def);
+}
+
+/** Apply one already-validated value and return the refreshed field view. */
+async function applyFieldChange(
+  adminId: number,
+  userId: number,
+  def: CustomerDataFieldDef,
+  next: string | boolean | string[],
+  reason: string,
+  action: string,
+): Promise<void> {
+  const rows = await loadStoreRows(userId);
   const previousValue = serializeFieldValue(def, rows[def.store][def.column]);
-  const payload: Record<string, unknown> = { [def.column]: normalized.value };
+  const payload: Record<string, unknown> = { [def.column]: next };
   if (def.store === "profile") {
-    await updateCustomerPersonalDetails(user.id, payload as Parameters<typeof updateCustomerPersonalDetails>[1]);
+    await updateCustomerPersonalDetails(userId, payload as Parameters<typeof updateCustomerPersonalDetails>[1]);
   } else if (def.store === "controls") {
-    await updateCustomerControls(adminId, { userId: user.id, ...payload } as Parameters<typeof updateCustomerControls>[1]);
+    await updateCustomerControls(adminId, { userId, ...payload } as Parameters<typeof updateCustomerControls>[1]);
   } else {
-    await updateCustomerWalletPreferences(user.id, payload as Parameters<typeof updateCustomerWalletPreferences>[1]);
+    await updateCustomerWalletPreferences(userId, payload as Parameters<typeof updateCustomerWalletPreferences>[1]);
   }
+  await recordAudit(adminId, userId, def, previousValue, next, reason, action);
+}
 
-  await recordAudit(adminId, user.id, def, previousValue, normalized.value, input.reason);
-
-  const refreshed = await loadStoreRows(user.id);
+/** Re-read one field fresh from the store after a write. */
+async function readBackField(userId: number, def: CustomerDataFieldDef): Promise<UpdateCustomerDataResult> {
+  const refreshed = await loadStoreRows(userId);
   return {
     field: def.key,
     value: serializeFieldValue(def, refreshed[def.store][def.column]),
@@ -203,13 +219,14 @@ async function recordAudit(
   previous: unknown,
   next: unknown,
   reason: string,
+  action: string,
 ): Promise<void> {
   try {
     const db = await getDb();
     if (!db) return;
     await db.insert(v5AuditEvents).values({
       actorUserId: adminId,
-      action: "content.customer_record.updated",
+      action,
       entityType: "customer_record",
       entityId: String(userId),
       reason: reason.slice(0, 500),
@@ -219,6 +236,130 @@ async function recordAudit(
   } catch {
     // Audit is best-effort; it must not fail the administrative action.
   }
+}
+
+export interface CustomerRecordHistoryEntry {
+  id: number;
+  action: string;
+  field: string;
+  store: string;
+  previous: unknown;
+  next: unknown;
+  reason: string;
+  actorUserId: number | null;
+  createdAt: string;
+}
+
+/** How many audit rows to scan when building a customer's field history. */
+const RECORD_HISTORY_SCAN_LIMIT = 500;
+const RECORD_HISTORY_DEFAULT_LIMIT = 50;
+
+/**
+ * Recent administrator changes to one customer's editable records, newest first,
+ * built from the append-only `v5_audit_events` trail written by every save.
+ */
+export async function listCustomerRecordHistory(email: unknown, limit = RECORD_HISTORY_DEFAULT_LIMIT): Promise<CustomerRecordHistoryEntry[]> {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return [];
+  const db = await requireDb();
+  const user = (await db.select({ id: users.id, role: users.role }).from(users).where(eq(users.email, normalized)).limit(1))[0];
+  if (!user || user.role !== "user") return [];
+  const capped = Math.min(Math.max(Math.trunc(Number(limit) || RECORD_HISTORY_DEFAULT_LIMIT), 1), 200);
+  const rows = await db
+    .select()
+    .from(v5AuditEvents)
+    .where(eq(v5AuditEvents.entityType, "customer_record"))
+    .orderBy(desc(v5AuditEvents.id))
+    .limit(RECORD_HISTORY_SCAN_LIMIT);
+  const entries: CustomerRecordHistoryEntry[] = [];
+  for (const row of rows) {
+    if (row.entityId !== String(user.id)) continue;
+    let metadata: Record<string, unknown> = {};
+    if (row.metadataJson) {
+      try {
+        const parsed = JSON.parse(row.metadataJson);
+        if (parsed && typeof parsed === "object") metadata = parsed as Record<string, unknown>;
+      } catch {
+        metadata = {};
+      }
+    }
+    entries.push({
+      id: row.id,
+      action: row.action,
+      field: typeof metadata.field === "string" ? metadata.field : "",
+      store: typeof metadata.store === "string" ? metadata.store : "",
+      previous: metadata.previous ?? null,
+      next: metadata.next ?? null,
+      reason: row.reason ?? "",
+      actorUserId: row.actorUserId ?? null,
+      createdAt: toIso(row.createdAt),
+    });
+    if (entries.length >= capped) break;
+  }
+  return entries;
+}
+
+export interface RevertCustomerDataInput {
+  email: unknown;
+  field: unknown;
+  reason: string;
+  confirm?: boolean;
+}
+
+/**
+ * One-click revert: restore the most recent previously-recorded value for one
+ * field. It reads the newest audit entry for the field that carries a `previous`
+ * value, re-validates it through the same allow-list, and re-applies it. The
+ * revert is itself audited (`content.customer_record.reverted`) so the trail
+ * records both the change and its reversal.
+ */
+export async function revertCustomerDataField(adminId: number, input: RevertCustomerDataInput): Promise<UpdateCustomerDataResult> {
+  const def = customerDataField(String(input.field ?? ""));
+  if (!def) throw new TRPCError({ code: "BAD_REQUEST", message: "That field is not editable from the customer database editor." });
+  if (def.sensitive && input.confirm !== true) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: `${def.label} is a sensitive change. Confirm it before reverting.` });
+  }
+  const email = normalizeEmail(input.email);
+  if (!email) throw new TRPCError({ code: "BAD_REQUEST", message: "A customer e-mail is required." });
+  const db = await requireDb();
+  const user = (await db.select({ id: users.id, role: users.role }).from(users).where(eq(users.email, email)).limit(1))[0];
+  if (!user || user.role !== "user") throw new TRPCError({ code: "NOT_FOUND", message: "No customer exists with that e-mail." });
+
+  const rows = await db
+    .select()
+    .from(v5AuditEvents)
+    .where(eq(v5AuditEvents.entityType, "customer_record"))
+    .orderBy(desc(v5AuditEvents.id))
+    .limit(RECORD_HISTORY_SCAN_LIMIT);
+  let previous: unknown;
+  let found = false;
+  for (const row of rows) {
+    if (row.entityId !== String(user.id)) continue;
+    let metadata: Record<string, unknown> = {};
+    if (row.metadataJson) {
+      try {
+        const parsed = JSON.parse(row.metadataJson);
+        if (parsed && typeof parsed === "object") metadata = parsed as Record<string, unknown>;
+      } catch {
+        continue;
+      }
+    }
+    if (metadata.field !== def.key) continue;
+    if (!Object.prototype.hasOwnProperty.call(metadata, "previous")) continue;
+    previous = metadata.previous;
+    found = true;
+    break;
+  }
+  if (!found) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: `No earlier value is recorded for ${def.label}, so there is nothing to revert to.` });
+  }
+
+  const normalized = normalizeCustomerDataFieldValue(def, previous);
+  if (!normalized.ok) {
+    throw new TRPCError({ code: "CONFLICT", message: `The recorded earlier value for ${def.label} can no longer be applied: ${normalized.error}` });
+  }
+  await applyFieldChange(adminId, user.id, def, normalized.value, input.reason, "content.customer_record.reverted");
+  return await readBackField(user.id, def);
 }
 
 // ---------------------------------------------------------------------------

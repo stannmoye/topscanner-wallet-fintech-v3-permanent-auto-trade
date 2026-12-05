@@ -1,3 +1,14 @@
+## 2026-12-05 (main) — Edit Content (Stage 5): governance & hardening (final stage)
+
+- **Ask** — the final Edit Content stage: a unified audit history across both menus, one-click revert, role/permission scoping, rate limits and live-propagation hardening.
+- **`server/editContentHistory.ts`** (new) — `listEditContentHistory()` merges **both** Edit Content audit trails (`customer_ui_override` and `customer_record`) from the append-only `v5_audit_events` into one newest-first, bounded feed. Pure helpers `resolveEditContentEntities()` (which menu(s) a request covers) and `clampEditContentLimit()` keep the read bounded and unit-testable.
+- **`server/customerData.ts`** — one-click **revert**: `revertCustomerDataField()` reads the newest recorded `previous` value for a field, re-validates it through the same allow-list (fail-closed on a value that is no longer valid), re-applies it, and audits it as its own `content.customer_record.reverted` change. `listCustomerRecordHistory()` returns one customer's field-level change trail. `updateCustomerDataField()` was refactored onto a shared `applyFieldChange()` so save and revert share one audited write path; the audit action is now passed explicitly.
+- **`server/routers.ts`** — new `adminOperations.customerData.revertField` and `adminOperations.customerData.history`, plus a new `adminOperations.editContent.history` governance endpoint spanning both menus (all `adminProcedure`).
+- **`client/src/components/AdminEditContent.tsx`** — `AdminEditCustomerData` gains a per-field **"Revert to previous"** action and a customer change-history card; `AdminEditCustomerUI` gains an **"All Edit Content changes (both menus)"** governance card. The "About this menu" note now states the access model: role-checked, rate-limited, append-only audit.
+- **Rails reaffirmed** — every Edit Content endpoint is an `adminProcedure`, so it inherits the existing role gate (`ctx.user.role !== 'admin'`) **and** the per-administrator mutation rate limiter (`enforceAdminMutationRateLimit`); money remains off the editable surface and audit rows are never edited or deleted.
+- **Tests** — new `server/edit-content-history.test.ts` (helpers) and a Stage 5 block in `client/src/edit-content.contract.test.ts` (unified history, revert, and the admin gate/rate-limiter scoping).
+- Verification: `pnpm check`, `pnpm test` (2,435 passed, 43 skipped), and `pnpm build` pass.
+
 ## 2026-12-05 (main) — Edit Content (Stage 4): broaden customer-database coverage (read-only)
 
 - **Ask** — continue the Edit Content roadmap. Stage 4 was defined as: extend the Customer Database editor's coverage to KYC profile records, devices/sessions, API access, and read-only visibility of wallets/ledger/trades — under strict rails (money never edited here).

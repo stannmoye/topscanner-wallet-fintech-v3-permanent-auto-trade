@@ -77,6 +77,7 @@ import * as publishingService from "./publishing";
 import * as customerUiOverridesService from "./customerUiOverrides";
 import * as customerUiStringsService from "./customerUiStrings";
 import * as customerDataService from "./customerData";
+import * as editContentHistoryService from "./editContentHistory";
 import type { ContentCollectionKey, SaveContentPageInput } from "@shared/publishing";
 import { adminRestoreDevice, blockDevice, getDeviceOversightSummary, listBlockedDevicesForAdmin, listDeviceEvents, listDevicesForAdmin, listTrustedDevices, renameDevice } from "./trusted-devices";
 import { localIdentityService } from "./_core/localIdentityService";
@@ -2043,6 +2044,27 @@ export const appRouter = router({
       // ledger, trades, devices/sessions, API access). Bounded; no money edits.
       records: adminProcedure.input(z.object({ email: z.string().trim().email().max(320) }).strict())
         .query(({ input }) => customerDataService.getCustomerRecords(input.email)),
+      // One-click revert: restore the most recent previously-recorded value for a
+      // field, re-validated and audited as its own reversible change.
+      revertField: adminProcedure.input(z.object({
+        email: z.string().trim().email().max(320),
+        field: z.string().trim().min(1).max(80),
+        reason: z.string().trim().min(5).max(500),
+        confirm: z.boolean().optional(),
+      }).strict()).mutation(({ ctx, input }) => customerDataService.revertCustomerDataField(ctx.user.id, input)),
+      // The customer's field-level change history from the append-only audit trail.
+      history: adminProcedure.input(z.object({
+        email: z.string().trim().email().max(320),
+        limit: z.number().int().min(1).max(200).optional(),
+      }).strict()).query(({ input }) => customerDataService.listCustomerRecordHistory(input.email, input.limit)),
+    }),
+    // Unified governance view across both Edit Content menus: every customer UI
+    // override change and every customer database change in one newest-first feed.
+    editContent: router({
+      history: adminProcedure.input(z.object({
+        kind: z.enum(["ui", "database"]).optional(),
+        limit: z.number().int().min(1).max(200).optional(),
+      }).strict().optional()).query(({ input }) => editContentHistoryService.listEditContentHistory(input ?? {})),
     }),
     resetOpportunityUsage: adminProcedure.input(z.discriminatedUnion("scope", [
       z.object({ scope: z.literal("customer"), customerId: z.number().int().positive(), reason: z.string().trim().min(8).max(500), operationId: z.string().uuid() }).strict(),

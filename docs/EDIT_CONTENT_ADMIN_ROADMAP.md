@@ -115,9 +115,12 @@ increment pushed to `main` on its own, verified with `pnpm check` → `pnpm test
   wallets/ledger/trades. Any money movement stays on the audited ledger credit/debit paths
   (never direct balance edits). Bulk-safe operations with reports.
 
-### Stage 5 — Governance & hardening
-- Unified Edit Content audit history across both menus, one-click revert, role/permission
-  scoping, rate limits, and live-propagation hardening.
+### Stage 5 — Governance & hardening ✅ shipped
+- Unified Edit Content audit history across both menus (`server/editContentHistory.ts` +
+  `adminOperations.editContent.history`), one-click revert (`customerData.revertField`),
+  role/permission scoping and rate limits (every endpoint is an `adminProcedure`, inheriting
+  the existing role gate and per-administrator mutation limiter), and live-propagation
+  hardening (mutation success refetches history so the governance view stays current).
 
 ---
 

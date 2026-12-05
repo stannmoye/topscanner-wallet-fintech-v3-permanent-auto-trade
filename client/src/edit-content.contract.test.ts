@@ -138,3 +138,45 @@ describe("Edit Content Stage 4 — broaden coverage (read-only)", () => {
     expect(component).toContain("API access");
   });
 });
+
+describe("Edit Content Stage 5 — governance & hardening", () => {
+  it("merges both menu audit trails into one unified history", () => {
+    const service = readFileSync(new URL("../../server/editContentHistory.ts", import.meta.url), "utf8");
+    expect(service).toContain("listEditContentHistory");
+    expect(service).toContain("customer_ui_override");
+    expect(service).toContain("customer_record");
+    expect(service).toContain("resolveEditContentEntities");
+    // A single governance endpoint spanning both menus.
+    const routers = readFileSync(new URL("../../server/routers.ts", import.meta.url), "utf8");
+    expect(routers).toContain("editContent: router(");
+    expect(routers).toContain("editContentHistoryService.listEditContentHistory");
+  });
+
+  it("offers a one-click revert for customer records, audited as its own action", () => {
+    const service = readFileSync(new URL("../../server/customerData.ts", import.meta.url), "utf8");
+    expect(service).toContain("revertCustomerDataField");
+    expect(service).toContain("listCustomerRecordHistory");
+    expect(service).toContain("content.customer_record.reverted");
+    const routers = readFileSync(new URL("../../server/routers.ts", import.meta.url), "utf8");
+    expect(routers).toContain("revertField: adminProcedure");
+    expect(routers).toContain("customerDataService.revertCustomerDataField");
+    expect(component).toContain("customerData.revertField.useMutation");
+    expect(component).toContain("Revert to previous");
+  });
+
+  it("scopes every Edit Content action behind the administrator gate and its rate limiter", () => {
+    const trpc = readFileSync(new URL("../../server/_core/trpc.ts", import.meta.url), "utf8");
+    expect(trpc).toContain("enforceAdminMutationRateLimit");
+    expect(trpc).toContain("ctx.user.role !== 'admin'");
+    // The two Edit Content menus and the governance feed are administrator-only.
+    const routers = readFileSync(new URL("../../server/routers.ts", import.meta.url), "utf8");
+    expect(routers).toContain("uiContent: router(");
+    expect(routers).toContain("customerData: router(");
+    expect(routers).toContain("editContent: router(");
+  });
+
+  it("surfaces the unified feed in the admin console", () => {
+    expect(component).toContain("editContent.history.useQuery");
+    expect(component).toContain("All Edit Content changes");
+  });
+});
