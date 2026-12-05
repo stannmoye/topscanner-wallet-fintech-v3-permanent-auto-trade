@@ -396,7 +396,6 @@ These controls define how new customers are screened and onboarded. Country-spec
 | **Manual Payouts** | The sole Trade Settings route for listing payout requests and recording the existing administrator paid/rejected resolution. Any external bank or blockchain transfer occurs outside Arbitrade; this page does not initiate one. |
 | **Settlement & Reconciliation** | Confirm trade outcomes and review/reconcile trade settlement records only. Payout requests are handled on Manual Payouts. |
 | **Trading History** | Inspect bounded, read-only windows of persisted trade lifecycle and confirmed-result evidence. It does not confirm results or change trade/ledger records. |
-| **Worker Health & Recovery** | Inspect worker heartbeats, queue status, delayed work and audited recovery actions. |
 | **Audit & Policy History** | Review who changed Trading settings, the reason, previous/new values and saved policy versions. |
 | **Trade Settings Guide** | Read the in-portal guide without changing Trading data. |
 

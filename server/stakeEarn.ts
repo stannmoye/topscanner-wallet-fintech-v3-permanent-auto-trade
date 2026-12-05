@@ -34,10 +34,16 @@ async function withConnection<T>(fn: (conn: Db) => Promise<T>) {
 }
 
 async function ensureProducts(conn: Db) {
+  // Seed the starter catalogue only when the desk is empty. Once an
+  // administrator has published, edited, paused or deleted products, the
+  // catalogue is administrator-owned and is never overridden or resurrected by
+  // a customer dashboard read.
+  const [[{ total }]] = await conn.query<any[]>(`SELECT COUNT(*) AS total FROM stake_products`);
+  if (Number(total || 0) > 0) return;
   for (const p of productSeed) {
     await conn.execute(`INSERT INTO stake_products (name, category, asset, annualRateBps, durationDays, minMinor, maxMinor, rewardFrequency, lockDays, riskLevel, status, supportsCompounding)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'AVAILABLE', ?)
-      ON DUPLICATE KEY UPDATE annualRateBps=VALUES(annualRateBps), durationDays=VALUES(durationDays), minMinor=VALUES(minMinor), maxMinor=VALUES(maxMinor), rewardFrequency=VALUES(rewardFrequency), lockDays=VALUES(lockDays), riskLevel=VALUES(riskLevel), status='AVAILABLE', supportsCompounding=VALUES(supportsCompounding)`, p);
+      ON DUPLICATE KEY UPDATE id=id`, p);
   }
 }
 

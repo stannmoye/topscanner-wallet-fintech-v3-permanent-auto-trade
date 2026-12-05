@@ -14,6 +14,7 @@ import { bonusBulkInput, bonusCampaignInput, bonusRedeemInput, bonusSettingsInpu
 import { TRPCError } from "@trpc/server";
 import { ACCOUNT_CLOSURE_TICKET_SUBJECT, AccountClosureDecisionError, applyAccountClosureDecision, assignSupportTicket, createAccountClosureTicket, listSupportAssignees, addTicketAttachment, addTicketMessage, adjustCustomerBalance, createAdminTradingPackage, broadcastCustomerNotification, listAdminNotificationCampaigns, retryNotificationCampaign, withdrawNotificationCampaign, createAdminCustomer, createNotification, createRiskReport, createTicket, deleteAdminCustomer, getCustomerTicket, getSupportTicketById, getAppSetting, getTradeSettlementPolicy, TradeTimingPolicyVersionConflictError, getTradeFeePolicy, getTradeAllocationControls, setTradeAllocationControls, listAdminTradingPackages, updateAdminTradingPackage, TradingPackageTermsVersionConflictError, getCustomerTradingEligibility, previewNextCustomerCompanySpotlight, getCustomerBalanceSummary, getCustomerFxRates, listCustomerWalletLedger, getCustomerWalletPreferences, getCustomerPayoutEligibility, getCustomerAuthenticatorStatus, startCustomerAuthenticatorEnrollment, confirmCustomerAuthenticatorEnrollment, generateCustomerAuthenticatorRecoveryCodes, startCustomerAuthenticatorRecoveryReplacement, startCustomerAuthenticatorReplacement, confirmCustomerAuthenticatorReplacement, createCustomerPayoutRequest, listCustomerPayoutRequests, cancelCustomerPayoutRequest, listAdminPayoutRequests, resolveCustomerPayoutRequest, getCustomerWithdrawalPinStatus, getCustomerWithdrawalPin, setCustomerWithdrawalPin, listCustomerWithdrawalPins, clearCustomerWithdrawalPin, manuallySettleTrade, listPendingSettlements, listTradeSettlementIntegrityIssues, listWalletLedgerReconciliation, markCustomerNotificationsRead, updateCustomerWalletPreferences, getCustomerPersonalDetails, updateCustomerPersonalDetails, getTicketUploadPolicy, setTradeSettlementPolicy, getNotificationCategoryVisibility, getCustomerNotificationUnreadCount, listCustomerNotificationPage, setNotificationCategoryVisibility, getUserById, getUserForSessionRevocation, listAdminCustomers, listAdminAuditEvents, listAdminRecentLedgerActivity, listAllTickets, listBalances, listCurrencies, listCustomerOpportunities, listCustomerSessions, listCustomerTickets, listCustomerNotifications, listNotifications, listNotificationEventCursor, listOpenOffers, listOpportunityPackagePolicies, listPersistedOpportunityPackagePolicies, listRiskReports, listTicketAttachments, listTicketMessages, listTrades, provisionSignupCredit, revokeCustomerSession, reopenSupportTicket, setAppSetting, updateCompanyCatalogueAdminState, updateAdminCustomer, updateCustomerControls, updateOpportunityPackagePolicies, upsertCustomerSession, upsertCurrency, listSettlementEvidence, submitSettlementEvidence, reviewSettlementEvidence } from "./db";
 import { allocateStake, cancelStake, getStakeDashboard, projectStake } from "./stakeEarn";
+import { createAdminStakeProduct, deleteAdminStakeProduct, getAdminStakeOverview, getStakeEarnSettings, listAdminStakeAudit, listAdminStakePositions, listAdminStakeProducts, setAdminStakeProductStatus, updateAdminStakeProduct, updateStakeEarnSettings, STAKE_CATEGORIES, STAKE_FREQUENCIES, STAKE_RISK_LEVELS } from "./stakeEarnAdmin";
 import { getTreasuryBondDashboard, purchaseTreasuryBond, quoteTreasuryBondPurchase } from "./treasuryBonds";
 import { projectTreasuryBondProfit } from "./treasuryBondProvider";
 import { createAdminTreasuryBondInstrument, deleteAdminTreasuryBondInstrument, listAdminTreasuryBondInstruments, setAdminTreasuryBondInstrumentEnabled, updateAdminTreasuryBondInstrument, TREASURY_INSTRUMENT_CATEGORIES } from "./treasuryBondInstruments";
@@ -192,6 +193,41 @@ const treasuryInstrumentFieldsSchema = {
 };
 const createTreasuryInstrumentSchema = z.object(treasuryInstrumentFieldsSchema);
 const updateTreasuryInstrumentSchema = z.object({ instrumentId: z.string().trim().min(2).max(80), ...treasuryInstrumentFieldsSchema });
+
+// Administrator-published Stake & Earn products. These rows are the exact
+// catalogue the customer portal sells from, so a published product is instantly
+// purchasable. Rates are integer basis points; money is integer minor units.
+const stakeProductFieldsSchema = {
+  name: z.string().trim().min(3).max(160),
+  category: z.enum(STAKE_CATEGORIES),
+  asset: z.string().trim().min(2).max(12).regex(/^[A-Za-z0-9]{2,12}$/),
+  annualRateBps: z.number().int().min(0).max(100_000),
+  durationDays: z.number().int().min(1).max(3650),
+  minMinor: z.number().int().min(100).max(Number.MAX_SAFE_INTEGER),
+  maxMinor: z.number().int().min(100).max(Number.MAX_SAFE_INTEGER),
+  rewardFrequency: z.enum(STAKE_FREQUENCIES),
+  lockDays: z.number().int().min(0).max(3650),
+  riskLevel: z.enum(STAKE_RISK_LEVELS),
+  supportsCompounding: z.boolean().optional(),
+  status: z.enum(["AVAILABLE", "PAUSED"]).optional(),
+  reason: z.string().trim().max(500).optional(),
+};
+const createStakeProductSchema = z.object(stakeProductFieldsSchema);
+const updateStakeProductSchema = z.object({ productId: z.number().int().positive(), ...stakeProductFieldsSchema });
+const stakeSettingsInputSchema = z.object({
+  enabled: z.boolean().optional(),
+  defaultCompounding: z.boolean().optional(),
+  autoCompoundEligible: z.boolean().optional(),
+  maxActivePositionsPerCustomer: z.number().int().min(1).max(1000).optional(),
+  minAllocationMinor: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+  announcement: z.string().trim().max(400).optional(),
+  earlyExitPenaltyBps: z.number().int().min(0).max(10_000).optional(),
+  boostRateBps: z.number().int().min(0).max(100_000).optional(),
+  boostDurationDays: z.number().int().min(0).max(3650).optional(),
+  referralCommissionBps: z.number().int().min(0).max(10_000).optional(),
+  gracePeriodDays: z.number().int().min(0).max(365).optional(),
+  featuredProductIds: z.array(z.number().int().positive()).max(12).optional(),
+}).strict();
 
 // Administrator-authored Cooperate Dept companies. Every displayed field is
 // administrator-supplied and validated server-side; the country flag is derived
@@ -1602,6 +1638,39 @@ export const appRouter = router({
         auditId: z.number().int().positive(),
         reason: z.string().trim().min(5).max(500),
       }).strict()).mutation(({ ctx, input }) => themeColorsService.revertThemeColorChange(ctx.user.id, input)),
+    }),
+    // "Stake & Earn": the dedicated administrator menu for the staking desk.
+    // Products created here are the exact rows the customer portal sells from,
+    // so publishing a product makes it immediately purchasable. Every write is
+    // audited and inherits the administrator role gate + mutation rate limit.
+    stakeEarn: router({
+      overview: adminProcedure.query(() => getAdminStakeOverview()),
+      products: adminProcedure.query(() => listAdminStakeProducts()),
+      positions: adminProcedure.input(z.object({
+        status: z.string().trim().max(40).optional(),
+        search: z.string().trim().max(120).optional(),
+        limit: z.number().int().min(1).max(200).optional(),
+        cursor: z.number().int().positive().optional(),
+      }).strict().optional()).query(({ input }) => listAdminStakePositions(input ?? {})),
+      audit: adminProcedure.input(z.object({
+        limit: z.number().int().min(1).max(200).optional(),
+      }).strict().optional()).query(({ input }) => listAdminStakeAudit(input?.limit)),
+      settings: adminProcedure.query(() => getStakeEarnSettings()),
+      createProduct: adminProcedure.input(createStakeProductSchema).mutation(({ ctx, input }) => createAdminStakeProduct(ctx.user!.id, input)),
+      updateProduct: adminProcedure.input(updateStakeProductSchema).mutation(({ ctx, input }) => {
+        const { productId, ...fields } = input;
+        return updateAdminStakeProduct(ctx.user!.id, productId, fields);
+      }),
+      setProductStatus: adminProcedure.input(z.object({
+        productId: z.number().int().positive(),
+        status: z.enum(["AVAILABLE", "PAUSED"]),
+        reason: z.string().trim().max(500).optional(),
+      }).strict()).mutation(({ ctx, input }) => setAdminStakeProductStatus(ctx.user!.id, input.productId, input.status, input.reason)),
+      deleteProduct: adminProcedure.input(z.object({
+        productId: z.number().int().positive(),
+        reason: z.string().trim().max(500).optional(),
+      }).strict()).mutation(({ ctx, input }) => deleteAdminStakeProduct(ctx.user!.id, input.productId, input.reason)),
+      updateSettings: adminProcedure.input(stakeSettingsInputSchema).mutation(({ ctx, input }) => updateStakeEarnSettings(ctx.user!.id, input)),
     }),
     workerHealth: adminProcedure.query(() => getWorkerHealthSummary()),
     deviceOversightSummary: adminProcedure.query(() => getDeviceOversightSummary()),

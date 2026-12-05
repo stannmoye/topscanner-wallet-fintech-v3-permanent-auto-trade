@@ -29,13 +29,13 @@ export const ownerLinks: readonly GuideOwnerLink[] = [
   { routeId: "trade-manual-payouts", label: "Manual Payouts", target: "manualPayouts", description: "Review and resolve internal manual payout requests. A request or status change does not itself transfer funds through a bank or blockchain provider." },
   { routeId: "trade-settlement", label: "Settlement & Reconciliation", target: "transactionReview", focus: "reconciliation", description: "Review recorded result evidence and reconcile persisted trade/settlement records with ledger entries. A review confirmation alone is not a posted wallet credit." },
   { routeId: "trade-history", label: "Trading History", target: "tradeHistory", description: "Inspect bounded read-only windows of persisted trade lifecycle and confirmed-result evidence. This route cannot confirm results or change ledger/trade records." },
-  { routeId: "trade-worker-health", label: "Worker Health & Recovery", target: "tradeWorkerHealth", description: "Inspect worker heartbeat, due work and supported recovery status. A saved setting or recent heartbeat does not guarantee delivery or financial processing." },
   { routeId: "trade-audit-policy-history", label: "Audit & Policy History", target: "audit", description: "Review recorded administrator changes, reasons and policy versions. This is history, not a second editor or operational action." },
 ];
 
 /** Cross-links to owner screens outside Trade Settings; these are references, not duplicate owners. */
 export const relatedOwnerLinks: readonly GuideOwnerLink[] = [
   { routeId: "wallet-ledger", label: "Finance → Wallet & Ledger / Database Entries", target: "transactionReview", focus: "ledger", description: "Read-only wallet activity for one selected customer and one UTC day. Finance remains the sole owner; this shortcut does not add a Trade Settings ledger editor or settlement action." },
+  { routeId: "trade-worker-health", label: "Worker Health & Recovery", target: "tradeWorkerHealth", description: "Worker Health & Recovery is now its own dedicated main menu. Inspect worker heartbeat, due work and supported recovery status there; a saved setting or recent heartbeat does not guarantee delivery or financial processing." },
 ];
 
 /** Read-only glossary projection of the canonical ownership registry; no policy values are copied here. */
@@ -56,7 +56,6 @@ export const troubleshooting: readonly GuideTroubleshootingItem[] = [
   { issue: "Policy paused or invalid", routeId: "trade-package-configuration", route: "Package Configuration", target: "tradePackageConfiguration", description: "Check saved policy and the allocation safety status. Missing or invalid policy must remain unavailable rather than being replaced with an invented default." },
   { issue: "Quota exhausted", routeId: "trade-daily-delivery-caps", route: "Per-tier Daily Delivery Caps", target: "packages", focus: "quotas", description: "Compare the current delivery count with the operational cap and the customer's saved entitlement; the cap can reduce but not add entitlement." },
   { issue: "Cooldown or schedule not due", routeId: "trade-duration-closing", route: "Global Trade Timing & Settlement", target: "tradeDurationRules", description: "Check the configured server-side timing gates and persisted timestamps. Browser time or a countdown does not change the authoritative schedule." },
-  { issue: "Worker unhealthy or delayed", routeId: "trade-worker-health", route: "Worker Health & Recovery", target: "tradeWorkerHealth", description: "Check last attempt/success, freshness, lag and retry state. A configured setting is not proof that an informational event was delivered." },
   { issue: "Waiting for review or settlement", routeId: "trade-settlement", route: "Settlement & Reconciliation", target: "transactionReview", focus: "reconciliation", description: "Review the persisted record and its evidence. Elapsed time, a display timer or review confirmation alone does not prove settlement or wallet posting." },
   { issue: "Inspect a saved trade record", routeId: "trade-history", route: "Trading History", target: "tradeHistory", description: "Use bounded trade-ID scan windows and persisted filters. Continue scanning when a sparse filter returns no matches; one empty window does not establish a whole-history result." },
 ];
@@ -149,7 +148,7 @@ export function TradeSettingsAdminGuide({ onNavigate }: TradeSettingsAdminGuideP
           <table className="trade-settings-guide__glossary">
             <thead><tr><th scope="col">Setting</th><th scope="col">Scope</th><th scope="col">Units / range</th><th scope="col">Effective time</th><th scope="col">Customer impact</th><th scope="col">Owner</th></tr></thead>
             <tbody>{fieldGlossary.map((entry) => {
-              const owner = ownerLinks.find((link) => link.routeId === entry.ownerRoute);
+              const owner = [...ownerLinks, ...relatedOwnerLinks].find((link) => link.routeId === entry.ownerRoute);
               return <tr key={entry.key}>
                 <th scope="row">{entry.label}</th>
                 <td>{entry.scope}</td>

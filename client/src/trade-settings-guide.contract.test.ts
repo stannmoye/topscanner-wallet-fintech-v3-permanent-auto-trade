@@ -36,6 +36,7 @@ describe("mounted Trade Settings Guide contract", () => {
     expect(financeWalletRoute).toBeDefined();
     expect(relatedOwnerLinks.map(({ routeId, label, target, focus }) => ({ routeId, label, target, focus }))).toEqual([
       { routeId: financeWalletRoute?.id, label: "Finance → Wallet & Ledger / Database Entries", target: financeWalletRoute?.target, focus: financeWalletRoute?.focus },
+      { routeId: "trade-worker-health", label: "Worker Health & Recovery", target: "tradeWorkerHealth", focus: undefined },
     ]);
     expect(tradeRoutes.some((route) => route.id === "wallet-ledger")).toBe(false);
     expect(relatedOwnerLinks[0]?.description).toContain("Finance remains the sole owner");
@@ -72,7 +73,10 @@ describe("mounted Trade Settings Guide contract", () => {
       expect(entry.validation.trim(), `${entry.key} validation/range`).not.toBe("");
       expect(entry.effectiveTime.trim(), `${entry.key} effective time`).not.toBe("");
       expect(entry.customerImpact.trim(), `${entry.key} customer impact`).not.toBe("");
-      expect(ownerLinks.find((link) => link.routeId === entry.ownerRoute), `${entry.key} owner link`).toBeDefined();
+      // Worker Health & Recovery is now its own dedicated main menu, so its
+      // owner link is a cross-reference outside Trade Settings rather than a
+      // duplicate Trade Settings destination.
+      expect([...ownerLinks, ...relatedOwnerLinks].find((link) => link.routeId === entry.ownerRoute), `${entry.key} owner link`).toBeDefined();
     }
     expect(guideSource).toContain("Read-only field glossary");
     expect(guideSource).toContain("Units / range");

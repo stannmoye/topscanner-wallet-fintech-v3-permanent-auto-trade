@@ -113,6 +113,23 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
     { id: "green-energy", target: "greenEnergyDossiers", label: "Green Energy", detail: "Publish green-energy opportunities in 14 types — solar PV, concentrated solar, onshore wind, offshore wind, hydropower, geothermal, tidal & wave, biomass & bioenergy, battery storage, green hydrogen, waste-to-energy, grid infrastructure, energy efficiency and EV charging", icon: Zap },
     { id: "lending", target: "lendingDossiers", label: "Lending", detail: "Run the two-sided lending desk — publish loans with their amount, tenure range, starting interest and repayment terms, post each lender's reserve, control the live borrower auction countdown and disburse and settle", icon: HandCoins },
   ]},
+  { id: "stake-earn", label: "Stake & Earn", detail: "Publish stake products customers can buy, control the desk-wide staking rules and oversee every position and reward", items: [
+    { id: "stake-products", target: "stakeProducts", label: "Stake Products", detail: "Create, edit, publish, pause and delete the stake products customers buy", icon: Coins, children: [
+      { label: "Product catalogue", detail: "Every published and paused product with its active principal, positions and rewards" },
+      { label: "Create or edit", detail: "Name, category, asset, rate, duration, limits, reward frequency, lock and risk" },
+      { label: "Publish / pause", detail: "Make a product purchasable or take it off the customer desk" },
+    ]},
+    { id: "stake-positions", target: "stakePositions", label: "Customer Positions", detail: "Every customer stake position with its principal, rewards, status and maturity", icon: HandCoins, children: [
+      { label: "Position register", detail: "Search by customer, product or position reference" },
+      { label: "Status & maturity", detail: "Active, reward-accruing, settling, completed and cancelled positions" },
+    ]},
+    { id: "stake-settings", target: "stakeSettings", label: "Stake & Earn Settings", detail: "Desk-wide staking rules — availability, limits, boosts, referral commission and the customer announcement", icon: SlidersHorizontal, children: [
+      { label: "Availability & limits", detail: "Switch the desk on or off and cap each customer's active positions and minimum allocation" },
+      { label: "Boosts & incentives", detail: "Rate boost, boost duration, referral commission and early-exit penalty" },
+      { label: "Customer announcement", detail: "Optional message shown on the customer Stake & Earn page" },
+    ]},
+    { id: "stake-audit", target: "stakeAudit", label: "Stake Audit Trail", detail: "Every administrative stake-product change with the actor, action and reason", icon: FileClock },
+  ]},
   { id: "mining", label: "Crypto Mining", detail: "Dedicated mining control room: packages, engine speed, earnings, customer contracts and ledger", items: [
     { id: "mining-overview", target: "miningOverview", label: "Mining Overview", detail: "Live engine status, KPIs, price feeds and readiness", icon: Cpu, children: [
       { label: "Engine Status", detail: "Administrator hashpower preview and reward-processing state" },
