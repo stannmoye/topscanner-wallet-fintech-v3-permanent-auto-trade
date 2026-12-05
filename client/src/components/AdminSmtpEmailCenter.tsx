@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Check, CheckCircle2, Cloud, Mail, Paperclip, Send, Server, ShieldCheck, TestTube2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AlertTriangle, Check, CheckCircle2, Server, ShieldCheck, TestTube2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
 type EmailProvider = "local" | "local-smtp" | "sendgrid" | "aws-ses" | "other";
@@ -22,12 +22,8 @@ const awsRegions = [
 
 export function AdminSmtpEmailCenter() {
   const config = trpc.adminOperations.emailAdminConfig.useQuery();
-  const recipients = trpc.adminOperations.emailRecipients.useQuery();
   const save = trpc.adminOperations.saveEmailConfig.useMutation({ onSuccess: () => config.refetch() });
   const test = trpc.adminOperations.testEmail.useMutation();
-  const send = trpc.adminOperations.composeEmail.useMutation();
-  const reports = trpc.adminOperations.runDailyReports.useMutation();
-  const editor = useRef<HTMLDivElement>(null);
 
   const [provider, setProvider] = useState<EmailProvider>("local");
   const [mode, setMode] = useState<"external" | "direct">("direct");
@@ -44,9 +40,6 @@ export function AdminSmtpEmailCenter() {
   const [replyTo, setReplyTo] = useState("");
   const [hour, setHour] = useState(23);
   const [minute, setMinute] = useState(59);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [subject, setSubject] = useState("");
-  const [files, setFiles] = useState<{ filename: string; content: string; contentType?: string }[]>([]);
   const [message, setMessage] = useState("");
   const [messageKind, setMessageKind] = useState<"success" | "error" | "info">("info");
 
@@ -131,44 +124,13 @@ export function AdminSmtpEmailCenter() {
     }
   };
 
-  const encode = (file: File) => new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-
-  const addFiles = async (list: FileList | null) => {
-    if (!list) return;
-    const added: { filename: string; content: string; contentType?: string }[] = [];
-    for (const file of Array.from(list).slice(0, 10)) {
-      if (file.size > 25_000_000) continue;
-      added.push({ filename: file.name, content: await encode(file), contentType: file.type || "application/octet-stream" });
-    }
-    setFiles(current => [...current, ...added].slice(0, 10));
-  };
-
-  const compose = async () => {
-    const html = editor.current?.innerHTML || "";
-    if (!selected.length || !subject.trim() || !html.trim()) {
-      setMessageKind("error"); setMessage("Choose recipients, a subject, and message content."); return;
-    }
-    try {
-      await send.mutateAsync({ recipients: selected, subject, htmlBody: html, attachments: files });
-      setMessageKind("success"); setMessage("Message sent to the selected recipients.");
-      setSubject(""); setFiles([]); if (editor.current) editor.current.innerHTML = "";
-    } catch (error) {
-      setMessageKind("error"); setMessage(error instanceof Error ? error.message : "Message delivery failed.");
-    }
-  };
-
   const savedConfig = config.data?.email?.smtp;
   const ready = Boolean(config.data?.email?.smtpReady);
   const selectedProvider = providerOptions.find(item => item.value === provider) || providerOptions[0];
 
   return <div className="portal-page settings-page arb-page">
     <div className="portal-page-top">
-      <div><div className="eyebrow">Communications control plane</div><h1>Email &amp; SMTP Settings</h1><p>Configure one server-side mail transport for account verification, password recovery, transactional notices, reports and administrator communications. Email setup is optional during installation.</p></div>
+      <div><div className="eyebrow">Communications control plane</div><h1>Email &amp; SMTP Settings</h1><p>Configure one server-side mail transport for account verification, password recovery, transactional notices, reports and administrator communications. Email setup is optional during installation. This page owns the transport only — to compose and send a message, use <strong>Email Sending &amp; Status</strong>.</p></div>
       <span className={ready ? "admin-live-chip" : "status-pill warning"}>{ready ? <><span className="pulse" /> Mail transport ready</> : "Email not configured"}</span>
     </div>
 
@@ -217,20 +179,7 @@ export function AdminSmtpEmailCenter() {
         </div>
         {message && <div className="test-notice" role="status">{messageKind === "success" ? <CheckCircle2 size={15} /> : messageKind === "error" ? <AlertTriangle size={15} /> : <ShieldCheck size={15} />}{message}</div>}
         <div className="settings-copy"><ShieldCheck size={14} /> Status: {ready ? "configured and ready" : "not ready"}{savedConfig?.hasPassword ? " · provider secret saved" : " · no provider secret saved"}. Secrets are never displayed after saving.</div>
-      </section>
-
-      <section className="settings-card">
-        <div className="settings-card-icon"><Cloud size={18} /></div>
-        <div className="eyebrow">Recipient intelligence</div><h2>Manual email composer</h2>
-        <p className="settings-copy">Messages use the same saved transport as supported system emails. Confirm recipients and content before sending.</p>
-        <div className="recipient-picker">{(recipients.data || []).map((recipient: any) => <label key={recipient.email}><input type="checkbox" checked={selected.includes(recipient.email)} onChange={event => setSelected(current => event.target.checked ? [...current, recipient.email] : current.filter(item => item !== recipient.email))} /><span><strong>{recipient.name || recipient.email}</strong><small>{recipient.email}</small></span></label>)}</div>
-        <label>Subject<input value={subject} onChange={event => setSubject(event.target.value)} placeholder="Account update" maxLength={200} /></label>
-        <div className="rich-toolbar"><button type="button" onClick={() => document.execCommand("bold")}><b>B</b></button><button type="button" onClick={() => document.execCommand("italic")}><i>I</i></button><button type="button" onClick={() => document.execCommand("insertUnorderedList")}>• List</button><button type="button" onClick={() => { const url = window.prompt("Link URL"); if (url && /^https?:\/\//i.test(url)) document.execCommand("createLink", false, url); }}>Link</button></div>
-        <div ref={editor} className="rich-editor" contentEditable suppressContentEditableWarning data-placeholder="Compose an email to selected recipients…" />
-        <label className="attachment-dropzone"><Paperclip size={15} /> Add attachments<input type="file" multiple hidden onChange={event => addFiles(event.target.files)} /></label>
-        {files.map((file, index) => <div className="attachment-chip" key={`${file.filename}-${index}`}>{file.filename}<button type="button" onClick={() => setFiles(current => current.filter((_, itemIndex) => itemIndex !== index))}>×</button></div>)}
-        <button className="primary-button wide" onClick={compose} disabled={send.isPending || !ready}><Send size={14} />{send.isPending ? "Sending…" : "Send email"}</button>
-        <button className="secondary-button wide" onClick={() => reports.mutate({ force: true })} disabled={reports.isPending}>{reports.isPending ? "Running reports…" : "Run daily reports now"}</button>
+        <div className="settings-copy"><ShieldCheck size={14} /> The composer and the customer send form are in the <strong>Email Sending &amp; Status</strong> menu so transport setup and message sending never overlap.</div>
       </section>
     </div>
   </div>;

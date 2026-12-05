@@ -259,9 +259,13 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "30-day Window", detail: "Only the last 30 days are kept — older records are cleared automatically" },
     ]},
   ]},
-  { id: "email-smtp", label: "Email & SMTP", detail: "One server-side mail transport for every outbound email", items: [
-    { id: "smtp-transport", target: "smtpCenter", label: "Email & SMTP Settings", detail: "Configure and securely store the mail transport (local sendmail, local relay, SendGrid, Amazon SES or any SMTP host) with sender identity, the composer and a test send", icon: Mail },
-    { id: "email-activity-queue", target: "emailCenter", label: "Email Sending & Status", detail: "Transport readiness plus one-to-one email to a verified customer", icon: Mail },
+  { id: "email-smtp", label: "Email & SMTP", detail: "One server-side mail transport: configuration in one menu, message sending in the other", items: [
+    { id: "smtp-transport", target: "smtpCenter", label: "Email & SMTP Settings", detail: "Configure and securely store the mail transport only (local sendmail, local relay, SendGrid, Amazon SES or any SMTP host) with sender identity and a test send — composing lives in Email Sending & Status", icon: Mail },
+    { id: "email-activity-queue", target: "emailCenter", label: "Email Sending & Status", detail: "The single composer and sender: transport readiness, one-to-one email to a verified customer and a rich broadcast to admin recipients", icon: Mail, children: [
+      { label: "Transport readiness", detail: "Whether the shared mail transport is configured, plus the daily digest schedule" },
+      { label: "Customer message", detail: "Send one email to one verified customer" },
+      { label: "Recipient broadcast", detail: "Compose a rich message with attachments to selected admin recipients" },
+    ]},
   ]},
   { id: "support-tickets", label: "Support Tickets", detail: "The canonical customer support queue", items: [
     { id: "support-tickets", target: "suiteTickets", label: "Support Tickets", detail: "Triage, reply to and resolve every customer support conversation", icon: TicketCheck },

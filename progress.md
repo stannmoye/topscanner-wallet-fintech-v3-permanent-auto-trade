@@ -1,3 +1,14 @@
+## 2026-12-06 (main) — Admin right drawer (Stage 4): SMTP settings and email sending split into one function each
+
+- **Ask** — keep separating the right-drawer menus so each function has exactly one owner; the admin explicitly called out SMTP and email settings as confusing. Ship stage-by-stage and push every stage to `main`.
+- **Decision (owner-approved)** — the **Email & SMTP** group's two items both sent email: **Email & SMTP Settings** held a full composer + test send while **Email Sending & Status** also sent. Chosen resolution: **SMTP = configuration only; Email Sending = the single composer/sender**.
+- **`client/src/components/AdminSmtpEmailCenter.tsx`** — removed the manual email composer (recipient picker, rich editor, attachments, "Run daily reports now") and its state/mutations; the page now owns transport configuration only (provider, sender identity, test send) and points admins at **Email Sending & Status** for composing. Dropped the now-unused imports.
+- **`client/src/components/AdminEmailCenter.tsx`** — became the single composer/sender: kept transport status + one-to-one email to a verified customer and added the moved **Recipient broadcast** composer (admin recipients, rich editor, attachments) plus the daily-reports trigger.
+- **`client/src/admin-navigation.ts`** — rewrote the two email menu details to state the split (settings = transport only; sending = the single composer/sender) and added three child hints to the sending menu.
+- **Tests** — `client/src/admin-navigation.test.ts` adds **"keeps SMTP configuration and email sending in two non-overlapping menus"** (targets exactly `["smtpCenter","emailCenter"]`, the settings menu free of any composer wording, the sending menu owning composing).
+- Verification: `pnpm check`, `pnpm build` and `npx vitest run` pass.
+
+
 ## 2026-12-06 (main) — Admin right drawer (Stage 3): all customer-rail banners merged into one Banners & Promotions menu
 
 - **Ask** — continue separating the right-drawer menus so each function has exactly one owner and the admin can understand them at a glance. Ship stage-by-stage and push every stage to `main`.

@@ -137,6 +137,19 @@ describe("Trading administrator navigation", () => {
     expect(matches[0]?.children?.some((child) => /bonus/i.test(child.label))).toBe(true);
   });
 
+  it("keeps SMTP configuration and email sending in two non-overlapping menus", () => {
+    const emailGroup = group("email-smtp");
+    expect(emailGroup?.items.map((item) => item.target)).toEqual(["smtpCenter", "emailCenter"]);
+    const settings = emailGroup?.items.find((item) => item.target === "smtpCenter");
+    const sending = emailGroup?.items.find((item) => item.target === "emailCenter");
+    // Config only: the settings menu must not advertise a composer.
+    expect(settings?.detail).toMatch(/transport only/i);
+    expect(settings?.detail).not.toMatch(/composer/i);
+    // Sending menu owns composing.
+    expect(sending?.detail).toMatch(/single composer and sender/i);
+    expect(sending?.children?.map((child) => child.label)).toEqual(["Transport readiness", "Customer message", "Recipient broadcast"]);
+  });
+
   it("gives each registered control exactly one existing owner route", () => {
     const routes = new Set(adminPrimaryNavigationGroups.flatMap((item) => item.items.map((route) => route.id)));
     const keys = tradeSettingsOwnershipRegistry.map((entry) => entry.key);
