@@ -23,10 +23,22 @@ import {
   type CustomerUiOverride,
   type CustomerUiOverrideRule,
 } from "@shared/customer-ui-overrides";
+import {
+  MAX_CATALOG_SEARCH_QUERY_LENGTH,
+  MAX_CATALOG_SEARCH_RESULTS,
+  MIN_CATALOG_SEARCH_QUERY_LENGTH,
+  type CatalogMatchType,
+  type CatalogSearchMatch,
+} from "@shared/customer-ui-strings";
 
 type Notice = { kind: "success" | "error"; text: string } | null;
 
 const PREVIEW_LIMIT = 20;
+
+/** Human label for how a catalogue result matched the administrator's search. */
+function matchLabel(type: CatalogMatchType): string {
+  return type === "exact" ? "Exact match" : type === "contains" ? "Contains" : "Closest match";
+}
 
 /** Human label for an audit action written by the override service. */
 function historyActionLabel(action: string): string {
@@ -69,8 +81,20 @@ export function AdminEditCustomerUI() {
   const [bulkPending, setBulkPending] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [unifiedOpen, setUnifiedOpen] = useState(false);
+  // Search-first flow: the administrator proves a string exists (and where)
+  // before a change is allowed, then edits only that verified string.
+  const [searchInput, setSearchInput] = useState("");
+  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [selectedMatch, setSelectedMatch] = useState<CatalogSearchMatch | null>(null);
 
   const catalogQuery = trpc.adminOperations.uiContent.strings.useQuery({ section: selectedSection });
+  // Cross-page finder over the whole catalogue, so "does this copy exist, and
+  // on which page?" is answered before anything can be submitted.
+  const searchEnabled = submittedQuery.trim().length >= MIN_CATALOG_SEARCH_QUERY_LENGTH;
+  const catalogSearch = trpc.adminOperations.uiContent.search.useQuery(
+    { query: submittedQuery, limit: MAX_CATALOG_SEARCH_RESULTS },
+    { enabled: searchEnabled },
+  );
   const historyQuery = trpc.adminOperations.uiContent.history.useQuery(
     { section: selectedSection },
     { enabled: historyOpen },
@@ -92,6 +116,9 @@ export function AdminEditCustomerUI() {
       void invalidate();
       setSearchText("");
       setReplaceText("");
+      setSearchInput("");
+      setSubmittedQuery("");
+      setSelectedMatch(null);
       setNotice({
         kind: "success",
         text: rule.scopeType === "global"
@@ -113,13 +140,20 @@ export function AdminEditCustomerUI() {
   const bulkToggle = trpc.adminOperations.uiContent.setEnabled.useMutation();
 
   const reasonValid = reason.trim().length >= 5;
-  const canSubmit = searchText.trim().length > 0 && reasonValid && !save.isPending;
+  // Submission is gated on a confirmed catalogue pick, not free-typed text: the
+  // rule can only target copy the customer portal has actually reported.
+  const hasVerifiedSelection = selectedMatch !== null
+    && selectedMatch.stringText === searchText
+    && (everyPage || selectedMatch.section === selectedSection);
+  const canSubmit = hasVerifiedSelection && reasonValid && !save.isPending;
   const rules = rulesQuery.data ?? [];
   const visibleRules = useMemo(
     () => rules.filter((rule) => rule.scopeType === "global" || rule.section === selectedSection),
     [rules, selectedSection],
   );
   const catalog = catalogQuery.data ?? [];
+  const matches = catalogSearch.data ?? [];
+  const matchPageCount = useMemo(() => new Set(matches.map((match) => match.section)).size, [matches]);
 
   // A live preview of what the draft rule would change, computed against the
   // page's real reported strings so the administrator sees the effect before
@@ -211,9 +245,47 @@ export function AdminEditCustomerUI() {
     }
   };
 
-  const useCatalogString = (value: string) => {
-    setSearchText(value);
+  // Step 1 — run the cross-page search. Anything the administrator types here is
+  // only a query; the rule's search text is set from a picked result below.
+  const runSearch = () => {
+    const value = searchInput.trim();
+    if (value.length < MIN_CATALOG_SEARCH_QUERY_LENGTH) {
+      setNotice({ kind: "error", text: "Type at least two characters of the customer copy to search for it." });
+      return;
+    }
+    setNotice(null);
+    setSelectedMatch(null);
+    setSearchText("");
+    setSubmittedQuery(value);
+  };
+
+  // Selecting a result is the verification step: it fixes the page and the exact
+  // string, so the submitted rule always targets copy that really exists.
+  const selectMatch = (match: CatalogSearchMatch) => {
+    setSelectedSection(match.section);
+    setSearchText(match.stringText);
     setMatchMode("exact");
+    setSelectedMatch(match);
+    setNotice(null);
+  };
+
+  const choosePage = (id: string) => {
+    setSelectedSection(id);
+    setSelectedMatch(null);
+    setSearchText("");
+    setNotice(null);
+  };
+
+  // A string picked from the page's own catalogue is itself a verified selection.
+  const useCatalogString = (entry: { stringText: string; seenCount: number; lastSeenAt: string }) => {
+    selectMatch({
+      section: selectedSection,
+      stringText: entry.stringText,
+      seenCount: entry.seenCount,
+      lastSeenAt: entry.lastSeenAt,
+      matchType: "exact",
+      score: 1,
+    });
   };
 
   return (
@@ -222,7 +294,7 @@ export function AdminEditCustomerUI() {
         <div>
           <div className="eyebrow">Edit Content · Customer UI</div>
           <h1>Edit the customer interface</h1>
-          <p>Choose a customer page, pick the exact text from that page's catalogue (or type your own), preview what changes, and submit. The change appears on the customer UI within a render; disabling or reverting a rule restores the original copy exactly.</p>
+          <p>Search the customer copy across every page to confirm it really exists and see which page shows it, select the exact string you meant, type the replacement, then submit. A change can only be submitted for copy the customer portal has actually reported, so you can never target text that is not there. The change appears on the customer UI within a render; disabling or reverting a rule restores the original copy exactly.</p>
         </div>
       </div>
 
@@ -246,7 +318,7 @@ export function AdminEditCustomerUI() {
                     type="button"
                     className={selectedSection === page.id ? "active" : ""}
                     aria-current={selectedSection === page.id ? "page" : undefined}
-                    onClick={() => setSelectedSection(page.id)}
+                    onClick={() => choosePage(page.id)}
                     style={{ textAlign: "left" }}
                   >
                     {page.label}
@@ -259,39 +331,97 @@ export function AdminEditCustomerUI() {
 
         <div>
           <div className="settings-card">
-            <div className="eyebrow">Editing page</div>
+            <div className="eyebrow">Step 1 · Find the text you want to change</div>
             <h2>{customerUiPageLabel(selectedSection)}</h2>
+            <p>Search the live customer copy across every page. The results tell you whether the text exists and exactly which page shows it (or the closest match), so pick the one you meant. A change can only be submitted for a string the portal has actually reported.</p>
 
-            <div className="eyebrow" style={{ marginTop: 8 }}>Text on this page</div>
-            {catalogQuery.isLoading && <div role="status">Loading this page's text…</div>}
-            {!catalogQuery.isLoading && catalog.length === 0 && (
-              <div className="empty-records">No strings have been catalogued for this page yet. Open the page once as a customer, then return here — or type the text you want to find below.</div>
+            <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
+              <label style={{ flex: "1 1 260px" }}>
+                Search the customer copy
+                <input
+                  value={searchInput}
+                  maxLength={MAX_CATALOG_SEARCH_QUERY_LENGTH}
+                  placeholder="e.g. Withdraw funds"
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  onKeyDown={(event) => { if (event.key === "Enter") runSearch(); }}
+                />
+              </label>
+              <button className="primary-button" type="button" disabled={!searchInput.trim() || catalogSearch.isFetching} onClick={runSearch}>
+                <Search size={14} /> {catalogSearch.isFetching ? "Searching…" : "Search"}
+              </button>
+            </div>
+
+            {searchEnabled && catalogSearch.isLoading && <div role="status">Searching every customer page…</div>}
+            {searchEnabled && catalogSearch.isError && (
+              <div className="auth-error" role="alert">The search could not be run. {catalogSearch.error.message}</div>
             )}
-            {catalog.length > 0 && (
-              <div style={{ maxHeight: 180, overflowY: "auto", display: "grid", gap: 4, marginTop: 6, marginBottom: 8 }}>
-                {catalog.map((entry) => (
-                  <button
-                    key={entry.stringText}
-                    type="button"
-                    onClick={() => useCatalogString(entry.stringText)}
-                    title="Use this exact string"
-                    style={{ textAlign: "left", display: "flex", gap: 8, alignItems: "center" }}
-                  >
-                    <Search size={13} /><span>{entry.stringText}</span>
-                  </button>
-                ))}
+            {searchEnabled && !catalogSearch.isLoading && !catalogSearch.isError && matches.length === 0 && (
+              <div className="empty-records">No customer page has reported “{submittedQuery}”. Check the wording, or open that page once as a customer so the portal catalogues it — a change can only be submitted for text that really exists.</div>
+            )}
+            {matches.length > 0 && (
+              <>
+                <p role="status">Found {matches.length} match(es) across {matchPageCount} page(s). Select the one you meant:</p>
+                <div style={{ maxHeight: 280, overflowY: "auto", display: "grid", gap: 4 }}>
+                  {matches.map((match) => {
+                    const active = selectedMatch?.section === match.section && selectedMatch?.stringText === match.stringText;
+                    return (
+                      <button
+                        key={`${match.section}:${match.stringText}`}
+                        type="button"
+                        className={active ? "active" : ""}
+                        aria-pressed={active}
+                        onClick={() => selectMatch(match)}
+                        title="Use this exact text"
+                        style={{ textAlign: "left" }}
+                      >
+                        <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                          <span className="eyebrow" style={{ minWidth: 96 }}>{matchLabel(match.matchType)}</span>
+                          <span>
+                            <strong>{match.stringText}</strong>
+                            <small>{customerUiPageLabel(match.section)}</small>
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            <details style={{ marginTop: 10 }}>
+              <summary>Or browse what {customerUiPageLabel(selectedSection)} has catalogued</summary>
+              {catalogQuery.isLoading && <div role="status">Loading this page's text…</div>}
+              {!catalogQuery.isLoading && catalog.length === 0 && (
+                <div className="empty-records">No strings have been catalogued for this page yet. Open the page once as a customer, then return here.</div>
+              )}
+              {catalog.length > 0 && (
+                <div style={{ maxHeight: 180, overflowY: "auto", display: "grid", gap: 4, marginTop: 6 }}>
+                  {catalog.map((entry) => (
+                    <button
+                      key={entry.stringText}
+                      type="button"
+                      onClick={() => useCatalogString(entry)}
+                      title="Use this exact string"
+                      style={{ textAlign: "left", display: "flex", gap: 8, alignItems: "center" }}
+                    >
+                      <Search size={13} /><span>{entry.stringText}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </details>
+          </div>
+
+          <div className="settings-card">
+            <div className="eyebrow">Step 2 · Choose the replacement</div>
+            {selectedMatch ? (
+              <div className="test-notice" role="status">
+                <ShieldCheck size={14} />
+                <span>Changing “{selectedMatch.stringText}” on {customerUiPageLabel(selectedMatch.section)} — {matchLabel(selectedMatch.matchType).toLowerCase()}.</span>
               </div>
+            ) : (
+              <div className="empty-records">Search above and select the exact text before choosing a replacement.</div>
             )}
-
-            <label>
-              Find this text
-              <input
-                value={searchText}
-                maxLength={MAX_UI_OVERRIDE_TEXT_LENGTH}
-                placeholder="e.g. Withdraw funds"
-                onChange={(event) => setSearchText(event.target.value)}
-              />
-            </label>
             <label>
               Replace it with
               <input
@@ -299,12 +429,13 @@ export function AdminEditCustomerUI() {
                 maxLength={MAX_UI_OVERRIDE_TEXT_LENGTH}
                 placeholder="Type the replacement (leave blank to hide the text)"
                 onChange={(event) => setReplaceText(event.target.value)}
+                disabled={!selectedMatch}
               />
             </label>
             <div className="form-two">
               <label>
                 Match
-                <select value={matchMode} onChange={(event) => setMatchMode(event.target.value as "contains" | "exact")}>
+                <select value={matchMode} disabled={!selectedMatch} onChange={(event) => setMatchMode(event.target.value as "contains" | "exact")}>
                   <option value="contains">Any text that contains it</option>
                   <option value="exact">Only the exact text</option>
                 </select>
@@ -349,6 +480,9 @@ export function AdminEditCustomerUI() {
             <button className="primary-button" disabled={!canSubmit} onClick={submit}>
               <PenLine size={14} /> {save.isPending ? "Saving…" : everyPage ? "Submit to every page" : `Submit to ${customerUiPageLabel(selectedSection)}`}
             </button>
+            {!hasVerifiedSelection && (
+              <small style={{ display: "block", marginTop: 6 }}>Select a reported string above to enable submission — this stops a rule from targeting text that is not on the customer UI.</small>
+            )}
           </div>
 
           <div className="settings-card">

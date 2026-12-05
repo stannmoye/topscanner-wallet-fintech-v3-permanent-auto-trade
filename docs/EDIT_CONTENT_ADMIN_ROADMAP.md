@@ -122,6 +122,26 @@ increment pushed to `main` on its own, verified with `pnpm check` → `pnpm test
   the existing role gate and per-administrator mutation limiter), and live-propagation
   hardening (mutation success refetches history so the governance view stays current).
 
+### Stage 6 — UI Content: search-first, cross-page finder ✅ shipped
+- **Search before you submit.** The editor no longer lets free-typed text become a rule.
+  The administrator searches the whole catalogue (every page) and the results say whether
+  the copy exists, which page shows it, or — when there is no exact/containing page — the
+  closest suggestion. Only a picked result can be submitted, so a rule can never target
+  text that is not on the customer UI.
+- **Ranking** (`shared/customer-ui-strings.ts`): exact match → pages that contain the text →
+  closest suggestion (character + word similarity above a threshold). Pure and unit-tested,
+  so the client, the server and the tests agree on the same order.
+- **Server**: `searchCustomerUiStrings` reads the whole (bounded, de-identified) catalogue and
+  ranks it; exposed as `adminOperations.uiContent.search` (`adminProcedure`, min 2-character
+  query, capped results).
+- **Editor**: a "Step 1 · Find the text you want to change" search box with result badges
+  (Exact match / Contains / Closest match) and the page each hit is on; picking a result fixes
+  the page and the exact string. "Step 2 · Choose the replacement" stays disabled until a
+  reported string is selected. Browsing a page's own catalogue still works and counts as a
+  verified pick.
+- **Acceptance**: submitting requires a confirmed catalogue selection; a query that matches
+  nothing offers no submission and points the administrator at the wording to check.
+
 ---
 
 ## 4. Out of scope (explicit)

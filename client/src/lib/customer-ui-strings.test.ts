@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_CATALOG_STRING_LENGTH,
   MAX_CATALOG_STRINGS_PER_SECTION,
+  catalogSimilarity,
+  classifyCatalogMatch,
   isCatalogableCustomerUiString,
   normalizeCatalogString,
+  rankCatalogSearch,
   sanitizeCustomerUiStrings,
 } from "@shared/customer-ui-strings";
 
@@ -70,5 +73,45 @@ describe("sanitizeCustomerUiStrings", () => {
     const many = Array.from({ length: MAX_CATALOG_STRINGS_PER_SECTION + 50 }, (_, i) => `${letter(i)}${letter(Math.floor(i / 26))}label`);
     const result = sanitizeCustomerUiStrings(many);
     expect(result.length).toBe(MAX_CATALOG_STRINGS_PER_SECTION);
+  });
+});
+
+describe("classifyCatalogMatch", () => {
+  it("classifies exact, contains and no match, case-insensitively", () => {
+    expect(classifyCatalogMatch("Withdraw funds", "Withdraw funds")).toBe("exact");
+    expect(classifyCatalogMatch("withdraw", "Withdraw funds")).toBe("contains");
+    expect(classifyCatalogMatch("zzz", "Withdraw funds")).toBeNull();
+  });
+});
+
+describe("catalogSimilarity", () => {
+  it("scores near-misses highly and unrelated text lowly", () => {
+    expect(catalogSimilarity("Withdrw funds", "Withdraw funds")).toBeGreaterThan(0.8);
+    expect(catalogSimilarity("Withdraw funds", "IP Royalties")).toBeLessThan(0.4);
+  });
+});
+
+describe("rankCatalogSearch", () => {
+  const candidates = [
+    { section: "dashboard", stringText: "Total portfolio", seenCount: 1, lastSeenAt: "" },
+    { section: "withdraw", stringText: "Withdraw funds", seenCount: 3, lastSeenAt: "" },
+    { section: "wallet", stringText: "Withdraw funds instantly", seenCount: 1, lastSeenAt: "" },
+    { section: "faqs", stringText: "Withdraw funds fee", seenCount: 1, lastSeenAt: "" },
+  ];
+
+  it("ranks the exact page before pages that contain the text", () => {
+    const results = rankCatalogSearch("Withdraw funds", candidates);
+    expect(results[0]).toMatchObject({ section: "withdraw", stringText: "Withdraw funds", matchType: "exact" });
+    expect(results.map((match) => match.matchType)).toEqual(["exact", "contains", "contains"]);
+  });
+
+  it("offers the closest page when the query is mistyped", () => {
+    const results = rankCatalogSearch("Withdrw funds", candidates);
+    expect(results.length).toBeGreaterThan(0);
+    expect(results[0]).toMatchObject({ section: "withdraw", stringText: "Withdraw funds", matchType: "close" });
+  });
+
+  it("returns nothing for an empty query", () => {
+    expect(rankCatalogSearch("", candidates)).toEqual([]);
   });
 });

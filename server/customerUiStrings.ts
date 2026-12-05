@@ -16,7 +16,13 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { customerUiStrings } from "../drizzle/schema";
-import { sanitizeCustomerUiStrings } from "../shared/customer-ui-strings";
+import {
+  MAX_CATALOG_SEARCH_RESULTS,
+  isSearchableCatalogQuery,
+  rankCatalogSearch,
+  sanitizeCustomerUiStrings,
+  type CatalogSearchMatch,
+} from "../shared/customer-ui-strings";
 import { getDb, getRawDbPool } from "./db";
 
 // ---------------------------------------------------------------------------
@@ -122,4 +128,43 @@ export async function listCustomerUiStrings(section: unknown): Promise<CustomerU
     seenCount: row.seenCount,
     lastSeenAt: toIso(row.lastSeenAt),
   }));
+}
+
+// ---------------------------------------------------------------------------
+// Cross-page finder
+// ---------------------------------------------------------------------------
+
+/**
+ * Largest number of catalogue rows read for one search. The catalogue is
+ * bounded by construction (distinct de-identified strings per page), so this
+ * only guards against an unexpected table size; ranking is pure (see
+ * shared/customer-ui-strings.ts).
+ */
+const MAX_SEARCH_SCAN = 20000;
+
+/**
+ * Search the whole catalogue — every page — for a query, so the administrator
+ * editor can prove the copy really exists and on which page before a change is
+ * allowed. Results are ranked exact → contains → closest suggestion. A query
+ * shorter than the minimum returns nothing rather than scanning.
+ */
+export async function searchCustomerUiStrings(query: unknown, limit?: number): Promise<CatalogSearchMatch[]> {
+  if (!isSearchableCatalogQuery(query)) return [];
+  const db = await requireDb();
+  const rows = await db
+    .select({
+      section: customerUiStrings.section,
+      stringText: customerUiStrings.stringText,
+      seenCount: customerUiStrings.seenCount,
+      lastSeenAt: customerUiStrings.lastSeenAt,
+    })
+    .from(customerUiStrings)
+    .limit(MAX_SEARCH_SCAN);
+  const candidates = rows.map((row) => ({
+    section: row.section,
+    stringText: row.stringText,
+    seenCount: row.seenCount,
+    lastSeenAt: toIso(row.lastSeenAt),
+  }));
+  return rankCatalogSearch(query, candidates, typeof limit === "number" ? limit : MAX_CATALOG_SEARCH_RESULTS);
 }

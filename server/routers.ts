@@ -1546,6 +1546,13 @@ export const appRouter = router({
       strings: adminProcedure.input(z.object({
         section: z.string().trim().min(1).max(64),
       }).strict()).query(({ input }) => customerUiStringsService.listCustomerUiStrings(input.section)),
+      // Cross-page search over the whole catalogue: proves the copy really
+      // exists — and on which page — before a change can be submitted, so a
+      // rule can never target text that is not there.
+      search: adminProcedure.input(z.object({
+        query: z.string().trim().min(2).max(120),
+        limit: z.number().int().min(1).max(100).optional(),
+      }).strict()).query(({ input }) => customerUiStringsService.searchCustomerUiStrings(input.query, input.limit)),
       // The recent administrator changes that affected a page (append-only audit).
       history: adminProcedure.input(z.object({
         section: z.string().trim().min(1).max(64),

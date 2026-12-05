@@ -180,3 +180,27 @@ describe("Edit Content Stage 5 — governance & hardening", () => {
     expect(component).toContain("All Edit Content changes");
   });
 });
+
+describe("Edit Content Stage 6 — search-first finder", () => {
+  it("ships a pure cross-page catalogue finder", () => {
+    const strings = readFileSync(new URL("../../shared/customer-ui-strings.ts", import.meta.url), "utf8");
+    expect(strings).toContain("rankCatalogSearch");
+    expect(strings).toContain("classifyCatalogMatch");
+    expect(strings).toContain("catalogSimilarity");
+  });
+
+  it("registers the cross-page search service and endpoint", () => {
+    const service = readFileSync(new URL("../../server/customerUiStrings.ts", import.meta.url), "utf8");
+    expect(service).toContain("searchCustomerUiStrings");
+    const routers = readFileSync(new URL("../../server/routers.ts", import.meta.url), "utf8");
+    expect(routers).toContain("search: adminProcedure");
+    expect(routers).toContain("customerUiStringsService.searchCustomerUiStrings");
+  });
+
+  it("gates submission on a confirmed catalogue pick so copy that is not there cannot be changed", () => {
+    expect(component).toContain("uiContent.search.useQuery");
+    expect(component).toContain("selectMatch");
+    expect(component).toContain("hasVerifiedSelection");
+    expect(component).toContain("Step 1 · Find the text you want to change");
+  });
+});
