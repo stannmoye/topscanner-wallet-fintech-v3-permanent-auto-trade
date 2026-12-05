@@ -1,3 +1,14 @@
+## 2026-12-06 (main) — Stake & Earn (Stage 3): administrator settings enforced on the customer desk
+
+- **Ask** — finish the customer side of the Stake & Earn work: make the customer desk obey what the administrator publishes and fix the customer UI; the nav strip/drawer are contract-locked so `yield` stays a search/desk destination, not a drawer row.
+- **`server/stakeEarn.ts`** — the customer engine now loads the administrator settings on every mutation:
+  - the `enabled` kill-switch blocks `allocateStake`; `minAllocationMinor` raises (never lowers) each product's own minimum; `maxActivePositionsPerCustomer` caps open positions.
+  - `getStakeDashboard` marks/sorts `featuredProductIds` first and returns a **safe** `settings` projection plus `deskEnabled` (administrator-only internals are never leaked).
+  - `cancelStake` applies an **early-exit penalty** (`earlyExitPenaltyBps`) that is waived inside `gracePeriodDays`; the release and the penalty are separate compensating ledger entries and the cancellation notification states the withheld amount. New pure `__testEarlyExitPenaltyMinor` for the exact figure.
+- **`client/src/App.tsx`** (`CustomerYieldStrategies`) — surfaces the admin announcement, shows a paused notice + disables allocation when `deskEnabled` is false, highlights **featured** products, uses the desk-level minimum in the card and allocation modal, and warns about the grace period / early-exit penalty in the allocation and position modals; the cancellation toast reports the withheld penalty.
+- **`client/src/index.css`** — `.yield-strategy-card.featured` accent styling.
+- Verification: `pnpm check` and `pnpm test` (2,488 passed, 43 skipped) pass; the customer-navigation lock test is untouched.
+
 ## 2026-12-06 (main) — Stake & Earn (Stage 2): dedicated admin menu, product publishing & oversight
 
 - **Ask** — give Stake & Earn its own admin menu so an administrator can **publish stake products customers can buy**, and oversee every position; keep the customer desk administrator-owned. Also finish the follow-up to the Stage 1 Worker Health move (`82addc52`) whose stale Guide links left three contract tests red.

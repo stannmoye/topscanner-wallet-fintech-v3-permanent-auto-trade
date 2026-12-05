@@ -1,8 +1,12 @@
 import crypto from "node:crypto";
 import mysql from "mysql2/promise";
 import { getSharedMysqlPool } from "./_core/mysql";
+import { getStakeEarnSettings, type StakeEarnSettings } from "./stakeEarnAdmin";
 
 type Db = mysql.PoolConnection;
+
+/** Position states that count as an open, capital-committed stake. */
+const ACTIVE_POSITION_STATES = "('PENDING','PROCESSING','ACTIVE','REWARD_ACCRUING','SETTLING')";
 type StakeProduct = {
   id: number;
   name: string;
@@ -62,6 +66,35 @@ function nextRewardAt(from: Date, frequency: string) {
   return new Date(from.getTime() + days * 86400000);
 }
 
+/**
+ * Integer minor-unit early-exit penalty, waived while the position is still
+ * inside the administrator-configured grace period. Pure so the customer desk
+ * can preview the exact figure the server will charge.
+ */
+export function __testEarlyExitPenaltyMinor(principalMinor: number, earlyExitPenaltyBps: number, gracePeriodDays: number, ageDays: number) {
+  if (!Number.isFinite(principalMinor) || principalMinor <= 0) return 0;
+  if (earlyExitPenaltyBps <= 0) return 0;
+  if (ageDays < gracePeriodDays) return 0;
+  return Math.floor(principalMinor * earlyExitPenaltyBps / 10000);
+}
+
+function earlyExitPenaltyMinor(principalMinor: number, settings: StakeEarnSettings, ageDays: number) {
+  return __testEarlyExitPenaltyMinor(principalMinor, settings.earlyExitPenaltyBps, settings.gracePeriodDays, ageDays);
+}
+
+const SAFE_SETTINGS_KEYS: Array<keyof StakeEarnSettings> = [
+  "enabled", "defaultCompounding", "maxActivePositionsPerCustomer", "minAllocationMinor", "announcement",
+  "earlyExitPenaltyBps", "boostRateBps", "boostDurationDays", "referralCommissionBps",
+  "autoCompoundEligible", "gracePeriodDays", "featuredProductIds",
+];
+
+/** Never leak administrator-only internals to the customer client. */
+function customerVisibleSettings(settings: StakeEarnSettings) {
+  const safe: Record<string, unknown> = {};
+  for (const key of SAFE_SETTINGS_KEYS) safe[key] = settings[key];
+  return safe;
+}
+
 async function postDueRewards(conn: Db, userId: number) {
   const [positions] = await conn.query<any[]>(`SELECT p.*, sp.annualRateBps, sp.rewardFrequency, sp.name AS productName
     FROM stake_positions p JOIN stake_products sp ON sp.id=p.productId
@@ -114,6 +147,7 @@ async function settleDuePositions(conn: Db, userId: number) {
 }
 
 export async function getStakeDashboard(userId: number) {
+  const settings = await getStakeEarnSettings();
   return withConnection(async conn => {
     await conn.beginTransaction();
     try {
@@ -121,6 +155,11 @@ export async function getStakeDashboard(userId: number) {
       await postDueRewards(conn, userId);
       await settleDuePositions(conn, userId);
       const [products] = await conn.query<any[]>(`SELECT * FROM stake_products WHERE status='AVAILABLE' ORDER BY FIELD(category,'CORE_STAKING','LIQUIDITY','LENDING','RESTAKING','YIELD','RWA'), id`);
+      // Administrators pin featured products; surface those first for the customer.
+      const featuredIds = new Set(settings.featuredProductIds);
+      const orderedProducts = [...products]
+        .map((p) => ({ ...p, featured: featuredIds.has(Number(p.id)) }))
+        .sort((a, b) => Number(b.featured) - Number(a.featured));
       const [positions] = await conn.query<any[]>(`SELECT p.*, sp.name productName, sp.category, sp.rewardFrequency, sp.annualRateBps, sp.lockDays FROM stake_positions p JOIN stake_products sp ON sp.id=p.productId WHERE p.userId=? ORDER BY p.openedAt DESC`, [userId]);
       const [rewards] = await conn.query<any[]>(`SELECT r.*, p.positionCode FROM stake_rewards r JOIN stake_positions p ON p.id=r.positionId WHERE r.userId=? ORDER BY r.postedAt DESC LIMIT 50`, [userId]);
       const [events] = await conn.query<any[]>(`SELECT e.*, p.positionCode FROM stake_events e LEFT JOIN stake_positions p ON p.id=e.positionId WHERE e.userId=? ORDER BY e.createdAt DESC LIMIT 50`, [userId]);
@@ -149,12 +188,23 @@ export async function getStakeDashboard(userId: number) {
       const [ledger] = await conn.query<any[]>(`SELECT COALESCE(SUM(CASE WHEN entryType='stake_reward' THEN amountMinor ELSE 0 END),0) rewards, COALESCE(SUM(CASE WHEN entryType IN ('stake_allocation','stake_principal_release') THEN -amountMinor ELSE 0 END),0) allocated FROM balance_ledger WHERE userId=?`, [userId]);
       await conn.commit();
       const allocatedMinor = positions.filter(p => p.status !== "COMPLETED" && p.status !== "CANCELLED").reduce((n,p)=>n+Number(p.principalMinor),0);
-      return { products, positions, rewards, events, balances, summary: { allocatedMinor, rewardsMinor: Number(ledger[0]?.rewards || 0), activePositions: positions.filter(p=>["ACTIVE","REWARD_ACCRUING","PROCESSING","PENDING"].includes(p.status)).length, completedPositions: positions.filter(p=>p.status === "COMPLETED").length } };
+      return {
+        products: orderedProducts,
+        positions,
+        rewards,
+        events,
+        balances,
+        settings: customerVisibleSettings(settings),
+        deskEnabled: settings.enabled,
+        summary: { allocatedMinor, rewardsMinor: Number(ledger[0]?.rewards || 0), activePositions: positions.filter(p=>["ACTIVE","REWARD_ACCRUING","PROCESSING","PENDING"].includes(p.status)).length, completedPositions: positions.filter(p=>p.status === "COMPLETED").length },
+      };
     } catch (e) { await conn.rollback(); throw e; }
   });
 }
 
 export async function allocateStake(userId: number, input: { productId: number; amountMinor: number; idempotencyKey: string }) {
+  const settings = await getStakeEarnSettings();
+  if (!settings.enabled) throw new Error("Stake & Earn is temporarily paused by the administrator");
   return withConnection(async conn => {
     const key = idempotencyKey(input.idempotencyKey, userId);
     await conn.beginTransaction();
@@ -164,7 +214,11 @@ export async function allocateStake(userId: number, input: { productId: number; 
       const [productRows] = await conn.query<any[]>(`SELECT * FROM stake_products WHERE id=? AND status='AVAILABLE' FOR UPDATE`, [input.productId]);
       const product = productRows[0] as StakeProduct | undefined;
       if (!product) throw new Error("Stake product is not available");
-      if (!Number.isInteger(input.amountMinor) || input.amountMinor < product.minMinor || input.amountMinor > product.maxMinor) throw new Error("Allocation amount is outside this product's limits");
+      // The desk-level minimum can raise (never lower) a product's own minimum.
+      const effectiveMin = Math.max(product.minMinor, settings.minAllocationMinor);
+      if (!Number.isInteger(input.amountMinor) || input.amountMinor < effectiveMin || input.amountMinor > product.maxMinor) throw new Error("Allocation amount is outside this product's limits");
+      const [[activeCount]] = await conn.query<any[]>(`SELECT COUNT(*) total FROM stake_positions WHERE userId=? AND status IN ${ACTIVE_POSITION_STATES}`, [userId]);
+      if (Number(activeCount?.total || 0) >= settings.maxActivePositionsPerCustomer) throw new Error(`You have reached the maximum of ${settings.maxActivePositionsPerCustomer} active positions`);
       const [balanceRows] = await conn.query<any[]>(`SELECT * FROM customer_balances WHERE userId=? AND currency=? FOR UPDATE`, [userId, product.asset]);
       const balance = balanceRows[0];
       if (!balance || Number(balance.availableMinor) < input.amountMinor) throw new Error("Insufficient available wallet balance");
@@ -193,6 +247,7 @@ export async function allocateStake(userId: number, input: { productId: number; 
 }
 
 export async function cancelStake(userId: number, positionId: number, requestKey: string) {
+  const settings = await getStakeEarnSettings();
   return withConnection(async conn => {
     const key = idempotencyKey(requestKey, userId); await conn.beginTransaction();
     try {
@@ -201,20 +256,32 @@ export async function cancelStake(userId: number, positionId: number, requestKey
       const [rows] = await conn.query<any[]>(`SELECT * FROM stake_positions WHERE id=? AND userId=? FOR UPDATE`, [positionId, userId]); const p=rows[0];
       if (!p || !["ACTIVE","REWARD_ACCRUING"].includes(p.status)) throw new Error("This position cannot be cancelled");
       if (new Date(p.maturityAt).getTime() - Date.now() < 0) throw new Error("Matured positions must be settled");
-      const reference=`stake-cancellation:${p.id}`; await conn.execute(`INSERT INTO balance_ledger (userId,currency,amountMinor,entryType,reference,withdrawable) VALUES (?,?,?,?,?,false)`, [userId,p.asset,p.principalMinor,"stake_cancellation_release",reference]);
-      await conn.execute(`UPDATE customer_balances SET availableMinor=availableMinor+?, lockedMinor=GREATEST(lockedMinor-?,0), updatedAt=NOW() WHERE userId=? AND currency=?`, [p.principalMinor,p.principalMinor,userId,p.asset]);
+      // Early exit is free inside the administrator grace period; afterwards the
+      // configured penalty is withheld from the released principal.
+      const ageDays = (Date.now() - new Date(p.openedAt).getTime()) / 86400000;
+      const principalMinor = Number(p.principalMinor);
+      const penaltyMinor = earlyExitPenaltyMinor(principalMinor, settings, ageDays);
+      const releasedMinor = principalMinor - penaltyMinor;
+      const reference=`stake-cancellation:${p.id}`;
+      await conn.execute(`INSERT INTO balance_ledger (userId,currency,amountMinor,entryType,reference,withdrawable) VALUES (?,?,?,?,?,false)`, [userId,p.asset,releasedMinor,"stake_cancellation_release",reference]);
+      if (penaltyMinor > 0) {
+        await conn.execute(`INSERT INTO balance_ledger (userId,currency,amountMinor,entryType,reference,withdrawable) VALUES (?,?,?,?,?,false)`, [userId,p.asset,-penaltyMinor,"stake_early_exit_penalty",`${reference}:penalty`]);
+      }
+      await conn.execute(`UPDATE customer_balances SET availableMinor=availableMinor+?, lockedMinor=GREATEST(lockedMinor-?,0), updatedAt=NOW() WHERE userId=? AND currency=?`, [releasedMinor,principalMinor,userId,p.asset]);
       await conn.execute(`UPDATE stake_positions SET status='CANCELLED', completedAt=NOW(), updatedAt=NOW() WHERE id=?`, [p.id]);
-      await conn.execute(`INSERT INTO stake_events (userId,positionId,eventType,previousState,newState,amountMinor,asset,metadataJson) VALUES (?,?,?,?,?,?,?,?)`, [userId,p.id,"position.cancelled",p.status,"CANCELLED",p.principalMinor,p.asset,JSON.stringify({ledgerReference:reference})]);
+      await conn.execute(`INSERT INTO stake_events (userId,positionId,eventType,previousState,newState,amountMinor,asset,metadataJson) VALUES (?,?,?,?,?,?,?,?)`, [userId,p.id,"position.cancelled",p.status,"CANCELLED",releasedMinor,p.asset,JSON.stringify({ledgerReference:reference,penaltyMinor})]);
       // Keep the release notice atomic with the cancellation ledger entry.
       await conn.execute(`INSERT INTO customer_notifications (userId,title,body,eventKey,category,priority) VALUES (?,?,?,?,?,?) ON DUPLICATE KEY UPDATE eventKey=VALUES(eventKey)`, [
         userId,
         "Stake & Earn principal released",
-        `Position ${p.id} was cancelled and ${p.principalMinor} minor units of ${p.asset} principal were returned to your available wallet balance.`,
+        penaltyMinor > 0
+          ? `Position ${p.id} was cancelled. ${releasedMinor} minor units of ${p.asset} principal were returned to your available wallet balance after a ${penaltyMinor} minor-unit early-exit penalty.`
+          : `Position ${p.id} was cancelled and ${releasedMinor} minor units of ${p.asset} principal were returned to your available wallet balance.`,
         `u${userId}:stake-cancellation:${p.id}`,
         "ledger_credit",
         "normal",
       ]);
-      const result={positionId:p.id,status:"CANCELLED",ledgerReference:reference}; await conn.execute(`INSERT INTO v5_idempotency_keys (userId,keyValue,command,resultJson) VALUES (?,?,?,?)`,[userId,key,"stake.cancel",JSON.stringify(result)]); await conn.commit(); return result;
+      const result={positionId:p.id,status:"CANCELLED",ledgerReference:reference,releasedMinor,penaltyMinor}; await conn.execute(`INSERT INTO v5_idempotency_keys (userId,keyValue,command,resultJson) VALUES (?,?,?,?)`,[userId,key,"stake.cancel",JSON.stringify(result)]); await conn.commit(); return result;
     } catch(e){await conn.rollback();throw e;}
   });
 }
