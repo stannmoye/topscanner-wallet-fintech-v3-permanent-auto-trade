@@ -48,9 +48,9 @@ export function AdminAppearance() {
     <div className="portal-page arb-page arb-stack arb-appearance-admin">
       <div className="portal-page-top">
         <div>
-          <div className="eyebrow">Platform configuration · Appearance</div>
-          <h1>Theme management</h1>
-          <p>Preview themes, publish the customer default, and control which themes customers may select.</p>
+          <div className="eyebrow">Theme Colors · Default &amp; enabled themes</div>
+          <h1>Default &amp; enabled themes</h1>
+          <p>Preview themes, publish the customer default, and control which themes customers may select. The individual colours of each theme are edited in the Theme Colors editor above.</p>
         </div>
         <span className="admin-live-chip"><span className="pulse" /> Administrator controls</span>
       </div>

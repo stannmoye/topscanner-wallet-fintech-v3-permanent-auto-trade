@@ -98,6 +98,14 @@ describe("Trading administrator navigation", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it("keeps all customer-portal theming in the single left Theme Colors menu", () => {
+    const themeGroup = group("theme-colors");
+    expect(themeGroup?.items.map((item) => item.target)).toEqual(["themeColors", "appearance"]);
+    // The right drawer must not offer a second theme menu that duplicates it.
+    expect(adminSecondaryNavigationGroups.flatMap((group) => group.items).some((item) => item.target === "appearance")).toBe(false);
+    expect(adminPrimaryNavigationGroups.some((group) => group.id === "theme-colors")).toBe(true);
+  });
+
   it("exposes the API key manager under Tender Bid and keeps provider health under Integrations", () => {
     const tenderApi = group("tender-bid")?.items.find((item) => item.id === "tender-api-keys");
     expect(tenderApi?.target).toBe("apis");

@@ -278,7 +278,6 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
     { id: "general-settings", target: "settings", label: "General Settings", detail: "Shared operational settings", icon: Settings2 },
     { id: "sound-notifications", target: "sound", label: "Alert Sounds", detail: "Choose the admin browser notification sound and its volume", icon: Bell },
     { id: "branding-identity", target: "branding", label: "Branding & Identity", detail: "Brand and identity presentation", icon: Settings2 },
-    { id: "appearance-themes", target: "appearance", label: "Appearance & Themes", detail: "Default theme, previews and customer theme permissions", icon: Palette },
     { id: "promotional-banners", target: "promotionalBanners", label: "Promotional Banners", detail: "Rotating promotion banners shown in the customer rail, with rotation speed and up to 100 stored banners", icon: Sparkles, children: [
       { label: "Rotation policy", detail: "Switch the rotation on or off, choose how many banners rotate and how often they change" },
       { label: "Banner library", detail: "Upload, edit and remove banners — up to 100 stored in rotation" },
@@ -318,11 +317,16 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Edit records", detail: "Change safe account records field by field, each with a recorded reason" },
     ]},
   ]},
-  { id: "theme-colors", label: "Theme Colors", detail: "Edit the colours of every customer-portal theme — text, backgrounds, borders and accents — each theme kept separate, with a colour picker and a restore-to-default", items: [
+  { id: "theme-colors", label: "Theme Colors", detail: "The single owner for customer-portal theming — edit every theme's colours and choose the published default and which themes customers may select", items: [
     { id: "theme-colors-editor", target: "themeColors", label: "Theme Colors", detail: "Choose a theme as a sub-menu, then recolour its tokens for the customer portal; every theme keeps its own colours and each change can be restored to the shipped default", icon: Palette, children: [
       { label: "Choose a theme", detail: "Every customer theme appears as a sub-menu named with its theme name" },
       { label: "Recolour", detail: "Pick a colour for each text, background, border and accent token; the change applies to the customer portal only" },
       { label: "Restore to default", detail: "Fall back to the shipped colour for a single slot or for the whole theme" },
+    ]},
+    { id: "appearance-themes", target: "appearance", label: "Default & Enabled Themes", detail: "Preview themes, publish the customer default and choose which themes customers may select; the individual colours are edited above in Theme Colors", icon: Palette, children: [
+      { label: "Preview", detail: "Try each theme in your own session before publishing" },
+      { label: "Published default", detail: "Set the theme every customer starts with" },
+      { label: "Enabled themes", detail: "Choose which themes customers may switch between" },
     ]},
   ]},
   { id: "bonuses", label: "Bonus & Promo Codes", detail: "Mint universal or single-use promo codes, credit or percentage rewards, bulk batches and the customer banner", items: [

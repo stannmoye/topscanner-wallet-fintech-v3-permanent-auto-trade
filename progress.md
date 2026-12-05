@@ -1,3 +1,13 @@
+## 2026-12-06 (main) — Admin right drawer (Stage 2): themes consolidated into the left Theme Colors menu
+
+- **Ask** — remove the remaining conflict/similarity between right-drawer menus and the left menu, so each function has exactly one owner. Ship stage-by-stage and push every stage to `main`.
+- **Decision (owner-approved)** — the right drawer's **Platform Configuration → Appearance & Themes** duplicated the left **Theme Colors** main menu. Chosen resolution: consolidate all customer-portal theming under the single left **Theme Colors** menu.
+- **`client/src/admin-navigation.ts`** — removed the `appearance-themes` row from the right-drawer **Platform Configuration** group and added it to the left **Theme Colors** group as **Default & Enabled Themes**→`appearance`; the theme group now owns both `themeColors` (colours) and `appearance` (default + enabled themes), and its group detail was rewritten to say so.
+- **`client/src/components/AdminAppearance.tsx`** — retitled the page **Default & enabled themes** (eyebrow **Theme Colors · Default & enabled themes**) and pointed its copy at the Theme Colors editor for the actual colours, so it no longer reads as a separate "theme management" surface.
+- **Tests** — `client/src/admin-navigation.test.ts` adds **"keeps all customer-portal theming in the single left Theme Colors menu"** (theme group targets exactly `["themeColors","appearance"]`; the right drawer must not offer `appearance`). Existing right-drawer one-owner guard still passes.
+- Verification: `pnpm check`, `pnpm build` and `npx vitest run` pass.
+
+
 ## 2026-12-06 (main) — Admin right drawer (Stage 1): one dedicated menu per function, duplicates removed
 
 - **Ask** — finish the right-side **Admin Menus** drawer: separate it so every function has its own dedicated menu, remove conflicting/duplicate entries that offer the same screen (within the drawer and versus the left menu), and make **support tickets, notifications, SMTP and email settings** easy to understand. Ship stage-by-stage and push every stage to `main`.
