@@ -1,3 +1,17 @@
+## 2026-12-05 (main) — Edit Content (Stage 2): exact-string catalogue, preview, revert & per-page history
+
+- **Ask** — continue the Edit Content roadmap. Stage 2 was defined as: the customer portal reports the distinct strings each page renders (bounded, de-identified) so the admin editor can target an *exact* string instead of guessing; preview which strings a rule affects before submitting; add "revert to original", bulk enable/disable and a per-page change history.
+- **`shared/customer-ui-strings.ts`** (new) — the shared filter that both the client (what to send) and the server (what to store) obey: `normalizeCatalogString`, `isCatalogableCustomerUiString` (rejects numbers, money, e-mail addresses, URLs and values under two letters), and `sanitizeCustomerUiStrings` (normalise + de-duplicate + cap at 300); longest string 120 chars.
+- **`drizzle/schema.ts` + `drizzle/0145_customer_ui_strings.sql` + `scripts/apply-portal-migrations.mjs`** — additive, idempotent `customer_ui_strings` table (section, stringText, seenCount, firstSeenAt, lastSeenAt, unique on section+stringText).
+- **`server/customerUiStrings.ts`** (new) — memoised defensive schema ensure, `reportCustomerUiStrings()` (sanitises server-side, upserts `seenCount + 1` in bounded chunks so a report can never flood the table) and `listCustomerUiStrings()` for the editor.
+- **`server/customerUiOverrides.ts`** — added `listUiOverrideHistory()`: the recent admin changes that affected a page, read from the append-only `v5_audit_events` trail (page-scoped plus global rules), newest first and bounded.
+- **`server/routers.ts`** — `customer.reportUiStrings` (customer-only report) and, inside `adminOperations.uiContent`, `strings` (the page's catalogue) and `history` (the page's change history), both `adminProcedure`.
+- **`client/src/lib/ui-override-engine.ts`** — new `collectRenderedStrings()`: walks the same text nodes/attributes the engine overrides, returns their *original English* values (from the remembered source, not the overridden text), filtered and capped by the shared contract.
+- **`client/src/App.tsx`** — the customer workspace reports the rendered strings for the active page shortly after it settles, once per page visit.
+- **`client/src/components/AdminEditContent.tsx`** — upgraded `AdminEditCustomerUI`: pick the exact string from the page's catalogue (fills the form in exact-match mode), a live Preview of every string the draft rule changes, "Revert to original" (removes a rule), bulk Enable/Disable for selected rules, and a per-page Change history view.
+- **Tests** — `client/src/lib/customer-ui-strings.test.ts` (filter/normalise/de-dupe/cap) and extended `client/src/edit-content.contract.test.ts` (migration, service, endpoints, engine + editor wiring).
+- Verification: `pnpm check`, `pnpm test` (2,415 passed, 43 skipped), and `pnpm build` pass.
+
 ## 2026-12-05 (main) — Edit Content (Stage 1): edit the live customer UI from the admin portal
 
 - **Ask** — a new "Edit Content" admin main menu with exactly two menus, each with its own sub-menus: (1) Customer UI editing, where every customer page appears as a sub-menu by its menu title, and the admin finds the word to change, types the replacement and submits so it appears on the customer UI; (2) Customer Database editing, where the admin selects a customer by email and edits their stored records (delivered in a later stage). Deliver by a roadmap, in stages, pushing each completed stage to `main`.

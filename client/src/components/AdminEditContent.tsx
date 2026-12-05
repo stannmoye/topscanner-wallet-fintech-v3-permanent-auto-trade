@@ -4,18 +4,40 @@
 //   * AdminEditCustomerUI  — every customer page appears as a sub-menu (by its
 //     menu title); the administrator finds a word or phrase on the page, types a
 //     replacement, submits, and the customer portal applies the rule to the live
-//     DOM (see client/src/lib/ui-override-engine.ts).
+//     DOM (see client/src/lib/ui-override-engine.ts). The page's real strings are
+//     catalogued by the portal so the administrator can target an exact string,
+//     preview what a rule affects, revert to the original copy and review the
+//     page's change history.
 //   * AdminEditCustomerData — find a customer by email and edit the records the
 //     platform stores for them. Delivered in a later stage; the Customer UI menu
 //     is live now.
 
-import { useMemo, useState } from "react";
-import { Check, Database, PenLine, ShieldCheck, Trash2, ToggleLeft, ToggleRight } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Check, Database, History, PenLine, RotateCcw, Search, ShieldCheck, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { CUSTOMER_UI_PAGE_GROUPS, customerUiPageLabel } from "@shared/customer-ui-pages";
-import { MAX_UI_OVERRIDE_TEXT_LENGTH, type CustomerUiOverride } from "@shared/customer-ui-overrides";
+import {
+  MAX_UI_OVERRIDE_TEXT_LENGTH,
+  applyOverrideRules,
+  type CustomerUiOverride,
+  type CustomerUiOverrideRule,
+} from "@shared/customer-ui-overrides";
 
 type Notice = { kind: "success" | "error"; text: string } | null;
+
+const PREVIEW_LIMIT = 20;
+
+/** Human label for an audit action written by the override service. */
+function historyActionLabel(action: string): string {
+  switch (action) {
+    case "content.ui_override.created": return "Added";
+    case "content.ui_override.updated": return "Updated";
+    case "content.ui_override.deleted": return "Removed";
+    case "content.ui_override.enabled": return "Enabled";
+    case "content.ui_override.disabled": return "Disabled";
+    default: return action.replace(/^content\.ui_override\./, "");
+  }
+}
 
 export function AdminEditCustomerUI() {
   const utils = trpc.useUtils();
@@ -28,8 +50,21 @@ export function AdminEditCustomerUI() {
   const [reason, setReason] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
   const [pendingId, setPendingId] = useState<number | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkPending, setBulkPending] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+
+  const catalogQuery = trpc.adminOperations.uiContent.strings.useQuery({ section: selectedSection });
+  const historyQuery = trpc.adminOperations.uiContent.history.useQuery(
+    { section: selectedSection },
+    { enabled: historyOpen },
+  );
 
   const invalidate = () => utils.adminOperations.uiContent.list.invalidate();
+
+  // A rule applies to whichever page is selected; the selection is page-scoped,
+  // so clear any bulk selection when the administrator switches pages.
+  useEffect(() => { setSelectedIds(new Set()); setNotice(null); }, [selectedSection]);
 
   const save = trpc.adminOperations.uiContent.save.useMutation({
     onSuccess: (rule) => {
@@ -46,13 +81,15 @@ export function AdminEditCustomerUI() {
     onError: (error) => setNotice({ kind: "error", text: error.message }),
   });
   const remove = trpc.adminOperations.uiContent.remove.useMutation({
-    onSuccess: () => { void invalidate(); setPendingId(null); setNotice({ kind: "success", text: "Rule removed. The original customer copy shows again." }); },
+    onSuccess: () => { void invalidate(); setPendingId(null); void historyQuery.refetch(); setNotice({ kind: "success", text: "Rule removed. The original customer copy shows again." }); },
     onError: (error) => { setPendingId(null); setNotice({ kind: "error", text: error.message }); },
   });
   const toggle = trpc.adminOperations.uiContent.setEnabled.useMutation({
-    onSuccess: (rule) => { void invalidate(); setPendingId(null); setNotice({ kind: "success", text: rule.enabled ? "Rule enabled on the customer UI." : "Rule disabled; the original customer copy shows again." }); },
+    onSuccess: (rule) => { void invalidate(); setPendingId(null); void historyQuery.refetch(); setNotice({ kind: "success", text: rule.enabled ? "Rule enabled on the customer UI." : "Rule disabled; the original customer copy shows again." }); },
     onError: (error) => { setPendingId(null); setNotice({ kind: "error", text: error.message }); },
   });
+  // A quiet twin of `toggle` for bulk edits, so the shared notice is not clobbered.
+  const bulkToggle = trpc.adminOperations.uiContent.setEnabled.useMutation();
 
   const reasonValid = reason.trim().length >= 5;
   const canSubmit = searchText.trim().length > 0 && reasonValid && !save.isPending;
@@ -61,6 +98,34 @@ export function AdminEditCustomerUI() {
     () => rules.filter((rule) => rule.scopeType === "global" || rule.section === selectedSection),
     [rules, selectedSection],
   );
+  const catalog = catalogQuery.data ?? [];
+
+  // A live preview of what the draft rule would change, computed against the
+  // page's real reported strings so the administrator sees the effect before
+  // submitting instead of guessing.
+  const draftRule = useMemo<CustomerUiOverrideRule | null>(() => {
+    if (!searchText.trim()) return null;
+    return {
+      id: 0,
+      scopeType: everyPage ? "global" : "section",
+      section: everyPage ? null : selectedSection,
+      searchText,
+      replaceText,
+      matchMode,
+      enabled: true,
+    };
+  }, [searchText, replaceText, matchMode, everyPage, selectedSection]);
+
+  const preview = useMemo(() => {
+    if (!draftRule) return [] as Array<{ before: string; after: string }>;
+    const affected: Array<{ before: string; after: string }> = [];
+    for (const entry of catalog) {
+      const after = applyOverrideRules(entry.stringText, [draftRule]);
+      if (after !== entry.stringText) affected.push({ before: entry.stringText, after });
+      if (affected.length >= PREVIEW_LIMIT) break;
+    }
+    return affected;
+  }, [draftRule, catalog]);
 
   const guardedReason = (): string | null => {
     if (!reasonValid) {
@@ -90,11 +155,43 @@ export function AdminEditCustomerUI() {
     toggle.mutate({ id: rule.id, enabled: !rule.enabled, reason: value });
   };
 
-  const onRemove = (rule: CustomerUiOverride) => {
+  // "Revert to original" removes the rule entirely so the page shows its real copy.
+  const onRevert = (rule: CustomerUiOverride) => {
     const value = guardedReason();
     if (!value) return;
     setPendingId(rule.id);
     remove.mutate({ id: rule.id, reason: value });
+  };
+
+  const toggleSelected = (id: number) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const bulkSetEnabled = async (enabled: boolean) => {
+    const value = guardedReason();
+    if (!value) return;
+    if (selectedIds.size === 0) { setNotice({ kind: "error", text: "Select at least one rule to update." }); return; }
+    setBulkPending(true);
+    try {
+      for (const id of selectedIds) await bulkToggle.mutateAsync({ id, enabled, reason: value });
+      setNotice({ kind: "success", text: enabled ? `Enabled ${selectedIds.size} rule(s) on the customer UI.` : `Disabled ${selectedIds.size} rule(s); the original copy shows again.` });
+      setSelectedIds(new Set());
+    } catch (error) {
+      setNotice({ kind: "error", text: error instanceof Error ? error.message : "The bulk update could not be completed." });
+    } finally {
+      setBulkPending(false);
+      void invalidate();
+      void historyQuery.refetch();
+    }
+  };
+
+  const useCatalogString = (value: string) => {
+    setSearchText(value);
+    setMatchMode("exact");
   };
 
   return (
@@ -103,7 +200,7 @@ export function AdminEditCustomerUI() {
         <div>
           <div className="eyebrow">Edit Content · Customer UI</div>
           <h1>Edit the customer interface</h1>
-          <p>Choose a customer page, find the text you want to change, type the replacement and submit. The change appears on the customer UI within a render; disabling or removing a rule restores the original copy exactly.</p>
+          <p>Choose a customer page, pick the exact text from that page's catalogue (or type your own), preview what changes, and submit. The change appears on the customer UI within a render; disabling or reverting a rule restores the original copy exactly.</p>
         </div>
       </div>
 
@@ -142,6 +239,28 @@ export function AdminEditCustomerUI() {
           <div className="settings-card">
             <div className="eyebrow">Editing page</div>
             <h2>{customerUiPageLabel(selectedSection)}</h2>
+
+            <div className="eyebrow" style={{ marginTop: 8 }}>Text on this page</div>
+            {catalogQuery.isLoading && <div role="status">Loading this page's text…</div>}
+            {!catalogQuery.isLoading && catalog.length === 0 && (
+              <div className="empty-records">No strings have been catalogued for this page yet. Open the page once as a customer, then return here — or type the text you want to find below.</div>
+            )}
+            {catalog.length > 0 && (
+              <div style={{ maxHeight: 180, overflowY: "auto", display: "grid", gap: 4, marginTop: 6, marginBottom: 8 }}>
+                {catalog.map((entry) => (
+                  <button
+                    key={entry.stringText}
+                    type="button"
+                    onClick={() => useCatalogString(entry.stringText)}
+                    title="Use this exact string"
+                    style={{ textAlign: "left", display: "flex", gap: 8, alignItems: "center" }}
+                  >
+                    <Search size={13} /><span>{entry.stringText}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             <label>
               Find this text
               <input
@@ -173,6 +292,28 @@ export function AdminEditCustomerUI() {
                 <span>Apply to every customer page</span>
               </label>
             </div>
+
+            {draftRule && (
+              <div className="settings-card" style={{ marginTop: 8 }} aria-label="Preview">
+                <div className="eyebrow">Preview</div>
+                {preview.length === 0 ? (
+                  <p>No catalogued string on this page matches yet. It may still apply to text loaded later on the live page.</p>
+                ) : (
+                  <>
+                    <p>This rule changes {preview.length === PREVIEW_LIMIT ? `${PREVIEW_LIMIT}+` : preview.length} string(s) on {everyPage ? "every page" : customerUiPageLabel(selectedSection)}:</p>
+                    {preview.map((item) => (
+                      <div className="customer-table-row" key={item.before}>
+                        <span>
+                          <strong>{item.before}</strong>
+                          <small>→ {item.after || "(hidden)"}</small>
+                        </span>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+            )}
+
             <label>
               Administrator reason (required, 5–500 characters)
               <textarea
@@ -197,20 +338,64 @@ export function AdminEditCustomerUI() {
             {!rulesQuery.isLoading && !rulesQuery.isError && visibleRules.length === 0 && (
               <div className="empty-records">No rules for this page yet. Add one with the form above.</div>
             )}
+            {visibleRules.length > 0 && (
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
+                <span className="eyebrow">{selectedIds.size} selected</span>
+                <button type="button" disabled={bulkPending} onClick={() => void bulkSetEnabled(true)}>Enable selected</button>
+                <button type="button" disabled={bulkPending} onClick={() => void bulkSetEnabled(false)}>Disable selected</button>
+              </div>
+            )}
             {visibleRules.map((rule) => (
               <div className="customer-table-row" key={rule.id}>
-                <span>
-                  <strong>“{rule.searchText}” → “{rule.replaceText}”</strong>
-                  <small>{rule.scopeType === "global" ? "Every page" : customerUiPageLabel(rule.section || "")} · {rule.matchMode === "exact" ? "exact match" : "contains"} · {rule.enabled ? "enabled" : "disabled"}</small>
+                <span style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+                  <input
+                    type="checkbox"
+                    aria-label={`Select rule ${rule.searchText}`}
+                    checked={selectedIds.has(rule.id)}
+                    onChange={() => toggleSelected(rule.id)}
+                  />
+                  <span>
+                    <strong>“{rule.searchText}” → “{rule.replaceText}”</strong>
+                    <small>{rule.scopeType === "global" ? "Every page" : customerUiPageLabel(rule.section || "")} · {rule.matchMode === "exact" ? "exact match" : "contains"} · {rule.enabled ? "enabled" : "disabled"}</small>
+                  </span>
                 </span>
                 <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                  <button type="button" className={rule.enabled ? "enabled" : ""} disabled={pendingId === rule.id} onClick={() => onToggle(rule)} title={rule.enabled ? "Disable this rule" : "Enable this rule"}>
+                  <button type="button" className={rule.enabled ? "enabled" : ""} disabled={pendingId === rule.id} onClick={() => onToggle(rule)} title={rule.enabled ? "Disable this rule (keeps it for later)" : "Enable this rule"}>
                     {rule.enabled ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
                   </button>
-                  <button type="button" disabled={pendingId === rule.id} onClick={() => onRemove(rule)} title="Remove this rule">
+                  <button type="button" disabled={pendingId === rule.id} onClick={() => onRevert(rule)} title="Revert to original (removes this rule)">
+                    <RotateCcw size={16} />
+                  </button>
+                  <button type="button" disabled={pendingId === rule.id} onClick={() => onRevert(rule)} title="Delete this rule">
                     <Trash2 size={16} />
                   </button>
                 </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="settings-card">
+            <div className="eyebrow">Change history</div>
+            <h2>Recent changes to {customerUiPageLabel(selectedSection)}</h2>
+            <button type="button" onClick={() => setHistoryOpen((open) => !open)}>
+              <History size={14} /> {historyOpen ? "Hide history" : "Show history"}
+            </button>
+            {historyOpen && historyQuery.isLoading && <div role="status">Loading history…</div>}
+            {historyOpen && historyQuery.isError && <div className="auth-error" role="alert">History could not be read. {historyQuery.error.message}</div>}
+            {historyOpen && !historyQuery.isLoading && !historyQuery.isError && (historyQuery.data ?? []).length === 0 && (
+              <div className="empty-records">No recorded changes for this page yet.</div>
+            )}
+            {historyOpen && (historyQuery.data ?? []).map((entry) => (
+              <div className="customer-table-row" key={entry.id}>
+                <span>
+                  <strong>{historyActionLabel(entry.action)}</strong>
+                  <small>
+                    {String((entry.metadata?.searchText as string) ?? "")}
+                    {entry.metadata?.replaceText !== undefined ? ` → ${String(entry.metadata.replaceText)}` : ""}
+                  </small>
+                  {entry.reason && <small>Reason: {entry.reason}</small>}
+                </span>
+                <span><small>{entry.createdAt ? new Date(entry.createdAt).toLocaleString() : ""}</small></span>
               </div>
             ))}
           </div>

@@ -75,6 +75,7 @@ import { getLocalSessionFromRequest, createLocalSession, passwordHash, verifyPas
 import * as privacyService from "./privacy";
 import * as publishingService from "./publishing";
 import * as customerUiOverridesService from "./customerUiOverrides";
+import * as customerUiStringsService from "./customerUiStrings";
 import type { ContentCollectionKey, SaveContentPageInput } from "@shared/publishing";
 import { adminRestoreDevice, blockDevice, getDeviceOversightSummary, listBlockedDevicesForAdmin, listDeviceEvents, listDevicesForAdmin, listTrustedDevices, renameDevice } from "./trusted-devices";
 import { localIdentityService } from "./_core/localIdentityService";
@@ -1144,6 +1145,16 @@ export const appRouter = router({
       if (ctx.user.role !== "user") throw new TRPCError({ code: "FORBIDDEN", message: "Customer UI overrides are only read by the customer workspace." });
       return customerUiOverridesService.listEnabledCustomerUiOverrides();
     }),
+    // The customer workspace reports the de-identified strings a page rendered so
+    // the administrator editor can offer the exact strings to edit. Filtering,
+    // de-duplication and capping happen server-side (see shared/customer-ui-strings.ts).
+    reportUiStrings: protectedProcedure.input(z.object({
+      section: z.string().trim().min(1).max(64),
+      strings: z.array(z.string().max(400)).max(600),
+    }).strict()).mutation(({ ctx, input }) => {
+      if (ctx.user.role !== "user") throw new TRPCError({ code: "FORBIDDEN", message: "Customer UI strings are only reported by the customer workspace." });
+      return customerUiStringsService.reportCustomerUiStrings(input.section, input.strings);
+    }),
     transactionConsole: protectedProcedure.query(({ ctx }) => listTransactionConsoleEvents(ctx.user.id, ctx.req)),
     transactionConsolePulse: protectedProcedure.mutation(({ ctx }) => recordTransactionConsolePulse(ctx.user.id, ctx.req)),
     // Session primer: the first page of every investment-desk catalogue in one
@@ -1522,6 +1533,16 @@ export const appRouter = router({
         enabled: z.boolean(),
         reason: z.string().trim().min(5).max(500),
       }).strict()).mutation(({ ctx, input }) => customerUiOverridesService.setUiOverrideEnabled(ctx.user.id, input.id, input.enabled, input.reason)),
+      // The exact de-identified strings the customer portal reported for a page,
+      // so the editor can offer them instead of a blind search box.
+      strings: adminProcedure.input(z.object({
+        section: z.string().trim().min(1).max(64),
+      }).strict()).query(({ input }) => customerUiStringsService.listCustomerUiStrings(input.section)),
+      // The recent administrator changes that affected a page (append-only audit).
+      history: adminProcedure.input(z.object({
+        section: z.string().trim().min(1).max(64),
+        limit: z.number().int().min(1).max(200).optional(),
+      }).strict()).query(({ input }) => customerUiOverridesService.listUiOverrideHistory(input.section, input.limit)),
     }),
     workerHealth: adminProcedure.query(() => getWorkerHealthSummary()),
     deviceOversightSummary: adminProcedure.query(() => getDeviceOversightSummary()),

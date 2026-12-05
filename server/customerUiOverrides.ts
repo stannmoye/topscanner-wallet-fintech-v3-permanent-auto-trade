@@ -11,7 +11,7 @@
  * Every write records an append-only row in `v5_audit_events` with the acting
  * administrator and the supplied reason, matching the other admin surfaces.
  */
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { customerUiOverrides, v5AuditEvents, type CustomerUiOverrideRow } from "../drizzle/schema";
 import {
@@ -217,4 +217,62 @@ export async function setUiOverrideEnabled(actorUserId: number, id: number, enab
   await recordAudit(actorUserId, enabled ? "content.ui_override.enabled" : "content.ui_override.disabled", String(id), reason, { enabled });
   const row = (await db.select().from(customerUiOverrides).where(eq(customerUiOverrides.id, id)).limit(1))[0];
   return asOverride(row);
+}
+
+/** How many audit rows to scan when building a page's change history. */
+const HISTORY_SCAN_LIMIT = 400;
+
+export interface UiOverrideHistoryEntry {
+  id: number;
+  action: string;
+  entityId: string;
+  reason: string;
+  actorUserId: number | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+/**
+ * Recent administrator changes that affected one customer page, newest first.
+ * Built from the append-only `v5_audit_events` trail: rules scoped to the page
+ * plus global rules are included, since both change what the page shows.
+ */
+export async function listUiOverrideHistory(section: unknown, limit = 100): Promise<UiOverrideHistoryEntry[]> {
+  const page = String(section ?? "").trim().slice(0, 64);
+  if (!page) return [];
+  await ensureCustomerUiOverridesSchema();
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db
+    .select()
+    .from(v5AuditEvents)
+    .where(eq(v5AuditEvents.entityType, "customer_ui_override"))
+    .orderBy(desc(v5AuditEvents.id))
+    .limit(HISTORY_SCAN_LIMIT);
+  const entries: UiOverrideHistoryEntry[] = [];
+  for (const row of rows) {
+    let metadata: Record<string, unknown> | null = null;
+    if (row.metadataJson) {
+      try {
+        const parsed = JSON.parse(row.metadataJson);
+        metadata = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
+      } catch {
+        metadata = null;
+      }
+    }
+    const scopeType = metadata && typeof metadata.scopeType === "string" ? metadata.scopeType : null;
+    const metaSection = metadata && typeof metadata.section === "string" ? metadata.section : null;
+    if (scopeType !== "global" && metaSection !== page) continue;
+    entries.push({
+      id: row.id,
+      action: row.action,
+      entityId: row.entityId,
+      reason: row.reason ?? "",
+      actorUserId: row.actorUserId ?? null,
+      metadata,
+      createdAt: toIso(row.createdAt),
+    });
+    if (entries.length >= limit) break;
+  }
+  return entries;
 }

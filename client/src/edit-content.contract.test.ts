@@ -48,3 +48,35 @@ describe("Edit Content schema and service", () => {
     expect(routers).toContain("uiOverrides: protectedProcedure.query");
   });
 });
+
+describe("Edit Content Stage 2 — exact-string catalogue", () => {
+  it("ships the string-catalogue migration and service", () => {
+    expect(existsSync(new URL("../../drizzle/0145_customer_ui_strings.sql", import.meta.url))).toBe(true);
+    const service = readFileSync(new URL("../../server/customerUiStrings.ts", import.meta.url), "utf8");
+    expect(service).toContain("customer_ui_strings");
+    expect(service).toContain("reportCustomerUiStrings");
+    expect(service).toContain("sanitizeCustomerUiStrings");
+  });
+
+  it("registers the catalogue, preview and history endpoints", () => {
+    const routers = readFileSync(new URL("../../server/routers.ts", import.meta.url), "utf8");
+    expect(routers).toContain("reportUiStrings: protectedProcedure");
+    expect(routers).toContain("strings: adminProcedure");
+    expect(routers).toContain("history: adminProcedure");
+    expect(routers).toContain("listUiOverrideHistory");
+  });
+
+  it("reports rendered strings from the customer workspace engine", () => {
+    const engine = readFileSync(new URL("./lib/ui-override-engine.ts", import.meta.url), "utf8");
+    expect(engine).toContain("collectRenderedStrings");
+    expect(engine).toContain("sanitizeCustomerUiStrings");
+    expect(app).toContain("trpc.customer.reportUiStrings.useMutation");
+  });
+
+  it("lets the administrator target exact strings, preview and revert", () => {
+    expect(component).toContain("uiContent.strings.useQuery");
+    expect(component).toContain("uiContent.history.useQuery");
+    expect(component).toContain("applyOverrideRules");
+    expect(component).toContain("Revert to original");
+  });
+});

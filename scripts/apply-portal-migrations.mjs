@@ -93,6 +93,10 @@ const migrationFiles = [
   // Administrator "Edit Content → Customer UI" search/replace rules applied to
   // the live customer portal DOM. Idempotent/additive, safe to replay.
   "0144_customer_ui_overrides.sql",
+  // Bounded, de-identified catalogue of the static strings each customer page
+  // renders, so the administrator editor can target an exact string.
+  // Idempotent/additive, safe to replay.
+  "0145_customer_ui_strings.sql",
   // 0101/0102 are canonical Drizzle-journal migrations. They must not be
   // replayed by this legacy portal tracker after guarded-main-migrate.
 ];
@@ -105,7 +109,7 @@ const targetTables = [
   "privacy_policy_versions", "privacy_requests", "privacy_request_events", "privacy_audit_events",
   "content_pages", "content_page_versions", "content_audit_events",
   "crypto_deposit_addresses", "crypto_deposit_derivation_counters", "crypto_deposits", "crypto_deposit_audit_events",
-  "customer_ui_overrides",
+  "customer_ui_overrides", "customer_ui_strings",
 ];
 const baselineReviewed = process.argv.includes("--baseline-reviewed");
 let url;

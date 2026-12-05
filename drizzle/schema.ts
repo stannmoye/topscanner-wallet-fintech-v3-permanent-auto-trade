@@ -2081,6 +2081,30 @@ export type CustomerUiOverrideRow = typeof customerUiOverrides.$inferSelect;
 export type InsertCustomerUiOverrideRow = typeof customerUiOverrides.$inferInsert;
 
 /**
+ * Bounded, de-identified catalogue of the static copy each customer page renders.
+ *
+ * The customer portal reports the distinct interface strings it displays per page
+ * (numbers, e-mail addresses, URLs and currency values are filtered out by
+ * shared/customer-ui-strings.ts), so the administrator's "Edit Content → Customer
+ * UI" editor can list the exact strings on a page and target one precisely
+ * instead of guessing a substring. No customer identity or balance is stored.
+ */
+export const customerUiStrings = mysqlTable("customer_ui_strings", {
+  id: int("id").autoincrement().primaryKey(),
+  /** Customer page id this string was observed on. */
+  section: varchar("section", { length: 64 }).notNull(),
+  stringText: varchar("stringText", { length: 120 }).notNull(),
+  seenCount: int("seenCount").notNull().default(1),
+  firstSeenAt: timestamp("firstSeenAt").defaultNow().notNull(),
+  lastSeenAt: timestamp("lastSeenAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  sectionTextUnique: uniqueIndex("customer_ui_strings_section_text").on(table.section, table.stringText),
+}));
+
+export type CustomerUiStringRow = typeof customerUiStrings.$inferSelect;
+export type InsertCustomerUiStringRow = typeof customerUiStrings.$inferInsert;
+
+/**
  * Crypto deposits (BTC / ETH / USDT).
  *
  * `cryptoDepositAddresses` holds one permanent, non-expiring deposit address per

@@ -15,6 +15,7 @@
  */
 
 import { applyOverrideRules, ruleAppliesToSection, type CustomerUiOverrideRule } from "@shared/customer-ui-overrides";
+import { isCatalogableCustomerUiString, sanitizeCustomerUiStrings } from "@shared/customer-ui-strings";
 import { readPortalRoute } from "./portal-route";
 
 /** Elements whose text content must never be overridden (machine/code values). */
@@ -36,6 +37,11 @@ export type UiOverrideEngine = {
   setRules: (rules: CustomerUiOverrideRule[]) => void;
   /** Re-read the active section from the URL and re-apply (used after a rule poll). */
   refresh: () => void;
+  /**
+   * The de-identified original strings the current page renders, bounded and
+   * de-duplicated, for the administrator editor's catalogue report.
+   */
+  collectRenderedStrings: () => string[];
   /** Disconnect the observer and stop applying. */
   destroy: () => void;
 };
@@ -125,6 +131,48 @@ export function createUiOverrideEngine(): UiOverrideEngine {
     applySubtree(document.body);
   }
 
+  /** The English source a text node was overridden from (or its current value). */
+  function originalText(node: Node): string {
+    const current = node.nodeValue ?? "";
+    const record = textRecords.get(node);
+    return record && current === record.out ? record.src : current;
+  }
+
+  /** The English source an attribute was overridden from (or its current value). */
+  function originalAttribute(element: Element, attribute: string): string {
+    const record = attributeRecords.get(element)?.get(attribute);
+    const current = element.getAttribute(attribute) ?? "";
+    return record && current === record.out ? record.src : current;
+  }
+
+  /**
+   * Collect the de-identified original strings this page renders — text nodes and
+   * the same human-readable attributes the engine overrides. The filter from
+   * shared/customer-ui-strings.ts drops numbers, e-mail addresses, URLs and
+   * currency values and caps the result, so no customer data is reported.
+   */
+  function collectStrings(): string[] {
+    if (typeof document === "undefined" || !document.body) return [];
+    const candidates: string[] = [];
+    const textWalker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node = textWalker.nextNode();
+    while (node) {
+      if (!isSkippedElement(node.parentElement)) {
+        const value = originalText(node);
+        if (isCatalogableCustomerUiString(value)) candidates.push(value);
+      }
+      node = textWalker.nextNode();
+    }
+    walkElements(document.body, (element) => {
+      for (const attribute of TRANSLATABLE_ATTRIBUTES) {
+        if (!element.hasAttribute(attribute)) continue;
+        const value = originalAttribute(element, attribute);
+        if (isCatalogableCustomerUiString(value)) candidates.push(value);
+      }
+    });
+    return sanitizeCustomerUiStrings(candidates);
+  }
+
   function syncSection(): boolean {
     const next = activeCustomerSection();
     if (next === section) return false;
@@ -172,6 +220,7 @@ export function createUiOverrideEngine(): UiOverrideEngine {
       active = computeActive(allRules, section);
       applyAll();
     },
+    collectRenderedStrings: collectStrings,
     destroy() {
       observer?.disconnect();
       observer = null;
