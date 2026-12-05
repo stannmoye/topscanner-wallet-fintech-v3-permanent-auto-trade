@@ -1,3 +1,11 @@
+## 2026-12-05 (main) — Desks recover from a failed chunk load instead of "workspace could not be displayed"
+
+- **Cause** — clicking a desk (reported on IP Royalties) could land on "This customer workspace could not be displayed" that only cleared after a manual reload. Root cause: every desk is a `React.lazy(() => import("@/components/…"))`; React permanently latches a rejected dynamic import for the life of the page. Right after a deploy the running page still references the previous build's hashed chunk filenames, which now 404, so the desk is stuck until a full reload fetches the current `index.html` and its new hashes. The owner's "loading and changing menus at the same time" framing matched this race against a stale bundle.
+- **`client/src/lib/lazy-with-retry.ts`** (new) — `lazyWithRetry` wraps `React.lazy`: a rejected import is retried in place (two short backoffs) so a transient network blip is absorbed without any reload; if it still fails and the error looks like a missing chunk (`Failed to fetch dynamically imported module` / `Loading chunk … failed` / …), the page reloads exactly once (guarded by a 15s `sessionStorage` window so a genuinely broken chunk cannot loop) and the promise is left pending so the UI keeps its loading state instead of flashing the error boundary. Exposes testable `isChunkLoadError` and `loadModuleWithRetry`.
+- **`client/src/App.tsx`, `client/src/main.tsx`, `client/src/components/AdminTicketDeskView.tsx`** — import it as `lazyWithRetry as lazy`, so every existing `lazy(() => import(...))` declaration — and the 26 contract tests that pin those exact strings — stay unchanged.
+- **`client/src/lib/lazy-with-retry.test.ts`** (new) — covers chunk-error detection, in-place retry, rethrow without recovery, and the pending-while-recovering path.
+- Verification: `pnpm check`, `pnpm test` (2,386 passed, 43 skipped), and `pnpm build` pass.
+
 ## 2026-12-05 (main) — Tender Bid: serve the catalogue from a bounded browser-memory window
 
 - **Ask** — the owner proposed offloading the tender catalogue into the customer's browser memory so the menu is served quickly from local memory and the server does less work, while never freezing a tiny/low-memory browser, and asked for a bounded, safe design.

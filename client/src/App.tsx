@@ -1,4 +1,9 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+// `lazy` is the retrying React.lazy wrapper: a failed desk chunk import is
+// retried, and a genuinely missing chunk (post-deploy hash mismatch) reloads
+// once. The alias keeps every `lazy(() => import(...))` declaration below — and
+// the contract tests that pin them — unchanged.
+import { lazyWithRetry as lazy } from "@/lib/lazy-with-retry";
 import { trpc } from "@/lib/trpc";
 import { collectDeviceDescriptor } from "@/lib/device-identity";
 import { findNewNotificationSoundEvents, mergeSeenNotificationIds, selectMostImportantNotificationSoundEvent } from "./notification-sound-deduplication";

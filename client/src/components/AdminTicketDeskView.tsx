@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
+import { lazyWithRetry as lazy } from "@/lib/lazy-with-retry";
 import { ArrowUpRight, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { visibilityAwareRefetchInterval } from "../visibility-aware-polling";
