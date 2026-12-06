@@ -36,6 +36,9 @@ import {
 } from "./db";
 import { listTrustedDevices } from "./trusted-devices";
 import { listApiKeys } from "./customer-api/keys";
+import { getSharedMysqlPool } from "./_core/mysql";
+import { ensureStakeProductsSchema, getStakeEarnSettings } from "./stakeEarnAdmin";
+import type { PoolConnection } from "mysql2/promise";
 
 function toIso(value: unknown): string {
   if (!value) return "";
@@ -212,6 +215,40 @@ async function readBackField(userId: number, def: CustomerDataFieldDef): Promise
   };
 }
 
+interface CustomerRecordAudit {
+  field: string;
+  store: string;
+  previous: unknown;
+  next: unknown;
+  reason: string;
+  action: string;
+  /** Extra metadata merged alongside field/store/previous/next (e.g. positionId). */
+  extra?: Record<string, unknown>;
+}
+
+/**
+ * Append one old → new row to the append-only audit trail. Shared by the
+ * flat field editor and the Stake & Earn safe-record controls so both appear in
+ * the same per-customer and unified governance history.
+ */
+async function writeRecordAudit(adminId: number, userId: number, entry: CustomerRecordAudit): Promise<void> {
+  try {
+    const db = await getDb();
+    if (!db) return;
+    await db.insert(v5AuditEvents).values({
+      actorUserId: adminId,
+      action: entry.action,
+      entityType: "customer_record",
+      entityId: String(userId),
+      reason: entry.reason.slice(0, 500),
+      reference: `customer-record:${userId}`,
+      metadataJson: JSON.stringify({ field: entry.field, store: entry.store, previous: entry.previous, next: entry.next, ...(entry.extra ?? {}) }),
+    });
+  } catch {
+    // Audit is best-effort; it must not fail the administrative action.
+  }
+}
+
 async function recordAudit(
   adminId: number,
   userId: number,
@@ -221,21 +258,7 @@ async function recordAudit(
   reason: string,
   action: string,
 ): Promise<void> {
-  try {
-    const db = await getDb();
-    if (!db) return;
-    await db.insert(v5AuditEvents).values({
-      actorUserId: adminId,
-      action,
-      entityType: "customer_record",
-      entityId: String(userId),
-      reason: reason.slice(0, 500),
-      reference: `customer-record:${userId}`,
-      metadataJson: JSON.stringify({ field: def.key, store: def.store, previous, next }),
-    });
-  } catch {
-    // Audit is best-effort; it must not fail the administrative action.
-  }
+  await writeRecordAudit(adminId, userId, { field: def.key, store: def.store, previous, next, reason, action });
 }
 
 export interface CustomerRecordHistoryEntry {
@@ -461,4 +484,350 @@ export async function getCustomerRecords(email: unknown): Promise<CustomerRecord
       createdAt: row.createdAt,
     })),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Stake & Earn ("yield") records.
+//
+// Stake & Earn stores its figures across the `stake_*` tables (positions,
+// rewards, goals, waitlist). This section surfaces those figures in the customer
+// database editor and — matching the owner decision — keeps every *money*
+// figure read-only while allowing the safe, non-money records to be edited:
+// a position's maturity action and compounding preference, a savings goal's
+// status, and a waitlist entry. Nothing here ever rewrites principal, reward or
+// any ledger amount; those keep moving only through the audited stake engine.
+// ---------------------------------------------------------------------------
+
+/** Position states that count as an open, capital-committed stake. */
+const STAKE_OPEN_STATES = ["PENDING", "PROCESSING", "ACTIVE", "REWARD_ACCRUING", "SETTLING"] as const;
+const STAKE_POSITIONS_LIMIT = 200;
+const STAKE_GOALS_LIMIT = 100;
+
+export interface CustomerStakePositionView {
+  id: number;
+  positionCode: string;
+  productId: number;
+  productName: string;
+  category: string;
+  asset: string;
+  principalMinor: number;
+  rewardMinor: number;
+  annualRateBps: number;
+  status: string;
+  compounding: boolean;
+  maturityAction: "SETTLE" | "ROLLOVER";
+  openedAt: string;
+  maturityAt: string;
+}
+
+export interface CustomerStakeView {
+  customer: { id: number; name: string; email: string };
+  deskEnabled: boolean;
+  /** Money figures — always read-only in the editor. */
+  summary: { allocatedMinor: number; rewardsMinor: number; activePositions: number; completedPositions: number };
+  positions: CustomerStakePositionView[];
+  goals: { id: number; label: string; targetMinor: number; progressMinor: number; asset: string; status: string }[];
+  waitlist: { id: number; productId: number; productName: string; asset: string; status: string }[];
+}
+
+function withStakeConnection<T>(fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
+  return getSharedMysqlPool().getConnection().then(async (conn) => {
+    try {
+      return await fn(conn);
+    } finally {
+      conn.release();
+    }
+  });
+}
+
+/** Resolve an editable customer id by e-mail, or throw the standard errors. */
+async function resolveCustomerId(email: unknown): Promise<number> {
+  const normalized = normalizeEmail(email);
+  if (!normalized) throw new TRPCError({ code: "BAD_REQUEST", message: "A customer e-mail is required." });
+  const db = await requireDb();
+  const user = (await db.select({ id: users.id, role: users.role }).from(users).where(eq(users.email, normalized)).limit(1))[0];
+  if (!user || user.role !== "user") throw new TRPCError({ code: "NOT_FOUND", message: "No customer exists with that e-mail." });
+  return user.id;
+}
+
+function normalizeMaturityAction(value: unknown): "SETTLE" | "ROLLOVER" {
+  return String(value ?? "").toUpperCase() === "ROLLOVER" ? "ROLLOVER" : "SETTLE";
+}
+
+/** A bounded view of a customer's Stake & Earn records, found by e-mail. */
+export async function getCustomerStakeRecords(email: unknown): Promise<CustomerStakeView | null> {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return null;
+  const db = await requireDb();
+  const user = (await db
+    .select({ id: users.id, name: users.name, email: users.email, role: users.role })
+    .from(users)
+    .where(eq(users.email, normalized))
+    .limit(1))[0];
+  if (!user || user.role !== "user") return null;
+
+  await ensureStakeProductsSchema();
+  const settings = await getStakeEarnSettings();
+  const open = new Set<string>(STAKE_OPEN_STATES);
+
+  return withStakeConnection(async (conn) => {
+    const [positionRows] = await conn.query<any[]>(
+      `SELECT p.*, sp.name AS productName, sp.category, sp.annualRateBps AS productRateBps
+       FROM stake_positions p JOIN stake_products sp ON sp.id=p.productId
+       WHERE p.userId=? ORDER BY p.openedAt DESC LIMIT ${STAKE_POSITIONS_LIMIT}`,
+      [user.id],
+    );
+    const positions: CustomerStakePositionView[] = positionRows.map((row) => ({
+      id: Number(row.id),
+      positionCode: String(row.positionCode),
+      productId: Number(row.productId),
+      productName: String(row.productName),
+      category: String(row.category),
+      asset: String(row.asset),
+      principalMinor: Number(row.principalMinor || 0),
+      rewardMinor: Number(row.rewardMinor || 0),
+      annualRateBps: Number(row.effectiveRateBps ?? row.productRateBps ?? 0),
+      status: String(row.status),
+      compounding: row.compounding === 1 || row.compounding === true,
+      maturityAction: normalizeMaturityAction(row.maturityAction),
+      openedAt: toIso(row.openedAt),
+      maturityAt: toIso(row.maturityAt),
+    }));
+
+    const [[rewardTotals]] = await conn.query<any[]>(
+      `SELECT COALESCE(SUM(amountMinor),0) rewardsMinor FROM stake_rewards WHERE userId=? AND status='POSTED'`,
+      [user.id],
+    );
+
+    const progressByProduct = new Map<number, number>();
+    for (const position of positions) {
+      if (!open.has(position.status)) continue;
+      progressByProduct.set(position.productId, (progressByProduct.get(position.productId) ?? 0) + position.principalMinor);
+    }
+
+    const [goalRows] = await conn.query<any[]>(
+      `SELECT * FROM stake_goals WHERE userId=? AND status IN ('ACTIVE','ACHIEVED') ORDER BY id DESC LIMIT ${STAKE_GOALS_LIMIT}`,
+      [user.id],
+    );
+    const goals = goalRows.map((row) => ({
+      id: Number(row.id),
+      label: String(row.label),
+      targetMinor: Number(row.targetMinor || 0),
+      progressMinor: progressByProduct.get(Number(row.productId)) ?? 0,
+      asset: String(row.asset),
+      status: String(row.status),
+    }));
+
+    const [waitlistRows] = await conn.query<any[]>(
+      `SELECT w.*, sp.name AS productName, sp.asset
+       FROM stake_waitlist w JOIN stake_products sp ON sp.id=w.productId
+       WHERE w.userId=? AND w.status='WAITING' ORDER BY w.id DESC`,
+      [user.id],
+    );
+    const waitlist = waitlistRows.map((row) => ({
+      id: Number(row.id),
+      productId: Number(row.productId),
+      productName: String(row.productName),
+      asset: String(row.asset),
+      status: String(row.status),
+    }));
+
+    const allocatedMinor = positions.reduce((sum, position) => (open.has(position.status) ? sum + position.principalMinor : sum), 0);
+    const activePositions = positions.filter((position) => open.has(position.status)).length;
+    const completedPositions = positions.filter((position) => position.status === "COMPLETED").length;
+
+    return {
+      customer: { id: user.id, name: user.name ?? "", email: user.email ?? normalized },
+      deskEnabled: settings.enabled,
+      summary: { allocatedMinor, rewardsMinor: Number(rewardTotals?.rewardsMinor || 0), activePositions, completedPositions },
+      positions,
+      goals,
+      waitlist,
+    };
+  });
+}
+
+export interface SetStakeMaturityActionInput {
+  email: unknown;
+  positionId: unknown;
+  maturityAction: unknown;
+  reason: string;
+}
+
+/** Change what happens to principal when one of the customer's positions matures. */
+export async function setCustomerStakeMaturityAction(adminId: number, input: SetStakeMaturityActionInput): Promise<{ positionId: number; maturityAction: "SETTLE" | "ROLLOVER" }> {
+  const requested = String(input.maturityAction ?? "").toUpperCase();
+  if (requested !== "SETTLE" && requested !== "ROLLOVER") {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Maturity action must be SETTLE or ROLLOVER." });
+  }
+  const positionId = Number(input.positionId);
+  if (!Number.isInteger(positionId) || positionId <= 0) throw new TRPCError({ code: "BAD_REQUEST", message: "A valid position is required." });
+  const userId = await resolveCustomerId(input.email);
+  await ensureStakeProductsSchema();
+
+  const result = await withStakeConnection(async (conn) => {
+    await conn.beginTransaction();
+    try {
+      const [rows] = await conn.query<any[]>(`SELECT * FROM stake_positions WHERE id=? AND userId=? FOR UPDATE`, [positionId, userId]);
+      const position = rows[0];
+      if (!position) throw new TRPCError({ code: "NOT_FOUND", message: "That stake position does not belong to this customer." });
+      if (!["ACTIVE", "REWARD_ACCRUING"].includes(String(position.status))) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Only open positions can change their maturity action." });
+      }
+      const previous = normalizeMaturityAction(position.maturityAction);
+      await conn.execute(`UPDATE stake_positions SET maturityAction=?, updatedAt=NOW() WHERE id=?`, [requested, positionId]);
+      await conn.execute(
+        `INSERT INTO stake_events (userId,positionId,eventType,previousState,newState,amountMinor,asset,metadataJson) VALUES (?,?,?,?,?,?,?,?)`,
+        [userId, positionId, "position.maturity_action", String(position.status), String(position.status), 0, position.asset, JSON.stringify({ maturityAction: requested, byAdministrator: true })],
+      );
+      await conn.commit();
+      return { positionId, maturityAction: requested as "SETTLE" | "ROLLOVER", previous };
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    }
+  });
+
+  await writeRecordAudit(adminId, userId, {
+    field: "stake.position.maturityAction",
+    store: "stake",
+    previous: result.previous,
+    next: result.maturityAction,
+    reason: input.reason,
+    action: "content.customer_record.updated",
+    extra: { positionId: result.positionId },
+  });
+  return { positionId: result.positionId, maturityAction: result.maturityAction };
+}
+
+export interface SetStakeCompoundingInput {
+  email: unknown;
+  positionId: unknown;
+  compounding: unknown;
+  reason: string;
+}
+
+/** Toggle whether one of the customer's positions compounds its rewards. */
+export async function setCustomerStakeCompounding(adminId: number, input: SetStakeCompoundingInput): Promise<{ positionId: number; compounding: boolean }> {
+  const positionId = Number(input.positionId);
+  if (!Number.isInteger(positionId) || positionId <= 0) throw new TRPCError({ code: "BAD_REQUEST", message: "A valid position is required." });
+  const next = Boolean(input.compounding);
+  const userId = await resolveCustomerId(input.email);
+  await ensureStakeProductsSchema();
+
+  const result = await withStakeConnection(async (conn) => {
+    await conn.beginTransaction();
+    try {
+      const [rows] = await conn.query<any[]>(`SELECT * FROM stake_positions WHERE id=? AND userId=? FOR UPDATE`, [positionId, userId]);
+      const position = rows[0];
+      if (!position) throw new TRPCError({ code: "NOT_FOUND", message: "That stake position does not belong to this customer." });
+      if (!["ACTIVE", "REWARD_ACCRUING"].includes(String(position.status))) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Only open positions can change their compounding preference." });
+      }
+      const previous = position.compounding === 1 || position.compounding === true;
+      await conn.execute(`UPDATE stake_positions SET compounding=?, updatedAt=NOW() WHERE id=?`, [next ? 1 : 0, positionId]);
+      await conn.execute(
+        `INSERT INTO stake_events (userId,positionId,eventType,previousState,newState,amountMinor,asset,metadataJson) VALUES (?,?,?,?,?,?,?,?)`,
+        [userId, positionId, "position.compounding", String(position.status), String(position.status), 0, position.asset, JSON.stringify({ compounding: next, byAdministrator: true })],
+      );
+      await conn.commit();
+      return { positionId, compounding: next, previous };
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    }
+  });
+
+  await writeRecordAudit(adminId, userId, {
+    field: "stake.position.compounding",
+    store: "stake",
+    previous: result.previous,
+    next: result.compounding,
+    reason: input.reason,
+    action: "content.customer_record.updated",
+    extra: { positionId: result.positionId },
+  });
+  return { positionId: result.positionId, compounding: result.compounding };
+}
+
+export interface ArchiveStakeGoalInput {
+  email: unknown;
+  goalId: unknown;
+  reason: string;
+}
+
+/** Archive (soft-delete) one of the customer's savings goals. */
+export async function archiveCustomerStakeGoal(adminId: number, input: ArchiveStakeGoalInput): Promise<{ goalId: number; archived: boolean }> {
+  const goalId = Number(input.goalId);
+  if (!Number.isInteger(goalId) || goalId <= 0) throw new TRPCError({ code: "BAD_REQUEST", message: "A valid savings goal is required." });
+  const userId = await resolveCustomerId(input.email);
+  await ensureStakeProductsSchema();
+
+  const result = await withStakeConnection(async (conn) => {
+    await conn.beginTransaction();
+    try {
+      const [rows] = await conn.query<any[]>(`SELECT * FROM stake_goals WHERE id=? AND userId=? FOR UPDATE`, [goalId, userId]);
+      const goal = rows[0];
+      if (!goal) throw new TRPCError({ code: "NOT_FOUND", message: "That savings goal does not belong to this customer." });
+      const previous = String(goal.status);
+      await conn.execute(`UPDATE stake_goals SET status='ARCHIVED', updatedAt=NOW() WHERE id=?`, [goalId]);
+      await conn.commit();
+      return { goalId, previous };
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    }
+  });
+
+  await writeRecordAudit(adminId, userId, {
+    field: "stake.goal.status",
+    store: "stake",
+    previous: result.previous,
+    next: "ARCHIVED",
+    reason: input.reason,
+    action: "content.customer_record.updated",
+    extra: { goalId },
+  });
+  return { goalId, archived: true };
+}
+
+export interface RemoveStakeWaitlistInput {
+  email: unknown;
+  productId: unknown;
+  reason: string;
+}
+
+/** Remove the customer from a product's waitlist. */
+export async function removeCustomerStakeWaitlist(adminId: number, input: RemoveStakeWaitlistInput): Promise<{ productId: number; status: string }> {
+  const productId = Number(input.productId);
+  if (!Number.isInteger(productId) || productId <= 0) throw new TRPCError({ code: "BAD_REQUEST", message: "A valid product is required." });
+  const userId = await resolveCustomerId(input.email);
+  await ensureStakeProductsSchema();
+
+  const result = await withStakeConnection(async (conn) => {
+    await conn.beginTransaction();
+    try {
+      const [rows] = await conn.query<any[]>(`SELECT * FROM stake_waitlist WHERE productId=? AND userId=? FOR UPDATE`, [productId, userId]);
+      const entry = rows[0];
+      if (!entry) throw new TRPCError({ code: "NOT_FOUND", message: "This customer is not on that product's waitlist." });
+      const previous = String(entry.status);
+      await conn.execute(`UPDATE stake_waitlist SET status='CANCELLED', updatedAt=NOW() WHERE productId=? AND userId=?`, [productId, userId]);
+      await conn.commit();
+      return { previous };
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    }
+  });
+
+  await writeRecordAudit(adminId, userId, {
+    field: "stake.waitlist.status",
+    store: "stake",
+    previous: result.previous,
+    next: "CANCELLED",
+    reason: input.reason,
+    action: "content.customer_record.updated",
+    extra: { productId },
+  });
+  return { productId, status: "CANCELLED" };
 }

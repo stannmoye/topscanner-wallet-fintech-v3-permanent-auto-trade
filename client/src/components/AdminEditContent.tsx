@@ -679,6 +679,70 @@ function CustomerFieldRow({
   );
 }
 
+const STAKE_OPEN_STATES = ["PENDING", "PROCESSING", "ACTIVE", "REWARD_ACCRUING", "SETTLING"];
+
+/** One Stake & Earn position: read-only money figures + safe edits. */
+function StakePositionRow({
+  position,
+  reasonValid,
+  saving,
+  onSaveMaturity,
+  onSetCompounding,
+}: {
+  position: {
+    id: number;
+    positionCode: string;
+    productName: string;
+    category: string;
+    asset: string;
+    principalMinor: number;
+    rewardMinor: number;
+    annualRateBps: number;
+    status: string;
+    compounding: boolean;
+    maturityAction: "SETTLE" | "ROLLOVER";
+    openedAt: string;
+    maturityAt: string;
+  };
+  reasonValid: boolean;
+  saving: boolean;
+  onSaveMaturity: (maturityAction: "SETTLE" | "ROLLOVER") => void;
+  onSetCompounding: (compounding: boolean) => void;
+}) {
+  const [maturity, setMaturity] = useState<"SETTLE" | "ROLLOVER">(position.maturityAction);
+  const isOpen = STAKE_OPEN_STATES.includes(position.status);
+  return (
+    <div className="customer-table-row">
+      <span>
+        <strong>{position.productName}</strong>
+        <small>{position.positionCode} · {position.asset} · {position.status} · {(position.annualRateBps / 100).toFixed(2)}% APY</small>
+        <small>principal {position.principalMinor.toLocaleString()} · reward {position.rewardMinor.toLocaleString()} · matures {position.maturityAt ? new Date(position.maturityAt).toLocaleDateString() : "—"}</small>
+      </span>
+      <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          Maturity action
+          <select value={maturity} disabled={!isOpen || saving} onChange={(event) => setMaturity(event.target.value as "SETTLE" | "ROLLOVER")}>
+            <option value="SETTLE">Settle to wallet</option>
+            <option value="ROLLOVER">Roll over</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={!isOpen || saving || !reasonValid || maturity === position.maturityAction}
+          title={!reasonValid ? "Enter an administrator reason above first" : "Save the maturity action"}
+          onClick={() => onSaveMaturity(maturity)}
+        >
+          <Save size={14} /> Save
+        </button>
+        <label style={{ display: "flex", alignItems: "center", gap: 6 }} title="Compound this position's rewards back into principal">
+          <input type="checkbox" checked={position.compounding} disabled={!isOpen || saving || !reasonValid} onChange={(event) => onSetCompounding(event.target.checked)} />
+          <span>Compound</span>
+        </label>
+      </span>
+    </div>
+  );
+}
+
 export function AdminEditCustomerData() {
   const [emailInput, setEmailInput] = useState("");
   const [submittedEmail, setSubmittedEmail] = useState("");
@@ -716,6 +780,35 @@ export function AdminEditCustomerData() {
     { email: data?.customer.email ?? "" },
     { enabled: Boolean(data?.customer.email) && historyOpen },
   );
+
+  // Stake & Earn ("yield"): the customer's stake figures (read-only) plus the
+  // safe non-money records an administrator may edit. Money is never edited here.
+  const stake = trpc.adminOperations.customerData.stake.useQuery(
+    { email: data?.customer.email ?? "" },
+    { enabled: Boolean(data?.customer.email) },
+  );
+  const afterStakeChange = (text: string) => {
+    void stake.refetch();
+    void history.refetch();
+    setNotice({ kind: "success", text });
+  };
+  const setMaturity = trpc.adminOperations.customerData.setStakeMaturityAction.useMutation({
+    onSuccess: () => afterStakeChange("Saved. The position's maturity action is updated."),
+    onError: (error) => setNotice({ kind: "error", text: error.message }),
+  });
+  const setCompounding = trpc.adminOperations.customerData.setStakeCompounding.useMutation({
+    onSuccess: () => afterStakeChange("Saved. The position's compounding preference is updated."),
+    onError: (error) => setNotice({ kind: "error", text: error.message }),
+  });
+  const archiveGoal = trpc.adminOperations.customerData.archiveStakeGoal.useMutation({
+    onSuccess: () => afterStakeChange("Saved. The savings goal is archived."),
+    onError: (error) => setNotice({ kind: "error", text: error.message }),
+  });
+  const removeWaitlist = trpc.adminOperations.customerData.removeStakeWaitlist.useMutation({
+    onSuccess: () => afterStakeChange("Saved. The customer is removed from that waitlist."),
+    onError: (error) => setNotice({ kind: "error", text: error.message }),
+  });
+  const stakeSaving = setMaturity.isPending || setCompounding.isPending || archiveGoal.isPending || removeWaitlist.isPending;
 
   const reasonValid = reason.trim().length >= 5;
 
@@ -921,6 +1014,74 @@ export function AdminEditCustomerData() {
               <div className="customer-table-row" key={key.id}>
                 <span><strong>{key.name}</strong><small>{key.keyPrefix}… · {key.environment}</small></span>
                 <span>{key.status}{key.lastUsedAt ? ` · last used ${new Date(key.lastUsedAt).toLocaleString()}` : ""}</span>
+              </div>
+            ))}
+          </section>
+        </div>
+      )}
+
+      {data && stake.data && (
+        <div className="settings-card">
+          <div className="eyebrow">Stake &amp; Earn — figures (read-only) and safe records (editable)</div>
+          <h2><Database size={16} /> Stake &amp; Earn positions, goals &amp; waitlist</h2>
+          <p>Principal, rewards and totals are shown for oversight and are never edited here — they move only through the audited stake engine. You can change the safe, non-money records: a position's maturity action and compounding preference, a savings goal's status and a waitlist entry.</p>
+
+          <section aria-label="Stake summary" style={{ marginTop: 12 }}>
+            <div className="eyebrow">Summary</div>
+            <div className="customer-table-row"><span><strong>Allocated principal</strong></span><span>{stake.data.summary.allocatedMinor.toLocaleString()}</span></div>
+            <div className="customer-table-row"><span><strong>Rewards posted</strong></span><span>{stake.data.summary.rewardsMinor.toLocaleString()}</span></div>
+            <div className="customer-table-row"><span><strong>Open positions</strong></span><span>{stake.data.summary.activePositions} · completed {stake.data.summary.completedPositions}</span></div>
+            <small>{stake.data.deskEnabled ? "The Stake & Earn desk is enabled." : "The Stake & Earn desk is currently paused by the administrator."} Amounts are stored minor units.</small>
+          </section>
+
+          <section aria-label="Stake positions" style={{ marginTop: 12 }}>
+            <div className="eyebrow">Positions ({stake.data.positions.length})</div>
+            {stake.data.positions.length === 0 ? <div className="empty-records">This customer has no Stake &amp; Earn positions.</div> : stake.data.positions.map((position) => (
+              <StakePositionRow
+                key={`${position.id}:${position.maturityAction}:${position.compounding}`}
+                position={position}
+                reasonValid={reasonValid}
+                saving={stakeSaving}
+                onSaveMaturity={(maturityAction) => setMaturity.mutate({ email: data.customer.email, positionId: position.id, maturityAction, reason: reason.trim() })}
+                onSetCompounding={(compounding) => setCompounding.mutate({ email: data.customer.email, positionId: position.id, compounding, reason: reason.trim() })}
+              />
+            ))}
+          </section>
+
+          <section aria-label="Savings goals" style={{ marginTop: 12 }}>
+            <div className="eyebrow">Savings goals ({stake.data.goals.length})</div>
+            {stake.data.goals.length === 0 ? <div className="empty-records">No savings goals.</div> : stake.data.goals.map((goal) => (
+              <div className="customer-table-row" key={goal.id}>
+                <span><strong>{goal.label}</strong><small>target {goal.targetMinor.toLocaleString()} {goal.asset} · progress {goal.progressMinor.toLocaleString()} · {goal.status}</small></span>
+                <span>
+                  <button
+                    type="button"
+                    disabled={stakeSaving || !reasonValid}
+                    title={!reasonValid ? "Enter an administrator reason above first" : "Archive this savings goal"}
+                    onClick={() => archiveGoal.mutate({ email: data.customer.email, goalId: goal.id, reason: reason.trim() })}
+                  >
+                    <Trash2 size={14} /> Archive
+                  </button>
+                </span>
+              </div>
+            ))}
+          </section>
+
+          <section aria-label="Stake waitlist" style={{ marginTop: 12 }}>
+            <div className="eyebrow">Waitlist ({stake.data.waitlist.length})</div>
+            {stake.data.waitlist.length === 0 ? <div className="empty-records">No waitlist entries.</div> : stake.data.waitlist.map((entry) => (
+              <div className="customer-table-row" key={entry.id}>
+                <span><strong>{entry.productName}</strong><small>{entry.asset} · {entry.status}</small></span>
+                <span>
+                  <button
+                    type="button"
+                    disabled={stakeSaving || !reasonValid}
+                    title={!reasonValid ? "Enter an administrator reason above first" : "Remove this waitlist entry"}
+                    onClick={() => removeWaitlist.mutate({ email: data.customer.email, productId: entry.productId, reason: reason.trim() })}
+                  >
+                    <Trash2 size={14} /> Remove
+                  </button>
+                </span>
               </div>
             ))}
           </section>

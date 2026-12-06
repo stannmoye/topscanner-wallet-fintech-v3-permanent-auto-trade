@@ -204,3 +204,36 @@ describe("Edit Content Stage 6 — search-first finder", () => {
     expect(component).toContain("Step 1 · Find the text you want to change");
   });
 });
+
+describe("Edit Content Stage 7 — Stake & Earn records", () => {
+  it("surfaces the customer's Stake & Earn figures and safe records from the service", () => {
+    const service = readFileSync(new URL("../../server/customerData.ts", import.meta.url), "utf8");
+    expect(service).toContain("getCustomerStakeRecords");
+    expect(service).toContain("CustomerStakeView");
+    expect(service).toContain("setCustomerStakeMaturityAction");
+    expect(service).toContain("setCustomerStakeCompounding");
+    expect(service).toContain("archiveCustomerStakeGoal");
+    expect(service).toContain("removeCustomerStakeWaitlist");
+    // Money figures are read-only here: the surface never rewrites principal/reward.
+    expect(service).not.toMatch(/SET\s+principalMinor\s*=/i);
+    expect(service).not.toMatch(/SET\s+rewardMinor\s*=/i);
+  });
+
+  it("registers the Stake & Earn records endpoints behind the administrator gate", () => {
+    const routers = readFileSync(new URL("../../server/routers.ts", import.meta.url), "utf8");
+    expect(routers).toContain("stake: adminProcedure");
+    expect(routers).toContain("setStakeMaturityAction: adminProcedure");
+    expect(routers).toContain("setStakeCompounding: adminProcedure");
+    expect(routers).toContain("archiveStakeGoal: adminProcedure");
+    expect(routers).toContain("removeStakeWaitlist: adminProcedure");
+  });
+
+  it("renders the Stake & Earn figures and safe-record controls in the editor", () => {
+    expect(component).toContain("customerData.stake.useQuery");
+    expect(component).toContain("customerData.setStakeMaturityAction.useMutation");
+    expect(component).toContain("customerData.setStakeCompounding.useMutation");
+    expect(component).toContain("customerData.archiveStakeGoal.useMutation");
+    expect(component).toContain("customerData.removeStakeWaitlist.useMutation");
+    expect(component).toContain("Stake &amp; Earn");
+  });
+});

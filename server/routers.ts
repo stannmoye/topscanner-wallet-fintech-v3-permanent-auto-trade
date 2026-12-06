@@ -2236,6 +2236,34 @@ export const appRouter = router({
         email: z.string().trim().email().max(320),
         limit: z.number().int().min(1).max(200).optional(),
       }).strict()).query(({ input }) => customerDataService.listCustomerRecordHistory(input.email, input.limit)),
+      // Stake & Earn ("yield"): the customer's stake figures, shown read-only,
+      // plus the safe non-money records an administrator may edit (position
+      // maturity action / compounding, savings-goal status, waitlist entry).
+      // Money is never written here — principal/reward stay on the stake engine.
+      stake: adminProcedure.input(z.object({ email: z.string().trim().email().max(320) }).strict())
+        .query(({ input }) => customerDataService.getCustomerStakeRecords(input.email)),
+      setStakeMaturityAction: adminProcedure.input(z.object({
+        email: z.string().trim().email().max(320),
+        positionId: z.number().int().positive(),
+        maturityAction: z.enum(["SETTLE", "ROLLOVER"]),
+        reason: z.string().trim().min(5).max(500),
+      }).strict()).mutation(({ ctx, input }) => customerDataService.setCustomerStakeMaturityAction(ctx.user.id, input)),
+      setStakeCompounding: adminProcedure.input(z.object({
+        email: z.string().trim().email().max(320),
+        positionId: z.number().int().positive(),
+        compounding: z.boolean(),
+        reason: z.string().trim().min(5).max(500),
+      }).strict()).mutation(({ ctx, input }) => customerDataService.setCustomerStakeCompounding(ctx.user.id, input)),
+      archiveStakeGoal: adminProcedure.input(z.object({
+        email: z.string().trim().email().max(320),
+        goalId: z.number().int().positive(),
+        reason: z.string().trim().min(5).max(500),
+      }).strict()).mutation(({ ctx, input }) => customerDataService.archiveCustomerStakeGoal(ctx.user.id, input)),
+      removeStakeWaitlist: adminProcedure.input(z.object({
+        email: z.string().trim().email().max(320),
+        productId: z.number().int().positive(),
+        reason: z.string().trim().min(5).max(500),
+      }).strict()).mutation(({ ctx, input }) => customerDataService.removeCustomerStakeWaitlist(ctx.user.id, input)),
     }),
     // Unified governance view across both Edit Content menus: every customer UI
     // override change and every customer database change in one newest-first feed.

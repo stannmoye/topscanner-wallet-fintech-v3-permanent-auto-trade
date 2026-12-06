@@ -49,7 +49,7 @@ export const CUSTOMER_UI_PAGE_GROUPS: CustomerUiPageGroup[] = [
       { id: "deposit", label: "Deposit funds" },
       { id: "withdraw", label: "Withdraw funds" },
       { id: "opportunities", label: "Opportunities" },
-      { id: "yield", label: "Yield Strategies" },
+      { id: "yield", label: "Stake & Earn" },
       { id: "activity", label: "Activity" },
       { id: "console", label: "Customer console" },
     ],

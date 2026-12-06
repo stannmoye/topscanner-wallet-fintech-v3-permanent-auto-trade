@@ -142,6 +142,30 @@ increment pushed to `main` on its own, verified with `pnpm check` → `pnpm test
 - **Acceptance**: submitting requires a confirmed catalogue selection; a query that matches
   nothing offers no submission and points the administrator at the wording to check.
 
+### Stage 7 — Stake & Earn in both Edit Content menus ✅ shipped
+- **UI Content discoverability.** The Stake & Earn customer page was catalogued under its
+  old label "Yield Strategies", so it was not findable by the name customers actually see.
+  The catalogue label (`shared/customer-ui-pages.ts`, id `yield`), the customer slide menu
+  and the dashboard "FEATURED PRODUCTS" entry now all read **"Stake & Earn"**, matching the
+  page heading, so the page appears as its own sub-menu and its copy can be edited.
+- **Customer Database figures.** `customerData.stake(email)` (`adminProcedure`) returns the
+  customer's Stake & Earn records: positions, summary (allocated / rewards / open / completed),
+  savings goals and waitlist. Every **money** figure (principal, reward, allocated, rewards
+  posted) is displayed **read-only** — the surface never rewrites a money column.
+- **Safe, audited editable records** (owner decision: "safe records editable, figures
+  read-only"): `setStakeMaturityAction`, `setStakeCompounding` (per open position),
+  `archiveStakeGoal` and `removeStakeWaitlist`. Each is `adminProcedure`, requires a `reason`,
+  writes its `old → new` into the append-only `v5_audit_events` trail (`entityType`
+  `customer_record`, `store` `stake`) so it appears in both the per-customer history and the
+  unified governance feed, and mirrors the change as a `stake_events` row.
+- **No migration required**: Stake & Earn's tables/columns are already guaranteed at boot by
+  `ensureStakeProductsSchema()`, so the editor reuses the live `stake_*` records directly.
+- **Guardrail pinned**: `client/src/edit-content.contract.test.ts` Stage 7 asserts the surface
+  never emits `SET principalMinor=` / `SET rewardMinor=` (money stays on the stake engine).
+- **Acceptance**: an administrator can open a customer, see their Stake & Earn figures, change
+  a position's maturity action / compounding, archive a goal or remove a waitlist entry — each
+  audited and reflected on the customer UI — while position money can never be edited here.
+
 ---
 
 ## 4. Out of scope (explicit)

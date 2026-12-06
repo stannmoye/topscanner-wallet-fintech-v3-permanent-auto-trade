@@ -86,7 +86,7 @@ const mainPageSearchDestinations: CustomerDestination[] = [
   { label: "Opportunities", detail: "Published customer opportunities", target: "opportunities", icon: ArrowDownUp },
   { label: "Activity", detail: "Account activity and transactions", target: "activity", icon: Activity },
   { label: "Crypto Mining", detail: "Mining packages and activity", target: "crypto-mining", icon: Coins },
-  { label: "Yield Strategies", detail: "Yield and staking products", target: "yield", icon: Sparkles },
+  { label: "Stake & Earn", detail: "Yield and staking products", target: "yield", icon: Sparkles },
   { label: "Treasury Bond", detail: "Treasury bond investment section", target: "treasury-bond", icon: FileText },
   { label: "Cooperate Dept", detail: "Corporate opportunities section", target: "cooperate-dept", icon: FileText },
   { label: "Litigation Funds", detail: "Litigation fund opportunities", target: "litigation-funds", icon: Scale },
@@ -100,7 +100,7 @@ const mainPageSearchDestinations: CustomerDestination[] = [
 const menuTargets = new Set(destinations.map((item) => item.target));
 const mainPageOnlySearchDestinations = mainPageSearchDestinations.filter((item) => !menuTargets.has(item.target));
 const primaryLabels: Record<string, string> = {
-  dashboard: "Dashboard", opportunities: "Opportunities", yield: "Yield Strategies", wallet: "Wallet",
+  dashboard: "Dashboard", opportunities: "Opportunities", yield: "Stake & Earn", wallet: "Wallet",
   withdraw: "Withdraw funds",
   activity: "Activity", support: "Support", account: "Account Settings", security: "Security",
   kyc: "Identity verification", notifications: "Notifications", console: "Customer console",
