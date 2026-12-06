@@ -46,6 +46,7 @@ import { ensureSignInActivitySchema, purgeSignInActivity, recordSignInActivity }
 import { ensureExampleLendingDesk } from "../lendingDossiers";
 import { warmCustomerDeskCatalogues } from "../deskCatalogueWarmup";
 import { ensureCustomerApiSchema } from "../customer-api/schema";
+import { ensureSupportTicketSchema } from "../support-tickets/schema";
 import { registerCustomerApiRoutes } from "../customer-api/gateway";
 import { purgeExpiredRevokedApiKeys } from "../customer-api/keys";
 import { purgeCustomerDataRetention } from "../customerDataRetention";
@@ -658,6 +659,9 @@ async function startServer() {
     // the administrator dashboard works even when this process is started
     // directly from dist/index.js (which skips the external startup wrapper).
     await ensureVisitorAnalyticsSchema();
+    // Guarantee the additive support-ticket columns and side tables exist even
+    // when the host runs only the guarded main migration chain.
+    await ensureSupportTicketSchema();
     // Guarantee the additive Customer API tables exist before serving, so the
     // customer/admin key-management surface works on hosts that run only the
     // guarded main migrations (the additive portal migration is not on that path).

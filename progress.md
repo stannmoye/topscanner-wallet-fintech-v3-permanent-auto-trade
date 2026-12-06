@@ -1,3 +1,13 @@
+## 2026-12-06 (fix) — Self-repair advanced support-ticket schema on application startup
+
+- **Owner report** — the admin support desk displayed “Could not load support tickets” after deploying the advanced support-ticket work.
+- **Root cause identified in deployment path** — migration `0147_support_ticket_advanced.sql` was registered with the separate portal migration runner, but normal application startup did not guarantee that portal migration had run. `listAllTickets()` now selects the new ticket columns, so a live database missing those columns causes the full admin queue query to fail.
+- **`server/support-tickets/schema.ts`** (new) — adds an idempotent additive repair for the five 0147 support-ticket columns and the internal-notes/canned-response tables. It verifies the base ticket table and resulting columns, handles concurrent duplicate-column repair safely, logs only a sanitized error code, and retries after transient failure.
+- **`server/_core/index.ts`** — guarantees the ticket schema is ready before serving, including hosts that start directly from `dist/index.js` and skip the portal-migration runner.
+- **`client/src/components/AdminTicketDeskView.tsx`** — the load error now points administrators to schema repair/migrations and retains Retry.
+- **`server/support-ticket-schema.contract.test.ts`** (new) — pins the repair-to-migration schema alignment, startup wiring, and actionable UI error.
+- **Verification** — `pnpm check`, `pnpm build`, `pnpm test` (2,500 passed / 43 skipped), and all focused support-ticket contracts pass. Live database state was not available to inspect from this workspace.
+
 ## 2026-12-06 (main) — Support tickets (admin inbox + customer support centre): advanced, responsive build with ten added features
 
 - **Ask** — upgrade the **support-ticket** experience for **both** the admin portal and the customer portal: make it more advanced, add about ten new features, fix code errors, introduce more advanced/beautiful CSS and make everything responsive on mobile, tablet and desktop.
