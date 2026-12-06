@@ -41,7 +41,7 @@ describe("applyOverrideRule", () => {
   it("lands an edit of copy longer than the catalogue cap (the exact case that previously did nothing)", () => {
     // The catalogue stores at most 120 characters, so a long paragraph is capped
     // and the administrator's `exact` rule must still change the whole node.
-    const paragraph = "Rewards are generated directly from trading earnings. Every allocation, reward, release, and cancellation is recorded transparently. Returns reflect actual trading performance.";
+    const paragraph = "Rewards are generated directly from each trading earnings. Every allocation, reward, release or cancellation is recorded transparently as issued. Returns reflect actual trading , Investment , bidding performance.";
     expect(paragraph.length).toBeGreaterThan(MAX_CATALOG_STRING_LENGTH);
     const capped = paragraph.slice(0, MAX_CATALOG_STRING_LENGTH);
     const exact = rule({ matchMode: "exact", searchText: capped, replaceText: "Configured estimates only." });
