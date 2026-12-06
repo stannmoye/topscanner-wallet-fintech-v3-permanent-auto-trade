@@ -16,8 +16,10 @@ describe("bounded list reads (stage 7 memory safety)", () => {
     const { start, end, body } = bodyAfter("export async function listAllTickets()");
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
-    expect(body).toContain(".limit(2000)");
-    expect(body).toContain("desc(supportTickets.updatedAt)");
+    // The desk must stay bounded (2000 rows) and newest-first regardless of
+    // whether it is built with drizzle or an adaptive raw query.
+    expect(/LIMIT\s+2000/i.test(body) || body.includes(".limit(2000)")).toBe(true);
+    expect(/ORDER BY\s+.*updatedAt\s+DESC/i.test(body) || body.includes("desc(supportTickets.updatedAt)")).toBe(true);
   });
 
   it("caps the admin open-offer list", () => {

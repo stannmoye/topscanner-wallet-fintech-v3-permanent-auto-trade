@@ -1532,7 +1532,23 @@ export async function createTicket(userId:number,input:{subject:string;body:stri
   }
   return {ticketId,ticketNumber};
  }
-export async function listCustomerTickets(userId:number) { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select().from(supportTickets).where(eq(supportTickets.customerId,userId)).orderBy(desc(supportTickets.updatedAt)).limit(CUSTOMER_LIST_MAX_ROWS); }
+export async function listCustomerTickets(userId:number) {
+  const db=await getDb(); if(!db) throw new Error("Database is not available");
+  const existing = await getSupportTicketColumnNames();
+  const advanced = advancedSelectColumns(existing);
+  const pool = await getRawDbPool();
+  if (!pool) throw new Error("Database is not available");
+  const [rows] = await pool.query<any[]>(
+    `SELECT t.id, t.ticketNumber, t.customerId, t.assignedAdminId, t.subject, t.category, t.priority, t.status,
+            ${advanced}, t.createdAt, t.updatedAt
+     FROM support_tickets t
+     WHERE t.customerId = ?
+     ORDER BY t.updatedAt DESC
+     LIMIT ${CUSTOMER_LIST_MAX_ROWS}`,
+    [userId],
+  );
+  return rows.map(normalizeSupportTicketRow);
+}
 export const ACCOUNT_CLOSURE_TICKET_SUBJECT = "Account closure request — administrator review required";
 export type AccountClosureReason = "not-using" | "experience" | "fees" | "privacy" | "support";
 
@@ -1603,14 +1619,148 @@ export async function createAccountClosureTicket(userId: number, reasons: Accoun
 }
 
 
-export async function listAllTickets() { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select({id:supportTickets.id,ticketNumber:supportTickets.ticketNumber,customerId:supportTickets.customerId,assignedAdminId:supportTickets.assignedAdminId,subject:supportTickets.subject,category:supportTickets.category,priority:supportTickets.priority,status:supportTickets.status,starred:supportTickets.starred,firstResponseAt:supportTickets.firstResponseAt,satisfactionRating:supportTickets.satisfactionRating,satisfactionSubmittedAt:supportTickets.satisfactionSubmittedAt,createdAt:supportTickets.createdAt,updatedAt:supportTickets.updatedAt,customerName:users.name,customerEmail:users.email}).from(supportTickets).leftJoin(users,eq(users.id,supportTickets.customerId)).orderBy(desc(supportTickets.updatedAt)).limit(2000); }
+/**
+ * Columns the advanced support-ticket feature adds on top of the base
+ * `support_tickets` table. The base table always exists (it is created by the
+ * guarded main migration chain); these columns are added by the additive
+ * `0147_support_ticket_advanced` migration and the runtime self-repair.
+ */
+const ADVANCED_SUPPORT_TICKET_COLUMNS = [
+  "starred",
+  "firstResponseAt",
+  "satisfactionRating",
+  "satisfactionComment",
+  "satisfactionSubmittedAt",
+] as const;
+
+let supportTicketColumnCache: { at: number; columns: Set<string> } | null = null;
+const SUPPORT_TICKET_COLUMN_CACHE_MS = 60_000;
+
+/**
+ * The set of columns that actually exist on the production `support_tickets`
+ * table right now. Cached for a short window so every ticket request does not
+ * hammer `information_schema`. The self-repair at startup adds the advanced
+ * columns, but if that host cannot apply DDL (no `ALTER` privilege, read-only
+ * replica, etc.) the cache lets the ticket surface degrade gracefully instead
+ * of throwing "Unknown column" on every request.
+ */
+export async function getSupportTicketColumnNames(): Promise<Set<string>> {
+  const now = Date.now();
+  if (supportTicketColumnCache && now - supportTicketColumnCache.at < SUPPORT_TICKET_COLUMN_CACHE_MS) {
+    return supportTicketColumnCache.columns;
+  }
+  const pool = await getRawDbPool();
+  const columns = new Set<string>();
+  if (pool) {
+    try {
+      const [rows] = await pool.query<any[]>(
+        "SELECT column_name AS columnName FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='support_tickets'",
+      );
+      for (const row of rows) columns.add(String(row.columnName ?? row.COLUMN_NAME ?? ""));
+    } catch {
+      // Fall back to "assume everything is present" if metadata is unavailable;
+      // the caller's query will surface a clearer error than this lookup would.
+      for (const column of ADVANCED_SUPPORT_TICKET_COLUMNS) columns.add(column);
+    }
+  }
+  supportTicketColumnCache = { at: now, columns };
+  return columns;
+}
+
+/**
+ * Best-effort, non-fatal re-run of the additive support-ticket self-repair.
+ * Unlike the startup invocation, this never throws — it is intended to be
+ * called from a ticket endpoint so that a host which skipped or failed the
+ * startup repair still gets a chance to add the columns before the request
+ * returns. Returns true when the repair is known to be present, false when it
+ * could not be applied (the caller then degrades to the columns that exist).
+ */
+export async function tryRepairSupportTicketSchema(): Promise<boolean> {
+  try {
+    const { ensureSupportTicketSchema } = await import("./support-tickets/schema");
+    await ensureSupportTicketSchema();
+    supportTicketColumnCache = null;
+    return true;
+  } catch (error) {
+    console.error("[SupportTickets] Lazy schema repair did not apply.", error instanceof Error ? error.name : "UnknownError");
+    return false;
+  }
+}
+
+function advancedSelectColumns(existing: Set<string>, alias = "t"): string {
+  return ADVANCED_SUPPORT_TICKET_COLUMNS.map((column) =>
+    existing.has(column) ? `${alias}.\`${column}\`` : `NULL AS \`${column}\``,
+  ).join(", ");
+}
+
+/**
+ * Normalize a raw `support_tickets` row (from an adaptive raw query) into the
+ * shape drizzle would have returned, so downstream consumer code keeps working
+ * unchanged whether or not the advanced columns exist on the host table.
+ */
+function normalizeSupportTicketRow(row: any) {
+  return {
+    id: Number(row.id),
+    ticketNumber: String(row.ticketNumber),
+    customerId: Number(row.customerId),
+    assignedAdminId: row.assignedAdminId == null ? null : Number(row.assignedAdminId),
+    subject: String(row.subject),
+    category: String(row.category),
+    priority: String(row.priority),
+    status: String(row.status),
+    starred: row.starred === 1 || row.starred === true,
+    firstResponseAt: row.firstResponseAt ?? null,
+    satisfactionRating: row.satisfactionRating == null ? null : Number(row.satisfactionRating),
+    satisfactionComment: row.satisfactionComment ?? null,
+    satisfactionSubmittedAt: row.satisfactionSubmittedAt ?? null,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+export async function listAllTickets() {
+  const db=await getDb(); if(!db) throw new Error("Database is not available");
+  const existing = await getSupportTicketColumnNames();
+  const missingAdvanced = ADVANCED_SUPPORT_TICKET_COLUMNS.filter((c) => !existing.has(c));
+  if (missingAdvanced.length) void tryRepairSupportTicketSchema();
+  const advanced = advancedSelectColumns(existing, "st");
+  const pool = await getRawDbPool();
+  if (!pool) throw new Error("Database is not available");
+  const [rows] = await pool.query<any[]>(
+    `SELECT st.id, st.ticketNumber, st.customerId, st.assignedAdminId, st.subject, st.category, st.priority, st.status,
+            ${advanced}, st.createdAt, st.updatedAt,
+            u.name AS customerName, u.email AS customerEmail
+     FROM support_tickets st
+     LEFT JOIN users u ON u.id = st.customerId
+     ORDER BY st.updatedAt DESC
+     LIMIT 2000`,
+  );
+  return rows.map((row) => ({
+    id: Number(row.id),
+    ticketNumber: String(row.ticketNumber),
+    customerId: Number(row.customerId),
+    assignedAdminId: row.assignedAdminId == null ? null : Number(row.assignedAdminId),
+    subject: String(row.subject),
+    category: String(row.category),
+    priority: String(row.priority),
+    status: String(row.status),
+    starred: row.starred === 1 || row.starred === true,
+    firstResponseAt: row.firstResponseAt ?? null,
+    satisfactionRating: row.satisfactionRating == null ? null : Number(row.satisfactionRating),
+    satisfactionSubmittedAt: row.satisfactionSubmittedAt ?? null,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    customerName: row.customerName ?? null,
+    customerEmail: row.customerEmail ?? null,
+  }));
+}
 export async function listSupportAssignees() { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select({id:users.id,name:users.name,email:users.email}).from(users).where(eq(users.role,"admin")).orderBy(users.id).limit(ADMIN_LIST_MAX_ROWS); }
 export async function assignSupportTicket(actorId:number,ticketId:number,assignedAdminId:number|null) {
  const db=await getDb(); if(!db) throw new Error("Database is not available");
  const committed=await db.transaction(async tx=>{
   const actor=(await tx.select({id:users.id,role:users.role}).from(users).where(eq(users.id,actorId)).limit(1))[0];
   if(!actor||actor.role!=="admin") throw new Error("Only administrators can assign support tickets");
-  const ticket=(await tx.select().from(supportTickets).where(eq(supportTickets.id,ticketId)).limit(1).for("update"))[0];
+  const ticket=(await tx.select({id:supportTickets.id,ticketNumber:supportTickets.ticketNumber,subject:supportTickets.subject,assignedAdminId:supportTickets.assignedAdminId,status:supportTickets.status,priority:supportTickets.priority}).from(supportTickets).where(eq(supportTickets.id,ticketId)).limit(1).for("update"))[0];
   if(!ticket) throw new Error("Ticket not found");
   let assignee:{id:number;name:string|null;email:string|null}|null=null;
   if(assignedAdminId!==null) {
@@ -1629,14 +1779,29 @@ export async function assignSupportTicket(actorId:number,ticketId:number,assigne
  }
  return {success:true,changed:committed.changed,assignedAdminId:committed.assignee?.id??null};
 }
-export async function getCustomerTicket(userId:number,ticketId:number) { const db=await getDb(); if(!db) throw new Error("Database is not available"); return (await db.select().from(supportTickets).where(and(eq(supportTickets.id,ticketId),eq(supportTickets.customerId,userId))).limit(1))[0] ?? null; }
+export async function getCustomerTicket(userId:number,ticketId:number) {
+  const db=await getDb(); if(!db) throw new Error("Database is not available");
+  const existing = await getSupportTicketColumnNames();
+  const advanced = advancedSelectColumns(existing);
+  const pool = await getRawDbPool();
+  if (!pool) throw new Error("Database is not available");
+  const [rows] = await pool.query<any[]>(
+    `SELECT t.id, t.ticketNumber, t.customerId, t.assignedAdminId, t.subject, t.category, t.priority, t.status,
+            ${advanced}, t.createdAt, t.updatedAt
+     FROM support_tickets t
+     WHERE t.id = ? AND t.customerId = ?
+     LIMIT 1`,
+    [ticketId, userId],
+  );
+  return rows.length ? normalizeSupportTicketRow(rows[0]) : null;
+}
 export async function getSupportTicketById(ticketId:number) { const db=await getDb(); if(!db) throw new Error("Database is not available"); return (await db.select({id:supportTickets.id,subject:supportTickets.subject,category:supportTickets.category,customerId:supportTickets.customerId,status:supportTickets.status}).from(supportTickets).where(eq(supportTickets.id,ticketId)).limit(1))[0] ?? null; }
 export async function addTicketMessage(actorId:number,ticketId:number,body:string,status?:"open"|"answered"|"resolved"|"closed") {
   const db=await getDb(); if(!db) throw new Error("Database is not available");
   // Keep the message and ticket status in one transaction: a failed status
   // update must not leave a committed reply with stale inbox state.
   const committed=await db.transaction(async tx=>{
-    const ticket=(await tx.select().from(supportTickets).where(eq(supportTickets.id,ticketId)).limit(1).for("update"))[0];
+    const ticket=(await tx.select({id:supportTickets.id,ticketNumber:supportTickets.ticketNumber,customerId:supportTickets.customerId,status:supportTickets.status,priority:supportTickets.priority}).from(supportTickets).where(eq(supportTickets.id,ticketId)).limit(1).for("update"))[0];
     if(!ticket) throw new Error("Ticket not found");
     const actor=(await tx.select({role:users.role}).from(users).where(eq(users.id,actorId)).limit(1))[0];
     if(!actor) throw new Error("Message author not found");
@@ -1649,7 +1814,10 @@ export async function addTicketMessage(actorId:number,ticketId:number,body:strin
     const nextStatus=isAdmin ? (status||"answered") : "open";
     // Record the first administrator reply once so first-response visibility is
     // derived from a persisted timestamp rather than recalculated per request.
-    if(isAdmin && !ticket.firstResponseAt){
+    // Skip the `firstResponseAt` write when that advanced column is absent on
+    // the host table (the read path already treats it as null in that case).
+    const columns = await getSupportTicketColumnNames();
+    if(isAdmin && columns.has("firstResponseAt")){
       const now=new Date();
       await tx.update(supportTickets).set({status:nextStatus,updatedAt:now,firstResponseAt:now}).where(eq(supportTickets.id,ticketId));
     } else {
@@ -1677,7 +1845,7 @@ export async function addTicketMessage(actorId:number,ticketId:number,body:strin
 }
 export async function reopenSupportTicket(actorId:number,ticketId:number) {
   const db=await getDb(); if(!db) throw new Error("Database is not available");
-  const ticket=(await db.select().from(supportTickets).where(eq(supportTickets.id,ticketId)).limit(1))[0];
+  const ticket=(await db.select({id:supportTickets.id,ticketNumber:supportTickets.ticketNumber,customerId:supportTickets.customerId,status:supportTickets.status,priority:supportTickets.priority,updatedAt:supportTickets.updatedAt}).from(supportTickets).where(eq(supportTickets.id,ticketId)).limit(1))[0];
   if(!ticket) throw new Error("Ticket not found");
   const actor=(await db.select({role:users.role}).from(users).where(eq(users.id,actorId)).limit(1))[0];
   if(!actor) throw new Error("Ticket actor not found");
@@ -1722,6 +1890,13 @@ export async function listTicketAttachments(ticketId:number) {
  */
 export async function setTicketStarred(actorId:number,ticketId:number,starred:boolean) {
   const db=await getDb(); if(!db) throw new Error("Database is not available");
+  const columns = await getSupportTicketColumnNames();
+  if(!columns.has("starred")){
+    // Best-effort lazy repair; if the host still cannot add the column, flagging
+    // is unavailable until the additive migration is applied.
+    const repaired = await tryRepairSupportTicketSchema();
+    if(!repaired) throw new Error("Ticket flagging is not available on this database yet.");
+  }
   const committed=await db.transaction(async tx=>{
     const actor=(await tx.select({id:users.id,role:users.role}).from(users).where(eq(users.id,actorId)).limit(1))[0];
     if(!actor||actor.role!=="admin") throw new Error("Only administrators can flag support tickets");
@@ -1764,10 +1939,14 @@ export async function rateSupportTicket(customerId:number,ticketId:number,rating
   const score=Math.round(rating);
   if(!Number.isFinite(score)||score<1||score>5) throw new Error("Satisfaction rating must be between 1 and 5");
   const safeComment=comment&&comment.trim()?normalizeNotificationText(comment,2000,"satisfaction comment"):null;
-  const ticket=(await db.select().from(supportTickets).where(and(eq(supportTickets.id,ticketId),eq(supportTickets.customerId,customerId))).limit(1))[0];
+  const ticket=(await db.select({id:supportTickets.id,customerId:supportTickets.customerId,status:supportTickets.status}).from(supportTickets).where(and(eq(supportTickets.id,ticketId),eq(supportTickets.customerId,customerId))).limit(1))[0];
   if(!ticket) throw new Error("Ticket not found");
   if(ticket.status!=="resolved"&&ticket.status!=="closed") throw new Error("Only resolved or closed tickets can be rated");
-  await db.update(supportTickets).set({satisfactionRating:score,satisfactionComment:safeComment,satisfactionSubmittedAt:new Date()}).where(eq(supportTickets.id,ticketId));
+  const columns = await getSupportTicketColumnNames();
+  if(!columns.has("satisfactionRating")) throw new Error("Satisfaction ratings are not available on this ticket table yet.");
+  const update: Record<string, unknown> = { satisfactionRating: score, satisfactionSubmittedAt: new Date() };
+  if (columns.has("satisfactionComment")) update.satisfactionComment = safeComment;
+  await db.update(supportTickets).set(update).where(eq(supportTickets.id,ticketId));
   return {success:true,rating:score};
 }
 
@@ -2142,7 +2321,7 @@ export async function addTicketAttachment(userId:number,input:{ticketId:number;f
   const policy=await getTicketUploadPolicy();
   if(!isAllowedAttachmentRequest({fileName:input.fileName,mimeType:input.mimeType,sizeBytes:input.sizeBytes},{maxAttachmentMb:policy.maxAttachmentMb,allowedMimeTypes:policy.allowedMimeTypes})) throw new Error("Attachment does not meet the current upload policy");
   if(!isSupportAttachmentStorageKeyForTicket(input.storageKey,input.ticketId)) throw new Error("Invalid support attachment storage key for this ticket");
-  const ticket=(await db.select().from(supportTickets).where(and(eq(supportTickets.id,input.ticketId),eq(supportTickets.customerId,userId))).limit(1))[0];
+  const ticket=(await db.select({id:supportTickets.id,customerId:supportTickets.customerId,status:supportTickets.status}).from(supportTickets).where(and(eq(supportTickets.id,input.ticketId),eq(supportTickets.customerId,userId))).limit(1))[0];
   if(!ticket) throw new Error("Ticket not found");
   // A storage key identifies one private object. Never allow a second ticket to
   // claim an existing key, including a legacy-format key issued before the
@@ -3292,7 +3471,7 @@ export async function applyAccountClosureDecision(adminId: number, input: { tick
 
     // Use one lock order (account, then ticket) for request and decision operations.
     const user = (await tx.select().from(users).where(eq(users.id, snapshot.customerId)).limit(1).for("update"))[0];
-    const ticket = (await tx.select().from(supportTickets).where(eq(supportTickets.id, input.ticketId)).limit(1).for("update"))[0];
+    const ticket = (await tx.select({ id: supportTickets.id, ticketNumber: supportTickets.ticketNumber, customerId: supportTickets.customerId, subject: supportTickets.subject, category: supportTickets.category, status: supportTickets.status }).from(supportTickets).where(eq(supportTickets.id, input.ticketId)).limit(1).for("update"))[0];
     if (!ticket || ticket.customerId !== snapshot.customerId || ticket.subject !== ACCOUNT_CLOSURE_TICKET_SUBJECT || ticket.category !== "account") {
       throw new AccountClosureDecisionError("This ticket is not a valid account-closure request.");
     }
