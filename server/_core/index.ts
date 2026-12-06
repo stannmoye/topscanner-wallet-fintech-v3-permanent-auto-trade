@@ -41,7 +41,7 @@ import { refreshMiningPriceFeeds } from "../mining-admin";
 import { runMiningWorkerCycle } from "../mining";
 import { ensureSessionSecret } from "../../installer/session-secret.mjs";
 import { isValidSettlementEvidenceStorageKey, settlementEvidenceStorageKey, validateSettlementEvidenceUpload } from "../settlement-evidence";
-import { normalizeVisitorKey, recordAnalyticsEvent, ensureVisitorAnalyticsSchema, VISITOR_COOKIE } from "../site-analytics";
+import { normalizeVisitorKey, recordAnalyticsEvent, ensureVisitorAnalyticsSchema, purgeSiteAnalyticsEvents, VISITOR_COOKIE } from "../site-analytics";
 import { ensureSignInActivitySchema, purgeSignInActivity, recordSignInActivity } from "../sign-in-activity";
 import { ensureExampleLendingDesk } from "../lendingDossiers";
 import { warmCustomerDeskCatalogues } from "../deskCatalogueWarmup";
@@ -659,6 +659,18 @@ async function startServer() {
     // the administrator dashboard works even when this process is started
     // directly from dist/index.js (which skips the external startup wrapper).
     await ensureVisitorAnalyticsSchema();
+    // Clear aged first-party analytics and then keep clearing them so the
+    // high-volume, append-only site_analytics_events table stays bounded — it is
+    // the first table to fill a small database volume when it is never swept.
+    void purgeSiteAnalyticsEvents()
+      .then(result => { if (result.deleted) console.log("[Analytics] cleared expired events on startup", { deleted: result.deleted, retentionDays: result.retentionDays }); })
+      .catch(error => console.error("[Analytics] startup purge failed", error instanceof Error ? error.message : "UnknownError"));
+    const analyticsRetentionTimer = registerWorkerInterval(() => {
+      void purgeSiteAnalyticsEvents()
+        .then(result => { if (result.deleted) console.log("[Analytics] auto-cleared expired events", { deleted: result.deleted, retentionDays: result.retentionDays }); })
+        .catch(error => console.error("[Analytics] retention sweep failed", error instanceof Error ? error.message : "UnknownError"));
+    }, 24 * 60 * 60_000, { jitterMs: 30 * 60_000 });
+    analyticsRetentionTimer.unref();
     // Guarantee the additive support-ticket columns and side tables exist even
     // when the host runs only the guarded main migration chain.
     await ensureSupportTicketSchema();

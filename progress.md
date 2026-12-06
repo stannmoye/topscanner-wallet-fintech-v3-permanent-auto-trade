@@ -1,3 +1,12 @@
+## 2026-12-06 (main) — Analytics retention: stop `site_analytics_events` from filling a small database volume
+
+- **Context** — the host is a 1 GB RAM / 5 GB disk box with the MariaDB volume full (`Errcode: 28`). Every additive table has a retention sweep (`sign_in_activity_events` 30 days, the incident log, customer activity) **except** `site_analytics_events`, which writes one row per page visit / sign-in / sign-up and had no pruning at all — the classic unbounded table that refills a small disk.
+- **`server/site-analytics.ts`** — added `SITE_ANALYTICS_RETENTION_DAYS` (pinned to the dashboard's own `MAX_RANGE_DAYS = 180`, so no day the administrator can display is ever removed) and `purgeSiteAnalyticsEvents(olderThanDays)`, mirroring `purgeSignInActivity`: a single indexed `DELETE FROM site_analytics_events WHERE eventDate < ?`, never throws, returns `{ deleted, retentionDays, cutoff }`.
+- **`server/_core/index.ts`** — purges once at boot and then on a 24-hour `registerWorkerInterval` (with jitter), right after `ensureVisitorAnalyticsSchema()`, matching the existing retention wiring.
+- **Tests** — `server/site-analytics-retention.contract.test.ts` pins the bounded sweep, the never-delete-a-displayable-window guarantee, and the boot + schedule wiring.
+- **Verification** — `pnpm check`, `pnpm test` (2,510 passed / 43 skipped, 282 files) and `pnpm build` all pass.
+- **Scope note** — this is **prevention, not the immediate recovery**. A 5 GB MariaDB volume being full is most often **binary logs**; the operator should `df -h`, `du -xh --max-depth=1 /var/lib/mysql`, check `SHOW BINARY LOGS`, purge/cap them (`PURGE BINARY LOGS BEFORE NOW()`, `expire_logs_days=1` or `skip-log-bin` in the server config) and, if needed, prune `site_analytics_events` / stale `#sql-*` ALTER temp files directly. Code cannot free the DB host's disk.
+
 ## 2026-12-06 (main) — Startup: survive a full database disk, and fix the broken crash recorder
 
 - **Ask** — the live host "keeps crashing after starting". Startup logs showed `worker-runtime-schema-repair` aborting with `Error writing file './…#sql-alter-1-ea1.frm' (Errcode: 28 "No space left on device")`, then `startup-aborted`, and a follow-up `supervisor-incident-record-failed` SQL syntax error.

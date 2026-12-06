@@ -61,6 +61,22 @@ const MAX_RANGE_DAYS = 180;
 const MAX_COUNTRIES = 50;
 const MAX_COOKIE_KEY_LENGTH = 64;
 
+/**
+ * How long raw first-party analytics events are retained. `site_analytics_events`
+ * is a high-volume, append-only log (one row per page visit, sign-in and sign-up),
+ * so without a sweep it grows without bound and is the first table to fill a small
+ * database volume. The window is never shorter than the dashboard's own maximum
+ * range ({@link MAX_RANGE_DAYS}), so nothing the administrator can display is ever
+ * removed.
+ */
+export const SITE_ANALYTICS_RETENTION_DAYS = MAX_RANGE_DAYS;
+
+export type SiteAnalyticsPurgeResult = {
+  deleted: number;
+  retentionDays: number;
+  cutoff: string;
+};
+
 function utcDateKey(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
@@ -248,5 +264,27 @@ export async function getVisitorAnalyticsReport(days: number, countryLimit = 12)
     if (isMissingTableError(error)) return { ...base, sourceAvailable: false };
     console.error("[Analytics] Failed to build visitor analytics report:", error instanceof Error ? error.name : "UnknownError");
     return { ...base, sourceAvailable: false };
+  }
+}
+
+/**
+ * Delete raw analytics events older than the retention window. Runs once at boot
+ * and on a fixed schedule so the append-only `site_analytics_events` table stays
+ * bounded and cannot fill a small database volume. Deliberately never throws: a
+ * purge failure is logged and retried on the next cycle.
+ */
+export async function purgeSiteAnalyticsEvents(olderThanDays: number = SITE_ANALYTICS_RETENTION_DAYS): Promise<SiteAnalyticsPurgeResult> {
+  const retentionDays = Number.isFinite(olderThanDays) ? Math.max(1, Math.trunc(olderThanDays)) : SITE_ANALYTICS_RETENTION_DAYS;
+  const cutoff = utcDateKey(new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000));
+  try {
+    if (!process.env.DATABASE_URL) return { deleted: 0, retentionDays, cutoff };
+    const pool = await getRawDbPool();
+    if (!pool) return { deleted: 0, retentionDays, cutoff };
+    const [result] = await pool.query<any>("DELETE FROM site_analytics_events WHERE eventDate < ?", [cutoff]);
+    return { deleted: Number((result as { affectedRows?: unknown } | null)?.affectedRows ?? 0), retentionDays, cutoff };
+  } catch (error) {
+    if (isMissingTableError(error)) return { deleted: 0, retentionDays, cutoff };
+    console.error("[Analytics] Failed to purge expired analytics events:", error instanceof Error ? error.name : "UnknownError");
+    return { deleted: 0, retentionDays, cutoff };
   }
 }
