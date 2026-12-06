@@ -100,6 +100,10 @@ const migrationFiles = [
   // Administrator "Theme Colors" per-theme customer-portal colour overrides
   // (semantic design tokens, then region rules). Idempotent/additive, safe to replay.
   "0146_theme_color_overrides.sql",
+  // Advanced support-ticket workspace: administrator triage flag / first-response
+  // timestamp / customer satisfaction columns, plus administrator-only internal
+  // notes and reusable reply templates. Idempotent/additive, safe to replay.
+  "0147_support_ticket_advanced.sql",
   // 0101/0102 are canonical Drizzle-journal migrations. They must not be
   // replayed by this legacy portal tracker after guarded-main-migrate.
 ];

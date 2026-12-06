@@ -1479,7 +1479,7 @@ export async function getUserByOpenId(openId: string) {
 // TODO: add feature queries here as your schema grows.
 
 
-import { riskReports, supportAttachments, supportMessages, supportTickets } from "../drizzle/schema";
+import { riskReports, supportAttachments, supportMessages, supportTickets, supportTicketNotes, supportCannedResponses } from "../drizzle/schema";
 
 export async function createRiskReport(userId: number, title: string, requestedFor?: string) {
   const db = await getDb(); if (!db) throw new Error("Database is not available");
@@ -1603,7 +1603,7 @@ export async function createAccountClosureTicket(userId: number, reasons: Accoun
 }
 
 
-export async function listAllTickets() { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select({id:supportTickets.id,ticketNumber:supportTickets.ticketNumber,customerId:supportTickets.customerId,assignedAdminId:supportTickets.assignedAdminId,subject:supportTickets.subject,category:supportTickets.category,priority:supportTickets.priority,status:supportTickets.status,createdAt:supportTickets.createdAt,updatedAt:supportTickets.updatedAt,customerName:users.name,customerEmail:users.email}).from(supportTickets).leftJoin(users,eq(users.id,supportTickets.customerId)).orderBy(desc(supportTickets.updatedAt)).limit(2000); }
+export async function listAllTickets() { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select({id:supportTickets.id,ticketNumber:supportTickets.ticketNumber,customerId:supportTickets.customerId,assignedAdminId:supportTickets.assignedAdminId,subject:supportTickets.subject,category:supportTickets.category,priority:supportTickets.priority,status:supportTickets.status,starred:supportTickets.starred,firstResponseAt:supportTickets.firstResponseAt,satisfactionRating:supportTickets.satisfactionRating,satisfactionSubmittedAt:supportTickets.satisfactionSubmittedAt,createdAt:supportTickets.createdAt,updatedAt:supportTickets.updatedAt,customerName:users.name,customerEmail:users.email}).from(supportTickets).leftJoin(users,eq(users.id,supportTickets.customerId)).orderBy(desc(supportTickets.updatedAt)).limit(2000); }
 export async function listSupportAssignees() { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select({id:users.id,name:users.name,email:users.email}).from(users).where(eq(users.role,"admin")).orderBy(users.id).limit(ADMIN_LIST_MAX_ROWS); }
 export async function assignSupportTicket(actorId:number,ticketId:number,assignedAdminId:number|null) {
  const db=await getDb(); if(!db) throw new Error("Database is not available");
@@ -1647,7 +1647,14 @@ export async function addTicketMessage(actorId:number,ticketId:number,body:strin
     const inserted=await tx.insert(supportMessages).values({ticketId,authorId:actorId,body:normalizedBody});
     const messageId=Number(inserted[0].insertId);
     const nextStatus=isAdmin ? (status||"answered") : "open";
-    await tx.update(supportTickets).set({status:nextStatus,updatedAt:new Date()}).where(eq(supportTickets.id,ticketId));
+    // Record the first administrator reply once so first-response visibility is
+    // derived from a persisted timestamp rather than recalculated per request.
+    if(isAdmin && !ticket.firstResponseAt){
+      const now=new Date();
+      await tx.update(supportTickets).set({status:nextStatus,updatedAt:now,firstResponseAt:now}).where(eq(supportTickets.id,ticketId));
+    } else {
+      await tx.update(supportTickets).set({status:nextStatus,updatedAt:new Date()}).where(eq(supportTickets.id,ticketId));
+    }
     return {ticket,isAdmin,normalizedBody,messageId};
   });
   // Notifications are deliberately post-commit and best-effort: a notification
@@ -1708,6 +1715,92 @@ export async function listTicketAttachments(ticketId:number) {
     .from(supportAttachments).where(eq(supportAttachments.ticketId,ticketId)).orderBy(supportAttachments.createdAt);
   return rows.filter(row=>isValidSupportAttachmentStorageKey(row.storageKey)).map(({storageKey,...row})=>({...row,url:`/storage/${storageKey}`}));
 }
+
+/**
+ * Administrator triage flag. Starred tickets are surfaced first in the queue.
+ * Administrators only; audited in the same transaction as the update.
+ */
+export async function setTicketStarred(actorId:number,ticketId:number,starred:boolean) {
+  const db=await getDb(); if(!db) throw new Error("Database is not available");
+  const committed=await db.transaction(async tx=>{
+    const actor=(await tx.select({id:users.id,role:users.role}).from(users).where(eq(users.id,actorId)).limit(1))[0];
+    if(!actor||actor.role!=="admin") throw new Error("Only administrators can flag support tickets");
+    const ticket=(await tx.select({id:supportTickets.id,ticketNumber:supportTickets.ticketNumber,starred:supportTickets.starred}).from(supportTickets).where(eq(supportTickets.id,ticketId)).limit(1).for("update"))[0];
+    if(!ticket) throw new Error("Ticket not found");
+    if(Boolean(ticket.starred)===starred) return {changed:false,starred,ticket};
+    await tx.update(supportTickets).set({starred,updatedAt:new Date()}).where(eq(supportTickets.id,ticketId));
+    await tx.insert(v5AuditEvents).values({actorUserId:actorId,action:starred?"support.ticket.starred":"support.ticket.unstarred",entityType:"support_ticket",entityId:String(ticketId),reason:starred?"Support ticket flagged for attention":"Support ticket flag cleared",reference:ticket.ticketNumber,metadataJson:JSON.stringify({starred})});
+    return {changed:true,starred,ticket};
+  });
+  return {success:true,changed:committed.changed,starred:committed.starred};
+}
+
+/** Administrator-only internal notes. They are never returned to the customer. */
+export async function listTicketNotes(ticketId:number) {
+  const db=await getDb(); if(!db) throw new Error("Database is not available");
+  return db.select({id:supportTicketNotes.id,body:supportTicketNotes.body,createdAt:supportTicketNotes.createdAt,authorId:supportTicketNotes.authorId,authorName:users.name,authorEmail:users.email})
+    .from(supportTicketNotes).leftJoin(users,eq(users.id,supportTicketNotes.authorId)).where(eq(supportTicketNotes.ticketId,ticketId)).orderBy(supportTicketNotes.createdAt).limit(ADMIN_LIST_MAX_ROWS);
+}
+export async function addTicketNote(actorId:number,ticketId:number,body:string) {
+  const db=await getDb(); if(!db) throw new Error("Database is not available");
+  const normalized=normalizeNotificationText(body,10000,"support note");
+  if(!normalized.trim()) throw new Error("Support note cannot be empty");
+  const noteId=await db.transaction(async tx=>{
+    const actor=(await tx.select({id:users.id,role:users.role}).from(users).where(eq(users.id,actorId)).limit(1))[0];
+    if(!actor||actor.role!=="admin") throw new Error("Only administrators can add internal notes");
+    const ticket=(await tx.select({id:supportTickets.id,ticketNumber:supportTickets.ticketNumber}).from(supportTickets).where(eq(supportTickets.id,ticketId)).limit(1).for("update"))[0];
+    if(!ticket) throw new Error("Ticket not found");
+    const inserted=await tx.insert(supportTicketNotes).values({ticketId,authorId:actorId,body:normalized});
+    const id=Number(inserted[0].insertId);
+    await tx.insert(v5AuditEvents).values({actorUserId:actorId,action:"support.ticket.note_added",entityType:"support_ticket",entityId:String(ticketId),reason:"Internal support note added",reference:ticket.ticketNumber,metadataJson:JSON.stringify({noteId:id})});
+    return id;
+  });
+  return {success:true,noteId};
+}
+
+/** Customer satisfaction score, recorded once after a ticket is resolved or closed. */
+export async function rateSupportTicket(customerId:number,ticketId:number,rating:number,comment?:string|null) {
+  const db=await getDb(); if(!db) throw new Error("Database is not available");
+  const score=Math.round(rating);
+  if(!Number.isFinite(score)||score<1||score>5) throw new Error("Satisfaction rating must be between 1 and 5");
+  const safeComment=comment&&comment.trim()?normalizeNotificationText(comment,2000,"satisfaction comment"):null;
+  const ticket=(await db.select().from(supportTickets).where(and(eq(supportTickets.id,ticketId),eq(supportTickets.customerId,customerId))).limit(1))[0];
+  if(!ticket) throw new Error("Ticket not found");
+  if(ticket.status!=="resolved"&&ticket.status!=="closed") throw new Error("Only resolved or closed tickets can be rated");
+  await db.update(supportTickets).set({satisfactionRating:score,satisfactionComment:safeComment,satisfactionSubmittedAt:new Date()}).where(eq(supportTickets.id,ticketId));
+  return {success:true,rating:score};
+}
+
+/** Reusable administrator reply templates. */
+export async function listCannedResponses() {
+  const db=await getDb(); if(!db) throw new Error("Database is not available");
+  return db.select().from(supportCannedResponses).orderBy(desc(supportCannedResponses.updatedAt)).limit(ADMIN_LIST_MAX_ROWS);
+}
+export async function saveCannedResponse(actorId:number,input:{id?:number|null;title:string;body:string}) {
+  const db=await getDb(); if(!db) throw new Error("Database is not available");
+  const title=normalizeNotificationText(input.title,120,"canned response title");
+  const body=normalizeNotificationText(input.body,20000,"canned response body");
+  if(title.length<3) throw new Error("Canned response title must contain at least 3 characters");
+  if(!body.trim()) throw new Error("Canned response body cannot be empty");
+  const actor=(await db.select({id:users.id,role:users.role}).from(users).where(eq(users.id,actorId)).limit(1))[0];
+  if(!actor||actor.role!=="admin") throw new Error("Only administrators can manage canned responses");
+  if(input.id!=null){
+    const existing=(await db.select({id:supportCannedResponses.id}).from(supportCannedResponses).where(eq(supportCannedResponses.id,input.id)).limit(1))[0];
+    if(!existing) throw new Error("Canned response not found");
+    await db.update(supportCannedResponses).set({title,body}).where(eq(supportCannedResponses.id,input.id));
+    return {success:true,id:input.id};
+  }
+  const inserted=await db.insert(supportCannedResponses).values({adminId:actorId,title,body});
+  return {success:true,id:Number(inserted[0].insertId)};
+}
+export async function deleteCannedResponse(actorId:number,id:number) {
+  const db=await getDb(); if(!db) throw new Error("Database is not available");
+  const actor=(await db.select({id:users.id,role:users.role}).from(users).where(eq(users.id,actorId)).limit(1))[0];
+  if(!actor||actor.role!=="admin") throw new Error("Only administrators can manage canned responses");
+  await db.delete(supportCannedResponses).where(eq(supportCannedResponses.id,id));
+  return {success:true};
+}
+
 export async function createNotification(userId:number,title:string,body:string,options:{eventKey?:string|null;category?:NotificationCategory;priority?:NotificationPriority;href?:string|null}={}) {
   const db=await getDb(); if(!db) throw new Error("Database is not available");
   const safeTitle=normalizeNotificationText(title,200,"title");

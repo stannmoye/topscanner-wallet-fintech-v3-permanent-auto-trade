@@ -135,11 +135,40 @@ export const supportTickets = mysqlTable("support_tickets", {
   category: varchar("category", { length: 40 }).default("account").notNull(),
   priority: mysqlEnum("priority", ["low", "normal", "high", "urgent"]).default("normal").notNull(),
   status: mysqlEnum("status", ["open", "answered", "resolved", "closed"]).default("open").notNull(),
+  /** Administrator triage flag; true pins the ticket to the top of the queue. */
+  starred: boolean("starred").default(false).notNull(),
+  /** Timestamp of the first administrator reply, used for first-response visibility. */
+  firstResponseAt: timestamp("firstResponseAt"),
+  /** Customer satisfaction (1-5) recorded after the ticket is resolved or closed. */
+  satisfactionRating: int("satisfactionRating"),
+  satisfactionComment: text("satisfactionComment"),
+  satisfactionSubmittedAt: timestamp("satisfactionSubmittedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 }, (table) => ({
   assignedAdminIndex: index("support_tickets_assigned_admin_idx").on(table.assignedAdminId),
 }));
+
+/** Administrator-only internal notes. They are never shown to the customer. */
+export const supportTicketNotes = mysqlTable("support_ticket_notes", {
+  id: int("id").autoincrement().primaryKey(),
+  ticketId: int("ticketId").notNull(),
+  authorId: int("authorId").notNull(),
+  body: text("body").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  ticketNoteIndex: index("support_ticket_notes_ticket_idx").on(table.ticketId),
+}));
+
+/** Reusable administrator reply templates ("canned responses"). */
+export const supportCannedResponses = mysqlTable("support_canned_responses", {
+  id: int("id").autoincrement().primaryKey(),
+  adminId: int("adminId"),
+  title: varchar("title", { length: 120 }).notNull(),
+  body: text("body").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
 
 export const supportMessages = mysqlTable("support_messages", {
   id: int("id").autoincrement().primaryKey(),

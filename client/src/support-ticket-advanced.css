@@ -1,0 +1,105 @@
+/* Advanced support-ticket experience (admin desk + customer support centre).
+   Cohesive, theme-aware (--arb-color-*), and responsive on phones, tablets and desktops. */
+
+/* ------------------------------------------------------------------ Admin queue metrics */
+.ticket-desk-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin:14px 0 6px}
+.ticket-metric{position:relative;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--arb-color-border);border-radius:14px;background:linear-gradient(160deg,var(--arb-color-surface-raised),var(--arb-color-surface));overflow:hidden;min-width:0}
+.ticket-metric::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--arb-color-accent);opacity:.8}
+.ticket-metric span{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--arb-color-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ticket-metric strong{font-size:21px;line-height:1.1;color:var(--arb-color-text);font-weight:700}
+
+/* ------------------------------------------------------------------ Filter bar controls */
+.ticket-desk-controls{flex-wrap:wrap;gap:10px;align-items:center}
+.ticket-desk-controls .secondary-button{display:inline-flex;align-items:center;gap:6px}
+.ticket-desk-controls .secondary-button.active{color:var(--arb-color-warning);border-color:var(--arb-color-warning);background:color-mix(in srgb,var(--arb-color-warning) 14%,transparent)}
+
+/* ------------------------------------------------------------------ Thread header additions */
+.thread-head{flex-wrap:wrap;gap:12px}
+.thread-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.thread-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;line-height:1.4;border:1px solid var(--arb-color-border);background:var(--arb-color-surface-raised);color:var(--arb-color-text-soft);max-width:100%}
+.thread-badge svg{flex:0 0 auto}
+.thread-badge.sla{border-color:color-mix(in srgb,var(--arb-color-info) 45%,var(--arb-color-border));color:var(--arb-color-info)}
+.thread-badge.satisfaction[data-score="5"],.thread-badge.satisfaction[data-score="4"]{border-color:color-mix(in srgb,var(--arb-color-accent) 55%,var(--arb-color-border));color:var(--arb-color-accent)}
+.thread-badge.satisfaction[data-score="3"]{border-color:color-mix(in srgb,var(--arb-color-warning) 55%,var(--arb-color-border));color:var(--arb-color-warning)}
+.thread-badge.satisfaction[data-score="1"],.thread-badge.satisfaction[data-score="2"]{border-color:color-mix(in srgb,var(--arb-color-danger) 55%,var(--arb-color-border));color:var(--arb-color-danger)}
+.thread-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ticket-star-button{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;border:1px solid var(--arb-color-border);background:var(--arb-color-surface-raised);color:var(--arb-color-text-soft);font-weight:600;font-size:12px;cursor:pointer;transition:transform .12s ease,color .12s ease,border-color .12s ease,background .12s ease}
+.ticket-star-button:hover:not(:disabled){transform:translateY(-1px);color:var(--arb-color-text)}
+.ticket-star-button:disabled{opacity:.6;cursor:default}
+.ticket-star-button.on{color:var(--arb-color-warning);border-color:var(--arb-color-warning);background:color-mix(in srgb,var(--arb-color-warning) 14%,transparent)}
+.ticket-star-mark{color:var(--arb-color-warning);vertical-align:middle;margin-right:4px}
+
+/* ------------------------------------------------------------------ Canned replies */
+.canned-response-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 10px;padding:10px 12px;border:1px dashed var(--arb-color-border);border-radius:12px;background:var(--arb-color-surface)}
+.canned-response-bar>label{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--arb-color-text-soft)}
+.canned-response-bar select{min-width:180px;max-width:100%}
+
+/* ------------------------------------------------------------------ Internal notes (admin only) */
+.ticket-internal-notes{margin-top:16px;padding:14px 16px;border:1px solid var(--arb-color-border);border-left:3px solid var(--arb-color-decorative);border-radius:16px;background:linear-gradient(160deg,var(--arb-color-surface-raised),var(--arb-color-surface))}
+.ticket-internal-notes-head h3{display:flex;align-items:center;gap:8px;margin:4px 0 2px}
+.ticket-internal-notes-head p{margin:0;font-size:12px;color:var(--arb-color-text-muted)}
+.ticket-internal-notes-list{display:grid;gap:10px;max-height:320px;overflow:auto;margin:12px 0}
+.ticket-note{padding:10px 12px;border-radius:12px;border:1px solid var(--arb-color-border);background:var(--arb-color-surface-sunken,var(--arb-color-surface))}
+.ticket-note>div{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--arb-color-text-muted)}
+.ticket-note>div strong{color:var(--arb-color-text-soft)}
+.ticket-note p{margin:6px 0 0;white-space:pre-wrap;word-break:break-word;color:var(--arb-color-text)}
+.ticket-internal-notes-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}
+.ticket-internal-notes-actions span{font-size:12px;color:var(--arb-color-text-muted)}
+
+/* ------------------------------------------------------------------ Canned-reply manager */
+.ticket-template-manager{margin-top:14px;border:1px solid var(--arb-color-border);border-radius:14px;padding:10px 14px;background:var(--arb-color-surface)}
+.ticket-template-manager summary{cursor:pointer;font-weight:600;font-size:13px;display:flex;align-items:center;gap:8px;list-style:none}
+.ticket-template-manager summary::-webkit-details-marker{display:none}
+.ticket-template-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--arb-color-border)}
+.ticket-template-row>div:first-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ticket-template-row small{color:var(--arb-color-text-muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:56ch}
+.ticket-template-row-actions{display:flex;gap:8px;flex:0 0 auto;align-items:center}
+.ticket-template-create{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ticket-template-create input{flex:1 1 200px;min-width:0}
+.ticket-template-hint{display:block;margin-top:8px;font-size:12px;color:var(--arb-color-text-muted)}
+.text-button.danger{color:var(--arb-color-danger)}
+.text-button.danger:hover{color:var(--arb-color-danger)}
+
+/* ------------------------------------------------------------------ Customer satisfaction card */
+.support-rating-card{margin-top:14px;padding:16px;border-radius:16px;border:1px solid var(--arb-color-border);background:linear-gradient(160deg,var(--arb-color-surface-raised),var(--arb-color-surface))}
+.support-rating-thanks{display:flex;gap:12px;align-items:flex-start}
+.support-rating-thanks>svg{color:var(--arb-color-accent);flex:0 0 auto;margin-top:2px}
+.support-rating-thanks strong{display:block}
+.support-rating-thanks small{color:var(--arb-color-text-muted)}
+.support-rating-thanks p{margin:6px 0 0;color:var(--arb-color-text-soft);white-space:pre-wrap;word-break:break-word}
+.support-rating-form>div:first-child{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.support-rating-form small{color:var(--arb-color-text-muted)}
+.support-rating-stars{display:flex;gap:8px;margin-bottom:12px}
+.support-rating-stars button{background:transparent;border:1px solid var(--arb-color-border);border-radius:10px;padding:8px;color:var(--arb-color-text-muted);cursor:pointer;transition:transform .12s ease,color .12s ease,border-color .12s ease,background .12s ease}
+.support-rating-stars button:hover{transform:translateY(-1px);color:var(--arb-color-text)}
+.support-rating-stars button.on{color:var(--arb-color-warning);border-color:var(--arb-color-warning);background:color-mix(in srgb,var(--arb-color-warning) 14%,transparent)}
+.support-rating-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}
+.support-rating-actions span{font-size:12px;color:var(--arb-color-text-muted)}
+
+/* ------------------------------------------------------------------ Responsive */
+@media (max-width:1024px){
+  .ticket-desk-metrics{grid-template-columns:repeat(3,1fr)}
+}
+@media (max-width:768px){
+  .ticket-desk-metrics{grid-template-columns:repeat(2,1fr)}
+  .thread-head-actions{width:100%;justify-content:space-between}
+  .canned-response-bar{flex-direction:column;align-items:stretch}
+  .canned-response-bar select{min-width:0;width:100%}
+  .ticket-internal-notes-actions{flex-direction:column;align-items:stretch}
+  .ticket-internal-notes-actions .secondary-button{width:100%;justify-content:center}
+  .ticket-template-row{flex-direction:column;align-items:flex-start}
+  .ticket-template-row small{max-width:100%}
+  .ticket-template-create{flex-direction:column}
+  .ticket-template-create .secondary-button{width:100%;justify-content:center}
+  .support-rating-actions{flex-direction:column;align-items:stretch}
+  .support-rating-actions .primary-button{width:100%;justify-content:center}
+}
+@media (max-width:460px){
+  .ticket-desk-metrics{grid-template-columns:1fr}
+  .thread-badge{font-size:10px;padding:3px 8px}
+  .support-rating-stars{gap:6px}
+  .support-rating-stars button{padding:6px}
+}
+@media (prefers-reduced-motion:reduce){
+  .ticket-star-button,.ticket-star-button:hover:not(:disabled),.support-rating-stars button,.support-rating-stars button:hover{transition:none;transform:none}
+}
