@@ -64,7 +64,8 @@ import { isEmailDeliveryConfigured } from "./email";
 import { ensureCustomerControls } from "./db";
 import { changeCustomerPassword } from "./db";
 import { adminAuditEvents, adminCustomerDirectory, adminDashboard, adminDecision, adminOverride, adminQueue, getAdminKycSettings, getCenter, issueEmail, issuePhone, recordConsent, recordFace as recordFaceVerification, startStage, submitAddress, submitDocument, updateAdminKycSettings, verifyAuditChain, verifyEmail, verifyPhone } from "./kyc";
-import { isEmailAdminConfigured, listEmailRecipients, publicEmailConfig, runDailyEmailReports, saveEmailConfig, sendAdminComposedEmail, testEmailConnection } from "./emailAdmin";
+import { isEmailAdminConfigured, listEmailRecipients, publicEmailConfig, runDailyEmailReports, saveEmailConfig, sendAdminComposedEmail, sendCustomerBroadcast, testEmailConnection } from "./emailAdmin";
+import { listWhatsAppRecipients, publicWhatsAppConfig, saveWhatsAppConfig, sendWhatsAppBroadcast, sendWhatsAppTest } from "./whatsappAdmin";
 import * as mining from "./mining";
 import * as miningAdmin from "./mining-admin";
 import { normalizeAppearanceSettings } from "./appearance-settings";
@@ -2174,6 +2175,35 @@ export const appRouter = router({
     emailStatus: adminProcedure.query(async () => ({ smtpConfigured: await isEmailDeliveryConfigured(), dailyDigestSchedule: getDailyDigestSchedule() })),
     sendTestEmail: adminProcedure.input(z.object({ userId: z.number().int().positive().optional() }).optional()).mutation(({ ctx, input }) => sendEmailTest(input?.userId || ctx.user.id)),
     sendCustomerEmail: adminProcedure.input(z.object({ userId: z.number().int().positive(), subject: z.string().trim().min(3).max(160), body: z.string().trim().min(1).max(8000) })).mutation(({ ctx, input }) => enqueueAdminMessage(input.userId, input.subject, input.body, `admin:${ctx.user.id}:${Date.now()}:${input.userId}`)),
+    // Email Sending & Status composer: one customer or every customer, rich HTML
+    // body plus attachments. Recipients are resolved server-side and delivered as BCC.
+    sendCustomerBroadcast: adminProcedure.input(z.object({
+      audience: z.enum(["all", "selected"]),
+      userIds: z.array(z.number().int().positive()).max(20000).optional(),
+      subject: z.string().trim().min(3).max(200),
+      htmlBody: z.string().min(1).max(500000),
+      textBody: z.string().max(500000).optional(),
+      attachments: z.array(z.object({ filename: z.string().min(1).max(255), content: z.string().max(35000000), contentType: z.string().max(160).optional() })).max(10).optional(),
+    })).mutation(({ ctx, input }) => sendCustomerBroadcast(ctx.user.id, input)),
+    // Dedicated WhatsApp menu: encrypted Cloud API configuration plus message sending.
+    whatsappConfig: adminProcedure.query(() => publicWhatsAppConfig()),
+    whatsappRecipients: adminProcedure.query(() => listWhatsAppRecipients()),
+    saveWhatsAppConfig: adminProcedure.input(z.object({
+      enabled: z.boolean(),
+      phoneNumberId: z.string().max(32),
+      businessAccountId: z.string().max(32),
+      apiVersion: z.string().max(12),
+      accessToken: z.string().max(4000).optional(),
+      clearAccessToken: z.boolean().optional(),
+      defaultCountryCode: z.string().max(8),
+      senderDisplayName: z.string().max(120),
+    })).mutation(({ ctx, input }) => saveWhatsAppConfig(input, ctx.user.id)),
+    testWhatsApp: adminProcedure.input(z.object({ to: z.string().trim().min(5).max(32) })).mutation(({ input }) => sendWhatsAppTest(input.to)),
+    sendWhatsAppMessage: adminProcedure.input(z.object({
+      audience: z.enum(["all", "selected"]),
+      userIds: z.array(z.number().int().positive()).max(20000).optional(),
+      body: z.string().trim().min(1).max(4096),
+    })).mutation(({ input }) => sendWhatsAppBroadcast(input)),
     customers: adminProcedure.query(() => listAdminCustomers()),
     // Edit Content → Customer Database: find a customer by e-mail and edit the
     // safe record set (profile, controls, preferences), one field at a time.

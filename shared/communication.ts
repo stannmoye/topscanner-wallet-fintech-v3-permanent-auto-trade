@@ -51,6 +51,35 @@ export type CommunicationTemplate = {
   body: string;
 };
 
+/**
+ * A reusable template an administrator composes and saves once, then loads into
+ * the Email sending composer or the WhatsApp sender. Templates are stored with
+ * the message copy only — owning a template never sends anything by itself.
+ */
+export const REUSABLE_TEMPLATE_CHANNELS = ["email", "whatsapp", "both"] as const;
+export type ReusableTemplateChannel = (typeof REUSABLE_TEMPLATE_CHANNELS)[number];
+
+export type ReusableTemplate = {
+  id: string;
+  name: string;
+  channel: ReusableTemplateChannel;
+  subject: string;
+  body: string;
+};
+
+export const REUSABLE_TEMPLATE_LIMIT = 100;
+export const REUSABLE_TEMPLATE_NAME_MAX = 120;
+export const REUSABLE_TEMPLATE_SUBJECT_MAX = 200;
+export const REUSABLE_TEMPLATE_BODY_MAX = 20000;
+
+export function isReusableTemplateChannel(value: unknown): value is ReusableTemplateChannel {
+  return REUSABLE_TEMPLATE_CHANNELS.includes(value as ReusableTemplateChannel);
+}
+
+export function createReusableTemplateId(): string {
+  return `tpl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export type CommunicationSettings = {
   whatsapp: {
     enabled: boolean;
@@ -58,6 +87,7 @@ export type CommunicationSettings = {
     displayName: string;
   };
   templates: Record<CommunicationTemplateKey, CommunicationTemplate>;
+  templateLibrary: ReusableTemplate[];
   walletProvider: {
     providerName: string;
     accountLabel: string;
@@ -79,6 +109,7 @@ export const DEFAULT_COMMUNICATION_SETTINGS: CommunicationSettings = {
     privacyQuestion: { enabled: true, title: "Privacy enquiry", body: "Hello {{platformName}} Support, I have a privacy enquiry. Please direct me to the appropriate privacy contact. Registered email: {{customerEmail}}." },
     securityConcern: { enabled: true, title: "Security concern", body: "Hello {{platformName}} Support, I need help with an account security concern. My registered email is {{customerEmail}}. I will not send passwords or one-time codes in this message." },
   },
+  templateLibrary: [],
   walletProvider: {
     providerName: "",
     accountLabel: "",
@@ -156,6 +187,39 @@ function normalizeTemplate(value: unknown, fallback: CommunicationTemplate): Com
   };
 }
 
+function normalizeReusableTemplate(value: unknown): ReusableTemplate | null {
+  const raw = asRecord(value);
+  const name = readString(raw.name, "", REUSABLE_TEMPLATE_NAME_MAX).trim();
+  const body = readString(raw.body, "", REUSABLE_TEMPLATE_BODY_MAX);
+  // A row with neither a name nor any copy is discarded rather than surfaced as
+  // an empty, unusable template.
+  if (!name && !body.trim()) return null;
+  return {
+    id: typeof raw.id === "string" && raw.id.trim() ? raw.id.slice(0, 80) : createReusableTemplateId(),
+    name,
+    channel: isReusableTemplateChannel(raw.channel) ? raw.channel : "email",
+    subject: readString(raw.subject, "", REUSABLE_TEMPLATE_SUBJECT_MAX),
+    body,
+  };
+}
+
+function normalizeTemplateLibrary(value: unknown): ReusableTemplate[] {
+  if (!Array.isArray(value)) return [];
+  const templates: ReusableTemplate[] = [];
+  const seenIds = new Set<string>();
+  for (const entry of value) {
+    if (templates.length >= REUSABLE_TEMPLATE_LIMIT) break;
+    const template = normalizeReusableTemplate(entry);
+    if (!template) continue;
+    // Duplicate ids would make editing and deleting ambiguous; re-key the later
+    // row rather than dropping the administrator's copy.
+    if (seenIds.has(template.id)) template.id = createReusableTemplateId();
+    seenIds.add(template.id);
+    templates.push(template);
+  }
+  return templates;
+}
+
 export function normalizeCommunicationSettings(value: unknown): CommunicationSettings {
   const raw = asRecord(value);
   const whatsapp = asRecord(raw.whatsapp);
@@ -175,6 +239,7 @@ export function normalizeCommunicationSettings(value: unknown): CommunicationSet
       privacyQuestion: normalizeTemplate(templates.privacyQuestion, DEFAULT_COMMUNICATION_SETTINGS.templates.privacyQuestion),
       securityConcern: normalizeTemplate(templates.securityConcern, DEFAULT_COMMUNICATION_SETTINGS.templates.securityConcern),
     },
+    templateLibrary: normalizeTemplateLibrary(raw.templateLibrary),
     walletProvider: {
       providerName: readString(walletProvider.providerName, "", 120),
       accountLabel: readString(walletProvider.accountLabel, "", 160),
@@ -202,6 +267,12 @@ export function validateCommunicationSettings(settings: CommunicationSettings): 
     if (unknown.length) {
       errors.push(definition.label + " contains unsupported placeholder(s): " + unknown.join(", ") + ".");
     }
+  }
+  for (const template of settings.templateLibrary) {
+    const label = template.name.trim() || "A saved template";
+    if (!template.name.trim()) errors.push("Every saved template needs a name.");
+    if (!template.body.trim()) errors.push(label + " needs a message body.");
+    if (template.body.length > REUSABLE_TEMPLATE_BODY_MAX) errors.push(label + " is longer than the allowed message length.");
   }
   return errors;
 }

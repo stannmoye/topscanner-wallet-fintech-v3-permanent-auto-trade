@@ -75,6 +75,7 @@ describe("Trading administrator navigation", () => {
     expect(adminSecondaryNavigationGroups.map((item) => item.label)).toEqual([
       "Verification & Risk",
       "Email & SMTP",
+      "WhatsApp",
       "Support Tickets",
       "Notifications & Announcements",
       "Messaging & Templates",
@@ -162,7 +163,7 @@ describe("Trading administrator navigation", () => {
     expect(settings?.detail).not.toMatch(/composer/i);
     // Sending menu owns composing.
     expect(sending?.detail).toMatch(/single composer and sender/i);
-    expect(sending?.children?.map((child) => child.label)).toEqual(["Transport readiness", "Customer message", "Recipient broadcast"]);
+    expect(sending?.children?.map((child) => child.label)).toEqual(["Transport readiness", "Compose & send", "Saved templates"]);
   });
 
   it("gives each registered control exactly one existing owner route", () => {

@@ -71,3 +71,43 @@
 @media(max-width:780px){.communication-template-layout{grid-template-columns:1fr}.communication-template-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.communication-template-nav button{min-width:0}.communication-card-heading{flex-wrap:wrap}.communication-card-heading>div{flex-basis:calc(100% - 65px)}.communication-state-pill{margin-left:55px}.communication-save-bar{align-items:stretch;flex-direction:column}.communication-save-bar .primary-button{width:100%;justify-content:center}.support-whatsapp-card{grid-template-columns:1fr}}
 @media(max-width:520px){.communication-form-grid{grid-template-columns:1fr}.communication-field-wide{grid-column:auto}.communication-template-nav{grid-template-columns:1fr}.communication-template-editor{padding:12px}.communication-alert{flex-wrap:wrap}.communication-alert>div{flex-basis:calc(100% - 35px)}.communication-alert>.secondary-button{margin-left:27px}.communication-state-pill{margin-left:0}.communication-card-heading>div{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){.communication-settings-page *{scroll-behavior:auto}}
+.communication-library-empty{display:grid;place-items:center;gap:6px;text-align:center;border:1px dashed var(--border-color,#273447);border-radius:13px;padding:34px 18px;color:var(--muted,#8491a5)}
+.communication-library-empty svg{color:var(--accent,#70a4ff)}
+.communication-library-empty strong{font-size:13px;color:var(--text-color,inherit)}
+.communication-library-empty span{font-size:11px;line-height:1.6;max-width:420px}
+.communication-field>span{font-size:12px;font-weight:700}
+/* Audience selector shared by Email sending and the WhatsApp sender */
+.email-audience{display:flex;flex-wrap:wrap;gap:8px}
+.email-audience button{flex:1 1 170px;min-width:0;border:1px solid var(--border-color,#273447);border-radius:11px;padding:11px 13px;background:transparent;color:var(--text-color,inherit);font-size:12px;font-weight:700;text-align:left}
+.email-audience button.active{border-color:color-mix(in srgb,var(--accent,#4f8cff) 72%,var(--border-color,#273447));background:color-mix(in srgb,var(--accent,#4f8cff) 8%,transparent);color:var(--accent,#70a4ff)}
+.email-audience button:focus-visible{outline:2px solid var(--accent,#70a4ff);outline-offset:2px}
+.email-composer-field{display:grid;gap:7px;min-width:0}
+.attachment-list{display:flex;flex-wrap:wrap;gap:8px}
+.attachment-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid var(--border-color,#273447);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--muted,#8491a5)}
+.attachment-chip>button{display:grid;place-items:center;width:18px;height:18px;border-radius:6px;background:transparent;color:var(--muted,#8491a5);font-size:14px;line-height:1}
+.attachment-chip>button:hover{color:var(--coral,#fa8c87);background:color-mix(in srgb,var(--coral,#fa8c87) 14%,transparent)}
+/* Dependency-free rich-text composer used by the email and template senders */
+.rich-text-composer{display:grid;border:1px solid var(--border-color,#273447);border-radius:12px;overflow:hidden;background:var(--input-bg,var(--panel-bg,#101827));min-width:0}
+.rich-text-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:8px;border-bottom:1px solid var(--border-color,#273447);background:color-mix(in srgb,var(--border-color,#273447) 20%,transparent)}
+.rich-text-group{display:flex;align-items:center;gap:3px;padding-right:6px;border-right:1px solid var(--border-color,#273447)}
+.rich-text-group:last-child{border-right:0;padding-right:0}
+.rich-text-button{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:transparent;border:1px solid transparent;color:var(--text-color,inherit)}
+.rich-text-button:hover{background:color-mix(in srgb,var(--accent,#4f8cff) 14%,transparent);color:var(--accent,#70a4ff)}
+.rich-text-button.active{background:color-mix(in srgb,var(--accent,#4f8cff) 20%,transparent);border-color:color-mix(in srgb,var(--accent,#4f8cff) 42%,transparent);color:var(--accent,#70a4ff)}
+.rich-text-button:focus-visible{outline:2px solid var(--accent,#70a4ff);outline-offset:1px}
+.rich-text-select{height:30px;max-width:158px;border:1px solid var(--border-color,#273447);border-radius:8px;padding:0 7px;background:var(--panel-bg,#101827);color:var(--text-color,inherit);font-size:11px}
+.rich-text-colors{gap:6px}
+.rich-text-color{display:inline-flex;align-items:center;justify-content:center;gap:3px;width:44px;height:30px;border:1px solid var(--border-color,#273447);border-radius:8px;cursor:pointer;color:var(--muted,#8491a5)}
+.rich-text-color input[type=color]{width:15px;height:15px;padding:0;border:0;background:transparent;cursor:pointer}
+.rich-text-editor{padding:14px 15px;min-height:200px;max-height:540px;overflow:auto;font-size:13px;line-height:1.7;color:var(--text-color,inherit);outline:none;overflow-wrap:anywhere}
+.rich-text-editor:empty::before{content:attr(data-placeholder);color:var(--muted,#8491a5);pointer-events:none}
+.rich-text-editor:focus-visible{outline:2px solid var(--accent,#70a4ff);outline-offset:-2px}
+.rich-text-editor h1{font-size:21px;margin:12px 0 8px}
+.rich-text-editor h2{font-size:18px;margin:12px 0 8px}
+.rich-text-editor h3{font-size:15px;margin:10px 0 6px}
+.rich-text-editor blockquote{margin:10px 0;padding:6px 14px;border-left:3px solid var(--accent,#4f8cff);color:var(--muted,#8491a5)}
+.rich-text-editor pre{margin:10px 0;padding:11px 13px;border-radius:9px;background:color-mix(in srgb,var(--border-color,#273447) 40%,transparent);font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap}
+.rich-text-editor a{color:var(--accent,#70a4ff)}
+.rich-text-editor img{max-width:100%;height:auto}
+.rich-text-source{width:100%;min-height:240px;border:0;padding:14px 15px;background:transparent;color:var(--text-color,inherit);font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical;outline:none}
+@media(max-width:520px){.richtext-ignore,.rich-text-toolbar{gap:4px}.rich-text-group{padding-right:4px}}

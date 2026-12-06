@@ -104,7 +104,7 @@ export async function isEmailAdminConfigured() {
   }
 }
 function textFromHtml(html: string) { return html.replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(); }
-async function deliver(to: string | string[], subject: string, html: string, text?: string, attachments?: MailAttachment[]) {
+async function deliver(to: string | string[], subject: string, html: string, text?: string, attachments?: MailAttachment[], bcc?: string[]) {
   if (!(await isEmailAdminConfigured())) {
     throw new Error("Email transport is not configured or is not ready.");
   }
@@ -112,7 +112,10 @@ async function deliver(to: string | string[], subject: string, html: string, tex
   if (!isValidSenderAddress(config.fromAddress)) throw new Error("A valid email sender address is required.");
   const recipients = Array.isArray(to) ? to : [to];
   if (!recipients.length) throw new Error("No email recipients supplied");
-  const message = { from: config.fromName ? `\"${config.fromName}\" <${config.fromAddress}>` : config.fromAddress, to: recipients.join(","), replyTo: config.replyTo || undefined, subject, html, text: text || textFromHtml(html), attachments: (attachments || []).map(a => ({ filename: a.filename, content: Buffer.from(a.content, "base64"), contentType: a.contentType })) };
+  const hidden = (bcc || []).filter(Boolean);
+  // A broadcast keeps every customer address in BCC so no recipient can see the
+  // rest of the audience; the To header falls back to the sender identity.
+  const message = { from: config.fromName ? `\"${config.fromName}\" <${config.fromAddress}>` : config.fromAddress, to: hidden.length ? config.fromAddress : recipients.join(","), ...(hidden.length ? { bcc: hidden.join(",") } : {}), replyTo: config.replyTo || undefined, subject, html, text: text || textFromHtml(html), attachments: (attachments || []).map(a => ({ filename: a.filename, content: Buffer.from(a.content, "base64"), contentType: a.contentType })) };
   if (config.mode === "direct") {
     const transport = nodemailer.createTransport({ sendmail: true, newline: "unix", path: process.env.SENDMAIL_PATH || "/usr/sbin/sendmail" });
     const result = await transport.sendMail(message);
@@ -137,6 +140,46 @@ export async function sendAdminComposedEmail(adminId: number, input: { recipient
   catch (error) { await db.execute(sql`UPDATE admin_email_messages SET status='FAILED',lastError=${error instanceof Error ? error.message : "Email delivery failed"} WHERE id=${id}`); throw error; }
 }
 export async function listEmailRecipients() { const db = await getDb(); if (!db) throw new Error("Database is not available"); const result = await db.execute(sql`SELECT id,name,email FROM users WHERE email IS NOT NULL AND email<>'' ORDER BY role DESC,name,email`); return (result as any)[0] || []; }
+
+function isValidRecipientAddress(value: string) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 320; }
+
+/** Resolve the customer email addresses a broadcast should reach. */
+export async function resolveCustomerEmailRecipients(audience: "all" | "selected", userIds: number[]) {
+  const db = await getDb(); if (!db) throw new Error("Database is not available");
+  if (audience === "selected") {
+    const unique = Array.from(new Set(userIds.map(Number).filter((id) => Number.isInteger(id) && id > 0)));
+    if (!unique.length) throw new Error("Select at least one customer.");
+    const idList = sql.join(unique.map((id) => sql`${id}`), sql`, `);
+    const result = await db.execute(sql`SELECT email FROM users WHERE role='user' AND email IS NOT NULL AND email<>'' AND id IN (${idList})`);
+    return (((result as any)[0] || []) as any[]).map((row) => String(row.email)).filter(isValidRecipientAddress);
+  }
+  const result = await db.execute(sql`SELECT email FROM users WHERE role='user' AND email IS NOT NULL AND email<>'' ORDER BY id ASC`);
+  return (((result as any)[0] || []) as any[]).map((row) => String(row.email)).filter(isValidRecipientAddress);
+}
+
+/**
+ * Send one composed email (rich HTML plus attachments) to a single customer or
+ * to every customer in the database. Recipient addresses are hidden from each
+ * other by delivering the audience as BCC. The message is recorded in
+ * `admin_email_messages` with its delivery status, mirroring the admin
+ * recipient broadcast so both paths share one audit surface.
+ */
+export async function sendCustomerBroadcast(adminId: number, input: { audience: "all" | "selected"; userIds?: number[]; subject: string; htmlBody: string; textBody?: string; attachments?: MailAttachment[] }) {
+  const recipients = await resolveCustomerEmailRecipients(input.audience, input.userIds || []);
+  if (!recipients.length) throw new Error(input.audience === "all" ? "No customer email address is available." : "The selected customer has no usable email address.");
+  const db = await getDb(); if (!db) throw new Error("Database is not available");
+  const attachmentJson = JSON.stringify((input.attachments || []).map((x) => ({ filename: x.filename, contentType: x.contentType, size: Buffer.from(x.content, "base64").length })));
+  const result = await db.execute(sql`INSERT INTO admin_email_messages (adminId,recipientCount,subject,htmlBody,textBody,attachmentJson,status) VALUES (${adminId},${recipients.length},${input.subject},${input.htmlBody},${input.textBody || textFromHtml(input.htmlBody)},${attachmentJson},'QUEUED')`);
+  const id = Number((result as any)[0]?.insertId || 0);
+  try {
+    await deliver(recipients, input.subject, input.htmlBody, input.textBody, input.attachments, recipients);
+    await db.execute(sql`UPDATE admin_email_messages SET status='SENT',sentAt=UTC_TIMESTAMP() WHERE id=${id}`);
+    return { sent: true, id, recipientCount: recipients.length };
+  } catch (error) {
+    await db.execute(sql`UPDATE admin_email_messages SET status='FAILED',lastError=${error instanceof Error ? error.message : "Email delivery failed"} WHERE id=${id}`);
+    throw error;
+  }
+}
 
 export async function issuePasswordReset(userId: number, email: string) {
   const db = await getDb(); if (!db) throw new Error("Database is not available");

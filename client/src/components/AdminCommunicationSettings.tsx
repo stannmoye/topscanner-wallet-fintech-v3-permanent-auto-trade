@@ -1,14 +1,18 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, Check, ExternalLink, MessageCircle, RefreshCw, Save, ShieldCheck, WalletCards } from "lucide-react";
+import { AlertCircle, BookMarked, Check, ExternalLink, MessageSquare, Plus, RefreshCw, Save, ShieldCheck, Trash2, WalletCards } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { RichTextComposer } from "./RichTextComposer";
 import {
   COMMUNICATION_TEMPLATE_DEFINITIONS,
   DEFAULT_COMMUNICATION_SETTINGS,
-  isValidWhatsAppNumber,
+  REUSABLE_TEMPLATE_CHANNELS,
+  createReusableTemplateId,
   renderMessageTemplate,
   validateCommunicationSettings,
   type CommunicationSettings,
   type CommunicationTemplateKey,
+  type ReusableTemplate,
+  type ReusableTemplateChannel,
 } from "@shared/communication";
 
 const PREVIEW_VALUES = {
@@ -17,6 +21,12 @@ const PREVIEW_VALUES = {
   platformName: "Arbitrade",
   date: "24 Oct 2026",
   reference: "ACT-123456",
+};
+
+const CHANNEL_LABELS: Record<ReusableTemplateChannel, string> = {
+  email: "Email",
+  whatsapp: "WhatsApp",
+  both: "Email & WhatsApp",
 };
 
 export function AdminCommunicationSettings() {
@@ -29,16 +39,17 @@ export function AdminCommunicationSettings() {
     onSuccess: (savedSettings) => {
       setDraft(savedSettings);
       setDirty(false);
-      setStatus("Communication settings saved. The customer contact options now use this configuration.");
+      setStatus("Message templates saved. Email sending and the WhatsApp sender can now load them.");
       setStatusIsError(false);
     },
     onError: (error) => {
-      setStatus(error.message || "Communication settings could not be saved.");
+      setStatus(error.message || "Message templates could not be saved.");
       setStatusIsError(true);
     },
   });
   const [draft, setDraft] = useState<CommunicationSettings>(DEFAULT_COMMUNICATION_SETTINGS);
   const [selectedTemplate, setSelectedTemplate] = useState<CommunicationTemplateKey>("generalSupport");
+  const [selectedLibraryId, setSelectedLibraryId] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
@@ -63,65 +74,120 @@ export function AdminCommunicationSettings() {
     }));
   };
 
+  const library = draft.templateLibrary;
+  const selectedLibrary = library.find(template => template.id === selectedLibraryId) || null;
+  const patchLibrary = (id: string, update: Partial<ReusableTemplate>) => {
+    patchDraft(current => ({
+      ...current,
+      templateLibrary: current.templateLibrary.map(template => template.id === id ? { ...template, ...update } : template),
+    }));
+  };
+  const addLibraryTemplate = () => {
+    const id = createReusableTemplateId();
+    patchDraft(current => ({
+      ...current,
+      templateLibrary: [...current.templateLibrary, { id, name: "", channel: "email", subject: "", body: "" }],
+    }));
+    setSelectedLibraryId(id);
+  };
+  const removeLibraryTemplate = (id: string) => {
+    patchDraft(current => ({
+      ...current,
+      templateLibrary: current.templateLibrary.filter(template => template.id !== id),
+    }));
+    if (selectedLibraryId === id) setSelectedLibraryId(null);
+  };
+
   const validationErrors = validateCommunicationSettings(draft);
   const selectedDefinition = COMMUNICATION_TEMPLATE_DEFINITIONS.find(item => item.key === selectedTemplate) || COMMUNICATION_TEMPLATE_DEFINITIONS[0];
   const selectedMessage = draft.templates[selectedTemplate];
   const previewMessage = renderMessageTemplate(selectedMessage.body, PREVIEW_VALUES);
-  const phoneIsValid = isValidWhatsAppNumber(draft.whatsapp.phoneNumber);
   const canSave = Boolean(settingsQuery.data) && !settingsQuery.isFetching && !save.isPending && validationErrors.length === 0;
 
   return (
     <div className="arb-page portal-page communication-settings-page">
       <div className="portal-page-top">
         <div>
-          <div className="eyebrow">Communication & integration control</div>
-          <h1>Message templates & WhatsApp</h1>
-          <p>Manage the support contact number, customer message copy, and planned wallet-provider details without editing application code.</p>
+          <div className="eyebrow">Reusable message copy</div>
+          <h1>Message templates</h1>
+          <p>Compose and save message templates once, then load them into Email sending or the WhatsApp sender. This menu composes and saves copy only — it never sends a message.</p>
         </div>
         <span className="admin-live-chip"><span className="pulse" /> Administrator controlled</span>
       </div>
 
-      {settingsQuery.isLoading && <div className="test-notice" role="status"><RefreshCw size={15} /> Loading saved communication settings…</div>}
+      {settingsQuery.isLoading && <div className="test-notice" role="status"><RefreshCw size={15} /> Loading saved templates…</div>}
       {settingsQuery.isError && !settingsQuery.data && (
         <div className="communication-alert" role="alert">
           <AlertCircle size={17} />
-          <div><strong>Saved settings could not be loaded.</strong><span>Your edits are not discarded, but saving remains disabled until the current settings load.</span></div>
+          <div><strong>Saved templates could not be loaded.</strong><span>Your edits are not discarded, but saving remains disabled until the current templates load.</span></div>
           <button type="button" className="secondary-button" onClick={() => void settingsQuery.refetch()} disabled={settingsQuery.isFetching}><RefreshCw size={14} /> Retry</button>
         </div>
       )}
       {status && <div className={statusIsError ? "communication-alert" : "test-notice"} role={statusIsError ? "alert" : "status"}>{statusIsError ? <AlertCircle size={15} /> : <Check size={15} />}{status}</div>}
 
-      <section className="settings-card communication-config-card" aria-labelledby="communication-whatsapp-heading">
+      <section className="settings-card communication-config-card" aria-labelledby="communication-library-heading">
         <div className="communication-card-heading">
-          <span className="communication-card-icon"><MessageCircle size={19} /></span>
-          <div><div className="eyebrow">Customer contact channel</div><h2 id="communication-whatsapp-heading">WhatsApp contact</h2><p>Customers can start a WhatsApp conversation from Support Centre. The link opens a pre-filled draft; it never sends a message automatically.</p></div>
-          <span className={"communication-state-pill " + (draft.whatsapp.enabled && phoneIsValid ? "ready" : "inactive")}>{draft.whatsapp.enabled && phoneIsValid ? "Contact enabled" : "Not available to customers"}</span>
+          <span className="communication-card-icon"><BookMarked size={19} /></span>
+          <div><div className="eyebrow">Reusable template library</div><h2 id="communication-library-heading">Saved templates</h2><p>Write a template once and reuse it in Email sending or the WhatsApp sender. Choose the channel each template belongs to, then load it in the matching composer.</p></div>
+          <button type="button" className="secondary-button" onClick={addLibraryTemplate}><Plus size={14} /> New template</button>
         </div>
-        <div className="communication-form-grid">
-          <label className="communication-field">Support display name
-            <input value={draft.whatsapp.displayName} maxLength={120} onChange={event => patchDraft(current => ({ ...current, whatsapp: { ...current.whatsapp, displayName: event.target.value } }))} />
-            <small>Displayed beside the customer contact action.</small>
-          </label>
-          <label className="communication-field">International WhatsApp number
-            <input type="tel" value={draft.whatsapp.phoneNumber} maxLength={24} onChange={event => patchDraft(current => ({ ...current, whatsapp: { ...current.whatsapp, phoneNumber: event.target.value } }))} aria-invalid={draft.whatsapp.enabled && !phoneIsValid} autoComplete="off" />
-            <small>Include the country calling code. Spaces, brackets and hyphens are accepted.</small>
-            {draft.whatsapp.enabled && !phoneIsValid && <span className="communication-field-error">Enter a valid international number before enabling this contact.</span>}
-          </label>
-        </div>
-        <label className="communication-enable-row">
-          <input type="checkbox" checked={draft.whatsapp.enabled} onChange={event => patchDraft(current => ({ ...current, whatsapp: { ...current.whatsapp, enabled: event.target.checked } }))} />
-          <span><strong>Show WhatsApp contact to authenticated customers</strong><small>Turning this on requires a valid number. Turning it off removes the link from Support Centre without deleting your saved templates.</small></span>
-        </label>
-        <div className="communication-inline-note"><ShieldCheck size={15} /><span>This is a customer-initiated WhatsApp link, not an automated WhatsApp Business API connection. Provider delivery remains separate.</span></div>
+        {library.length === 0 ? (
+          <div className="communication-library-empty"><BookMarked size={20} /><strong>No saved templates yet.</strong><span>Select “New template” to compose your first reusable message.</span></div>
+        ) : (
+          <div className="communication-template-layout">
+            <nav className="communication-template-nav" aria-label="Saved templates">
+              {library.map(template => (
+                <button
+                  key={template.id}
+                  type="button"
+                  className={selectedLibraryId === template.id ? "active" : ""}
+                  aria-current={selectedLibraryId === template.id ? "true" : undefined}
+                  onClick={() => setSelectedLibraryId(template.id)}
+                >
+                  <span><strong>{template.name || "Untitled template"}</strong><small>{template.subject || "No subject"}</small></span>
+                  <em className="enabled">{CHANNEL_LABELS[template.channel]}</em>
+                </button>
+              ))}
+            </nav>
+            <div className="communication-template-editor">
+              {selectedLibrary ? (
+                <>
+                  <div className="communication-template-editor-head">
+                    <div><span className="eyebrow">Template editor</span><h3>{selectedLibrary.name || "Untitled template"}</h3></div>
+                    <button type="button" className="secondary-button" onClick={() => removeLibraryTemplate(selectedLibrary.id)}><Trash2 size={14} /> Remove</button>
+                  </div>
+                  <label className="communication-field">Template name
+                    <input value={selectedLibrary.name} maxLength={120} onChange={event => patchLibrary(selectedLibrary.id, { name: event.target.value })} placeholder="e.g. Monthly account update" />
+                  </label>
+                  <label className="communication-field">Channel
+                    <select value={selectedLibrary.channel} onChange={event => patchLibrary(selectedLibrary.id, { channel: event.target.value as ReusableTemplateChannel })}>
+                      {REUSABLE_TEMPLATE_CHANNELS.map(channel => <option key={channel} value={channel}>{CHANNEL_LABELS[channel]}</option>)}
+                    </select>
+                    <small>Email templates appear in Email sending; WhatsApp templates appear in the WhatsApp sender; “Email &amp; WhatsApp” appears in both.</small>
+                  </label>
+                  <label className="communication-field">Subject / title
+                    <input value={selectedLibrary.subject} maxLength={200} onChange={event => patchLibrary(selectedLibrary.id, { subject: event.target.value })} placeholder="Shown as the email subject (optional for WhatsApp)" />
+                  </label>
+                  <div className="communication-field">
+                    <span>Message body</span>
+                    <RichTextComposer value={selectedLibrary.body} onChange={(html) => patchLibrary(selectedLibrary.id, { body: html })} placeholder="Compose the reusable message…" ariaLabel="Template message body" minHeight={200} />
+                  </div>
+                </>
+              ) : (
+                <div className="communication-library-empty"><MessageSquare size={20} /><strong>Select a template to edit.</strong><span>Choose a template on the left, or create a new one.</span></div>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="settings-card communication-config-card" aria-labelledby="communication-template-heading">
         <div className="communication-card-heading">
-          <span className="communication-card-icon"><MessageCircle size={19} /></span>
-          <div><div className="eyebrow">Reusable message copy</div><h2 id="communication-template-heading">Customer message templates</h2><p>Customize the message title and text shown for each support topic. Enabled templates appear in the customer WhatsApp message selector.</p></div>
+          <span className="communication-card-icon"><MessageSquare size={19} /></span>
+          <div><div className="eyebrow">Customer support copy</div><h2 id="communication-template-heading">Support message templates</h2><p>Customize the message title and text shown for each support topic. Enabled templates appear in the customer WhatsApp message selector.</p></div>
         </div>
         <div className="communication-template-layout">
-          <nav className="communication-template-nav" aria-label="Message templates">
+          <nav className="communication-template-nav" aria-label="Support templates">
             {COMMUNICATION_TEMPLATE_DEFINITIONS.map(definition => (
               <button
                 key={definition.key}
@@ -183,7 +249,7 @@ export function AdminCommunicationSettings() {
       <div className="communication-save-bar">
         <div><ShieldCheck size={16} /><span>Saved values are stored in the existing settings registry with the administrator ID. Provider secrets are never stored here.</span></div>
         <button type="button" className="primary-button" onClick={() => save.mutate(draft)} disabled={!canSave}>
-          <Save size={15} /> {save.isPending ? "Saving settings…" : "Save communication settings"} 
+          <Save size={15} /> {save.isPending ? "Saving templates…" : "Save message templates"}
         </button>
       </div>
     </div>

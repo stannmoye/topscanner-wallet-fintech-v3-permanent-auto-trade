@@ -2,6 +2,10 @@ import { z } from "zod";
 import {
   COMMUNICATION_TEMPLATE_DEFINITIONS,
   DEFAULT_COMMUNICATION_SETTINGS,
+  REUSABLE_TEMPLATE_BODY_MAX,
+  REUSABLE_TEMPLATE_LIMIT,
+  REUSABLE_TEMPLATE_NAME_MAX,
+  REUSABLE_TEMPLATE_SUBJECT_MAX,
   isSecureDocumentationUrl,
   isValidWhatsAppNumber,
   normalizeCommunicationSettings,
@@ -15,6 +19,14 @@ const templateInput = z.object({
   enabled: z.boolean(),
   title: z.string().trim().min(1).max(120),
   body: z.string().max(3000),
+});
+
+const reusableTemplateInput = z.object({
+  id: z.string().trim().min(1).max(80),
+  name: z.string().trim().min(1).max(REUSABLE_TEMPLATE_NAME_MAX),
+  channel: z.enum(["email", "whatsapp", "both"]),
+  subject: z.string().max(REUSABLE_TEMPLATE_SUBJECT_MAX),
+  body: z.string().trim().min(1).max(REUSABLE_TEMPLATE_BODY_MAX),
 });
 
 export const communicationSettingsInput = z.object({
@@ -31,6 +43,7 @@ export const communicationSettingsInput = z.object({
     privacyQuestion: templateInput,
     securityConcern: templateInput,
   }),
+  templateLibrary: z.array(reusableTemplateInput).max(REUSABLE_TEMPLATE_LIMIT).default([]),
   walletProvider: z.object({
     providerName: z.string().max(120),
     accountLabel: z.string().max(160),

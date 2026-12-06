@@ -1,28 +1,48 @@
-import { useRef, useState } from "react";
-import { Paperclip, Send } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AlertCircle, Check, FileText, Paperclip, Send } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { visibilityAwareRefetchInterval } from "../visibility-aware-polling";
+import { RichTextComposer } from "./RichTextComposer";
+import type { ReusableTemplate } from "@shared/communication";
+
+type Attachment = { filename: string; content: string; contentType?: string };
+type Audience = "one" | "all";
 
 export function AdminEmailCenter() {
   const customers = trpc.adminOperations.customers.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(15000, query.state.fetchFailureCount) });
   const status = trpc.adminOperations.emailStatus.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(15000, query.state.fetchFailureCount) });
-  const recipients = trpc.adminOperations.emailRecipients.useQuery();
-  const editor = useRef<HTMLDivElement>(null);
+  const settings = trpc.adminOperations.communicationSettings.useQuery(undefined, { staleTime: 30000, refetchOnWindowFocus: false });
 
+  const [audience, setAudience] = useState<Audience>("one");
   const [userId, setUserId] = useState<number | "">("");
+  const [templateId, setTemplateId] = useState("");
   const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
-  const [broadcastSubject, setBroadcastSubject] = useState("");
-  const [files, setFiles] = useState<{ filename: string; content: string; contentType?: string }[]>([]);
+  const [html, setHtml] = useState("");
+  const [files, setFiles] = useState<Attachment[]>([]);
   const [message, setMessage] = useState("");
+  const [messageIsError, setMessageIsError] = useState(false);
 
-  const send = trpc.adminOperations.sendCustomerEmail.useMutation({ onSuccess: () => { setMessage("Message queued. It will send only after SMTP is configured and the customer inbox is verified."); setSubject(""); setBody(""); }, onError: e => setMessage(e.message) });
-  const test = trpc.adminOperations.sendTestEmail.useMutation({ onSuccess: () => setMessage("Test message queued for delivery. Check the recipient inbox after SMTP processes the outbox."), onError: e => setMessage(e.message) });
-  const compose = trpc.adminOperations.composeEmail.useMutation();
+  const send = trpc.adminOperations.sendCustomerBroadcast.useMutation({
+    onSuccess: (result) => {
+      setMessage(`Message queued and delivered to ${result.recipientCount} customer${result.recipientCount === 1 ? "" : "s"}. Recipients are hidden from each other.`);
+      setMessageIsError(false);
+      setSubject(""); setHtml(""); setFiles([]); setTemplateId("");
+    },
+    onError: (error) => { setMessage(error.message); setMessageIsError(true); },
+  });
+  const test = trpc.adminOperations.sendTestEmail.useMutation({ onSuccess: () => { setMessage("Test message queued for delivery. Check the recipient inbox after the transport processes the outbox."); setMessageIsError(false); }, onError: (error) => { setMessage(error.message); setMessageIsError(true); } });
   const reports = trpc.adminOperations.runDailyReports.useMutation();
 
-  const selectedCustomer = (customers.data || []).find((c: any) => c.id === userId);
+  const templates: ReusableTemplate[] = useMemo(() => (settings.data?.templateLibrary || []).filter((template) => template.channel === "email" || template.channel === "both"), [settings.data]);
+  const selectedCustomer = (customers.data || []).find((customer: any) => customer.id === userId);
+
+  const applyTemplate = (id: string) => {
+    setTemplateId(id);
+    const template = templates.find((item) => item.id === id);
+    if (!template) return;
+    if (template.subject) setSubject(template.subject);
+    if (template.body) setHtml(template.body);
+  };
 
   const encode = (file: File) => new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -33,54 +53,77 @@ export function AdminEmailCenter() {
 
   const addFiles = async (list: FileList | null) => {
     if (!list) return;
-    const added: { filename: string; content: string; contentType?: string }[] = [];
+    const added: Attachment[] = [];
     for (const file of Array.from(list).slice(0, 10)) {
       if (file.size > 25_000_000) continue;
       added.push({ filename: file.name, content: await encode(file), contentType: file.type || "application/octet-stream" });
     }
-    setFiles(current => [...current, ...added].slice(0, 10));
+    setFiles((current) => [...current, ...added].slice(0, 10));
   };
 
-  const submitBroadcast = async () => {
-    const html = editor.current?.innerHTML || "";
-    if (!selected.length || !broadcastSubject.trim() || !html.trim()) {
-      setMessage("Choose recipients, a subject, and message content."); return;
+  const htmlIsEmpty = !html.trim() || html === "<br>";
+  const canSend = Boolean(status.data?.smtpConfigured) && !send.isPending && subject.trim().length >= 3 && !htmlIsEmpty && (audience === "all" || userId !== "");
+
+  const submit = () => {
+    if (!canSend) {
+      setMessage(audience === "one" && userId === "" ? "Choose the customer to message." : "Add a subject and message content before sending.");
+      setMessageIsError(true);
+      return;
     }
-    try {
-      await compose.mutateAsync({ recipients: selected, subject: broadcastSubject, htmlBody: html, attachments: files });
-      setMessage("Message sent to the selected recipients.");
-      setBroadcastSubject(""); setFiles([]); if (editor.current) editor.current.innerHTML = "";
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Message delivery failed.");
-    }
+    send.mutate({ audience: audience === "all" ? "all" : "selected", userIds: audience === "one" ? [Number(userId)] : undefined, subject: subject.trim(), htmlBody: html, attachments: files.length ? files : undefined });
   };
 
   return <div className="portal-page arb-page">
-    <div className="portal-page-top"><div><div className="eyebrow">Outbound communication</div><h1>Email sending &amp; status</h1><p>This menu owns every outbound message. Check the shared mail transport, send one-to-one to a verified customer, and compose to admin recipients. Configure the transport under Email &amp; SMTP → Email &amp; SMTP Settings.</p></div></div>
-    <div className="settings-card"><div className="customer-panel-head"><div><div className="eyebrow">Transport status</div><h2>{status.data?.smtpConfigured ? "SMTP configured" : "SMTP not configured"}</h2></div><span className={status.data?.smtpConfigured ? "admin-live-chip" : "status-pill warning"}>{status.data?.smtpConfigured ? "Ready" : "Disabled"}</span></div>
+    <div className="portal-page-top"><div><div className="eyebrow">Outbound communication</div><h1>Email sending &amp; status</h1><p>The single composer and sender for customer email. Write rich HTML or plain text, load a saved template, attach files, then send to one customer or to every customer in the database.</p></div></div>
+
+    <div className="settings-card">
+      <div className="customer-panel-head"><div><div className="eyebrow">Transport status</div><h2>{status.data?.smtpConfigured ? "SMTP configured" : "SMTP not configured"}</h2></div><span className={status.data?.smtpConfigured ? "admin-live-chip" : "status-pill warning"}>{status.data?.smtpConfigured ? "Ready" : "Disabled"}</span></div>
       <p className="settings-copy">The mail transport is configured once under Email &amp; SMTP → Email &amp; SMTP Settings. Credentials are stored server-side, encrypted, and are never returned to the browser. No email is sent while the transport is disabled.</p>
       <p className="settings-copy">Daily digest: {status.data?.dailyDigestSchedule ? `${status.data.dailyDigestSchedule.time} · ${status.data.dailyDigestSchedule.timezone}` : "not configured (set EMAIL_DAILY_DIGEST_TIME and EMAIL_DAILY_DIGEST_TIMEZONE on the host)"}.</p>
       <button type="button" className="secondary-button" onClick={() => test.mutate({})} disabled={test.isPending || !status.data?.smtpConfigured}>{test.isPending ? "Queuing…" : "Send test to admin inbox"}</button>
+      <button type="button" className="secondary-button" onClick={() => reports.mutate({ force: true })} disabled={reports.isPending}>{reports.isPending ? "Running reports…" : "Run daily reports now"}</button>
     </div>
-    <div className="settings-card"><div className="eyebrow">Customer message</div><h2>Send one email to one customer</h2>
-      <label>Customer<select value={userId} onChange={e => setUserId(e.target.value ? Number(e.target.value) : "")}><option value="">Choose customer</option>{(customers.data || []).map((customer: any) => <option key={customer.id} value={customer.id}>{customer.name} — {customer.email} {customer.emailVerified ? "(verified)" : "(unverified)"}</option>)}</select></label>
-      {selectedCustomer && <p className="settings-copy">Inbox: {selectedCustomer.emailVerified ? "verified" : "not verified"}. Direct mail is blocked until the customer verifies the inbox.</p>}
-      <label>Subject<input maxLength={160} value={subject} onChange={e => setSubject(e.target.value)} /></label>
-      <label>Message<textarea rows={7} maxLength={8000} value={body} onChange={e => setBody(e.target.value)} /></label>
-      <button className="primary-button" disabled={!selectedCustomer?.emailVerified || !subject.trim() || !body.trim() || send.isPending} onClick={() => selectedCustomer && send.mutate({ userId: selectedCustomer.id, subject, body })}>{send.isPending ? "Queuing…" : "Queue email"}</button>
-      {selectedCustomer?.emailVerified && <button type="button" className="secondary-button" disabled={!status.data?.smtpConfigured || test.isPending} onClick={() => test.mutate({ userId: selectedCustomer.id })}>Send test to selected customer</button>}
+
+    <div className="settings-card">
+      <div className="eyebrow">Compose &amp; send</div>
+      <h2>Message the customer base</h2>
+
+      <div className="email-audience" role="radiogroup" aria-label="Choose who receives this email">
+        <button type="button" role="radio" aria-checked={audience === "one"} className={audience === "one" ? "active" : ""} onClick={() => setAudience("one")}>One customer</button>
+        <button type="button" role="radio" aria-checked={audience === "all"} className={audience === "all" ? "active" : ""} onClick={() => setAudience("all")}>All customers in the database</button>
+      </div>
+
+      {audience === "one" && <label>Customer
+        <select value={userId} onChange={(event) => setUserId(event.target.value ? Number(event.target.value) : "")}>
+          <option value="">Choose customer</option>
+          {(customers.data || []).map((customer: any) => <option key={customer.id} value={customer.id}>{customer.name} — {customer.email}{customer.emailVerified ? "" : " (unverified)"}</option>)}
+        </select>
+      </label>}
+      {audience === "one" && selectedCustomer && !selectedCustomer.emailVerified && <p className="settings-copy">This customer's inbox is not verified yet. Delivery may still succeed, but confirm the address before sending.</p>}
+      {audience === "all" && <p className="settings-copy">Every customer with a usable email address receives one copy. Addresses are delivered privately (BCC) so no customer sees another.</p>}
+
+      <label>Saved template
+        <select value={templateId} onChange={(event) => applyTemplate(event.target.value)}>
+          <option value="">Start from scratch</option>
+          {templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
+        </select>
+        <small>{templates.length ? "Templates are composed and saved under Messaging & Templates → Message Templates." : "No email templates saved yet. Create them under Messaging & Templates → Message Templates."}</small>
+      </label>
+
+      <label>Subject<input maxLength={200} value={subject} onChange={(event) => setSubject(event.target.value)} placeholder="Account update" /></label>
+
+      <div className="email-composer-field">
+        <span className="eyebrow">Message</span>
+        <RichTextComposer value={html} onChange={setHtml} placeholder="Compose an email — headings, lists, links, images, colour and HTML source are all supported." ariaLabel="Email message body" minHeight={280} />
+      </div>
+
+      <label className="attachment-dropzone"><Paperclip size={15} /> Add attachments<input type="file" multiple hidden onChange={(event) => void addFiles(event.target.files)} /></label>
+      {files.length > 0 && <div className="attachment-list">{files.map((file, index) => <div className="attachment-chip" key={`${file.filename}-${index}`}><FileText size={13} />{file.filename}<button type="button" aria-label={`Remove ${file.filename}`} onClick={() => setFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button></div>)}</div>}
+
+      <button className="primary-button wide" onClick={submit} disabled={!canSend}>{send.isPending ? "Sending…" : <><Send size={14} /> Send email</>}</button>
+      {!status.data?.smtpConfigured && <p className="settings-copy">Sending is disabled until the mail transport is configured and enabled under Email &amp; SMTP Settings.</p>}
     </div>
-    <div className="settings-card"><div className="eyebrow">Recipient broadcast</div><h2>Compose to admin recipients</h2>
-      <p className="settings-copy">Messages use the same saved transport as supported system emails. Confirm recipients and content before sending.</p>
-      <div className="recipient-picker">{(recipients.data || []).map((recipient: any) => <label key={recipient.email}><input type="checkbox" checked={selected.includes(recipient.email)} onChange={event => setSelected(current => event.target.checked ? [...current, recipient.email] : current.filter(item => item !== recipient.email))} /><span><strong>{recipient.name || recipient.email}</strong><small>{recipient.email}</small></span></label>)}</div>
-      <label>Subject<input value={broadcastSubject} onChange={event => setBroadcastSubject(event.target.value)} placeholder="Account update" maxLength={200} /></label>
-      <div className="rich-toolbar"><button type="button" onClick={() => document.execCommand("bold")}><b>B</b></button><button type="button" onClick={() => document.execCommand("italic")}><i>I</i></button><button type="button" onClick={() => document.execCommand("insertUnorderedList")}>• List</button><button type="button" onClick={() => { const url = window.prompt("Link URL"); if (url && /^https?:\/\//i.test(url)) document.execCommand("createLink", false, url); }}>Link</button></div>
-      <div ref={editor} className="rich-editor" contentEditable suppressContentEditableWarning data-placeholder="Compose an email to selected recipients…" />
-      <label className="attachment-dropzone"><Paperclip size={15} /> Add attachments<input type="file" multiple hidden onChange={event => addFiles(event.target.files)} /></label>
-      {files.map((file, index) => <div className="attachment-chip" key={`${file.filename}-${index}`}>{file.filename}<button type="button" onClick={() => setFiles(current => current.filter((_, itemIndex) => itemIndex !== index))}>×</button></div>)}
-      <button className="primary-button wide" onClick={submitBroadcast} disabled={compose.isPending || !status.data?.smtpConfigured}><Send size={14} />{compose.isPending ? "Sending…" : "Send email"}</button>
-      <button className="secondary-button wide" onClick={() => reports.mutate({ force: true })} disabled={reports.isPending}>{reports.isPending ? "Running reports…" : "Run daily reports now"}</button>
-    </div>
-    {message && <div role="status" className="test-notice">{message}</div>}
+
+    {message && <div role={messageIsError ? "alert" : "status"} className={messageIsError ? "communication-alert" : "test-notice"}>{messageIsError ? <AlertCircle size={15} /> : <Check size={15} />}<span>{message}</span></div>}
   </div>;
 }

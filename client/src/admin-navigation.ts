@@ -27,6 +27,7 @@ import {
   Library,
   Mail,
   Map as MapIcon,
+  MessageCircle,
   MessageSquare,
   Music,
   Newspaper,
@@ -261,10 +262,17 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
   ]},
   { id: "email-smtp", label: "Email & SMTP", detail: "One server-side mail transport: configuration in one menu, message sending in the other", items: [
     { id: "smtp-transport", target: "smtpCenter", label: "Email & SMTP Settings", detail: "Configure and securely store the mail transport only (local sendmail, local relay, SendGrid, Amazon SES or any SMTP host) with sender identity and a test send — composing lives in Email Sending & Status", icon: Mail },
-    { id: "email-activity-queue", target: "emailCenter", label: "Email Sending & Status", detail: "The single composer and sender: transport readiness, one-to-one email to a verified customer and a rich broadcast to admin recipients", icon: Mail, children: [
+    { id: "email-activity-queue", target: "emailCenter", label: "Email Sending & Status", detail: "The single composer and sender for customer email: transport readiness, one customer or every customer, saved templates and attachments", icon: Mail, children: [
       { label: "Transport readiness", detail: "Whether the shared mail transport is configured, plus the daily digest schedule" },
-      { label: "Customer message", detail: "Send one email to one verified customer" },
-      { label: "Recipient broadcast", detail: "Compose a rich message with attachments to selected admin recipients" },
+      { label: "Compose & send", detail: "Write rich HTML or plain text with attachments, then send to one customer or all customers" },
+      { label: "Saved templates", detail: "Load a reusable template saved under Messaging & Templates → Message Templates" },
+    ]},
+  ]},
+  { id: "whatsapp", label: "WhatsApp", detail: "Configure the WhatsApp Business Cloud API and send WhatsApp messages", items: [
+    { id: "whatsapp-sending", target: "whatsappCenter", label: "WhatsApp", detail: "Configure the WhatsApp Business Cloud API and the customer contact link, then send WhatsApp messages to one customer or all customers using saved templates", icon: MessageCircle, children: [
+      { label: "API configuration", detail: "Phone-number ID, Graph API version, encrypted access token and default country code" },
+      { label: "Customer contact link", detail: "The WhatsApp number customers start a support conversation from" },
+      { label: "Compose & send", detail: "Load a saved template, choose one customer or all customers, and send plain-text WhatsApp" },
     ]},
   ]},
   { id: "support-tickets", label: "Support Tickets", detail: "The canonical customer support queue", items: [
@@ -273,8 +281,11 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
   { id: "notifications", label: "Notifications & Announcements", detail: "Publish customer updates and review operational alerts", items: [
     { id: "customer-notifications", target: "notificationCenter", label: "Announcements & Notifications", detail: "Publish audience-targeted customer updates and review delivery, categories and alerts", icon: Bell },
   ]},
-  { id: "messaging", label: "Messaging & Templates", detail: "Outside-channel contact and reusable customer message copy", items: [
-    { id: "communication-settings", target: "communicationSettings", label: "Message Templates & WhatsApp", detail: "Configure the WhatsApp support number, customer message copy and planned wallet-provider details", icon: MessageSquare },
+  { id: "messaging", label: "Messaging & Templates", detail: "Compose and save reusable message templates for email and WhatsApp", items: [
+    { id: "communication-settings", target: "communicationSettings", label: "Message Templates", detail: "Compose and save reusable templates in a rich editor, then load them in Email sending and the WhatsApp sender", icon: MessageSquare, children: [
+      { label: "Saved templates", detail: "Reusable templates with a name, channel and rich message body" },
+      { label: "Support templates", detail: "The customer-facing support message copy" },
+    ]},
   ]},
   { id: "signup-onboarding", label: "Signup & Onboarding", detail: "Customer sign-up rules, gates and jurisdiction coverage", items: [
     { id: "signup-onboarding", target: "signup", label: "Signup & Onboarding", detail: "Signup rules, gates and jurisdiction matrix", icon: Globe2 },
@@ -365,6 +376,7 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
 export const adminSecondaryNavigationGroupIds = [
   "verification-risk",
   "email-smtp",
+  "whatsapp",
   "support-tickets",
   "notifications",
   "messaging",
