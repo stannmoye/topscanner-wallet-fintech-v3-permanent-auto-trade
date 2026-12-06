@@ -191,7 +191,7 @@ function EducationSection() {
     { q: "Why is net worth shown as a note, not a number?", a: <p>No free public register publishes a private company's net worth, enterprise value or shareholder equity. Rather than invent a figure, each record explains the gap. The desk administrator can request audited accounts and enter a verified capital requirement once one exists.</p> },
     { q: "What does the countdown mean?", a: <p>A countdown is only ever built from a real dated event — a declared bankruptcy date, a formal closure date, a filing date, or a court date the administrator has entered. Because most registers publish events in the past, the counter usually shows the <strong>age</strong> of the event. When an administrator enters a future date, the card shows a live <strong>countdown</strong> instead. It is a factual clock, not a prediction.</p> },
     { q: "Which wallet pays for a purchase?", a: <p>You choose. Pay from your USD settlement wallet, from any single wallet you hold, or from <strong>every wallet combined</strong> — the desk converts each wallet at the prevailing live exchange rate and shows you the exact per-wallet debits before you confirm. Nothing is ever charged from an unexpected wallet.</p> },
-    { q: "What happens when I purchase?", a: <p>Buying debits your chosen wallet(s) through the platform's internal ledger, locks the amount, and records a durable position linked to the company. No external transfer happens here; the desk administrator contacts you to progress due diligence and the legal agreement.</p> },
+    { q: "What happens when I purchase?", a: <p>Buying debits your chosen wallet(s) from your trading account, locks the amount, and records a durable position linked to the company. No external transfer happens here; the desk administrator contacts you to progress due diligence and the legal agreement.</p> },
   ];
   return <section className="cd-education" aria-label="Cooperate Dept education">
     <div><span className="eyebrow">Understand before you buy</span><h2>Distressed & acquisition targets, explained</h2><p>What the desk shows, where the numbers come from, and what a purchase does.</p></div>
@@ -248,7 +248,7 @@ export function CustomerCooperateDept({ push }: { push: (message: string) => voi
       void utils.customer.cooperateDept.market.invalidate();
       void utils.customer.balances.invalidate();
       void utils.customer.cooperateDept.market.refetch();
-      push(`+ Purchase recorded · ${result.companyName} bought through the wallet ledger`);
+      push(`+ Purchase recorded · ${result.companyName} bought from your trading account`);
     },
     onError: (error: { message: string }) => setMessage(error.message),
   });
@@ -640,7 +640,7 @@ export function CustomerCooperateDept({ push }: { push: (message: string) => voi
 
     <div id="cd-education"><EducationSection /></div>
 
-    <div className="cd-disclaimer"><ShieldCheck size={15}/><span>Company records are compiled from free public registers (Brønnøysund Register Centre, recherche-entreprises.api.gouv.fr, SEC EDGAR, GLEIF, Companies House and CourtListener) plus administrator-published entries, enriched with Wikidata, World Bank and Eurostat context. Distress signals and countdowns are derived only from real dated events and are not predictions. No free source publishes a private company's net worth — request audited accounts before buying. Purchases are recorded as internal-ledger positions; no external transfer occurs on this desk.</span></div>
+    <div className="cd-disclaimer"><ShieldCheck size={15}/><span>Company records are compiled from free public registers (Brønnøysund Register Centre, recherche-entreprises.api.gouv.fr, SEC EDGAR, GLEIF, Companies House and CourtListener) plus administrator-published entries, enriched with Wikidata, World Bank and Eurostat context. Distress signals and countdowns are derived only from real dated events and are not predictions. No free source publishes a private company's net worth — request audited accounts before buying. Purchases are recorded as trading-account positions; no external transfer occurs on this desk.</span></div>
 
     {compareOpen && compareCompanies.length > 0 && <div className="modal-backdrop" onMouseDown={() => setCompareOpen(false)}>
       <div className="op-modal cd-compare-modal" onMouseDown={(e) => e.stopPropagation()}>
@@ -759,7 +759,7 @@ export function CustomerCooperateDept({ push }: { push: (message: string) => voi
         </div>
 
         {message && <div className="auth-error"><CircleHelp size={14}/>{message}</div>}
-        <div className="modal-footnote"><ShieldCheck size={14}/> Confirming debits your chosen wallet(s) through the existing ledger, locks the amount and creates a durable position linked to the company. Duplicate requests are idempotent. The desk administrator will contact you to progress due diligence.</div>
+        <div className="modal-footnote"><ShieldCheck size={14}/> Confirming debits your chosen wallet(s) from your trading account, locks the amount and creates a durable position linked to the company. Duplicate requests are idempotent. The desk administrator will contact you to progress due diligence.</div>
         <div className="modal-actions"><button className="secondary-button" onClick={() => setSelected(null)}>Cancel</button><button className="primary-button" disabled={purchase.isPending || quoteLoading || (quote ? !quote.sufficient : false)} onClick={submitPurchase}>{purchase.isPending ? "Recording purchase…" : "Confirm purchase"} <Check size={14}/></button></div>
       </div>
     </div>}

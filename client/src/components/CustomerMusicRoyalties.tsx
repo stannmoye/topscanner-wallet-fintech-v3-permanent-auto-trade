@@ -946,7 +946,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
     <div id="mr-education" className="mr-notice mr-education">
       <ShieldCheck size={16}/>
       <div>
-        <strong>How the Music Royalties desk works.</strong> This desk is music-only across {MUSIC_INVESTMENT_TYPES.length} investment types — {MUSIC_TYPE_GROUPS.map((group) => `${group.label} (${group.types.map((value) => musicTypeLabel(value)).join(", ")})`).join("; ")}. IP royalties, NFTs, agro investment, green energy and carbon credits have their own menus and are excluded here. You can invest in upcoming shows and concerts; an administrator publishes any new music opportunity by selecting its type, and every displayed figure is administrator-supplied and cited. The discovery layer (the keyless iTunes search index) publishes titles and artists but never deal economics; every listed opportunity — including a cited catalogue reference — can be invested in, and an administrator-published dossier adds the sourced funding target and settlement multiple. Your commitment settles in {settlement}, is drawn from any wallet you hold or from all wallets combined at the live rate, the wallet is debited on submit, and the principal is held against the opportunity. Recorded distributions are credited pro-rata to your wallet as internal-ledger entries; at settlement the principal is released against the administrator-configured multiple, or written off. Nothing here is a prediction, and no external transfer occurs on this desk.
+        <strong>How the Music Royalties desk works.</strong> This desk is music-only across {MUSIC_INVESTMENT_TYPES.length} investment types — {MUSIC_TYPE_GROUPS.map((group) => `${group.label} (${group.types.map((value) => musicTypeLabel(value)).join(", ")})`).join("; ")}. IP royalties, NFTs, agro investment, green energy and carbon credits have their own menus and are excluded here. You can invest in upcoming shows and concerts; an administrator publishes any new music opportunity by selecting its type, and every displayed figure is administrator-supplied and cited. The discovery layer (the keyless iTunes search index) publishes titles and artists but never deal economics; every listed opportunity — including a cited catalogue reference — can be invested in, and an administrator-published dossier adds the sourced funding target and settlement multiple. Your commitment settles in {settlement}, is drawn from any wallet you hold or from all wallets combined at the live rate, the wallet is debited on submit, and the principal is held against the opportunity. Recorded distributions are credited pro-rata to your wallet as balance changes; at settlement the principal is released against the administrator-configured multiple, or written off. Nothing here is a prediction, and no external transfer occurs on this desk.
       </div>
     </div>
 
@@ -959,7 +959,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
         <div className="mr-modal-body">
           <div className="mr-card-title">{target.name}</div>
           <div className="mr-card-meta">
-            <span>Funded through the wallet ledger</span>
+            <span>Funded from your trading account</span>
             <span>Expected {fmtMultiple(target.expectedMultipleBps)}</span>
             {target.economics && <span className="mr-profit">+{fmtPercent(target.economics.profitBps)} profit</span>}
           </div>
@@ -980,7 +980,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
               <div className="mr-econ-item"><span>Profit realised</span><b>{formatDate(target.economics.maturityDate)}</b></div>
               <div className="mr-econ-item"><span>Payout</span><b className={target.economics.settlementDelayDays !== null ? "mr-delay" : "mr-ok"}>{target.economics.settlementDelayDays !== null ? `up to +${target.economics.settlementDelayDays}d delay` : "On schedule"}</b></div>
             </div>
-            <p className="mr-econ-note">Displayed in {target.economics.currency} for reference; your commitment settles in {settlement} through the wallet ledger at the live rate.</p>
+            <p className="mr-econ-note">Displayed in {target.economics.currency} for reference; your commitment settles in {settlement} from your trading account at the live rate.</p>
           </div>}
 
           <div className="mr-field">
@@ -1042,7 +1042,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
             </div>}
           </div>
 
-          <div className="mr-notice"><ShieldCheck size={15}/><div>Confirming debits your chosen wallet(s) through the existing internal ledger, holds the principal and creates a durable position. Duplicate requests are idempotent. Recorded distributions are credited pro-rata as they are published; at settlement the principal is released against the administrator-configured multiple, or written off. No external transfer occurs on this desk.</div></div>
+          <div className="mr-notice"><ShieldCheck size={15}/><div>Confirming debits your chosen wallet(s) from your trading account, holds the principal and creates a durable position. Duplicate requests are idempotent. Recorded distributions are credited pro-rata as they are published; at settlement the principal is released against the administrator-configured multiple, or written off. No external transfer occurs on this desk.</div></div>
           {message && <div className="mr-notice is-error" role="alert"><AlertTriangle size={15}/><div>{message}</div></div>}
         </div>
         <div className="mr-modal-foot">

@@ -375,13 +375,13 @@ export function CustomerMining({ push }: { push: (message: string) => void }) {
           <div className="cm-analytics-heading">
             <span className="cm-eyebrow"><BarChart3 size={13}/> MINING ANALYTICS</span>
             <h2>Performance &amp; forecast</h2>
-            <p>Simulated package-estimate performance derived from your CKI ledger. Values are configured estimates, not pool-verified output or a guaranteed return.</p>
+            <p>Package-estimate performance derived from your CKI balance. Values are configured estimates, not pool-verified output or a guaranteed return.</p>
           </div>
           <span className="cm-analytics-pill"><TrendingUp size={13}/>{active.length?`${active.length} active package${active.length>1?"s":""}`:"No active package"}</span>
         </div>
         <div className="cm-analytics-kpis">
           <div className="cm-analytics-kpi kpi-today"><span className="cm-analytics-kpi-icon"><Zap size={15}/></span><small>MINED TODAY</small><strong>{fmt(data?.todayTokens,6)} <em>{tokenSymbol||"CKI"}</em></strong><span className="cm-analytics-kpi-note">Since 00:00 UTC</span></div>
-          <div className="cm-analytics-kpi kpi-week"><span className="cm-analytics-kpi-icon"><BarChart3 size={15}/></span><small>MINED · 7 DAYS</small><strong>{fmt(mined7d,6)} <em>{tokenSymbol||"CKI"}</em></strong><span className="cm-analytics-kpi-note">Posted ledger rewards</span></div>
+          <div className="cm-analytics-kpi kpi-week"><span className="cm-analytics-kpi-icon"><BarChart3 size={15}/></span><small>MINED · 7 DAYS</small><strong>{fmt(mined7d,6)} <em>{tokenSymbol||"CKI"}</em></strong><span className="cm-analytics-kpi-note">Posted mining rewards</span></div>
           <div className="cm-analytics-kpi kpi-daily"><span className="cm-analytics-kpi-icon"><Activity size={15}/></span><small>PROJECTED DAILY</small><strong>{projectedDailyTotal>0?fmt(projectedDailyTotal,6):"—"} <em>{tokenSymbol||"CKI"}</em></strong><span className="cm-analytics-kpi-note">{projectedDailyTotal>0?`≈ $${fmt(projectedDailyTotal*usdPerTokenValue,2)} / day`:"Configure a package rate"}</span></div>
           <div className="cm-analytics-kpi kpi-forecast"><span className="cm-analytics-kpi-icon"><Target size={15}/></span><small>REMAINING FORECAST</small><strong>{fmt(projectedRemainingTotal,4)} <em>{tokenSymbol||"CKI"}</em></strong><span className="cm-analytics-kpi-note">{projectedRemainingTotal>0?`≈ $${fmt(projectedRemainingUsd,2)} to end of active terms`:"No active term"}</span></div>
         </div>
@@ -403,7 +403,7 @@ export function CustomerMining({ push }: { push: (message: string) => void }) {
       </section>
 
       <section className="cm-wallet-hash-grid" aria-label="Mining wallet and hash rate">
-        <article className="cm-glass cm-wallet-card"><div className="cm-wallet-total"><div className="cm-card-title"><span className="cm-icon-cyan"><WalletCards size={19}/></span><b>{tokenSymbol} WALLET BALANCE</b></div><div className="cm-wallet-value"><span className="cm-wallet-coin"><CoinMark iconUrl={tokenIconUrl}/></span><div><small>Total {tokenSymbol}</small><strong>{fmt(data?.balances?.CKI ?? data?.tokenBalance,6)} <small>{tokenSymbol}</small></strong><span className="cm-positive">Historical Mining ledger total</span></div></div></div><div className="cm-wallet-currencies"><div className="cm-currency-list">{TARGET_ASSETS.map(asset=><button type="button" key={asset} className={`cm-currency ${swapTarget===asset?"selected":""}`} onClick={()=>selectSwapTarget(asset)} aria-pressed={swapTarget===asset}><i className={`currency-${asset.toLowerCase()}`}>{currencyIcons[asset]}</i><small>{asset}</small></button>)}</div><small className="cm-swap-note">Selected main-wallet balance: {fmt(mainWalletAvailable(swapTarget),mainWalletScale(swapTarget))} {swapTarget||"—"}</small><button type="button" className="cm-glow-button cm-swap-all" disabled={!canSwapAll || swapQuoteMutation.isPending || swapMutation.isPending} onClick={startFullBalanceSwap}><ArrowDownUp size={15}/>{swapMutation.isPending?"Posting conversion…":`Swap All to ${swapTarget}`}</button>{!canSwapAll&&<small className="cm-swap-note">A positive available CKI balance and a selected main-wallet currency are required.</small>}</div></article>
+        <article className="cm-glass cm-wallet-card"><div className="cm-wallet-total"><div className="cm-card-title"><span className="cm-icon-cyan"><WalletCards size={19}/></span><b>{tokenSymbol} WALLET BALANCE</b></div><div className="cm-wallet-value"><span className="cm-wallet-coin"><CoinMark iconUrl={tokenIconUrl}/></span><div><small>Total {tokenSymbol}</small><strong>{fmt(data?.balances?.CKI ?? data?.tokenBalance,6)} <small>{tokenSymbol}</small></strong><span className="cm-positive">Historical Mining activity total</span></div></div></div><div className="cm-wallet-currencies"><div className="cm-currency-list">{TARGET_ASSETS.map(asset=><button type="button" key={asset} className={`cm-currency ${swapTarget===asset?"selected":""}`} onClick={()=>selectSwapTarget(asset)} aria-pressed={swapTarget===asset}><i className={`currency-${asset.toLowerCase()}`}>{currencyIcons[asset]}</i><small>{asset}</small></button>)}</div><small className="cm-swap-note">Selected main-wallet balance: {fmt(mainWalletAvailable(swapTarget),mainWalletScale(swapTarget))} {swapTarget||"—"}</small><button type="button" className="cm-glow-button cm-swap-all" disabled={!canSwapAll || swapQuoteMutation.isPending || swapMutation.isPending} onClick={startFullBalanceSwap}><ArrowDownUp size={15}/>{swapMutation.isPending?"Posting conversion…":`Swap All to ${swapTarget}`}</button>{!canSwapAll&&<small className="cm-swap-note">A positive available CKI balance and a selected main-wallet currency are required.</small>}</div></article>
         <article className="cm-glass cm-hash-card"><div className="cm-card-title"><span className="cm-icon-cyan"><Zap size={19}/></span><b>CURRENT HASH RATE</b></div><div className="cm-hash-content"><div><strong>{fmt(data?.activeThs,3)} <small>TH/s</small></strong><span className="cm-positive">Base {fmt(data?.baseThs,3)} · Boost {fmt(data?.boostThs,3)} TH/s</span></div><div className="cm-hash-details"><small>Total Power</small><b>{fmt(data?.activeThs,3)} TH/s</b><small>Package</small><b>{activePackageNames}</b></div><svg className="cm-sparkline" viewBox="0 0 170 70" preserveAspectRatio="none" aria-label="Illustrative hash rate trace"><defs><linearGradient id="cm-hash-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#10d9ff" stopOpacity=".35"/><stop offset="1" stopColor="#10d9ff" stopOpacity="0"/></linearGradient></defs><path d="M0 54 C12 47 12 24 25 32 S42 54 52 39 S66 11 78 28 S94 49 105 35 S124 52 135 25 S153 32 170 5 L170 70 L0 70Z" fill="url(#cm-hash-fill)"/><path d="M0 54 C12 47 12 24 25 32 S42 54 52 39 S66 11 78 28 S94 49 105 35 S124 52 135 25 S153 32 170 5" fill="none" stroke="#18dfff" strokeWidth="2"/></svg></div></article>
       </section>
 
@@ -438,20 +438,20 @@ export function CustomerMining({ push }: { push: (message: string) => void }) {
         </div>
       </section>
 
-      <section className="cm-bottom-strip" aria-label="Mining platform features"><div><Cpu/><span><b>PACKAGE HASHPOWER</b><small>Active purchased capacity</small></span></div><div><Activity/><span><b>LIVE ACCOUNT DATA</b><small>Refreshes every few seconds</small></span></div><div><ArrowDownUp/><span><b>INTERNAL SWAPS</b><small>Quote and ledger guarded</small></span></div><div><Zap/><span><b>HASH POWER BOOST</b><small>{boost?.activeBoost?"Active now":"2-minute boost · 4-hour customer cooldown"}</small></span></div><div><ShieldCheck/><span><b>ACCOUNT SECURITY</b><small>Customer session protected</small></span></div></section>
+      <section className="cm-bottom-strip" aria-label="Mining platform features"><div><Cpu/><span><b>PACKAGE HASHPOWER</b><small>Active purchased capacity</small></span></div><div><Activity/><span><b>LIVE ACCOUNT DATA</b><small>Refreshes every few seconds</small></span></div><div><ArrowDownUp/><span><b>INTERNAL SWAPS</b><small>Quote and trading account guarded</small></span></div><div><Zap/><span><b>HASH POWER BOOST</b><small>{boost?.activeBoost?"Active now":"2-minute boost · 4-hour customer cooldown"}</small></span></div><div><ShieldCheck/><span><b>ACCOUNT SECURITY</b><small>Customer session protected</small></span></div></section>
 
       <details className="cm-advanced-conversion"><summary><span><Sparkles size={16}/><b>Automatic conversion preferences</b><small>Future rewards only · Version {data?.conversionPreference?.version||0}</small></span><ChevronDown size={16}/></summary><p>Optional background conversion for eligible future reward intervals. A failed or stale quote leaves CKI in your wallet. This preference does not convert your existing balance.</p><div className="cm-auto-controls"><label className="cm-checkbox"><input type="checkbox" checked={prefEnabled} onChange={e=>setPrefEnabled(e.target.checked)}/><span>Automatically convert eligible future rewards</span></label><label>Destination<select value={prefTarget} onChange={e=>setPrefTarget(e.target.value)}>{TARGET_ASSETS.map(asset=><option key={asset}>{asset}</option>)}</select></label><label>Minimum {tokenSymbol}<input value={prefThreshold} onChange={e=>setPrefThreshold(e.target.value)} inputMode="decimal"/></label><button type="button" className="cm-secondary-button" disabled={preferenceMutation.isPending} onClick={()=>preferenceMutation.mutate({enabled:prefEnabled,targetDenomination:prefTarget,minimumThreshold:prefThreshold})}>{preferenceMutation.isPending?"Saving…":"Save preference"}</button></div><div className="cm-queue-note"><Clock3 size={14}/> Pending conversion jobs: <strong>{data?.pendingConversionJobs||0}</strong></div></details>
 
       <section className="cm-glass cm-history">
         <div className="cm-history-heading">
           <div>
-            <span className="cm-eyebrow">MINING ACCOUNT LEDGER</span>
+            <span className="cm-eyebrow">MINING ACCOUNT ACTIVITY</span>
             <h2>Mining activity</h2>
             <small className="cm-history-count">Latest 30 entries · 5 per page</small>
           </div>
           <button className="cm-refresh-button" type="button" onClick={() => history.refetch()} aria-label="Refresh activity"><RefreshCw size={15}/></button>
         </div>
-        {history.isLoading ? <div className="cm-empty">Loading ledger history…</div> : history.isError ? <div className="cm-empty">Activity could not be loaded. Use Refresh activity to retry.</div> : !recent.length ? <div className="cm-empty">No Mining transactions have been recorded yet.</div> : <>
+        {history.isLoading ? <div className="cm-empty">Loading activity history…</div> : history.isError ? <div className="cm-empty">Activity could not be loaded. Use Refresh activity to retry.</div> : !recent.length ? <div className="cm-empty">No Mining transactions have been recorded yet.</div> : <>
           <div className="cm-table-wrap">
             <table className="cm-table">
               <thead><tr><th>Event</th><th>Reference</th><th>Status</th><th>When</th></tr></thead>
@@ -474,7 +474,7 @@ export function CustomerMining({ push }: { push: (message: string) => void }) {
         </>}
       </section>
 
-      <footer className="cm-disclaimer"><ShieldCheck size={15}/><span>Configured package rewards are internal estimates, prorated by eligible contract time and recorded in the CKI ledger. They are not verified pool output, withdrawable funds, or a cash payout. CKI swaps credit the selected main wallet; no external transfer is initiated here.</span><b>Economics v{data?.economicsVersion||"—"}</b></footer>
+      <footer className="cm-disclaimer"><ShieldCheck size={15}/><span>Configured package rewards are live estimates, prorated by eligible contract time and recorded in your CKI balance. They are not verified pool output, withdrawable funds, or a cash payout. CKI swaps credit the selected main wallet; no external transfer is initiated here.</span><b>Economics v{data?.economicsVersion||"—"}</b></footer>
     </main>
 
     {compareIds.length>0 && <div className="cm-compare-bar" role="region" aria-label="Package comparison selection">
@@ -559,7 +559,7 @@ export function CustomerMining({ push }: { push: (message: string) => void }) {
             </tbody>
           </table>
         </div>
-        <footer className="cm-compare-foot"><small>Values are admin-configured package terms and simulated projections, not guaranteed returns. Inactive or paused packages cannot be purchased.</small></footer>
+        <footer className="cm-compare-foot"><small>Values are admin-configured package terms and live projections, not guaranteed returns. Inactive or paused packages cannot be purchased.</small></footer>
       </div>
     </div>}
 

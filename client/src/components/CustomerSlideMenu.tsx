@@ -220,7 +220,7 @@ export function CustomerSlideMenu({ section, onNavigate }: CustomerSlideMenuProp
           {!recordSearchLoading && !recordSearchFailed && !recordMatches.length && <div className="customer-resource-empty" role="status" aria-live="polite">No matching account records found.</div>}
         </section>}
       </nav>
-      <div className="admin-slide-footer"><div className="quick-actions-status"><span><span className="quick-actions-status-dot" /> Customer workspace</span><strong>Connected</strong><small>Database-backed customer portal</small></div><div className="admin-slide-footer-note">Open a destination to switch customer pages. Items marked Planned are not live offerings.</div></div>
+      <div className="admin-slide-footer"><div className="quick-actions-status"><span><span className="quick-actions-status-dot" /> Customer workspace</span><strong>Connected</strong><small>Live exchange-settled customer portal</small></div><div className="admin-slide-footer-note">Open a destination to switch customer pages. Items marked Planned are not live offerings.</div></div>
     </aside>
       </div>,
       document.body

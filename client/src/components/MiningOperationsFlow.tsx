@@ -17,7 +17,7 @@ const FLOW_STEPS = [
   { label: "Allocating", detail: "Customer contract entitlement", Icon: Share2 },
   { label: "Sequencing", detail: "Package TH/s × eligible time", Icon: ListOrdered },
   { label: "Hashing", detail: "Recorded third-party settlement", Icon: Hash },
-  { label: "Validating", detail: "Posted database credit", Icon: ShieldCheck },
+  { label: "Validating", detail: "Posted trading credit", Icon: ShieldCheck },
   { label: "Broadcasting", detail: "Customer-selected asset", Icon: Radio },
   { label: "Confirming", detail: "Final wallet confirmation", Icon: CheckCircle2 },
 ];
@@ -110,7 +110,7 @@ export function MiningOperationsFlow({
   return <section className={`cm-flow-panel arb-page ${receiptPulse ? "has-live-receipt" : ""}`} aria-label="Mining package and settlement status">
     <header className="cm-flow-header">
       <div className="cm-flow-heading">
-        <span className="cm-flow-kicker"><span className="cm-flow-live-led"/> MINING OPERATIONS · DATABASE STATUS</span>
+        <span className="cm-flow-kicker"><span className="cm-flow-live-led"/> MINING OPERATIONS · LIVE STATUS</span>
         <h2>Package power to customer wallet</h2>
         <p>Hash power follows the customer's active package. CKI credits must come from a persisted farm settlement; this display does not fabricate hardware telemetry or earnings.</p>
       </div>
@@ -119,7 +119,7 @@ export function MiningOperationsFlow({
       </div>
     </header>
 
-    <div className="cm-flow-sensors" aria-label="Database-backed Mining account state">
+    <div className="cm-flow-sensors" aria-label="Server-authoritative Mining account state">
       <div className="cm-flow-sensor">
         <span className="cm-flow-package-icon"><Cpu size={18}/></span>
         <div><small>PURCHASED PACKAGE</small><strong>{activePackageName || "No active package"}</strong><span>Customer contract record</span></div>
@@ -130,7 +130,7 @@ export function MiningOperationsFlow({
       </div>
       <div className="cm-flow-sensor">
         <span className="cm-flow-package-icon"><WalletCards size={18}/></span>
-        <div><small>CKI WALLET BALANCE</small><strong>{fmt(walletCki)} <em>CKI</em></strong><span>Database balance · no projected credits</span></div>
+        <div><small>CKI WALLET BALANCE</small><strong>{fmt(walletCki)} <em>CKI</em></strong><span>Live balance · no projected credits</span></div>
       </div>
     </div>
 
@@ -148,8 +148,8 @@ export function MiningOperationsFlow({
     </div>
 
     <footer className="cm-flow-footer">
-        <span><b>Mining activity stored today</b> {engineActivityIntervals} intervals · {fmt(engineActivitySeconds, 3)} eligible seconds · <b>Latest database reward</b> {latestRewardReference ? <code>{latestRewardReference}</code> : "No reward receipt has been posted"}{latestRewardCreatedAt ? ` · ${new Date(latestRewardCreatedAt).toLocaleString()}` : ""}</span>
-      <span className="cm-flow-projector-note">CKI wallet: {fmt(walletCki)} CKI · ledger-backed balance, not a projection</span>
+        <span><b>Mining activity stored today</b> {engineActivityIntervals} intervals · {fmt(engineActivitySeconds, 3)} eligible seconds · <b>Latest settlement reward</b> {latestRewardReference ? <code>{latestRewardReference}</code> : "No reward receipt has been posted"}{latestRewardCreatedAt ? ` · ${new Date(latestRewardCreatedAt).toLocaleString()}` : ""}</span>
+      <span className="cm-flow-projector-note">CKI wallet: {fmt(walletCki)} CKI · trading account balance, not a projection</span>
     </footer>
   </section>;
 }

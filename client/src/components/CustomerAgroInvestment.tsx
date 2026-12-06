@@ -770,7 +770,7 @@ export function CustomerAgroInvestment({ push }: { push: (message: string) => vo
     <div id="ag-education" className="ag-notice ag-education">
       <ShieldCheck size={16}/>
       <div>
-        <strong>How the Agro Investment desk works.</strong> This desk is agriculture-only across {AGRO_INVESTMENT_TYPES.length} investment types — {AGRO_TYPE_GROUPS.map((group) => `${group.label} (${group.types.map((value) => agroTypeLabel(value)).join(", ")})`).join("; ")}. IP royalties, NFTs, music royalties, green energy and carbon credits have their own menus and are excluded here. You can invest in crop and production opportunities; an administrator publishes any new agriculture opportunity by selecting its type, and every displayed figure is administrator-supplied and cited. The discovery layer (the keyless World Bank Open Data feed) publishes agriculture context but never deal economics; every listed opportunity — including a cited reference — can be invested in, and an administrator-published dossier adds the sourced funding target and settlement multiple. Your commitment settles in {settlement}, is drawn from any wallet you hold or from all wallets combined at the live rate, the wallet is debited on submit, and the principal is held against the opportunity. Recorded distributions are credited pro-rata to your wallet as internal-ledger entries; at settlement the principal is released against the administrator-configured multiple, or written off. Nothing here is a prediction, and no external transfer occurs on this desk.
+        <strong>How the Agro Investment desk works.</strong> This desk is agriculture-only across {AGRO_INVESTMENT_TYPES.length} investment types — {AGRO_TYPE_GROUPS.map((group) => `${group.label} (${group.types.map((value) => agroTypeLabel(value)).join(", ")})`).join("; ")}. IP royalties, NFTs, music royalties, green energy and carbon credits have their own menus and are excluded here. You can invest in crop and production opportunities; an administrator publishes any new agriculture opportunity by selecting its type, and every displayed figure is administrator-supplied and cited. The discovery layer (the keyless World Bank Open Data feed) publishes agriculture context but never deal economics; every listed opportunity — including a cited reference — can be invested in, and an administrator-published dossier adds the sourced funding target and settlement multiple. Your commitment settles in {settlement}, is drawn from any wallet you hold or from all wallets combined at the live rate, the wallet is debited on submit, and the principal is held against the opportunity. Recorded distributions are credited pro-rata to your wallet as balance changes; at settlement the principal is released against the administrator-configured multiple, or written off. Nothing here is a prediction, and no external transfer occurs on this desk.
       </div>
     </div>
 
@@ -783,7 +783,7 @@ export function CustomerAgroInvestment({ push }: { push: (message: string) => vo
         <div className="ag-modal-body">
           <div className="ag-card-title">{target.name}</div>
           <div className="ag-card-meta">
-            <span>Funded through the wallet ledger</span>
+            <span>Funded from your trading account</span>
             <span>Expected {fmtMultiple(target.expectedMultipleBps)}</span>
             {target.economics && <span className="ag-profit">+{fmtPercent(target.economics.profitBps)} profit</span>}
           </div>
@@ -804,7 +804,7 @@ export function CustomerAgroInvestment({ push }: { push: (message: string) => vo
               <div className="ag-econ-item"><span>Profit realised</span><b>{formatDate(target.economics.maturityDate)}</b></div>
               <div className="ag-econ-item"><span>Payout</span><b className={target.economics.settlementDelayDays !== null ? "ag-delay" : "ag-ok"}>{target.economics.settlementDelayDays !== null ? `up to +${target.economics.settlementDelayDays}d delay` : "On schedule"}</b></div>
             </div>
-            <p className="ag-econ-note">Displayed in {target.economics.currency} for reference; your commitment settles in {settlement} through the wallet ledger at the live rate.</p>
+            <p className="ag-econ-note">Displayed in {target.economics.currency} for reference; your commitment settles in {settlement} from your trading account at the live rate.</p>
           </div>}
 
           <div className="ag-field">
@@ -842,7 +842,7 @@ export function CustomerAgroInvestment({ push }: { push: (message: string) => vo
             </div>}
           </div>
 
-          <div className="ag-notice"><ShieldCheck size={15}/><div>Confirming debits your chosen wallet(s) through the existing internal ledger, holds the principal and creates a durable position. Duplicate requests are idempotent. Recorded distributions are credited pro-rata as they are published; at settlement the principal is released against the administrator-configured multiple, or written off. No external transfer occurs on this desk.</div></div>
+          <div className="ag-notice"><ShieldCheck size={15}/><div>Confirming debits your chosen wallet(s) from your trading account, holds the principal and creates a durable position. Duplicate requests are idempotent. Recorded distributions are credited pro-rata as they are published; at settlement the principal is released against the administrator-configured multiple, or written off. No external transfer occurs on this desk.</div></div>
           {message && <div className="ag-notice is-error" role="alert"><AlertTriangle size={15}/><div>{message}</div></div>}
         </div>
         <div className="ag-modal-foot">

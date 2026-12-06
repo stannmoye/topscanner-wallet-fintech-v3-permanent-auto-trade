@@ -228,7 +228,7 @@ function EducationSection() {
     {
       id: "use",
       q: "How do I purchase on this desk?",
-      a: <><p>Choose any instrument, open it, enter the amount you want to invest (at least the published minimum), choose how to pay, review the interest to earn and the value at maturity, then confirm. You can pay from any single wallet you hold, or from all of your wallets combined — non-USD funds are converted at the live exchange rate at the moment of purchase. The purchase debits the wallet(s) you chose through the platform’s internal ledger, settles in USD, locks the principal, and records a durable position with the published rate, source and observation date captured at the moment of purchase.</p></>,
+      a: <><p>Choose any instrument, open it, enter the amount you want to invest (at least the published minimum), choose how to pay, review the interest to earn and the value at maturity, then confirm. You can pay from any single wallet you hold, or from all of your wallets combined — non-USD funds are converted at the live exchange rate at the moment of purchase. The purchase debits the wallet(s) you chose from your trading account, settles in USD, locks the principal, and records a durable position with the published rate, source and observation date captured at the moment of purchase.</p></>,
     },
   ];
   return <section className="tb-education" aria-label="Treasury bond education">
@@ -287,7 +287,7 @@ export function CustomerTreasuryBond({ push }: { push: (message: string) => void
       void utils.customer.balances.invalidate();
       void utils.customer.treasuryBonds.market.refetch();
       const via = result?.fundingSource && result.fundingSource !== "USD" ? ` · funded via ${result.fundingSource === "COMBINED" ? "combined wallets" : result.fundingSource}` : "";
-      push(`+ Treasury bond purchased · ${result.instrumentName} principal reserved through the wallet ledger${via}`);
+      push(`+ Treasury bond purchased · ${result.instrumentName} principal reserved from your trading account${via}`);
     },
     onError: (error) => setMessage(error.message),
   });
@@ -469,7 +469,7 @@ export function CustomerTreasuryBond({ push }: { push: (message: string) => void
       <div className="tb-hero-body">
         <div className="tb-hero-copy">
           <h1>Treasury bonds, backed by sovereign governments.</h1>
-          <p>Browse live US Treasury and international sovereign bond rates pulled directly from public data sources, review the interest, the amount required and the profit you could earn, and purchase in a few clicks — every position recorded through your wallet ledger.</p>
+          <p>Browse live US Treasury and international sovereign bond rates pulled directly from public data sources, review the interest, the amount required and the profit you could earn, and purchase in a few clicks — every position recorded through your trading account.</p>
           <div className="tb-hero-actions">
             <button className="primary-button" onClick={() => document.getElementById("tb-catalogue")?.scrollIntoView({ behavior: "smooth" })}>Explore bonds <ArrowUpRight size={14}/></button>
             <button className="secondary-button" onClick={() => document.getElementById("tb-education")?.scrollIntoView({ behavior: "smooth" })}><BookOpen size={14}/> What is a treasury bond?</button>
@@ -620,7 +620,7 @@ export function CustomerTreasuryBond({ push }: { push: (message: string) => void
     <section className="tb-portfolio" aria-label="Your treasury bond portfolio">
       <div className="tb-portfolio-head"><div><span className="eyebrow">Your holdings</span><h2>Portfolio &amp; maturity ladder</h2><p>Positions you have purchased on this desk, with the interest locked, the expected profit and the maturity profile.</p></div><span className="tb-portfolio-chip"><PieChart size={14}/> {summary.activePositions} active</span></div>
       <div className="customer-metric-grid">
-        <div><span>Invested principal</span><strong>{fmtMinor(summary.investedMinor)}</strong><b>Locked in the ledger</b></div>
+        <div><span>Invested principal</span><strong>{fmtMinor(summary.investedMinor)}</strong><b>Locked in active trades</b></div>
         <div><span>Expected profit</span><strong className="tb-positive">{fmtMinor(summary.expectedProfitMinor)}</strong><b>At maturity (illustrative)</b></div>
         <div><span>Average rate</span><strong>{summary.averageRatePct ? fmtPct(summary.averageRatePct, 2) : "—"}</strong><b>Weighted by position</b></div>
         <div><span>Countries</span><strong>{summary.countries}</strong><b>Sovereign issuers</b></div>
@@ -652,7 +652,7 @@ export function CustomerTreasuryBond({ push }: { push: (message: string) => void
 
     <div id="tb-education"><EducationSection /></div>
 
-    <div className="tb-disclaimer"><ShieldCheck size={15}/><span>Rates, prices and yields shown are published reference figures from official public data sources (U.S. Treasury Fiscal Data, the ECB Data Portal, Eurostat and the OECD) and are not offers to sell securities. Purchases on this desk are recorded as internal-ledger positions settled in USD and funded from the wallet(s) you choose (a single wallet or all of your wallets combined, converted at the live rate). Projections use simple interest and are illustrations, not guarantees. “Risk-free” describes credit quality relative to other issuers and does not remove inflation, interest-rate, liquidity or currency risk.</span></div>
+    <div className="tb-disclaimer"><ShieldCheck size={15}/><span>Rates, prices and yields shown are published reference figures from official public data sources (U.S. Treasury Fiscal Data, the ECB Data Portal, Eurostat and the OECD) and are not offers to sell securities. Purchases on this desk are recorded as trading-account positions settled in USD and funded from the wallet(s) you choose (a single wallet or all of your wallets combined, converted at the live rate). Projections use simple interest and are illustrations, not guarantees. “Risk-free” describes credit quality relative to other issuers and does not remove inflation, interest-rate, liquidity or currency risk.</span></div>
 
     {showCompare && compareRows.length >= 2 && <div className="modal-backdrop" onMouseDown={() => setShowCompare(false)}>
       <div className="op-modal tb-compare-modal" onMouseDown={(e) => e.stopPropagation()}>
@@ -748,7 +748,7 @@ export function CustomerTreasuryBond({ push }: { push: (message: string) => void
         </div>
         <ProfitCalculator ratePct={selected.couponRatePct} years={selected.tenorYears} minMinor={selected.minInvestmentMinor} currency="USD" />
         {message && <div className="auth-error"><CircleHelp size={14}/>{message}</div>}
-        <div className="modal-footnote"><ShieldCheck size={14}/> Confirmation debits the wallet(s) you chose — a single wallet or every wallet combined, converted at the live rate — through the existing ledger, settles {fmtMinor(Math.max(0, amount))} in USD, and creates a durable position. Duplicate requests are idempotent.</div>
+        <div className="modal-footnote"><ShieldCheck size={14}/> Confirmation debits the wallet(s) you chose — a single wallet or every wallet combined, converted at the live rate — from your trading account, settles {fmtMinor(Math.max(0, amount))} in USD, and creates a durable position. Duplicate requests are idempotent.</div>
         <div className="modal-actions"><button className="secondary-button" onClick={() => setSelected(null)}>Cancel</button><button className="primary-button" disabled={purchase.isPending} onClick={submitPurchase}>{purchase.isPending ? "Reserving principal…" : "Confirm purchase"} <Check size={14}/></button></div>
       </div>
     </div>}

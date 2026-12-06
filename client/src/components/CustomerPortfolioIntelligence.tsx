@@ -41,7 +41,7 @@ const VIEWS: Array<{ id: ViewId; label: string; blurb: string; icon: LucideIcon 
   { id: "currencies", label: "Currencies", blurb: "Currency exposure in USD", icon: Coins },
   { id: "signals", label: "Signals", blurb: "Opportunity quality & capture", icon: Activity },
   { id: "timeline", label: "Timeline", blurb: "Maturities and settlements", icon: CalendarClock },
-  { id: "activity", label: "Activity", blurb: "Recent wallet ledger movements", icon: RefreshCw },
+  { id: "activity", label: "Activity", blurb: "Recent trading activity", icon: RefreshCw },
   { id: "health", label: "Health", blurb: "Diversification score", icon: HeartPulse },
   { id: "risk", label: "Risk radar", blurb: "Desk feed & loss signals", icon: AlertTriangle },
   { id: "projection", label: "Projection", blurb: "Blended-yield growth", icon: TrendingUp },
@@ -266,7 +266,7 @@ function Overview({ data, onOpen }: { data: Portfolio; onOpen: (id: ViewId) => v
         { id: "distributions" as ViewId, icon: Banknote, title: "Income", copy: "Realised and expected income by desk." },
         { id: "currencies" as ViewId, icon: Coins, title: "Currency exposure", copy: "Your value in USD by currency." },
         { id: "signals" as ViewId, icon: Activity, title: "Signal quality", copy: "Live opportunity quality and capture." },
-        { id: "activity" as ViewId, icon: RefreshCw, title: "Activity", copy: "Recent wallet ledger movements." },
+        { id: "activity" as ViewId, icon: RefreshCw, title: "Activity", copy: "Recent trading activity." },
         { id: "health" as ViewId, icon: HeartPulse, title: "Health score", copy: "Diversification and concentration read-out." },
         { id: "risk" as ViewId, icon: AlertTriangle, title: "Risk radar", copy: "Feed health and written-off positions." },
       ].map((item) => { const Icon = item.icon; return <button type="button" className="pi-card" key={item.id} onClick={() => onOpen(item.id)}><span className="pi-card-icon"><Icon size={18} /></span><span className="pi-card-copy"><strong>{item.title}</strong><small>{item.copy}</small></span><ChevronRight size={16} className="pi-card-arrow" /></button>; })}
@@ -642,7 +642,7 @@ function ActivityFeed({ data }: { data: Portfolio }) {
     const rows = asArray(data.ledgerQ.data).map((entry) => ({
       id: String(entry.id ?? `${entry.createdAt}-${entry.entryType}-${entry.amountMinor}`),
       at: dateMs(entry.createdAt),
-      label: String(entry.entryType || "Ledger entry").replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()),
+      label: String(entry.entryType || "Trading entry").replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()),
       currency: String(entry.currency || "USD").toUpperCase(),
       amountMinor: num(entry.amountMinor),
     }));
@@ -658,12 +658,12 @@ function ActivityFeed({ data }: { data: Portfolio }) {
   };
   return <div className="pi-grid-stack">
     <div className="pi-stat-row">
-      <Stat label="Ledger entries" value={String(entries.length)} tone="blue" detail="Most recent 30" />
+      <Stat label="Trading entries" value={String(entries.length)} tone="blue" detail="Most recent 30" />
       <Stat label="Credits" value={String(credits)} tone="mint" />
       <Stat label="Debits" value={String(debits)} tone="coral" />
       <Stat label="Settled trades" value={String(asArray(data.tradesQ.data).filter((trade) => String(trade.status) === "settled").length)} tone="violet" />
     </div>
-    <Panel icon={Activity} kicker="Activity" title="Recent ledger activity" description="Your most recent wallet ledger movements across every currency you hold.">
+    <Panel icon={Activity} kicker="Activity" title="Recent trading activity" description="Your most recent trading activity across every currency you hold.">
       {entries.length ? <div className="pi-timeline">
         <div className="pi-timeline-group">
           {entries.map((entry) => <div className="pi-timeline-item" key={entry.id}>
@@ -672,8 +672,8 @@ function ActivityFeed({ data }: { data: Portfolio }) {
             <div className="pi-timeline-meta"><b className={entry.amountMinor >= 0 ? "pi-tone-mint" : "pi-tone-coral"}>{fmt(entry)}</b><em>{entry.at ? new Date(entry.at).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" }) : "—"}</em></div>
           </div>)}
         </div>
-      </div> : <div className="pi-empty"><Activity size={22} /><strong>No ledger activity</strong><span>Wallet movements appear here as soon as your account records its first entry.</span></div>}
-      <div className="pi-note"><Info size={13} /> Amounts are shown in their native wallet currency, exactly as recorded in the ledger.</div>
+      </div> : <div className="pi-empty"><Activity size={22} /><strong>No trading activity</strong><span>Wallet movements appear here as soon as your account records its first entry.</span></div>}
+      <div className="pi-note"><Info size={13} /> Amounts are shown in their native wallet currency, exactly as recorded in your trading activity.</div>
     </Panel>
   </div>;
 }
@@ -705,7 +705,7 @@ export function CustomerPortfolioIntelligence({ push }: { push: Push }) {
   return <div className="arb-page portal-page pi-page">
     <header className="pi-hero">
       <div className="pi-hero-copy">
-        <div className="pi-hero-eyebrow"><BarChart3 size={13} /> PORTFOLIO INTELLIGENCE · LIVE LEDGER VIEW</div>
+        <div className="pi-hero-eyebrow"><BarChart3 size={13} /> PORTFOLIO INTELLIGENCE · LIVE TRADING ACTIVITY VIEW</div>
         <h1>Portfolio intelligence</h1>
         <p>One cockpit over every desk you invest in — allocation, returns, currency exposure, signal quality, upcoming maturities and a diversification read-out, all drawn from your own wallet, trade and desk records.</p>
         <div className="pi-hero-chips"><span><ShieldCheck size={12} /> Read-only</span><span><LayoutGrid size={12} /> {data.investmentDesks.length} desks</span><span><Activity size={12} /> Live records</span></div>

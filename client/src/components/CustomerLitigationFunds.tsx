@@ -871,7 +871,7 @@ export function CustomerLitigationFunds({ push }: { push: (message: string) => v
             </div>}
           </div>
 
-          <div className="lf-notice"><ShieldCheck size={15}/><div>Confirming debits your chosen wallet(s) through the existing internal ledger, locks the amount in escrow and creates a durable position. Duplicate requests are idempotent. A favourable outcome repays principal plus the configured multiple; a loss writes the capital off. No external transfer occurs on this desk.</div></div>
+          <div className="lf-notice"><ShieldCheck size={15}/><div>Confirming debits your chosen wallet(s) from your trading account, locks the amount in escrow and creates a durable position. Duplicate requests are idempotent. A favourable outcome repays principal plus the configured multiple; a loss writes the capital off. No external transfer occurs on this desk.</div></div>
           {message && <div className="lf-notice is-error" role="alert"><AlertTriangle size={15}/><div>{message}</div></div>}
         </div>
         <div className="lf-modal-foot">

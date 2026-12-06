@@ -446,7 +446,7 @@ function GoalsTool({ push }: { push: Push }) {
         <button type="button" className="pt-primary" onClick={addGoal}><Plus size={15} /> Add goal</button>
       </div>
     </div>
-    <div className="pt-note"><Info size={13} /> Goals are stored locally in this browser. They do not create a wallet hold, debit or ledger entry.</div>
+    <div className="pt-note"><Info size={13} /> Goals are stored locally in this browser. They do not create a wallet hold, debit or balance change.</div>
   </ToolPanel>;
 }
 
@@ -615,7 +615,7 @@ function AccountTool({ push }: { push: Push }) {
       <label className="pt-field"><span>Requested scope</span><span className="pt-input"><input value={scope} maxLength={200} onChange={(event) => setScope(event.target.value)} /></span></label>
       <div className="pt-inline-actions"><button type="button" className="pt-ghost" onClick={() => setShowForm(false)}>Cancel</button><button type="button" className="pt-primary" disabled={request.isPending || title.trim().length < 3} onClick={submit}>{request.isPending ? "Submitting…" : "Submit request"} <Send size={14} /></button></div>
     </div>}
-    <div className="pt-note"><Info size={13} /> This submits a compliance request only. It never moves funds or creates a ledger entry.</div>
+    <div className="pt-note"><Info size={13} /> This submits a compliance request only. It never moves funds or creates a balance change.</div>
   </ToolPanel>;
 }
 

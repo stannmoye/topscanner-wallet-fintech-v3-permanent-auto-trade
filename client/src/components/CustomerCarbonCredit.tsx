@@ -751,7 +751,7 @@ export function CustomerCarbonCredit({ push }: { push: (message: string) => void
     <div id="cc-education" className="cc-notice cc-education">
       <ShieldCheck size={16}/>
       <div>
-        <strong>How the Carbon Credit desk works.</strong> This desk is carbon-only across {CARBON_CREDIT_TYPES.length} credit types — {CARBON_TYPE_GROUPS.map((group) => `${group.label} (${group.types.map((value) => carbonTypeLabel(value)).join(", ")})`).join("; ")}. IP royalties, NFTs, music royalties, green energy and agro investment have their own menus and are excluded here. Every listed project is investable; an administrator publishes any new carbon opportunity by selecting its type and standard, and every displayed figure is administrator-supplied and cited. The discovery layer (the keyless Eurostat and World Bank feeds) publishes carbon context — emissions, forest cover and renewable shares — but never deal economics; a cited reference can still be invested in, and an administrator-published dossier adds the sourced funding target and settlement multiple. Your commitment settles in {settlement}, is drawn from any wallet you hold or from all wallets combined at the live rate, the wallet is debited on submit, and the principal is held against the project. Recorded distributions are credited pro-rata to your wallet as internal-ledger entries; at settlement the principal is released against the administrator-configured multiple, or written off. Nothing here is a prediction, and no external transfer occurs on this desk.
+        <strong>How the Carbon Credit desk works.</strong> This desk is carbon-only across {CARBON_CREDIT_TYPES.length} credit types — {CARBON_TYPE_GROUPS.map((group) => `${group.label} (${group.types.map((value) => carbonTypeLabel(value)).join(", ")})`).join("; ")}. IP royalties, NFTs, music royalties, green energy and agro investment have their own menus and are excluded here. Every listed project is investable; an administrator publishes any new carbon opportunity by selecting its type and standard, and every displayed figure is administrator-supplied and cited. The discovery layer (the keyless Eurostat and World Bank feeds) publishes carbon context — emissions, forest cover and renewable shares — but never deal economics; a cited reference can still be invested in, and an administrator-published dossier adds the sourced funding target and settlement multiple. Your commitment settles in {settlement}, is drawn from any wallet you hold or from all wallets combined at the live rate, the wallet is debited on submit, and the principal is held against the project. Recorded distributions are credited pro-rata to your wallet as balance changes; at settlement the principal is released against the administrator-configured multiple, or written off. Nothing here is a prediction, and no external transfer occurs on this desk.
       </div>
     </div>
 
@@ -770,7 +770,7 @@ export function CustomerCarbonCredit({ push }: { push: (message: string) => void
         <div className="cc-modal-body">
           <div className="cc-card-title" style={{ fontWeight: 700 }}>{target.name}</div>
           <div className="cc-card-meta">
-            <span>Funded through the wallet ledger</span>
+            <span>Funded from your trading account</span>
             <span>Expected {fmtMultiple(target.expectedMultipleBps)}</span>
             {target.economics && <span className="cc-profit">+{fmtPercent(target.economics.profitBps)} profit</span>}
           </div>
@@ -791,7 +791,7 @@ export function CustomerCarbonCredit({ push }: { push: (message: string) => void
               <div className="cc-econ-item"><span>Profit realised</span><b>{formatDate(target.economics.maturityDate)}</b></div>
               <div className="cc-econ-item"><span>Payout</span><b className={target.economics.settlementDelayDays !== null ? "cc-delay" : "cc-ok"}>{target.economics.settlementDelayDays !== null ? `up to +${target.economics.settlementDelayDays}d delay` : "On schedule"}</b></div>
             </div>
-            <p className="cc-econ-note">Displayed in {target.economics.currency} for reference; your commitment settles in {settlement} through the wallet ledger at the live rate.</p>
+            <p className="cc-econ-note">Displayed in {target.economics.currency} for reference; your commitment settles in {settlement} from your trading account at the live rate.</p>
           </div>}
 
           <div className="cc-field">
@@ -835,7 +835,7 @@ export function CustomerCarbonCredit({ push }: { push: (message: string) => void
             </div>}
           </div>
 
-          <div className="cc-notice"><ShieldCheck size={15}/><div>Confirming debits your chosen wallet(s) through the existing internal ledger, holds the principal and creates a durable position. Duplicate requests are idempotent. Recorded distributions are credited pro-rata as they are published; at settlement the principal is released against the administrator-configured multiple, or written off. No external transfer occurs on this desk.</div></div>
+          <div className="cc-notice"><ShieldCheck size={15}/><div>Confirming debits your chosen wallet(s) from your trading account, holds the principal and creates a durable position. Duplicate requests are idempotent. Recorded distributions are credited pro-rata as they are published; at settlement the principal is released against the administrator-configured multiple, or written off. No external transfer occurs on this desk.</div></div>
           {message && <div className="cc-notice is-error" role="alert"><AlertTriangle size={15}/><div>{message}</div></div>}
         </div>
         <div className="cc-modal-foot">

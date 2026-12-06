@@ -60,7 +60,7 @@ export const DEFAULT_PRIVACY_POLICY_SECTIONS: PrivacyPolicySection[] = [
   {
     "id": "financial-records",
     "title": "Financial records and account integrity",
-    "body": "Records relating to account balances, financial activity, instructions, statements, and ledger or reconciliation history help maintain accurate customer records and support review, audit, dispute resolution, and applicable recordkeeping obligations. These records may be subject to retention requirements that differ from those applying to general profile preferences."
+    "body": "Records relating to account balances, financial activity, instructions, statements, and trading or reconciliation history help maintain accurate customer records and support review, audit, dispute resolution, and applicable recordkeeping obligations. These records may be subject to retention requirements that differ from those applying to general profile preferences."
   },
   {
     "id": "sharing",

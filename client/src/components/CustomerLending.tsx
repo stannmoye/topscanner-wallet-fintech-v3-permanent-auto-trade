@@ -385,13 +385,13 @@ export function CustomerLending({ push, sound, soundSettings }: { push: (message
         <div className="lend-masthead-lead">
           <div className="eyebrow">Borrower auctions · lender funding</div>
           <h1 className="lend-title">Lending</h1>
-          <p className="lend-lede">Borrow competitively against other customers in a live, server-timed interest auction — the highest bid when the countdown expires wins the loan. Or fund a published loan and earn the borrower's interest. Every movement is an internal ledger entry.</p>
+          <p className="lend-lede">Borrow competitively against other customers in a live, server-timed interest auction — the highest bid when the countdown expires wins the loan. Or fund a published loan and earn the borrower's interest. Every movement is a recorded trade.</p>
         </div>
         <div className="lend-masthead-side">
           <span className="lend-live-chip"><span className="lend-pulse" /> Server-timed auction</span>
           <div className="lend-sources">{deskQuery.isError
             ? <span className="lend-source-chip is-unavailable">Live desk unavailable</span>
-            : <span className="lend-source-chip is-ok">Ledger-backed · {settlementCurrency}</span>}
+            : <span className="lend-source-chip is-ok">Exchange-settled · {settlementCurrency}</span>}
           </div>
         </div>
       </div>
@@ -404,7 +404,7 @@ export function CustomerLending({ push, sound, soundSettings }: { push: (message
       </div>
     </div>
 
-    <div className="lend-banner"><ShieldCheck size={16} /><span>Bidding is free and never moves a wallet. Lender funding debits and locks your chosen wallet through the ledger, and it is returned with the borrower's interest when the loan resolves. Rates are administrator-configured terms, not guaranteed returns.</span></div>
+    <div className="lend-banner"><ShieldCheck size={16} /><span>Bidding is free and never moves a wallet. Lender funding debits and locks your chosen wallet from your trading account, and it is returned with the borrower's interest when the loan resolves. Rates are administrator-configured terms, not guaranteed returns.</span></div>
 
     <div className="lend-toolbar">
       <div className="lend-tabs">
@@ -506,7 +506,7 @@ export function CustomerLending({ push, sound, soundSettings }: { push: (message
     </div>}
 
     {!loading && tab === "positions" && <div className="lend-panel">
-      <div className="lend-panel-head"><div><div className="eyebrow">Your ledger-backed bookings</div><h2>My lending positions</h2></div><span>{positions.length} position{positions.length === 1 ? "" : "s"} · {money(summary?.committedMinor ?? 0, settlementCurrency)} active capital</span></div>
+      <div className="lend-panel-head"><div><div className="eyebrow">Your exchange-settled allocations</div><h2>My lending positions</h2></div><span>{positions.length} position{positions.length === 1 ? "" : "s"} · {money(summary?.committedMinor ?? 0, settlementCurrency)} active capital</span></div>
       <div className="lend-positions">
         {positions.map((position) => <div className="lend-position-row" key={position.id}>
           <div>
@@ -523,7 +523,7 @@ export function CustomerLending({ push, sound, soundSettings }: { push: (message
     </div>}
 
     {!loading && <div className="lend-panel">
-      <div className="lend-panel-head"><div><div className="eyebrow">Analytical only · no ledger impact</div><h2>Desk analytics</h2></div><span>{analytics.totalLoans} loans · {analytics.openAuctions} open</span></div>
+      <div className="lend-panel-head"><div><div className="eyebrow">Analytical only · no balance impact</div><h2>Desk analytics</h2></div><span>{analytics.totalLoans} loans · {analytics.openAuctions} open</span></div>
       <div className="lend-figures">
         <div className="lend-figure"><span>Total principal on desk</span><b>{money(analytics.totalPrincipalMinor, settlementCurrency)}</b></div>
         <div className="lend-figure"><span>Sum of leading bids</span><b>{percent(analytics.totalTopBidBps)}</b></div>
@@ -578,7 +578,7 @@ export function CustomerLending({ push, sound, soundSettings }: { push: (message
 
     {fundTarget && <div className="lend-modal-backdrop" onMouseDown={() => setFundTarget(null)}>
       <div className="lend-modal" onMouseDown={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Fund a loan">
-        <div className="lend-modal-kicker"><span className="lend-pulse" /> Fund through the wallet ledger</div>
+        <div className="lend-modal-kicker"><span className="lend-pulse" /> Fund from your trading account</div>
         <h2>{fundTarget.title}</h2>
         <p className="lend-modal-note">Commit capital to this loan. It is debited and locked from the source you choose, then returned with the borrower's interest when the loan resolves.</p>
         <div className="lend-form-grid">
@@ -600,7 +600,7 @@ export function CustomerLending({ push, sound, soundSettings }: { push: (message
         {fundError && <div className="lend-error"><AlertTriangle size={14} />{fundError}</div>}
         <div className="lend-modal-actions">
           <button className="secondary-button" onClick={() => setFundTarget(null)}>Cancel</button>
-          <button className="primary-button" onClick={submitFund} disabled={fund.isPending || (quote.data ? !quote.data.sufficient : false)}>{fund.isPending ? "Posting ledger…" : "Confirm commitment"} <Check size={14} /></button>
+          <button className="primary-button" onClick={submitFund} disabled={fund.isPending || (quote.data ? !quote.data.sufficient : false)}>{fund.isPending ? "Posting allocation…" : "Confirm commitment"} <Check size={14} /></button>
         </div>
       </div>
     </div>}
