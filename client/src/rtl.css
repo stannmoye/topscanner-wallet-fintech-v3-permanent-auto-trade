@@ -1,0 +1,44 @@
+/**
+ * Right-to-left layout support for Arabic, Persian and Urdu.
+ *
+ * The document direction is set on <html> (dir="rtl") by the LanguageProvider.
+ * Because the portal lays out with flexbox and grid, most structures mirror
+ * automatically — flex rows reverse and grid auto-placement follows the writing
+ * direction. This sheet corrects only the physical-direction rules that do NOT
+ * mirror on their own: hard-coded text alignment, form-control alignment, and
+ * letter-spacing that would break cursive Arabic/Urdu joining.
+ *
+ * Numeric and code-like content (amounts, IBANs, wallet addresses, hashes) is
+ * kept left-to-right so a value never renders reversed.
+ */
+
+[dir="rtl"] body {
+  text-align: right;
+  letter-spacing: normal;
+}
+
+/* Start aligned: form values follow the mirrored direction but stay tidy. */
+[dir="rtl"] input,
+[dir="rtl"] textarea,
+[dir="rtl"] select {
+  text-align: right;
+}
+
+/* Machine-readable content must stay left-to-right. */
+[dir="rtl"] code,
+[dir="rtl"] pre,
+[dir="rtl"] .mono,
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="tel"],
+[dir="rtl"] input[type="url"],
+[dir="rtl"] input[type="number"],
+[dir="rtl"] input[type="password"] {
+  direction: ltr;
+  text-align: right;
+}
+
+/* Placeholders follow the field direction. */
+[dir="rtl"] input::placeholder,
+[dir="rtl"] textarea::placeholder {
+  text-align: right;
+}

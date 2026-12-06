@@ -3,7 +3,9 @@ import {
   DEFAULT_LANGUAGE,
   LANGUAGE_STORAGE_KEY,
   SUPPORTED_LANGUAGES,
+  directionFor,
   findLanguage,
+  isRtlLanguage,
   normalizeLanguageCode,
   readStoredLanguage,
   targetCodeFor,
@@ -20,18 +22,29 @@ function fakeStorage(initial: Record<string, string> = {}) {
 }
 
 describe("supported languages", () => {
-  it("offers twelve popular languages with English as the default", () => {
-    expect(SUPPORTED_LANGUAGES).toHaveLength(12);
+  it("offers nineteen languages with English as the default", () => {
+    expect(SUPPORTED_LANGUAGES).toHaveLength(19);
     expect(DEFAULT_LANGUAGE).toBe("en");
     expect(SUPPORTED_LANGUAGES[0].code).toBe("en");
   });
 
-  it("uses unique codes and excludes Arabic / right-to-left scripts", () => {
+  it("uses unique codes and includes the added languages and right-to-left scripts", () => {
     const codes = SUPPORTED_LANGUAGES.map((language) => language.code);
     expect(new Set(codes).size).toBe(codes.length);
-    expect(codes).not.toContain("ar");
+    for (const code of ["ar", "fa", "id", "ur", "bn", "vi", "pa"]) {
+      expect(codes).toContain(code);
+    }
     expect(codes).not.toContain("he");
-    expect(codes).not.toContain("fa");
+  });
+
+  it("flags right-to-left languages and resolves the document direction", () => {
+    expect(isRtlLanguage("ar")).toBe(true);
+    expect(isRtlLanguage("fa")).toBe(true);
+    expect(isRtlLanguage("ur")).toBe(true);
+    expect(isRtlLanguage("en")).toBe(false);
+    expect(isRtlLanguage("pa")).toBe(false);
+    expect(directionFor("ar")).toBe("rtl");
+    expect(directionFor("vi")).toBe("ltr");
   });
 
   it("resolves codes, native labels and translation targets", () => {

@@ -14,6 +14,7 @@ import { createContext } from "./context";
 import { catchUpDueAutomaticSettlements, closeDbPool, countOutstandingTrades, createLocalCustomer, createNotification, ensureWithdrawalPinSchema, getAppSetting, getCustomerTicket, getSettlementEvidenceUploadTarget, getUserByEmail, getUserById, processNotificationCampaignLifecycle, reconcileAllDueTradesAwaitingConfirmation, processAutomaticMarketSettlements, processConfirmedTradeCredits, repairLegacyTradeSettlementPolicy, resolveCustomerPackageName, runAutoTradeCycle, runTradingTierQualificationWorkerCycle } from "../db";
 import { buildDeviceContext, isDeviceBlocked, recordDeviceLogin, safeLogDeviceEvent } from "../trusted-devices";
 import { COOKIE_NAME } from "@shared/const";
+import { languageForCountry } from "@shared/region-language";
 import { getSessionCookieOptions } from "./cookies";
 import { configuredAuthRateLimitStore, createAuthRateLimiter } from "./authRateLimit";
 import { resolveTrustedProxyHops } from "./trustedProxy";
@@ -412,6 +413,17 @@ async function startServer() {
   app.post("/api/analytics/visit", analyticsVisitRateLimit, recordVisitBeacon);
   app.get("/api/platform/config.js", (_req, res) => {
     res.set("Cache-Control", "no-store").type("application/javascript").send(publicPlatformScript());
+  });
+  /**
+   * First-visit region detection. Reports the country the request appears to
+   * come from (trusted proxy header, then Accept-Language fallback) and the
+   * interface language it maps to. Public and cache-free: the response carries
+   * only a coarse, two-letter country code the edge proxy already resolved, and
+   * the client uses it solely to pick a starting language once.
+   */
+  app.get("/api/region", (req, res) => {
+    const country = resolveRequestCountry(req);
+    res.set("Cache-Control", "no-store").json({ country, language: languageForCountry(country) });
   });
   const resolveLocalSupportUser = async (req: express.Request, res: express.Response) => {
     const session = getLocalSessionFromRequest(req);

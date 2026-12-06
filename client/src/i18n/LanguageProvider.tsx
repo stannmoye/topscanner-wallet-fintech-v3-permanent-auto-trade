@@ -8,10 +8,12 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { languageForCountry } from "@shared/region-language";
 import {
   DEFAULT_LANGUAGE,
   LANGUAGE_STORAGE_KEY,
   SUPPORTED_LANGUAGES,
+  directionFor,
   normalizeLanguageCode,
   readStoredLanguage,
   writeStoredLanguage,
@@ -60,7 +62,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (typeof document !== "undefined") document.documentElement.lang = language;
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = language;
+      document.documentElement.dir = directionFor(language);
+    }
     const domTranslator = translatorRef.current;
     if (!domTranslator) return;
     domTranslator.setLanguage(language);
@@ -89,6 +94,38 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
     setLanguageState(DEFAULT_LANGUAGE);
   }, []);
+
+  // First-visit region detection. Only when the customer has never chosen a
+  // language: ask the server which country the request came from, and adopt the
+  // mapped language for the agreed region exceptions. An explicit choice —
+  // including a deliberate English — is always respected and never overwritten.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let hasChosen = false;
+    try {
+      hasChosen = window.localStorage.getItem(LANGUAGE_STORAGE_KEY) !== null;
+    } catch {
+      hasChosen = false;
+    }
+    if (hasChosen) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch("/api/region", { credentials: "same-origin" });
+        if (!response.ok) return;
+        const data = (await response.json()) as { country?: string | null } | null;
+        if (cancelled) return;
+        const mapped = languageForCountry(data?.country);
+        // setLanguage normalises and persists, so the region choice sticks.
+        if (mapped !== DEFAULT_LANGUAGE) setLanguage(mapped);
+      } catch {
+        /* best-effort: stay on English when detection is unavailable */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [setLanguage]);
 
   const value = useMemo<LanguageContextValue>(
     () => ({ language, setLanguage, resetLanguage, translating, supported: SUPPORTED_LANGUAGES }),

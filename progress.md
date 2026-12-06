@@ -1,3 +1,18 @@
+## 2026-12-07 (main) — Languages: add 7 new languages, RTL support, and region auto-detect
+
+- **Ask** — add Arabic, Persian, Turkish, Mandarin, Hindi, Indonesian, Urdu, Bengali, Vietnamese and Punjabi, but only the ones not already present; and auto-select a language from the visitor's region, with English as the default for every unlisted country.
+- **Already present → ignored (not duplicated)** — Turkish (`tr`), Chinese Simplified (`zh-CN`), Hindi (`hi`), plus Russian (`ru`) and Japanese (`ja`) which the region map needs.
+- **Added 7 languages** — Arabic (`ar`), Persian (`fa`), Indonesian (`id`), Urdu (`ur`), Bengali (`bn`), Vietnamese (`vi`), Punjabi (`pa`). Catalogue now has 19 languages.
+- **`client/src/i18n/languages.ts`** — added a `rtl` flag to `SupportedLanguage`, the 7 new entries (Arabic/Persian/Urdu carry `rtl: true`), and `isRtlLanguage()` / `directionFor()` helpers; header comment updated (RTL is now supported).
+- **`client/src/rtl.css`** (new, imported in `main.tsx`) — RTL foundation: the document `dir` is set on `<html>`; because the portal is flex/grid based, most structures mirror automatically, and this sheet corrects physical rules that do not (text alignment, form controls, letter-spacing that breaks Arabic joining) while keeping numeric/code content left-to-right.
+- **`shared/region-language.ts`** (new, dependency-free) — `REGION_LANGUAGE_MAP` with only the agreed exceptions: `CN→zh-CN`, `SA/QA/AE→ar`, `BN→id` (Brunei is Malay-speaking, per owner's clarification), `RU→ru`, `JP→ja`; everything else → English. Plus `languageForCountry()`.
+- **`server/_core/index.ts`** — added a public, cache-free `GET /api/region` returning `{ country, language }` from the existing `resolveRequestCountry` (trusted proxy headers, then Accept-Language fallback).
+- **`client/src/i18n/LanguageProvider.tsx`** — (a) mirrors the document direction via `document.documentElement.dir = directionFor(language)`; (b) first-visit region detection: only when no language has ever been chosen (`localStorage` empty), it calls `/api/region` and adopts the mapped language. An explicit choice — including a deliberate English — is never overwritten.
+- **Tests** — updated `client/src/i18n/languages.test.ts` (19 languages; RTL assertions) and `client/src/language-time-preference.contract.test.ts` (count, added-code presence without duplication, RTL wiring, region endpoint, map behaviour). Both are already in the vitest `include` list.
+- **Verification** — file-based only: `node_modules` is **not** installed here, so `pnpm check` / `pnpm test` / `pnpm build` could not run. Confirmed `@shared` alias works for server and client, the `/api/region` route is registered before the SPA fallback, and all imports resolve.
+- **Note on RTL** — the direction switch plus the global RTL sheet is the foundation; pixel-perfect mirroring on every one of the customer pages may need a visual QA pass on the build host, which cannot be done here.
+- **Next steps** — run `pnpm check`, `pnpm test` and `pnpm build` on the build host; visually QA an RTL language (e.g. Arabic) across the customer portal.
+
 ## 2026-12-07 (main) — Linked wallets: deposit from a linked wallet (customer-signed, inbound only)
 
 - **Ask** — following the linked-external-wallets feature, the owner asked for a way to get customer money to the platform's BitPay treasury and specifically for customers to "easily deposit from their linked wallet".
