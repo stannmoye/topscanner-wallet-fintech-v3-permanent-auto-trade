@@ -99,6 +99,11 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Review queue", detail: "Detected payments with the transaction, confirmations and a manual credit action" },
       { label: "Credit manually", detail: "Post one immutable ledger entry per deposit after confirmations; sweeping stays offline" },
     ]},
+    { id: "external-wallets", target: "externalWallets", label: "Linked Wallets", detail: "Review the bank, crypto and e-wallet accounts customers link — verify, reject, lock or flag; read-only references, never a withdrawal", icon: PlugZap, children: [
+      { label: "Type availability", detail: "Open or pause each of the three link types customers can add" },
+      { label: "Review queue", detail: "Verify, reject, lock or flag a linked wallet, with a required note" },
+      { label: "Audit trail", detail: "Every link, review and status change, oldest first" },
+    ]},
     { id: "credit-adjustment", target: "credit", label: "Credit Adjustment", detail: "Auditable wallet credit action", icon: CircleDollarSign },
     { id: "debit-adjustment", target: "debit", label: "Debit Adjustment", detail: "Validated wallet debit action", icon: ReceiptText },
     { id: "currencies-assets", target: "currencies", label: "Currencies & Assets", detail: "Currency registry and valuation rates", icon: Coins },

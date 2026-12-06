@@ -110,6 +110,10 @@ import { getCustomerBankDepositInstructions, listCustomerDepositReferences, rege
 // offline outside this program.
 import { listCustomerCryptoDepositAddresses, getCryptoDepositSettings, listCustomerCryptoDeposits, listAdminCryptoDeposits, listCryptoDepositEvents, saveCryptoDepositSettings, recordCryptoDepositAsAdmin, creditCryptoDeposit, dismissCryptoDeposit, getCryptoDepositAnalytics } from "./cryptoDeposits";
 import { getCryptoDepositWatcherStatus } from "./cryptoDepositsWatcher";
+// Linked external wallets (customer-owned). Read-only references to accounts a
+// customer controls: linking never grants the platform or an administrator any
+// custody, and there is no route that moves money out of a linked wallet.
+import { getExternalWalletSettings, saveExternalWalletSettings, listCustomerExternalWallets, linkExternalWallet, updateExternalWalletLabel, removeExternalWallet, listExternalWalletEvents, listAdminExternalWallets, reviewExternalWallet, getExternalWalletAnalytics } from "./externalWallets";
 
 /** Map customer-API domain validation failures onto a 400 for the admin console. */
 async function runApiAccessAction<T>(action: () => Promise<T>): Promise<T> {
@@ -1189,6 +1193,33 @@ export const appRouter = router({
     cryptoDepositSettings: protectedProcedure.query(() => getCryptoDepositSettings()),
     cryptoDeposits: protectedProcedure.input(z.object({ cursor: z.string().regex(/^\d{1,20}$/).optional(), pageSize: z.number().int().min(1).max(100).optional(), chain: z.enum(["BTC", "ETH", "USDT"]).optional() }).strict().optional()).query(({ ctx, input }) => listCustomerCryptoDeposits(ctx.user.id, input ?? {})),
     cryptoDepositEvents: protectedProcedure.input(z.object({ depositId: z.number().int().positive() }).strict()).query(({ ctx, input }) => listCryptoDepositEvents(input.depositId, ctx.user.id)),
+    // Linked external wallets (BANK / CRYPTO / EWALLET). A customer links up to
+    // three accounts they own. These are read-only references: no route moves
+    // money out of a linked wallet, and an administrator can only review it.
+    externalWallets: protectedProcedure.query(({ ctx }) => {
+      if (ctx.user.role !== "user") throw new TRPCError({ code: "FORBIDDEN", message: "Linked wallets are available only to customer accounts." });
+      return listCustomerExternalWallets(ctx.user.id);
+    }),
+    linkExternalWallet: protectedProcedure.input(z.object({
+      walletType: z.enum(["BANK", "CRYPTO", "EWALLET"]),
+      label: z.string().trim().max(80).optional(),
+      identifier: z.string().trim().min(4).max(160),
+      network: z.enum(["BTC", "ETH", "USDT"]).optional(),
+      provider: z.string().trim().max(80).optional(),
+      holderName: z.string().trim().max(120).optional(),
+    }).strict()).mutation(({ ctx, input }) => {
+      if (ctx.user.role !== "user") throw new TRPCError({ code: "FORBIDDEN", message: "Linked wallets are available only to customer accounts." });
+      return linkExternalWallet(ctx.user.id, input);
+    }),
+    updateExternalWalletLabel: protectedProcedure.input(z.object({ walletId: z.number().int().positive(), label: z.string().trim().min(1).max(80) }).strict()).mutation(({ ctx, input }) => {
+      if (ctx.user.role !== "user") throw new TRPCError({ code: "FORBIDDEN", message: "Linked wallets are available only to customer accounts." });
+      return updateExternalWalletLabel(ctx.user.id, input.walletId, input.label);
+    }),
+    removeExternalWallet: protectedProcedure.input(z.object({ walletId: z.number().int().positive() }).strict()).mutation(({ ctx, input }) => {
+      if (ctx.user.role !== "user") throw new TRPCError({ code: "FORBIDDEN", message: "Linked wallets are available only to customer accounts." });
+      return removeExternalWallet(ctx.user.id, input.walletId);
+    }),
+    externalWalletEvents: protectedProcedure.input(z.object({ walletId: z.number().int().positive() }).strict()).query(({ ctx, input }) => listExternalWalletEvents(input.walletId, ctx.user.id)),
     walletPreferences: protectedProcedure.query(({ ctx }) => getCustomerWalletPreferences(ctx.user.id)),
     updateWalletPreferences: protectedProcedure.input(z.object({ tradingCurrency: z.string().min(2).max(32).optional(), swapCurrency: z.string().min(2).max(32).optional(), autoTopUpEnabled: z.boolean().optional(), withdrawalWhitelistEnabled: z.boolean().optional() })).mutation(({ ctx, input }) => updateCustomerWalletPreferences(ctx.user.id, input)),
     personalDetails: protectedProcedure.query(({ ctx }) => getCustomerPersonalDetails(ctx.user.id)),
@@ -2129,6 +2160,22 @@ export const appRouter = router({
     cryptoDepositEvents: adminProcedure.input(z.object({ depositId: z.number().int().positive() }).strict()).query(({ input }) => listCryptoDepositEvents(input.depositId)),
     cryptoDepositAnalytics: adminProcedure.query(() => getCryptoDepositAnalytics()),
     cryptoDepositWatcherStatus: adminProcedure.query(() => getCryptoDepositWatcherStatus()),
+    // Linked external wallets (customer-owned). The administrator reviews each
+    // link (verify / reject / lock / flag) and controls which of the three types
+    // are open. There is deliberately NO withdrawal, transfer or sweep action:
+    // an administrator can never move a customer's external funds.
+    externalWalletSettings: adminProcedure.query(() => getExternalWalletSettings()),
+    saveExternalWalletSettings: adminProcedure.input(z.object({
+      types: z.object({
+        BANK: z.object({ enabled: z.boolean().optional() }).strict().optional(),
+        CRYPTO: z.object({ enabled: z.boolean().optional() }).strict().optional(),
+        EWALLET: z.object({ enabled: z.boolean().optional() }).strict().optional(),
+      }).strict().optional(),
+    }).strict()).mutation(({ ctx, input }) => saveExternalWalletSettings(ctx.user.id, input)),
+    externalWallets: adminProcedure.input(z.object({ cursor: z.string().regex(/^\d{1,20}$/).optional(), pageSize: z.number().int().min(1).max(100).optional(), status: z.enum(["pending_verification", "verified", "rejected", "locked"]).optional(), walletType: z.enum(["BANK", "CRYPTO", "EWALLET"]).optional(), userId: z.number().int().positive().optional(), flaggedOnly: z.boolean().optional() }).strict().optional()).query(({ input }) => listAdminExternalWallets(input ?? {})),
+    reviewExternalWallet: adminProcedure.input(z.object({ walletId: z.number().int().positive(), action: z.enum(["verify", "reject", "lock", "unlock", "flag", "unflag", "note"]), note: z.string().trim().min(3).max(500).optional() }).strict()).mutation(({ ctx, input }) => reviewExternalWallet(ctx.user.id, input)),
+    externalWalletEvents: adminProcedure.input(z.object({ walletId: z.number().int().positive() }).strict()).query(({ input }) => listExternalWalletEvents(input.walletId)),
+    externalWalletAnalytics: adminProcedure.query(() => getExternalWalletAnalytics()),
     notifications: adminProcedure.query(({ctx})=>listNotifications(ctx.user.id)),
     markNotificationsRead: adminProcedure.input(z.object({id:z.number().int().positive().optional()}).optional()).mutation(({ctx,input})=>markCustomerNotificationsRead(ctx.user.id,input?.id)),
     notificationCategoryVisibility: adminProcedure.query(() => getNotificationCategoryVisibility()),

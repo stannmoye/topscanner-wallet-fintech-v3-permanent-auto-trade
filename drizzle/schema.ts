@@ -2264,3 +2264,66 @@ export const cryptoDepositAuditEvents = mysqlTable("crypto_deposit_audit_events"
 
 export type CryptoDepositAuditEventRow = typeof cryptoDepositAuditEvents.$inferSelect;
 export type InsertCryptoDepositAuditEventRow = typeof cryptoDepositAuditEvents.$inferInsert;
+
+/**
+ * Customer-owned external wallets (BANK / CRYPTO / EWALLET).
+ *
+ * A row is a read-only reference to an account the customer controls. Nothing
+ * here grants custody: no route moves money from a linked wallet and no
+ * administrator can withdraw from it. An administrator only reviews the link
+ * (status transitions) and may optionally flag it. One slot per type per
+ * customer is enforced by the unique index.
+ */
+export const customerExternalWallets = mysqlTable("customer_external_wallets", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  /** BANK, CRYPTO or EWALLET. */
+  walletType: varchar("walletType", { length: 16 }).notNull(),
+  label: varchar("label", { length: 80 }).notNull(),
+  /** Address / account number / handle. */
+  identifier: varchar("identifier", { length: 160 }).notNull(),
+  /** Network code for crypto wallets; null otherwise. */
+  network: varchar("network", { length: 24 }),
+  /** Bank name / payment provider; optional. */
+  provider: varchar("provider", { length: 80 }),
+  /** Account or wallet owner name; optional. */
+  holderName: varchar("holderName", { length: 120 }),
+  /** pending_verification → verified | rejected | locked. */
+  status: varchar("status", { length: 24 }).notNull().default("pending_verification"),
+  flagged: boolean("flagged").notNull().default(false),
+  flagReason: varchar("flagReason", { length: 500 }),
+  reviewNote: varchar("reviewNote", { length: 500 }),
+  verifiedAt: timestamp("verifiedAt"),
+  verifiedBy: int("verifiedBy"),
+  lockedAt: timestamp("lockedAt"),
+  lockedBy: int("lockedBy"),
+  rejectedAt: timestamp("rejectedAt"),
+  rejectedBy: int("rejectedBy"),
+  removedAt: timestamp("removedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  userTypeUnique: uniqueIndex("customer_external_wallets_user_type").on(table.userId, table.walletType),
+  statusIdx: index("customer_external_wallets_status_idx").on(table.status, table.id),
+  userIdx: index("customer_external_wallets_user_idx").on(table.userId, table.id),
+}));
+
+export type CustomerExternalWalletRow = typeof customerExternalWallets.$inferSelect;
+export type InsertCustomerExternalWalletRow = typeof customerExternalWallets.$inferInsert;
+
+export const externalWalletAuditEvents = mysqlTable("external_wallet_audit_events", {
+  id: int("id").autoincrement().primaryKey(),
+  walletId: int("walletId"),
+  userId: int("userId"),
+  actorType: varchar("actorType", { length: 16 }).notNull(),
+  actorId: int("actorId"),
+  event: varchar("event", { length: 40 }).notNull(),
+  detail: varchar("detail", { length: 1000 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  walletIdx: index("external_wallet_audit_events_wallet").on(table.walletId, table.id),
+  eventIdx: index("external_wallet_audit_events_event").on(table.event, table.id),
+}));
+
+export type ExternalWalletAuditEventRow = typeof externalWalletAuditEvents.$inferSelect;
+export type InsertExternalWalletAuditEventRow = typeof externalWalletAuditEvents.$inferInsert;

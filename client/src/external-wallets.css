@@ -1,0 +1,98 @@
+/* Linked external wallets (customer-owned) — customer portal and admin console.
+   A linked wallet is a read-only reference: this surface never moves money and
+   never renders a withdrawal, sweep or transfer control. Uses the shared design
+   tokens (with fallbacks) so it matches the deposit/withdrawal surfaces. */
+
+.xw-panel{margin:18px 0;padding:20px;border:1px solid var(--border-color,rgba(128,150,172,.28));border-radius:18px;background:var(--card-bg,rgba(13,28,44,.72));color:var(--text-color,inherit);box-shadow:0 12px 30px rgba(0,0,0,.08)}
+.xw-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.xw-head h2{margin:5px 0 7px;font-size:20px;letter-spacing:-.02em}
+.xw-head p{max-width:760px;margin:0;color:var(--muted-text,#8ba0b4);font-size:13px;line-height:1.6}
+.xw-count{flex:0 0 auto;display:inline-flex;align-items:center;border:1px solid var(--border-color,rgba(128,150,172,.35));border-radius:999px;padding:6px 13px;font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--muted-text,#8ba0b4);white-space:nowrap}
+
+.xw-flash{display:flex;align-items:center;gap:9px;margin-bottom:14px;padding:10px 12px;border:1px solid rgba(205,163,74,.35);border-radius:10px;background:rgba(150,105,20,.08);color:#d9ad55;font-size:12px;font-weight:700;line-height:1.5}
+.xw-flash button{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:inherit;cursor:pointer}
+.xw-empty{display:flex;align-items:center;gap:8px;padding:16px;border:1px dashed var(--border-color,rgba(128,150,172,.35));border-radius:12px;color:var(--muted-text,#8ba0b4);font-size:13px}
+.xw-error{display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;border:1px solid rgba(220,120,120,.35);border-radius:10px;background:rgba(150,30,30,.08);color:#f0a5a5;font-size:12px;font-weight:700;line-height:1.5}
+
+.xw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.xw-card{display:flex;flex-direction:column;gap:14px;padding:16px;border:1px solid var(--border-color,rgba(128,150,172,.26));border-radius:14px;background:var(--panel-bg,rgba(4,15,27,.3));min-width:0}
+.xw-card-top{display:flex;align-items:flex-start;gap:11px}
+.xw-card-top strong{display:block;font-size:14px;line-height:1.3}
+.xw-card-top small{display:block;margin-top:3px;color:var(--muted-text,#8ba0b4);font-size:11px;line-height:1.5}
+.xw-card-icon{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 auto;border-radius:10px;border:1px solid var(--border-color,rgba(128,150,172,.35));background:color-mix(in srgb,var(--accent-color,#38bdf8) 10%,transparent);color:var(--accent-color,#38bdf8)}
+
+.xw-linked{display:flex;flex-direction:column;gap:9px}
+.xw-linked-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.xw-linked-label{font-size:13px;font-weight:800;overflow-wrap:anywhere}
+.xw-linked-id{font-family:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.03em;color:var(--accent-color,#38bdf8);overflow-wrap:anywhere;word-break:break-all}
+.xw-linked-meta{display:flex;flex-wrap:wrap;gap:7px}
+.xw-linked-meta span{display:inline-flex;align-items:center;border:1px solid var(--border-color,rgba(128,150,172,.3));border-radius:999px;padding:3px 9px;font-size:10px;font-weight:750;color:var(--muted-text,#8ba0b4);overflow-wrap:anywhere}
+
+.xw-status{flex:0 0 auto;border:1px solid var(--border-color,rgba(128,150,172,.35));border-radius:999px;padding:3px 10px;font-size:10px;font-weight:850;letter-spacing:.03em;white-space:nowrap}
+.xw-status.is-verified{color:#58c79a;border-color:rgba(60,180,130,.4);background:rgba(30,140,90,.1)}
+.xw-status.is-rejected{color:#f0a5a5;border-color:rgba(220,120,120,.4);background:rgba(150,30,30,.08)}
+.xw-status.is-locked{color:#d9ad55;border-color:rgba(205,163,74,.4);background:rgba(150,105,20,.08)}
+.xw-status.is-pending{color:#7fb2e8;border-color:rgba(80,140,200,.4);background:rgba(40,90,150,.1)}
+
+.xw-flag{display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid rgba(205,163,74,.35);border-radius:9px;background:rgba(150,105,20,.08);color:#d9ad55;font-size:11px;font-weight:750;line-height:1.5}
+.xw-flag svg{flex:0 0 auto}
+.xw-note{padding:8px 10px;border:1px solid var(--border-color,rgba(128,150,172,.3));border-radius:9px;background:var(--panel-bg,rgba(4,15,27,.25));color:var(--muted-text,#8ba0b4);font-size:11px;line-height:1.55}
+
+.xw-linked-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.xw-linked-actions .secondary-button{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:7px 11px}
+.xw-danger{color:#f0a5a5!important;border-color:rgba(220,120,120,.4)!important}
+.xw-rename{display:flex;flex-wrap:wrap;gap:7px;width:100%}
+.xw-rename input{flex:1 1 140px;min-width:0;border:1px solid var(--border-color,rgba(128,150,172,.4));border-radius:9px;background:transparent;color:inherit;padding:7px 10px;font:inherit;font-size:12px}
+.xw-rename .mini-button{border:1px solid var(--border-color,rgba(128,150,172,.35));border-radius:9px;background:transparent;color:inherit;padding:7px 11px;font-size:12px;font-weight:800;cursor:pointer}
+
+.xw-activity{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+.xw-activity li{display:flex;align-items:flex-start;gap:9px}
+.xw-activity li>div{min-width:0}
+.xw-activity strong{display:block;font-size:12px;font-weight:800}
+.xw-activity small{display:block;margin-top:2px;color:var(--muted-text,#8ba0b4);font-size:10px}
+.xw-activity p{margin:4px 0 0;color:var(--muted-text,#8ba0b4);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.xw-activity-dot{flex:0 0 auto;width:8px;height:8px;margin-top:4px;border-radius:50%;background:var(--accent-color,#38bdf8);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent-color,#38bdf8) 14%,transparent)}
+.xw-activity-empty{margin:6px 0 0;color:var(--muted-text,#8ba0b4);font-size:11px;line-height:1.5}
+
+.xw-paused{display:flex;align-items:center;gap:8px;padding:12px;border:1px dashed var(--border-color,rgba(128,150,172,.35));border-radius:11px;color:var(--muted-text,#8ba0b4);font-size:12px;font-weight:700;line-height:1.5}
+.xw-link-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px;border:1px solid var(--accent-color,#38bdf8);border-radius:11px;background:color-mix(in srgb,var(--accent-color,#38bdf8) 10%,transparent);color:var(--accent-color,#38bdf8);font-size:13px;font-weight:800;cursor:pointer;transition:background .15s ease}
+.xw-link-button:hover{background:color-mix(in srgb,var(--accent-color,#38bdf8) 18%,transparent)}
+.xw-link-button svg:last-child{margin-left:auto}
+
+.xw-form{display:flex;flex-direction:column;gap:11px}
+.xw-form label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--muted-text,#8ba0b4)}
+.xw-form input,.xw-form select{border:1px solid var(--border-color,rgba(128,150,172,.4));border-radius:9px;background:transparent;color:inherit;padding:9px 11px;font:inherit;font-size:13px;font-weight:500;letter-spacing:normal;text-transform:none}
+.xw-form input:focus,.xw-form select:focus{outline:none;border-color:var(--accent-color,#38bdf8)}
+.xw-form small{font-size:10px;font-weight:500;letter-spacing:normal;text-transform:none;color:var(--muted-text,#8ba0b4)}
+.xw-form-actions{display:flex;gap:9px;margin-top:2px}
+.xw-form-actions .primary-button{display:inline-flex;align-items:center;gap:7px}
+.xw-form-actions .primary-button:disabled,.xw-form-actions .secondary-button:disabled{opacity:.55;cursor:not-allowed}
+
+.xw-notice{display:flex;align-items:flex-start;gap:9px;margin-top:16px;padding:11px 13px;border:1px solid rgba(60,180,130,.35);border-radius:10px;background:rgba(30,140,90,.08);color:#6fd7ae;font-size:12px;font-weight:700;line-height:1.55}
+.xw-notice svg{flex:0 0 auto;margin-top:1px}
+
+/* Inline "deposit from this wallet" block. The customer signs the send; the
+   platform only ever displays where money may be sent. */
+.xw-fund{display:flex;flex-direction:column;gap:10px;margin-top:4px;padding:12px;border:1px solid color-mix(in srgb,var(--accent-color,#38bdf8) 26%,transparent);border-radius:12px;background:color-mix(in srgb,var(--accent-color,#38bdf8) 7%,transparent)}
+.xw-fund-title{font-size:11px;font-weight:850;letter-spacing:.04em;text-transform:uppercase;color:var(--accent-color,#38bdf8)}
+.xw-fund-row{display:flex;align-items:flex-start;gap:12px}
+.xw-fund-qr{flex:0 0 auto;padding:6px;border-radius:10px;background:#fff;line-height:0}
+.xw-fund-body{display:flex;flex-direction:column;gap:7px;min-width:0}
+.xw-fund-label{font-size:11px;color:var(--muted-text,#8ba0b4)}
+.xw-fund-addr{font-family:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.02em;color:var(--accent-color,#38bdf8);overflow-wrap:anywhere;word-break:break-all;line-height:1.5}
+.xw-fund-meta{display:flex;flex-wrap:wrap;gap:6px}
+.xw-fund-pill{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border-color,rgba(128,150,172,.3));border-radius:999px;padding:3px 9px;font-size:10px;font-weight:700;color:var(--muted-text,#8ba0b4)}
+.xw-fund-pill strong{color:var(--text-color,inherit)}
+.xw-fund-copy{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:6px 11px;border:1px solid var(--border-color,rgba(128,150,172,.4));border-radius:9px;background:transparent;color:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.xw-fund-copy:hover{border-color:var(--accent-color,#38bdf8)}
+.xw-fund-hint{margin:0;font-size:11px;line-height:1.55;color:var(--muted-text,#8ba0b4)}
+.xw-fund-hint strong{color:var(--text-color,inherit)}
+.xw-fund-note{padding:10px 12px;border:1px dashed var(--border-color,rgba(128,150,172,.35));border-radius:10px;color:var(--muted-text,#8ba0b4);font-size:11px;line-height:1.55}
+.xw-fund-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px;border:1px solid var(--accent-color,#38bdf8);border-radius:11px;background:color-mix(in srgb,var(--accent-color,#38bdf8) 10%,transparent);color:var(--accent-color,#38bdf8);font-size:12px;font-weight:800;cursor:pointer}
+.xw-fund-link:hover{background:color-mix(in srgb,var(--accent-color,#38bdf8) 18%,transparent)}
+
+@media(max-width:620px){
+  .xw-head{flex-direction:column}
+  .xw-grid{grid-template-columns:1fr}
+  .xw-fund-row{flex-direction:column}
+}
