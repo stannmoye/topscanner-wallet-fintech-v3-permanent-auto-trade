@@ -9,6 +9,7 @@ import {
   type CustomerUiOverrideRule,
 } from "@shared/customer-ui-overrides";
 import { CUSTOMER_UI_PAGE_IDS, customerUiPageLabel } from "@shared/customer-ui-pages";
+import { MAX_CATALOG_STRING_LENGTH } from "@shared/customer-ui-strings";
 
 const rule = (overrides: Partial<CustomerUiOverrideRule> = {}): CustomerUiOverrideRule => ({
   id: 1,
@@ -29,6 +30,26 @@ describe("applyOverrideRule", () => {
   it("only replaces an exact trimmed match in exact mode and keeps surrounding whitespace", () => {
     const exact = rule({ matchMode: "exact" });
     expect(applyOverrideRule("  Withdraw funds ", exact)).toBe("  Cash out ");
+    expect(applyOverrideRule("Withdraw funds today", exact)).toBe("Withdraw funds today");
+  });
+
+  it("matches a live node whose whitespace differs from the normalised catalogue string", () => {
+    const exact = rule({ matchMode: "exact", searchText: "Withdraw funds", replaceText: "Cash out" });
+    expect(applyOverrideRule("Withdraw\n   funds", exact)).toBe("Cash out");
+  });
+
+  it("lands an edit of copy longer than the catalogue cap (the exact case that previously did nothing)", () => {
+    // The catalogue stores at most 120 characters, so a long paragraph is capped
+    // and the administrator's `exact` rule must still change the whole node.
+    const paragraph = "Rates are configured estimates, not guaranteed returns. Every allocation, reward, release, and cancellation is recorded in the existing wallet ledger.";
+    expect(paragraph.length).toBeGreaterThan(MAX_CATALOG_STRING_LENGTH);
+    const capped = paragraph.slice(0, MAX_CATALOG_STRING_LENGTH);
+    const exact = rule({ matchMode: "exact", searchText: capped, replaceText: "Configured estimates only." });
+    expect(applyOverrideRule(paragraph, exact)).toBe("Configured estimates only.");
+  });
+
+  it("does not treat a short search text as a superstring match in exact mode", () => {
+    const exact = rule({ matchMode: "exact", searchText: "Withdraw funds", replaceText: "Cash out" });
     expect(applyOverrideRule("Withdraw funds today", exact)).toBe("Withdraw funds today");
   });
 

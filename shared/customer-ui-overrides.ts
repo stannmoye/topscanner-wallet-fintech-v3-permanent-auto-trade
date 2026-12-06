@@ -9,6 +9,7 @@
 // same semantics.
 
 import { CUSTOMER_UI_PAGE_IDS } from "./customer-ui-pages";
+import { MAX_CATALOG_STRING_LENGTH } from "./customer-ui-strings";
 
 export const CUSTOMER_UI_OVERRIDE_SCOPE_TYPES = ["section", "global"] as const;
 export type CustomerUiOverrideScopeType = (typeof CUSTOMER_UI_OVERRIDE_SCOPE_TYPES)[number];
@@ -96,19 +97,57 @@ export function normalizeCustomerUiOverrideInput(input: unknown): {
 }
 
 /**
+ * Collapse runs of whitespace and trim, exactly as the catalogue normalises a
+ * reported string (`normalizeCatalogString`). The catalogue stores a normalised,
+ * length-capped copy of the real text node, so matching has to happen on the
+ * same normalised footing or an administrator's save silently does nothing.
+ */
+function normalizeForMatch(value: unknown): string {
+  return String(value ?? "").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * True when a rule targets the whole of a text node.
+ *
+ * The administrator always builds a rule from a catalogue string, which is the
+ * whitespace-normalised, `MAX_CATALOG_STRING_LENGTH`-capped copy of the live
+ * node. So a node is targeted when its normalised text equals the (normalised)
+ * search text, or — when the catalogue capped the string — when the search text
+ * is a prefix of the node's normalised text. The latter is what lets an edit of
+ * a paragraph longer than the catalogue cap still land instead of silently
+ * failing the exact comparison.
+ */
+function overrideTargetsWholeNode(source: unknown, searchText: unknown): boolean {
+  const normalizedSource = normalizeForMatch(source);
+  const normalizedSearch = normalizeForMatch(searchText);
+  if (!normalizedSearch) return false;
+  if (normalizedSource === normalizedSearch) return true;
+  // The catalogue caps the stored copy at `MAX_CATALOG_STRING_LENGTH` and can cut
+  // on a space, so the cap test uses the raw search text length (trimming the
+  // normalised form could drop that boundary character).
+  const searchWasCapped = String(searchText ?? "").length >= MAX_CATALOG_STRING_LENGTH;
+  return searchWasCapped && normalizedSource.startsWith(normalizedSearch);
+}
+
+/**
  * Apply one rule to a single string. Text nodes are small fragments of a page
  * sentence, so the leading/trailing whitespace a JSX text node can carry is
  * preserved: `exact` compares the trimmed value but keeps the surrounding
  * whitespace; `contains` replaces every occurrence in place.
+ *
+ * Both modes first check whether the rule targets the whole node on a
+ * whitespace-insensitive basis (see `overrideTargetsWholeNode`), which is how a
+ * catalogue-derived rule reliably changes the customer UI even when the live
+ * node differs in whitespace or is longer than the catalogue cap.
  */
 export function applyOverrideRule(source: string, rule: CustomerUiOverrideRule): string {
   if (!rule.enabled || !rule.searchText) return source;
-  if (rule.matchMode === "exact") {
-    if (source.trim() !== rule.searchText) return source;
+  if (overrideTargetsWholeNode(source, rule.searchText)) {
     const leading = source.match(/^\s*/)?.[0] ?? "";
     const trailing = source.match(/\s*$/)?.[0] ?? "";
     return `${leading}${rule.replaceText}${trailing}`;
   }
+  if (rule.matchMode === "exact") return source;
   return source.split(rule.searchText).join(rule.replaceText);
 }
 
