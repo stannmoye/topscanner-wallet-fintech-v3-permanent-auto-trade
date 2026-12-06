@@ -6,6 +6,7 @@ const db=readFileSync(new URL("../db.ts",import.meta.url),"utf8");
 const router=readFileSync(new URL("../routers.ts",import.meta.url),"utf8");
 const editor=readFileSync(new URL("../../client/src/components/TradingDeliveryPolicyEditor.tsx",import.meta.url),"utf8");
 const app=readFileSync(new URL("../../client/src/App.tsx",import.meta.url),"utf8");
+const customerDirectory=readFileSync(new URL("../../client/src/components/AdminCustomers.tsx",import.meta.url),"utf8");
 const lifecycle=readFileSync(new URL("../opportunityLifecycle.ts",import.meta.url),"utf8");
 const executionPolicy=readFileSync(new URL("./popup-execution-policy.ts",import.meta.url),"utf8");
 const customerMigration=readFileSync(new URL("../../drizzle/0109_customer_company_country_restrictions.sql",import.meta.url),"utf8");
@@ -16,8 +17,8 @@ describe("company spotlight rotation integration contract",()=>{
   expect(db).toContain("intersectCompanyCountryFilters");
   expect(db).toContain("customerCompanyCountryRestrictions");
   expect(router).toContain("companyCountryRestrictions");
-  expect(app).toContain("Allowed company countries");
-  expect(app).toContain("Save company restrictions");
+  expect(customerDirectory).toContain("Allowed company countries");
+  expect(customerDirectory).toContain("Save company restrictions");
  });
  it("persists administrator-owned rotation settings",()=>{for(const field of ["companyRotationEnabled","companyRotationCountryNames","companyRotationRepeatPolicy"]){expect(schema).toContain(field);expect(migration).toContain(field);expect(router).toContain(field);expect(editor).toContain(field);}expect(migration).toContain("ADD COLUMN IF NOT EXISTS");});
  it("assigns a company snapshot inside the idempotent opportunity transaction",()=>{expect(lifecycle).toContain("SELECT popupEventId FROM opportunity_delivery_idempotency WHERE userId=? AND offerId=? LIMIT 1 FOR UPDATE");expect(lifecycle).toContain("const stateKey = \"trading.companyRotation.\" + item.userId + \".\" + item.packageId");expect(lifecycle).toContain("const legacyStateKey = \"trading.companyRotation.\" + item.userId + \".\" + item.packageName");expect(lifecycle).toContain("SELECT settingValue FROM app_settings WHERE settingKey=? FOR UPDATE");expect(lifecycle).toContain("rotationCycle: selection.rotationCycle");expect(lifecycle).toContain("rotationSequence: selection.rotationSequence");expect(lifecycle).toContain("poolFingerprint: selection.poolFingerprint");expect(lifecycle).toContain("companyReferenceMetadataJson");expect(lifecycle).toContain("await connection.commit()");expect(db).toContain("previewNextCustomerCompanySpotlight");expect(db).toContain("packageId:customerPackageSubscriptions.packageId");expect(db).toContain('const stateKey="trading.companyRotation."+userId+"."+packageId');expect(db).toContain("nextCompanySpotlight(pool,priorState,userId,String(packageId),repeatPolicy)");expect(router).toContain("companySpotlightPreview: protectedProcedure.query");});

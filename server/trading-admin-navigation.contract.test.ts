@@ -9,6 +9,7 @@ const serverRouters = readFileSync(new URL("./routers.ts", import.meta.url), "ut
 const policyEditor = readFileSync(new URL("../client/src/components/TradingDeliveryPolicyEditor.tsx", import.meta.url), "utf8");
 const packageFeeEditor = readFileSync(new URL("../client/src/components/AdminPackageFeeEditor.tsx", import.meta.url), "utf8");
 const retryEditor = readFileSync(new URL("../client/src/components/AdminDeliveryRetryPolicy.tsx", import.meta.url), "utf8");
+const customerDirectory = readFileSync(new URL("../client/src/components/AdminCustomers.tsx", import.meta.url), "utf8");
 
 
 describe("Administrator company catalogue navigation and pagination", () => {
@@ -170,14 +171,14 @@ describe("Admin customer Trading tier visibility", () => {
     expect(end).toBeGreaterThan(start);
     const listing = serverDb.slice(start, end);
     expect(listing).toContain("assignedTierDetails");
-    expect(adminApp).toContain('role="group" aria-label="Automatic Trading tier assignments"');
+    expect(customerDirectory).toContain('role="group" aria-label="Automatic Trading tier assignments"');
     expect(listing).toContain("customerPackageSubscriptions.packageId");
     expect(listing).toContain("customerPackageSubscriptions.status");
     expect(listing).toContain('startsWith("auto-tier:")');
-    expect(adminApp).toContain("Automatic Trading tier assignments");
-    expect(adminApp).toContain("Package ID {tier.packageId}");
-    expect(adminApp).toContain("{tier.status}");
-    expect(adminApp).toContain("Terms v{tier.termsVersion}");
+    expect(customerDirectory).toContain("Automatic Trading tier assignments");
+    expect(customerDirectory).toContain("Package ID {tier.packageId}");
+    expect(customerDirectory).toContain("{tier.status}");
+    expect(customerDirectory).toContain("Terms v{tier.termsVersion}");
   });
 });
 

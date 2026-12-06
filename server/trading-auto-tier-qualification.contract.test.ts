@@ -13,6 +13,7 @@ const schemaSource = readFileSync(new URL("../drizzle/schema.ts", import.meta.ur
 const migrationSource = readFileSync(new URL("../drizzle/0080_qualifying_admin_deposit_attribution.sql", import.meta.url), "utf8");
 const policyMigrationSource = readFileSync(new URL("../drizzle/0081_trading_tier_policy_alignment.sql", import.meta.url), "utf8");
 const customerAppSource = readFileSync(new URL("../client/src/App.tsx", import.meta.url), "utf8");
+const customerDirectorySource = readFileSync(new URL("../client/src/components/AdminCustomers.tsx", import.meta.url), "utf8");
 const eligibilityComponent = readFileSync(new URL("../client/src/components/CustomerTradingEligibility.tsx", import.meta.url), "utf8");
 const eligibilityStyles = readFileSync(new URL("../client/src/components/CustomerTradingEligibility.css", import.meta.url), "utf8");
 const specification = readFileSync(new URL("../docs/TRADING_SYSTEM_SPECIFICATION.md", import.meta.url), "utf8");
@@ -102,8 +103,8 @@ describe("Automatic Trading tier qualification", () => {
     expect(customerListSource).not.toContain("qualifyingDepositUsdMinor:balanceLedger.qualifyingDepositUsdMinor");
     expect(databaseSource).toContain("qualifyingDepositUsd:qualifyingUsdMinor/100");
     expect(databaseSource).toContain('inArray(balanceLedger.entryType,["admin_manual_deposit_credit","admin_manual_deposit_reversal"])');
-    expect(customerAppSource).toContain("Qualifying USD:");
-    expect(customerAppSource).toContain("c.package");
+    expect(customerDirectorySource).toContain("Qualifying USD");
+    expect(customerDirectorySource).toContain("row.package");
     expect(customerAppSource).toContain("Normal transfers are unaffected.");
     expect(specification).toContain("ordinary wallet transfers between customers or between wallets");
   });
