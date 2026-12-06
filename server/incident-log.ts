@@ -143,7 +143,7 @@ const CREATE_INCIDENT_TABLE_SQL = `CREATE TABLE IF NOT EXISTS application_incide
   instanceId VARCHAR(64) NULL,
   bootId VARCHAR(64) NULL,
   exitCode INT NULL,
-  signal VARCHAR(32) NULL,
+  \`signal\` VARCHAR(32) NULL,
   occurredAt DATETIME(3) NOT NULL,
   occurredDate VARCHAR(10) NOT NULL,
   createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -242,7 +242,7 @@ export async function recordIncident(input: RecordIncidentInput): Promise<void> 
       const db = await getDb();
       if (db) {
         await db.execute(sql`INSERT INTO application_incident_events
-          (severity,category,processRole,eventCode,message,stack,contextJson,appVersion,sourceRevision,instanceId,bootId,exitCode,signal,occurredAt,occurredDate)
+          (severity,category,processRole,eventCode,message,stack,contextJson,appVersion,sourceRevision,instanceId,bootId,exitCode,\`signal\`,occurredAt,occurredDate)
           VALUES (${input.severity},${input.category},${input.processRole ?? "application"},${safeEventCode(input.eventCode)},${message},${stack},${contextJson},${input.appVersion ?? null},${input.sourceRevision ?? null},${input.instanceId ?? null},${bootId},${input.exitCode ?? null},${input.signal ? sanitizeIncidentText(input.signal, 32) : null},${utcStamp(at)},${utcDateKey(at)})`);
         stored = true;
       }
@@ -377,7 +377,7 @@ export async function listIncidents(filters: { limit?: number; category?: Incide
         if (filters.severity) conditions.push(sql`severity=${filters.severity}`);
         const where = sql.join(conditions, sql` AND `);
         const result = await db.execute(sql`SELECT
-            id,severity,category,processRole,eventCode,message,stack,contextJson,appVersion,sourceRevision,instanceId,bootId,exitCode,signal,
+            id,severity,category,processRole,eventCode,message,stack,contextJson,appVersion,sourceRevision,instanceId,bootId,exitCode,\`signal\`,
             DATE_FORMAT(occurredAt,'%Y-%m-%dT%H:%i:%s.000Z') AS occurredAt
           FROM application_incident_events
           WHERE ${where}

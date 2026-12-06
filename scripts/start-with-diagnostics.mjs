@@ -88,6 +88,23 @@ for (const signal of ["SIGTERM", "SIGINT"]) {
   });
 }
 
+// A database host that has run out of storage makes every additive DDL repair
+// fail: MySQL/MariaDB report `Errcode: 28 "No space left on device"` (most often
+// while writing an ALTER TABLE temp file). That is an infrastructure condition
+// the operator must fix, not a schema-contract violation, so the additive repair
+// phases degrade with a loud warning instead of aborting the whole boot — a full
+// disk must not crash-loop the platform before anyone can even see the cause.
+// The `worker-runtime-schema-preflight` phase below still verifies the required
+// contracts, so a genuinely missing table or column still blocks startup.
+const ADDITIVE_SCHEMA_REPAIR_PHASES = new Set([
+  "worker-runtime-schema-repair",
+  "mining-current-schema-repair",
+  "visitor-analytics-schema-repair",
+  "privacy-center-schema-repair",
+]);
+const STORAGE_EXHAUSTION_PATTERN =
+  /no space left on device|errcode:\s*28\b|er_disk_full|disk is full|out of disk space|enospc/i;
+
 function runPhase(name, args, extraEnv = {}, requirePersistent = false) {
   return new Promise((resolve, reject) => {
     log("info", "phase-start", { phase: name, command: args[0], args: args.slice(1) });
@@ -176,6 +193,15 @@ function runPhase(name, args, extraEnv = {}, requirePersistent = false) {
       }
       if (code === 0 || (requirePersistent && shuttingDown)) {
         log("info", "phase-complete", { phase: name, exitCode: code, shutdownRequested: shuttingDown });
+        resolve();
+        return;
+      }
+      if (ADDITIVE_SCHEMA_REPAIR_PHASES.has(name) && STORAGE_EXHAUSTION_PATTERN.test(stderrTail)) {
+        log("warn", "phase-degraded-storage-exhaustion", {
+          phase: name,
+          exitCode: code,
+          note: "The database host reported it is out of disk space during an additive schema repair. Startup continues and the worker-runtime-schema-preflight phase still verifies required contracts; free storage on the database host.",
+        });
         resolve();
         return;
       }

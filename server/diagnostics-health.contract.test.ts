@@ -25,6 +25,15 @@ describe("crash & incident diagnostics contract", () => {
     expect(incidentModule).toContain("export async function recordIncident");
     // Recording a crash must never become a second fault.
     expect(incidentModule).toContain("isMissingTableError(error)");
+    // `SIGNAL` is a reserved word in MySQL/MariaDB, so the column must be
+    // backtick-quoted in every statement (CREATE / INSERT / SELECT) or the whole
+    // statement is rejected with a syntax error — which is what left crash
+    // diagnostics empty on the managed host.
+    const quotedSignal = "\\`signal\\`";
+    for (const module of [incidentModule, supervisorLog]) {
+      expect(module).toContain(`${quotedSignal} VARCHAR(32) NULL`);
+      expect(module).toContain(`exitCode,${quotedSignal},`);
+    }
   });
 
   it("captures uncaught errors, unhandled rejections, startup failures, OOM and worker failures", () => {

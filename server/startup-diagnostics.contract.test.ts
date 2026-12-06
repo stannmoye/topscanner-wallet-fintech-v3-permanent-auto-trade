@@ -28,6 +28,34 @@ describe("production startup diagnostics contract", () => {
     expect(launcher).toContain('"--unhandled-rejections=strict"');
   });
 
+  it("degrades additive schema repairs when the database host is out of storage instead of crash-looping", () => {
+    const launcher = read("scripts/start-with-diagnostics.mjs");
+    // A full database disk (Errcode 28) must not abort the whole boot: the
+    // additive repair phases warn and continue, while the verify-only preflight
+    // stays the structural gate.
+    expect(launcher).toContain("ADDITIVE_SCHEMA_REPAIR_PHASES");
+    expect(launcher).toContain("STORAGE_EXHAUSTION_PATTERN");
+    expect(launcher).toContain("phase-degraded-storage-exhaustion");
+    const tolerantSet = launcher.slice(
+      launcher.indexOf("ADDITIVE_SCHEMA_REPAIR_PHASES"),
+      launcher.indexOf("STORAGE_EXHAUSTION_PATTERN"),
+    );
+    for (const phase of [
+      "worker-runtime-schema-repair",
+      "mining-current-schema-repair",
+      "visitor-analytics-schema-repair",
+      "privacy-center-schema-repair",
+    ]) {
+      expect(tolerantSet).toContain(`"${phase}"`);
+    }
+    // Genuine gates (the authoritative migrations, the contract preflight and the
+    // application server) must never be downgraded to a warning.
+    for (const gate of ["main-database-migrations", "worker-runtime-schema-preflight", "application-server"]) {
+      expect(tolerantSet).not.toContain(`"${gate}"`);
+    }
+    expect(launcher).toContain("STORAGE_EXHAUSTION_PATTERN.test(stderrTail)");
+  });
+
   it("records the application bootstrap, HTTP listener readiness, and detailed bootstrap errors", () => {
     const server = read("server/_core/index.ts");
     expect(server).toContain('"application-bootstrap-entered"');

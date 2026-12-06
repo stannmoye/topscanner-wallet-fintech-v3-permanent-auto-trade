@@ -34,7 +34,7 @@ export const CREATE_INCIDENT_TABLE_SQL = `CREATE TABLE IF NOT EXISTS application
   instanceId VARCHAR(64) NULL,
   bootId VARCHAR(64) NULL,
   exitCode INT NULL,
-  signal VARCHAR(32) NULL,
+  \`signal\` VARCHAR(32) NULL,
   occurredAt DATETIME(3) NOT NULL,
   occurredDate VARCHAR(10) NOT NULL,
   createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -159,7 +159,7 @@ export function createIncidentWriter({ bootId, appVersion = null, sourceRevision
       const contextJson = input.context ? sanitizeIncidentText(JSON.stringify(input.context), 4000) : null;
       await db.execute(
         `INSERT INTO ${INCIDENT_LOG_TABLE}
-          (severity,category,processRole,eventCode,message,stack,contextJson,appVersion,sourceRevision,instanceId,bootId,exitCode,signal,occurredAt,occurredDate)
+          (severity,category,processRole,eventCode,message,stack,contextJson,appVersion,sourceRevision,instanceId,bootId,exitCode,\`signal\`,occurredAt,occurredDate)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         [
           input.severity,
