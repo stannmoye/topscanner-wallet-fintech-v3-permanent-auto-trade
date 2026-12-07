@@ -11,6 +11,7 @@ import { readLastKnownTheme } from "./contexts/theme-storage";
 import { LanguageProvider } from "./i18n/LanguageProvider";
 import PortalRenderBoundary from "./components/PortalRenderBoundary";
 import { MotionFeedbackProvider } from "./components/MotionFeedback";
+import { enablePullToRefresh, registerServiceWorker } from "./lib/pwa";
 import "./index.css";
 import "./design-system.css";
 import "./theme-system.css";
@@ -179,5 +180,15 @@ if (typeof window !== "undefined") {
     // Tracking is optional; ignore any beacon failure.
   }
 }
+
+// Item 20 (PWA): install the app-shell service worker (production only) and
+// enable the mobile pull-to-refresh gesture. Pull-to-refresh simply refreshes
+// every active query, matching the visibility-change behaviour above, so a
+// reconnect or a pull always shows live data. Both are best-effort and never
+// block or break startup.
+registerServiceWorker();
+enablePullToRefresh(() => {
+  void queryClient.refetchQueries({ type: "active" });
+});
 
 renderApp();

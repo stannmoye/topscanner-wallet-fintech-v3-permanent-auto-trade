@@ -1,3 +1,20 @@
+## 2026-12-08 (main) — Portal enhancement programme — Stage 3: PWA + mobile-first hardening (item 20)
+
+- **Ask** — continue the 20-item programme; Stage 3 is roadmap item **20 (PWA + mobile-first hardening)**; one stage = one commit + push to `main`.
+- **What shipped** —
+  - **Installable manifest** — new `client/public/manifest.webmanifest`: name/short_name `Arbitrade`, `start_url: /customer`, `scope: /`, `display: standalone` (+ `minimal-ui` override), `theme_color`/`background_color` `#0b1422`, and `any` + `maskable` icons pointing at the existing `/arbitrade-mark.svg`.
+  - **App-shell service worker** — new `client/public/sw.js` (CACHE_VERSION `arbitrade-shell-v1`): pre-caches `/`, `/manifest.webmanifest`, `/offline.html`, `/arbitrade-mark.svg`; navigation requests are **network-first** with a cached-shell/offline fallback; same-origin static assets are **cache-first** (content-hashed by Vite); old caches are evicted on activate and `clients.claim()` is called. Crucially, `isBypassed()` returns early for **any non-GET, cross-origin or `/api/*` request**, so auth/ledger/trade traffic is never intercepted or cached.
+  - **Offline shell** — new `client/public/offline.html`, a standalone branded offline card (no bundle) shown when a navigation fails offline.
+  - **Client helpers** — new `client/src/lib/pwa.ts`: `registerServiceWorker()` (registers `/sw.js` at scope `/`, **production only**, after `load`), `haptic(pattern)` (Vibration API, suppressed under `prefers-reduced-motion`), and `enablePullToRefresh(onRefresh)` (arms only at `window.scrollY === 0` and on a downward single-touch drag; passive listeners; returns a dispose function).
+  - **Document head** — `client/index.html`: added `rel="manifest"`, `theme-color`, `color-scheme`, SVG icon + `apple-touch-icon`, `apple-mobile-web-app-*` meta and `viewport-fit=cover`. The first-paint theme-seeding script still runs before `/src/main.tsx` (theme-bootstrap contract preserved). Security: the baseline CSP already allows `manifest-src 'self'` and `worker-src 'self' blob:`, so no header change was needed.
+  - **Entry wiring** — `client/src/main.tsx`: imports the two helpers and, immediately before `renderApp()`, calls `registerServiceWorker()` and `enablePullToRefresh(() => queryClient.refetchQueries({ type: "active" }))`. Pull-to-refresh therefore reuses the exact refetch path as the visibility-change handler.
+  - **Indicator styles** — appended token-driven `.pwa-pull-indicator` rules (with a `prefers-reduced-motion` opt-out) to `client/src/index.css`.
+- **Contract test** — new `client/src/pwa-mobile.contract.test.ts` (registered in `vitest.config.ts`, 9 tests) asserts: the manifest shape; the head links/meta and theme-seeding order; the service worker's versioned pre-cache, API bypass and network-first navigation; the production-only registration, reduced-motion-aware haptics and disposable pull-to-refresh; and the `main.tsx` wiring.
+- **Guardrails respected** — admin nav registry untouched; customer drawer untouched (still 12 + 12); no new runtime dependency; no server/schema/CSP changes.
+- **Verification** — `pnpm check` (tsc --noEmit) clean. Full `pnpm test`: **2539 passing** (was 2530; +9 new) with only the same 4 pre-existing failures, re-confirmed unchanged after this stage — no new regression.
+- **Tracker** — `docs/PORTAL_ENHANCEMENT_ROADMAP.md` pointer advanced to **S4**; S3 marked `DONE`; Completed-stages log updated.
+- **Next steps** — **S4**: customer live portfolio dashboard + transaction timeline (items 1, 5) — new `client/src/components/CustomerPortfolioDashboard.tsx` and `client/src/components/CustomerTransactionTimeline.tsx`, reusing `recharts` and existing wallet/ledger queries.
+
 ## 2026-12-08 (main) — Portal enhancement programme — Stage 2: global command palette (item 19)
 
 - **Ask** — continue the 20-item programme; Stage 2 is roadmap item **19 (global command palette ⌘K)**, one stage = one commit + push to `main`.

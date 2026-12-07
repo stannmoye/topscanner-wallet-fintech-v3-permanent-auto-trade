@@ -1,0 +1,18 @@
+{
+  "name": "Arbitrade — Crypto Opportunity Platform",
+  "short_name": "Arbitrade",
+  "description": "Trade, earn and grow with administrator-configured opportunities, wallets and staking in one installable workspace.",
+  "id": "/",
+  "start_url": "/customer",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0b1422",
+  "theme_color": "#0b1422",
+  "categories": ["finance", "business"],
+  "icons": [
+    { "src": "/arbitrade-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/arbitrade-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

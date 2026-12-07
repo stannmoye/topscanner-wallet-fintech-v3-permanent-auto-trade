@@ -965,3 +965,10 @@ button,a,[role=button]{-webkit-tap-highlight-color:transparent}button{position:r
 .input-action{display:grid;place-items:center;flex:none;width:24px;height:24px;padding:0;border-radius:6px;background:transparent;color:#7590a0;margin-left:auto;cursor:pointer}
 .input-action:hover{color:#d9e6eb}
 .input-action:focus-visible{outline:2px solid var(--brand-accent,#7ce7c2);outline-offset:1px}
+
+/* Item 20 (PWA): mobile pull-to-refresh indicator, created by client/src/lib/pwa.ts.
+   Token-driven so it matches every theme; hidden from pointer events. */
+.pwa-pull-indicator{position:fixed;top:0;left:50%;transform:translate(-50%,-120%);z-index:130;display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:0 0 14px 14px;font-size:.82rem;font-weight:600;color:var(--arb-color-text,#e6edf7);background:var(--arb-color-surface,#132337);border:1px solid var(--arb-color-border,rgba(124,231,194,.25));box-shadow:0 12px 28px rgba(0,0,0,.28);pointer-events:none;transition:transform .18s ease}
+.pwa-pull-indicator[data-armed="true"]{color:var(--arb-color-accent,#7ce7c2)}
+@media (prefers-reduced-motion: reduce){.pwa-pull-indicator{transition:none}}
+

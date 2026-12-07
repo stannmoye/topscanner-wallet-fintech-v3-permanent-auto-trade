@@ -57,7 +57,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 
 ## Current pointer
 
-> **Start here:** Stage **S3** (PWA + mobile-first hardening). S0, S1 and S2 are `DONE`.
+> **Start here:** Stage **S4** (customer live portfolio dashboard + transaction timeline). S0–S3 are `DONE`.
 
 ## Stage plan
 
@@ -66,7 +66,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 | **S0** | — | This roadmap + `progress.md` bootstrap | DONE |
 | **S1** | 17, 18 | Design-system + motion + feedback foundation | DONE |
 | **S2** | 19 | Global command palette (⌘K) | DONE |
-| **S3** | 20 | PWA + mobile-first hardening | QUEUED |
+| **S3** | 20 | PWA + mobile-first hardening | DONE |
 | **S4** | 1, 5 | Customer: Live portfolio dashboard + transaction timeline | QUEUED |
 | **S5** | 3, 4 | Customer: deposit flow upgrade + withdrawal wizard | QUEUED |
 | **S6** | 6, 7 | Customer: KYC stepper + notification preferences centre | QUEUED |
@@ -108,6 +108,22 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
   (+ a `<CommandPalette />` assertion) — its intent (both live portal entry points
   are still rendered) is preserved. `pnpm check` clean; full `pnpm test`: **2530
   passing**, only the 4 pre-existing failures.
+- **S3** — item 20, PWA + mobile-first hardening. New
+  `client/public/manifest.webmanifest` (installable, `start_url: /customer`,
+  `scope: /`, `display: standalone`), new `client/public/sw.js` (versioned
+  app-shell service worker: navigation network-first with an offline fallback,
+  same-origin static cache-first, and API traffic **never** intercepted —
+  `isBypassed()` returns early for `/api/*`), new `client/public/offline.html`
+  (standalone offline card), and new `client/src/lib/pwa.ts`
+  (`registerServiceWorker` — production only; `haptic` — reduced-motion-aware;
+  `enablePullToRefresh` — top-of-page-only disposable gesture). `client/index.html`
+  now links the manifest, `theme-color`, apple/mobile meta and `viewport-fit=cover`
+  (the first-paint theme seeding still runs before `/src/main.tsx`).
+  `client/src/main.tsx` registers the service worker and enables
+  pull-to-refresh (refreshes active queries) before `renderApp()`. New
+  `client/src/pwa-mobile.contract.test.ts` (registered in `vitest.config.ts`).
+  `pnpm check` clean; full `pnpm test`: **2539 passing (+9)**, only the 4
+  pre-existing failures.
 
 ## The 20 items (detail + integration points)
 
