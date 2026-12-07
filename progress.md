@@ -1,3 +1,12 @@
+## 2026-12-08 (main) — Portal enhancement programme (20 items): resumable roadmap + Stage 0
+
+- **Ask** — "develop all 20 [advanced admin/customer portal + graphical] ideas, push to main for every stage, and set up a durable to-do list so we always know where we stopped and can continue from there — even from another AI."
+- **Durable tracker (new)** — `docs/PORTAL_ENHANCEMENT_ROADMAP.md` is the resumable plan: base commit, "how to resume" steps, hard constraints discovered during reconnaissance, a **Current pointer**, a stage table (S0–S14 × 20 items), and a per-item detail block with the exact integration points/files. Every stage = one commit + push to `main`; the tracker's Status column and pointer are updated in the same commit as that stage's code.
+- **Reconnaissance constraints captured (so later stages don't break contracts)** — admin destinations come from `client/src/admin-navigation.ts` (pinned by `admin-navigation.test.ts` / `admin-navigation-drawer.contract.test.ts`: exact group ids/labels/order + one owner per target → new groups must use brand-new unique ids/targets and must not start with `trade-`); admin sections render in `client/src/App.tsx` (`ADMIN_SECTIONS` set ~L2298 + `{section==="X"&&<Comp/>}` lines); the **customer** drawer is frozen by `customer-navigation-consolidation.contract.test.ts` (12 curated drawer destinations + 12 workspace-strip targets → no new customer nav entries there; new customer surfaces go via `customerPreferenceGroups`/`CUSTOMER_SECTIONS` or global mounts); shared tokens live in `client/src/design-system.css` (`--arb-*`).
+- **Stage 0 scope** — this tracker + this `progress.md` entry only. No runtime code yet.
+- **Status** — Stage 0 `DONE` on push. Next: **S1** — design-system + motion + feedback foundation (items 17, 18).
+- **Verification** — docs-only stage; `pnpm check` unaffected (no source changes).
+
 ## 2026-12-08 (main) — Administrator email alerts for customer support tickets and withdrawal requests
 
 - **Ask** — "Also make it receive customers tickets and withdrawal notifications" — extend the administrator email alerting so **every** administrator is emailed when a customer opens a support ticket **and** when a customer submits a manual withdrawal request (in addition to the crypto-deposit alerts shipped in the entry below).

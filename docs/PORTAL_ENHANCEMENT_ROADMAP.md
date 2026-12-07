@@ -1,0 +1,160 @@
+# Portal Enhancement Roadmap — 20 advanced admin/customer upgrades
+
+This is the **durable, resumable tracker** for the "20 ideas to make the admin and
+customer portals more advanced (including graphical upgrades)" work. Any engineer
+or AI can read this file, find the first item whose **Status** is `IN PROGRESS`
+or `QUEUED`, and continue. Every completed stage is committed and pushed to
+`main`, and `progress.md` carries a matching newest-first entry.
+
+- **Base commit at roadmap creation:** `462b9c91` (branch `main`).
+- **Rule:** one stage = one commit + push to `main`. Update the Status column and
+  the "Current pointer" below in the SAME commit as the code for that stage.
+- **Verification gate for every stage:** `pnpm check` (tsc --noEmit) is clean and
+  the affected contract tests pass. The full `pnpm test` run must show only the
+  4 pre-existing failures (see `progress.md`), never a new regression.
+
+## How to resume (read me first)
+
+1. Read `progress.md` (top entry) and this file's **Current pointer**.
+2. Run `pnpm install --frozen-lockfile` then `pnpm check`.
+3. Find the lowest-numbered stage whose Status is not `DONE`. Its **Integration
+   points** column names the exact files/anchors to touch.
+4. Implement it, run the stage's **Tests**, then commit + push to `main` with a
+   message like `feat(portal): <stage> — <summary>`.
+5. Flip that stage's Status to `DONE`, move **Current pointer** forward, and
+   prepend a `progress.md` entry. Push again if you pushed code separately.
+
+## Hard constraints discovered during reconnaissance
+
+- `client/src/admin-navigation.ts` is the admin destination registry. Several
+  contract tests pin exact group ids, labels, ordering and "one owner per
+  target" (`client/src/admin-navigation.test.ts`,
+  `client/src/admin-navigation-drawer.contract.test.ts`). **Add new groups with
+  brand-new unique `id`/`target` values; never renumber/reorder existing ones and
+  never start an id with `trade-`.**
+- `client/src/App.tsx` renders admin sections as
+  `{section==="X"&&<Component/>}` inside `<PortalRenderBoundary portal="admin">`
+  and validates the active section against the `ADMIN_SECTIONS` set
+  (`App.tsx` ~line 2298). Every new admin section needs: an entry in
+  `ADMIN_SECTIONS`, a render line, a lazy `const X = lazy(() => import(...))`,
+  and a nav item.
+- The customer drawer is deliberately frozen: `client/src/components/CustomerSlideMenu.tsx`
+  must keep exactly the 12 curated destinations and the 12 workspace-strip
+  targets — asserted by `client/src/customer-navigation-consolidation.contract.test.ts`.
+  **Do not add customer nav entries there.** Customer surfaces are reachable via
+  the `customerPreferenceGroups` account-centre rail
+  (`App.tsx` ~line 602) and the `CUSTOMER_SECTIONS` set (`App.tsx` ~line 1222),
+  or reachable globally (command palette, PWA) without nav changes.
+- Shared tokens live in `client/src/design-system.css` (`--arb-*`). Reuse them;
+  do not invent a parallel token set.
+- AGENTS.md: money/trade labelling rules apply to any UI that shows returns.
+  Never describe configured/contractual returns as market-earned profit.
+
+## Status legend
+
+`DONE` = implemented, verified, pushed · `IN PROGRESS` = being worked now ·
+`QUEUED` = not started.
+
+## Current pointer
+
+> **Start here:** Stage 0 (this file) is `IN PROGRESS` until first push, then the
+> next `QUEUED` stage in stage order.
+
+## Stage plan
+
+| Stage | Items | Scope | Status |
+| --- | --- | --- | --- |
+| **S0** | — | This roadmap + `progress.md` bootstrap | IN PROGRESS |
+| **S1** | 17, 18 | Design-system + motion + feedback foundation | QUEUED |
+| **S2** | 19 | Global command palette (⌘K) | QUEUED |
+| **S3** | 20 | PWA + mobile-first hardening | QUEUED |
+| **S4** | 1, 5 | Customer: Live portfolio dashboard + transaction timeline | QUEUED |
+| **S5** | 3, 4 | Customer: deposit flow upgrade + withdrawal wizard | QUEUED |
+| **S6** | 6, 7 | Customer: KYC stepper + notification preferences centre | QUEUED |
+| **S7** | 2, 8 | Customer: price charts + opportunity/earning UX polish | QUEUED |
+| **S8** | 9 | Admin: real-time operations command centre | QUEUED |
+| **S9** | 10 | Admin: fraud/risk console | QUEUED |
+| **S10** | 11, 12 | Admin: crypto-deposit desk + payout queue upgrade | QUEUED |
+| **S11** | 13 | Admin: charting/analytics layer | QUEUED |
+| **S12** | 14 | Admin: RBAC permissions matrix + audit timeline | QUEUED |
+| **S13** | 15 | Admin: campaign composer + A/B test | QUEUED |
+| **S14** | 16 | Admin: saved views + bulk table actions | QUEUED |
+
+## The 20 items (detail + integration points)
+
+1. **Customer live portfolio dashboard** — allocation donut + total balance +
+   24h/7d/30d change + P/L. *Data:* existing wallet/ledger queries
+   (`trpc.customer.*`, `trpc.customerWallet*`). *Reuse:* `recharts` (dependency
+   present) + `client/src/components/ui/chart.tsx`. *Files:* new
+   `client/src/components/CustomerPortfolioDashboard.tsx`; mount on the customer
+   dashboard (a `customerPreferenceGroups` entry or the dashboard section).
+   *Stage S4.*
+2. **Customer interactive price charts** — candlestick + volume + MA/RSI for
+   BTC/ETH/USDT. *Data:* `server/marketProviders.ts` feeds via an existing
+   market query. *Files:* new `client/src/components/CustomerPriceCharts.tsx`.
+   *Stage S7.*
+3. **Customer deposit flow upgrade** — per-chain QR (`qrcode.react` present),
+   copy, address book, confirmation progress bar, explorer deep-links. *Files:*
+   `client/src/components/CryptoDeposits.tsx`, `client/src/components/BankDeposits.tsx`,
+   `client/src/deposit-navigation.ts`. *Stage S5.*
+4. **Customer withdrawal wizard** — destination picker, saved destinations,
+   fee/ETA preview, status timeline. *Files:*
+   `client/src/components/PayoutRequests.tsx`, `client/src/withdrawal-navigation.ts`.
+   *Stage S5.*
+5. **Customer transaction timeline** — filterable activity feed with expandable
+   ledger detail. *Data:* ledger/history queries. *Files:* new
+   `client/src/components/CustomerTransactionTimeline.tsx`. *Stage S4.*
+6. **Customer KYC onboarding stepper** — visual progress, drag-drop upload with
+   preview/camera, inline rejection reasons. *Files:*
+   `client/src/components/KycCenter.tsx`. *Stage S6.*
+7. **Customer notification preferences centre** — per-event toggles from
+   `shared/customer-email-events.ts`; transactional locked on. *Data:*
+   `customerEmailPreferences` table already exists in `drizzle/schema`.
+   *Files:* new `client/src/components/CustomerNotificationPreferences.tsx` +
+   an additive tRPC pair. *Stage S6.*
+8. **Customer opportunity/earning UX polish** — honest countdown animation,
+   "configured return" labelling, "Missed — insufficient balance" state with
+   top-up shortcut. *Files:* `client/src/components/CustomerMining.tsx`,
+   customer opportunity popup components. *Stage S7.*
+9. **Admin real-time operations command centre** — live KPI grid (deposits,
+   pending payouts, open tickets, active trades, signups) + alert rail.
+   *Files:* new `client/src/components/AdminOperationsCommandCenter.tsx`; new
+   admin nav group + section. *Stage S8.*
+10. **Admin fraud/risk console** — rule-based scoring, risk flags, review queue.
+    *Data:* `riskReports`, `customerSessions`. *Files:* new
+    `client/src/components/AdminRiskConsole.tsx`. *Stage S9.*
+11. **Admin crypto-deposit desk** — table with chain, confirmations progress,
+    sweep status, explorer links, one-click manual credit. *Files:*
+    `client/src/components/AdminCryptoDeposits.tsx`. *Stage S10.*
+12. **Admin payout queue upgrade** — batch approve/decline, dual approval,
+    external transfer-reference capture, printable receipt. *Files:*
+    `client/src/components/AdminOperationsPages.tsx` (AdminManualPayouts),
+    `client/src/components/PayoutRequests.tsx`. *Stage S10.*
+13. **Admin charting layer** — deposits/withdrawals/trades trends + funnel +
+    cohort retention, one shared chart component set. *Files:* new
+    `client/src/components/AdminAnalyticsCharts.tsx`. *Stage S11.*
+14. **Admin RBAC permissions matrix** — per-section permission grid + audit
+    timeline. *Files:* new `client/src/components/AdminPermissionsMatrix.tsx`.
+    *Stage S12.*
+15. **Admin campaign composer + A/B** — build campaigns from
+    `shared/customer-email-events.ts` templates, variants, open/click stats.
+    *Files:* `client/src/components/AdminEmailCenter.tsx`,
+    `client/src/components/AdminCommunicationSettings.tsx`. *Stage S13.*
+16. **Admin saved views + bulk actions** — server-side pagination, column
+    show/hide, saved filter presets, bulk tagging/export. *Files:* new
+    `client/src/components/AdminSavedViews.tsx` + shared table helper. *Stage S14.*
+17. **Design-system pass** — tokenized colours/spacing/type, dark+light, density
+    toggle, consistent across screens. *Files:* `client/src/design-system.css`,
+    `client/src/theme-system.css`, `client/src/contexts/ThemeContext.tsx`.
+    *Stage S1.*
+18. **Motion & feedback layer** — skeletons, optimistic updates, toast system,
+    transitions, micro-interactions. *Files:* new
+    `client/src/components/MotionFeedback.tsx` + CSS; `sonner` present.
+    *Stage S1.*
+19. **Global command palette (⌘K)** — keyboard-first search across customers,
+    tickets, payouts, settings. *Files:* new
+    `client/src/components/CommandPalette.tsx`; mount in `App.tsx` root.
+    *Stage S2.*
+20. **PWA + mobile-first hardening** — installable app, offline shell,
+    pull-to-refresh, haptics, responsive. *Files:* `client/public/manifest.webmanifest`,
+    a service worker, `client/index.html`, `client/src/main.tsx`. *Stage S3.*
