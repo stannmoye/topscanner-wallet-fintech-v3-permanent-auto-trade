@@ -1511,6 +1511,32 @@ export async function listRiskReports(userId: number) { const db=await getDb(); 
 export async function upsertCustomerSession(userId:number, data:{deviceLabel:string;ipAddress?:string;countryCode?:string;userAgent?:string}) { const db=await getDb(); if(!db) throw new Error("Database is not available"); const existing=await db.select().from(customerSessions).where(and(eq(customerSessions.userId,userId),eq(customerSessions.deviceLabel,data.deviceLabel))).limit(1); if(existing[0]) { await db.update(customerSessions).set({ ...data, lastSeenAt:new Date(), isCurrent:true }).where(eq(customerSessions.id,existing[0].id)); return existing[0].id; } const result=await db.insert(customerSessions).values({userId,...data}); return Number(result[0].insertId); }
 export async function listCustomerSessions(userId:number) { const db=await getDb(); if(!db) throw new Error("Database is not available"); return db.select().from(customerSessions).where(eq(customerSessions.userId,userId)).orderBy(desc(customerSessions.lastSeenAt)).limit(CUSTOMER_LIST_MAX_ROWS); }
 export async function revokeCustomerSession(userId:number,id:number) { const db=await getDb(); if(!db) throw new Error("Database is not available"); await db.update(customerSessions).set({isCurrent:false}).where(and(eq(customerSessions.id,id),eq(customerSessions.userId,userId))); }
+// The manual-withdrawal flow opens a support ticket so the request has a durable
+// administrator/customer thread (see openPayoutSupportTicket). That ticket is
+// tagged with this subject prefix and category so its administrator alert email
+// can be framed as a withdrawal notice rather than a generic support ticket.
+export const WITHDRAWAL_TICKET_CATEGORY = "wallet";
+export const WITHDRAWAL_TICKET_SUBJECT_PREFIX = "Withdrawal request ";
+
+function escapeNotificationHtml(value: unknown): string {
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+/**
+ * Email every administrator account about a new operational event (support
+ * ticket, withdrawal request). Best-effort: the caller's action has already
+ * committed and must never fail because an alert email could not be sent.
+ * emailAdmin is imported dynamically because it imports this module.
+ */
+async function emailAdministratorsBestEffort(subject: string, html: string): Promise<void> {
+  try {
+    const { emailAllAdministrators } = await import("./emailAdmin");
+    await emailAllAdministrators(subject, html);
+  } catch (error) {
+    console.error("[Email] Administrator alert failed:", error instanceof Error ? error.name : "UnknownError");
+  }
+}
+
 export async function createTicket(userId:number,input:{subject:string;body:string;priority:"low"|"normal"|"high"|"urgent";category?:string}) {
   const db=await getDb(); if(!db) throw new Error("Database is not available");
   const subject=normalizeNotificationText(input.subject,200,"ticket subject");
@@ -1534,6 +1560,30 @@ export async function createTicket(userId:number,input:{subject:string;body:stri
     if(notificationResults.some(result=>result.status==="rejected")) console.error("[Notifications] One or more ticket-created notices failed after ticket persistence.");
   } catch(error) {
     console.error("[Notifications] Ticket-created notices failed after ticket persistence:",error instanceof Error?error.name:"UnknownError");
+  }
+  // Operational alert email to every administrator. A manual withdrawal request
+  // opens its own ticket (see openPayoutSupportTicket), so its email is framed as
+  // a withdrawal notice instead of a generic support ticket. Best-effort only.
+  try {
+    const isWithdrawalTicket=(input.category||"account")===WITHDRAWAL_TICKET_CATEGORY && subject.startsWith(WITHDRAWAL_TICKET_SUBJECT_PREFIX);
+    const customer=(await db.select({name:users.name,email:users.email}).from(users).where(eq(users.id,userId)).limit(1))[0];
+    const emailSubject=isWithdrawalTicket
+      ?`[WiseBond] New withdrawal request ${ticketNumber} — ${subject.slice(WITHDRAWAL_TICKET_SUBJECT_PREFIX.length)}`
+      :`[WiseBond] New support ticket ${ticketNumber} — ${subject}`;
+    const html=[
+      `<p>${isWithdrawalTicket?"A customer submitted a manual withdrawal request.":"A customer opened a new support ticket."}</p>`,
+      `<table cellpadding="6" cellspacing="0" border="0">`,
+      `<tr><td><strong>Ticket</strong></td><td>${escapeNotificationHtml(ticketNumber)}</td></tr>`,
+      `<tr><td><strong>Subject</strong></td><td>${escapeNotificationHtml(subject)}</td></tr>`,
+      `<tr><td><strong>Category</strong></td><td>${escapeNotificationHtml(input.category||"account")}</td></tr>`,
+      `<tr><td><strong>Priority</strong></td><td>${escapeNotificationHtml(input.priority)}</td></tr>`,
+      `<tr><td><strong>Customer</strong></td><td>${escapeNotificationHtml(customer?.name||"Customer")} (${escapeNotificationHtml(customer?.email||"no email on file")}, account #${userId})</td></tr>`,
+      `</table>`,
+      `<p>Sign in to the administrator ${isWithdrawalTicket?"Manual Payouts queue and Support desk":"Support desk"} to review and reply.</p>`,
+    ].join("");
+    await emailAdministratorsBestEffort(emailSubject,html);
+  } catch(error) {
+    console.error("[Email] Ticket administrator alert failed:",error instanceof Error?error.name:"UnknownError");
   }
   return {ticketId,ticketNumber};
  }

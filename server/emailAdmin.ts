@@ -158,6 +158,24 @@ export async function resolveCustomerEmailRecipients(audience: "all" | "selected
 }
 
 /**
+ * Email every administrator account that has a usable address. Used by the
+ * operational alert paths (new support ticket / manual withdrawal request) so
+ * the same administrator inboxes that receive the daily report are alerted as
+ * events happen. Best-effort by design: returns the number of recipients and
+ * never throws into the caller's financial or account path.
+ */
+export async function emailAllAdministrators(subject: string, html: string, text?: string): Promise<number> {
+  if (!(await isEmailAdminConfigured())) return 0;
+  const db = await getDb();
+  if (!db) return 0;
+  const result = await db.execute(sql`SELECT email FROM users WHERE role='admin' AND email IS NOT NULL AND email<>''`);
+  const recipients = Array.from(new Set((((result as any)[0] || []) as any[]).map((row) => String(row.email)).filter(isValidRecipientAddress)));
+  if (!recipients.length) return 0;
+  await sendEmail({ to: recipients, subject, html, text });
+  return recipients.length;
+}
+
+/**
  * Send one composed email (rich HTML plus attachments) to a single customer or
  * to every customer in the database. Recipient addresses are hidden from each
  * other by delivering the audience as BCC. The message is recorded in
