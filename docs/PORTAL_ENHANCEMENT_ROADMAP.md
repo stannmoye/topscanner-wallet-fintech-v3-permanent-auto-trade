@@ -57,7 +57,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 
 ## Current pointer
 
-> **Start here:** Stage **S9** (admin fraud/risk console). S0–S8 are `DONE`.
+> **Start here:** Stage **S10** (admin crypto-deposit desk + payout queue upgrade). S0–S9 are `DONE`.
 
 ## Stage plan
 
@@ -72,7 +72,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 | **S6** | 6, 7 | Customer: KYC stepper + notification preferences centre | DONE |
 | **S7** | 2, 8 | Customer: price charts + opportunity/earning UX polish | DONE |
 | **S8** | 9 | Admin: real-time operations command centre | DONE |
-| **S9** | 10 | Admin: fraud/risk console | QUEUED |
+| **S9** | 10 | Admin: fraud/risk console | DONE |
 | **S10** | 11, 12 | Admin: crypto-deposit desk + payout queue upgrade | QUEUED |
 | **S11** | 13 | Admin: charting/analytics layer | QUEUED |
 | **S12** | 14 | Admin: RBAC permissions matrix + audit timeline | QUEUED |
@@ -222,6 +222,41 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
   `client/src/admin-operations-command-center.contract.test.ts` (registered in
   `vitest.config.ts`, 9 tests). No new runtime dependency.
   `pnpm check` clean; full `pnpm test`: **2579 passing (+9)**, only the 4
+  pre-existing failures.
+- **S9** — item 10, admin fraud/risk console. New
+  `client/src/components/AdminRiskConsole.tsx` (exporting
+  `export function AdminRiskConsole()`, with
+  `client/src/components/admin-risk-console.css`, class prefix `.arc`): a
+  **rule-based, advisory** risk score computed **client-side**, transparent
+  **risk flags** and a **review queue**. **No new endpoint / no schema change:**
+  there is **no administrator `riskReports` or `customerSessions` query**, so
+  scoring is derived entirely from EXISTING administrator queries —
+  `trpc.adminOperations.customers` + `devices` + `deviceOversightSummary` +
+  `signInActivity` (no fabricated values; every list is guarded with
+  `Array.isArray` and any errored query renders an explicit **"Unavailable"**
+  panel). Each customer scores 0–100 (clamped) into a band
+  (`Low` 0–19 / `Watch` 20–39 / `Elevated` 40–59 / `High` 60–79 / `Critical`
+  80+), and every rule is disclosed with its **label, weight and the exact
+  stored field** it read: elevated tier (`high`/`critical` +40, `elevated` +20),
+  restricted account state (`suspended`/`restricted`/`deactivated` +30), ≥1
+  blocked device (+25), ≥2 pending devices (+10), ≥3 distinct device IPs (+15),
+  unverified email on an elevated account (+10) and withdrawals disabled on an
+  active account (+5, informational). The **review queue** lists score ≥ 20
+  (sorted desc) with a `StatusPill`-style band, plus a metrics row (customers
+  scored, elevated-or-higher, restricted accounts, blocked devices) and a blocked
+  **device risk** panel and a recent sign-in panel (which respects
+  `sourceAvailable === false`). An always-present **advisory disclaimer** states
+  this is a heuristic over stored account controls and device/sign-in records —
+  **not a credit score, not an automatic account action**. Polls every 15s via
+  `visibilityAwareRefetchInterval` and is wrapped in the shared `Reveal` (no `as`
+  prop). Added **one new item** `risk-console` (target `riskConsole`, label
+  "Fraud & Risk Console") **into the EXISTING secondary `verification-risk`
+  group** in `client/src/admin-navigation.ts` (immediately after
+  `risk-watchlist`; no group/`adminSecondaryNavigationGroupIds` change). New
+  `client/src/admin-risk-console.contract.test.ts` (registered in
+  `vitest.config.ts`, 9 tests). No new runtime dependency; `server/**`,
+  `CUSTOMER_SECTIONS` and `CustomerSlideMenu.tsx` untouched.
+  `pnpm check` clean; full `pnpm test`: **2588 passing (+9)**, only the 4
   pre-existing failures.
 
 ## The 20 items (detail + integration points)

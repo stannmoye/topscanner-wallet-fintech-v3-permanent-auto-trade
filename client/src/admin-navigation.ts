@@ -273,6 +273,7 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
     { id: "kyc-overview", target: "kycCenter", label: "KYC Overview", detail: "Stages, metrics, settings, the signed audit chain and review posture", icon: ShieldCheck },
     { id: "verification-queue", target: "verificationOversight", label: "Verification Queue", detail: "Searchable customer verification directory with human decisions and status", icon: FileCheck2 },
     { id: "risk-watchlist", target: "riskWatchlist", label: "Risk Watchlist", detail: "Risk tiers, governed alerts and customer sessions in one register", icon: ShieldAlert },
+    { id: "risk-console", target: "riskConsole", label: "Fraud & Risk Console", detail: "Advisory rule-based risk scoring, transparent flags and a review queue over stored account controls and device records", icon: ShieldAlert },
     { id: "device-oversight", target: "deviceOversight", label: "Device Oversight", detail: "All registered devices and the devices each customer has blocked", icon: ShieldAlert },
     { id: "sign-in-activity", target: "signInActivity", label: "Sign in Activity", detail: "Every customer and administrator sign-in for the last 30 days, cleared automatically as it ages out", icon: History, children: [
       { label: "Recent Sign-ins", detail: "Who signed in, from where and on which device, newest first" },
