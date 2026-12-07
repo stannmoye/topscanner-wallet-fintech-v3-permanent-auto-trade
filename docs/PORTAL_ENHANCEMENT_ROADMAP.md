@@ -57,7 +57,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 
 ## Current pointer
 
-> **Start here:** Stage **S8** (admin real-time operations command centre). S0–S7 are `DONE`.
+> **Start here:** Stage **S9** (admin fraud/risk console). S0–S8 are `DONE`.
 
 ## Stage plan
 
@@ -71,7 +71,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 | **S5** | 3, 4 | Customer: deposit flow upgrade + withdrawal wizard | DONE |
 | **S6** | 6, 7 | Customer: KYC stepper + notification preferences centre | DONE |
 | **S7** | 2, 8 | Customer: price charts + opportunity/earning UX polish | DONE |
-| **S8** | 9 | Admin: real-time operations command centre | QUEUED |
+| **S8** | 9 | Admin: real-time operations command centre | DONE |
 | **S9** | 10 | Admin: fraud/risk console | QUEUED |
 | **S10** | 11, 12 | Admin: crypto-deposit desk + payout queue upgrade | QUEUED |
 | **S11** | 13 | Admin: charting/analytics layer | QUEUED |
@@ -198,6 +198,31 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
   in `vitest.config.ts`, 9 tests). No new runtime dependency (`recharts` already
   present). `pnpm check` clean; full `pnpm test`: **2570 passing (+9)**, only the
   4 pre-existing failures.
+- **S8** — item 9, admin real-time operations command centre. New
+  `client/src/components/AdminOperationsCommandCenter.tsx` (exporting
+  `export function AdminOperationsCommandCenter()`, with
+  `client/src/components/admin-operations-command-center.css`): a live KPI grid
+  (new sign-ups, pending bank+crypto deposits, pending payouts, open tickets,
+  active trades) plus an actionable alert rail. **Real data only:** every figure
+  is read from an EXISTING administrator tRPC query
+  (`trpc.adminOperations.customers` / `visitorAnalytics` / `bankDeposits` /
+  `cryptoDeposits` / `payoutRequests` / `tickets` / `tradingHistory` /
+  `workerHealth`) — no new server endpoint, no schema change, no fabricated
+  numbers. Each tile names the query it reads from and renders an explicit
+  **"Unavailable"** state when its query errored (or the analytics source is
+  unavailable); the alert rail navigates through the shared
+  `window.dispatchEvent(new CustomEvent("admin-navigate",{detail:"…"}))` event to
+  existing screens. Polls live every 10s and **pauses while the tab is hidden**
+  via the shared `visibilityAwareRefetchInterval` helper, wrapped in the shared
+  `Reveal` motion primitive (no `as` prop). Added as **one new PRIMARY group**
+  `operations-command` in `client/src/admin-navigation.ts` (id not starting with
+  `trade-`, NOT in `adminSecondaryNavigationGroupIds`), lazy-loaded and mounted
+  **inside the existing admin `PortalRenderBoundary`** in `client/src/App.tsx`
+  (no `ADMIN_SECTIONS`, `CUSTOMER_SECTIONS`, or customer drawer change). New
+  `client/src/admin-operations-command-center.contract.test.ts` (registered in
+  `vitest.config.ts`, 9 tests). No new runtime dependency.
+  `pnpm check` clean; full `pnpm test`: **2579 passing (+9)**, only the 4
+  pre-existing failures.
 
 ## The 20 items (detail + integration points)
 

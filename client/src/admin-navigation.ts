@@ -83,6 +83,9 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Top countries", detail: "Countries ranked by visits, visitors, logins and sign-ups" },
     ]},
   ]},
+  { id: "operations-command", label: "Live Command Centre", detail: "Real-time operational KPIs and an actionable alert rail, polled live and paused while the tab is hidden", items: [
+    { id: "operations-command-centre", target: "operationsCommand", label: "Live Command Centre", detail: "Live KPI grid and alert rail read from existing operations queries", icon: Activity },
+  ]},
   { id: "customers", label: "Customers", detail: "Accounts, access and customer controls", items: [
     { id: "customer-directory", target: "customers", label: "Customer Directory", detail: "Search, create and manage customer accounts", icon: Users, children: [
       { label: "Add Customer", detail: "Create a database-backed account" },
