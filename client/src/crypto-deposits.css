@@ -53,4 +53,13 @@
 .crypto-confirm-progress-bar{display:block;height:100%;border-radius:999px;background:var(--arb-color-accent,var(--accent-color,#38bdf8));transition:width .4s ease}
 @media(prefers-reduced-motion:reduce){.crypto-confirm-progress-bar{transition:none}}
 
+/* Admin deposit-desk queue cues (Stage S10): confirmation fill, asset/settlement
+   chips and the sweep-status strip. Token-driven with sensible fallbacks. */
+.crypto-confirm-progress-fill{display:block;height:100%;border-radius:999px;background:var(--arb-color-accent,var(--accent-color,#38bdf8));transition:width .4s ease}
+@media(prefers-reduced-motion:reduce){.crypto-confirm-progress-fill{transition:none}}
+.crypto-asset-chip{display:inline-flex;align-items:center;margin:4px 0 0;padding:2px 8px;border:1px solid var(--arb-color-border,var(--border-color,rgba(128,150,172,.32)));border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--arb-color-text-muted,var(--muted-text,#8ba0b4))}
+.crypto-settlement-chip{display:inline-flex;align-items:center;margin:4px 0 0;padding:2px 8px;border:1px solid color-mix(in srgb,var(--arb-color-accent,var(--accent-color,#38bdf8)) 40%,transparent);border-radius:999px;font-size:10px;font-weight:800;color:var(--arb-color-accent,var(--accent-color,#38bdf8))}
+.crypto-sweep-status{display:flex;align-items:flex-start;gap:8px;margin-bottom:12px;padding:9px 11px;border:1px solid var(--arb-color-border,var(--border-color,rgba(128,150,172,.3)));border-left:3px solid var(--arb-color-warning,var(--accent-color,#d9ad55));border-radius:var(--arb-radius-md,10px);background:color-mix(in srgb,var(--arb-color-warning,var(--accent-color,#d9ad55)) 8%,transparent);color:var(--arb-color-text-soft,var(--muted-text,#8ba0b4));font-size:11px;font-weight:750;line-height:1.5}
+.crypto-sweep-status svg{flex:0 0 auto;margin-top:1px;color:var(--arb-color-warning,var(--accent-color,#d9ad55))}
+
 @media(max-width:620px){.crypto-address-card{grid-template-columns:1fr}.crypto-address-qr{margin:0 auto}}

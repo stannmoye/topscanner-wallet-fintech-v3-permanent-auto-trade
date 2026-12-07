@@ -436,6 +436,11 @@ export function AdminCryptoDeposits() {
           </div>
         </div>
 
+        <div className="crypto-sweep-status" role="note">
+          <ShieldCheck size={14} />
+          <span>Sweep status: treasury sweeping (BitPay) is an offline-only operation. This console never sweeps, sends, or broadcasts — it only credits customer balances through the ledger.</span>
+        </div>
+
         {queue.isLoading && <div role="status">Loading deposit queue…</div>}
         {queue.isError && <div className="admin-ops-empty error" role="alert">The deposit queue could not be read. {queue.error.message}</div>}
         {!queue.isLoading && !queue.isError && queueItems.length === 0 && <div className="empty-records">No crypto deposits match this filter.</div>}
@@ -450,6 +455,7 @@ export function AdminCryptoDeposits() {
                 {queueItems.map((item) => {
                   const open = item.status === "detected" || item.status === "confirmed";
                   const expanded = expandedRow === item.id;
+                  const pct = item.requiredConfirmations > 0 ? Math.min(100, Math.round((item.confirmations / item.requiredConfirmations) * 100)) : 0;
                   return (
                     <Fragment key={item.id}>
                       <tr>
@@ -460,6 +466,7 @@ export function AdminCryptoDeposits() {
                         </td>
                         <td>
                           <strong>{formatChainAmount(item.chain, item.amountMinor)} {item.chain}</strong>
+                          <span className="crypto-asset-chip">{item.chain}</span>
                           <small className="crypto-admin-mono">{shorten(item.address, 12, 8)}</small>
                         </td>
                         <td>
@@ -467,9 +474,20 @@ export function AdminCryptoDeposits() {
                             <ExternalLink size={12} /> {shorten(item.txHash, 12, 8)}
                           </a>
                           <small>Confirmations {item.confirmations}/{item.requiredConfirmations}{item.logIndex ? ` · log ${item.logIndex}` : ""}</small>
+                          <div
+                            className="crypto-confirm-progress"
+                            role="progressbar"
+                            aria-valuenow={item.confirmations}
+                            aria-valuemin={0}
+                            aria-valuemax={item.requiredConfirmations}
+                            aria-label={`Confirmations for deposit ${item.id}: ${item.confirmations} of ${item.requiredConfirmations}`}
+                          >
+                            <span className="crypto-confirm-progress-fill" style={{ width: pct + "%" }} />
+                          </div>
                         </td>
                         <td>
                           <span className={`bank-deposit-status crypto-status-${item.status}`}>{statusLabel(item.status)}</span>
+                          <span className="crypto-settlement-chip">{item.creditedLedgerId ? `Ledger credited ${item.creditedLedgerId}` : "Awaiting credit"}</span>
                           {item.creditedLedgerId && <small>Ledger: {item.creditedLedgerId}</small>}
                           {item.note && <small>{item.note}</small>}
                         </td>

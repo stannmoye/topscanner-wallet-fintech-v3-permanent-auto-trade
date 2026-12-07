@@ -57,7 +57,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 
 ## Current pointer
 
-> **Start here:** Stage **S10** (admin crypto-deposit desk + payout queue upgrade). S0–S9 are `DONE`.
+> **Start here:** Stage **S11** (admin charting/analytics layer). S0–S10 are `DONE`.
 
 ## Stage plan
 
@@ -73,7 +73,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 | **S7** | 2, 8 | Customer: price charts + opportunity/earning UX polish | DONE |
 | **S8** | 9 | Admin: real-time operations command centre | DONE |
 | **S9** | 10 | Admin: fraud/risk console | DONE |
-| **S10** | 11, 12 | Admin: crypto-deposit desk + payout queue upgrade | QUEUED |
+| **S10** | 11, 12 | Admin: crypto-deposit desk + payout queue upgrade | DONE |
 | **S11** | 13 | Admin: charting/analytics layer | QUEUED |
 | **S12** | 14 | Admin: RBAC permissions matrix + audit timeline | QUEUED |
 | **S13** | 15 | Admin: campaign composer + A/B test | QUEUED |
@@ -257,6 +257,60 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
   `vitest.config.ts`, 9 tests). No new runtime dependency; `server/**`,
   `CUSTOMER_SECTIONS` and `CustomerSlideMenu.tsx` untouched.
   `pnpm check` clean; full `pnpm test`: **2588 passing (+9)**, only the 4
+  pre-existing failures.
+- **S10** — items 11, 12, admin crypto-deposit desk + payout queue upgrade.
+  **Item 11** — `client/src/components/AdminCryptoDeposits.tsx` gains a per-row
+  **confirmation progress bar** (`<div className="crypto-confirm-progress"
+  role="progressbar">` + `<span className="crypto-confirm-progress-fill">`,
+  width derived from `confirmations / requiredConfirmations`, clamped 0–100), a
+  per-row **`<span className="crypto-asset-chip">{item.chain}</span>`** in the
+  Amount cell, a per-row **settlement chip** (`Ledger credited {id}` when
+  `creditedLedgerId` is set, else `Awaiting credit`), and a single
+  **`<div className="crypto-sweep-status" role="note">`** strip stating sweep is
+  an **offline-only** operation. The file stays free of `process.env`, provider
+  env tokens (`CRYPTO_DEPOSIT_*` / `SWEEPER_*`), the word `alchemy`, and any
+  key/seed material, and still contains the pinned sentence `Sweeping to the
+  treasury (BitPay) wallet is intentionally not available here` — no
+  sweep/send/broadcast capability was added. Styles appended to
+  `client/src/crypto-deposits.css` (token-driven `--arb-*` with fallbacks).
+  **Item 12 (admin)** — inside `AdminManualPayouts()` in
+  `client/src/components/AdminOperationsPages.tsx`: **batch decline** (per-row
+  checkboxes for open requests, a "Select all open on this page" toggle, a shared
+  "Batch operator note" textarea, and a `Decline & release selected (N)` button
+  that sequentially calls the EXISTING
+  `resolvePayout.mutate({ requestId, action: "declined", note })` — **no batch
+  "completed"**); **dual approval** (per-row `Second approver (administrator)`
+  input; `Mark successful` disabled unless external ref 3..160, note 3..1000 and
+  second approver ≥3 chars; the completed resolution note is composed as
+  `` `${secondApprover.trim()} · second approver · ${draft.note.trim()}` ``, with
+  an honest label that the second approver is recorded in the audited resolution
+  note); and a **printable receipt** (`Receipt` button per history row rendering
+  a `<section className="admin-payout-receipt" role="dialog">` panel with
+  reference, customer, amount via `formatAmount`, destination, status, external
+  reference, resolution note, timestamps, plus a `Print receipt` button calling
+  `window.print()`; the existing `printWindow` reports export is untouched). The
+  `AdminManualPayouts` slice keeps every pinned substring
+  (`trpc.adminOperations.payoutRequests.useQuery`,
+  `trpc.adminOperations.resolvePayoutRequest.useMutation`, `action: "completed"`,
+  `action: "declined"`, `No external bank or blockchain transfer is initiated
+  here.`), the pre-`AdminManualPayouts` region still contains no payout queries,
+  and no existing export was reordered/renamed (new helpers placed after
+  `AdminManualPayouts`). **Item 12 (customer)** —
+  `client/src/components/PayoutRequests.tsx` gains a `Print receipt` button per
+  history item (beside the "Status timeline" toggle) rendering an additive
+  `.payout-receipt` panel (reference, amount via `formatPayoutAmount`,
+  destination type, created time, external reference, status via
+  `payoutStatusLabel`) and calling `window.print()` on demand, with the honest
+  note that it records the request and administrator outcome and is not proof of
+  an external transfer; all pinned substrings preserved. Styles appended to
+  `client/src/admin-operations.css` (incl. a `@media print` block that shows only
+  `.admin-payout-receipt`) and `client/src/payout-requests.css` (incl. a
+  `@media print` block). New
+  `client/src/admin-crypto-desk-payout-queue.contract.test.ts` (registered in
+  `vitest.config.ts`, 9 tests). No new endpoint / no schema change / no new
+  runtime dependency; `client/src/App.tsx`, `client/src/admin-navigation.ts`,
+  `CustomerSlideMenu.tsx`, `CUSTOMER_SECTIONS` and `server/**` untouched.
+  `pnpm check` clean; full `pnpm test`: **2597 passing (+9)**, only the 4
   pre-existing failures.
 
 ## The 20 items (detail + integration points)

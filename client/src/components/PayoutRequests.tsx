@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { AlertCircle, BookmarkPlus, CheckCircle2, Clock3, History, Lock, RefreshCw, Send, XCircle } from "lucide-react";
+import { AlertCircle, BookmarkPlus, CheckCircle2, Clock3, FileText, History, Lock, RefreshCw, Send, XCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { notify } from "./MotionFeedback";
 import "../payout-requests.css";
@@ -152,6 +152,8 @@ export function CustomerPayoutRequests() {
   const [savedDestinations, setSavedDestinations] = useState<SavedWithdrawalDestination[]>(() => listSavedWithdrawalDestinations());
   const [destinationLabel, setDestinationLabel] = useState("");
   const [timelineFor, setTimelineFor] = useState<number | null>(null);
+  // Which history item's printable receipt panel is open.
+  const [receiptFor, setReceiptFor] = useState<number | null>(null);
 
   // Withdrawals are always available to customers. The eligibility probe is
   // informational only: a failed check must never disable the request form.
@@ -469,6 +471,9 @@ export function CustomerPayoutRequests() {
                 <button className="payout-timeline-toggle" type="button" aria-expanded={timelineFor === Number(request.id)} onClick={() => setTimelineFor(timelineFor === Number(request.id) ? null : Number(request.id))}>
                   <History size={14} /> {timelineFor === Number(request.id) ? "Hide status timeline" : "Status timeline"}
                 </button>
+                <button className="payout-receipt-toggle" type="button" aria-expanded={receiptFor === Number(request.id)} onClick={() => setReceiptFor(receiptFor === Number(request.id) ? null : Number(request.id))}>
+                  <FileText size={14} /> Print receipt
+                </button>
               </div>
               {timelineFor === Number(request.id) && (
                 <ol className="payout-timeline" aria-label={`Withdrawal ${request.requestReference} status timeline`}>
@@ -479,6 +484,23 @@ export function CustomerPayoutRequests() {
                     </li>
                   ))}
                 </ol>
+              )}
+              {receiptFor === Number(request.id) && (
+                <section className="payout-receipt" role="dialog" aria-label={`Withdrawal receipt ${request.requestReference}`}>
+                  <div className="payout-receipt-head">
+                    <h4>Withdrawal receipt</h4>
+                    <button className="payout-receipt-print" type="button" onClick={() => window.print()}>Print receipt</button>
+                  </div>
+                  <dl className="payout-receipt-grid">
+                    <div><dt>Reference</dt><dd>{request.requestReference}</dd></div>
+                    <div><dt>Amount</dt><dd>{formatPayoutAmount(Number(request.amountMinor), request.currency, requestScale)}</dd></div>
+                    <div><dt>Destination type</dt><dd>{request.destinationType === "bank_transfer" ? "Bank transfer" : "Crypto transfer"}</dd></div>
+                    <div><dt>Created</dt><dd>{request.createdAt ? new Date(request.createdAt).toLocaleString() : "—"}</dd></div>
+                    <div><dt>External reference</dt><dd>{request.externalReference || "—"}</dd></div>
+                    <div><dt>Status</dt><dd>{payoutStatusLabel(request.status)}</dd></div>
+                  </dl>
+                  <small className="payout-receipt-note">This receipt records the request and administrator outcome; it is not proof of an external transfer.</small>
+                </section>
               )}
               {isOpenPayoutStatus(request.status) && <button className="payout-cancel" type="button" disabled={isBusy} onClick={() => cancelRequest(Number(request.id))}><XCircle size={14} /> {cancelMutation.isPending ? "Cancelling…" : "Cancel request"}</button>}
             </article>;

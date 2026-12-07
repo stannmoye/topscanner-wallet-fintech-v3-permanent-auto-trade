@@ -702,12 +702,30 @@ export function AdminManualPayouts() {
   const [payoutPageIndex, setPayoutPageIndex] = useState(0);
   const payoutQuery = trpc.adminOperations.payoutRequests.useQuery({ cursor: payoutCursors[payoutPageIndex], pageSize: 50 }, { refetchInterval: (query) => visibilityAwareRefetchInterval(5_000, query.state.fetchFailureCount) });
   const resolvePayout = trpc.adminOperations.resolvePayoutRequest.useMutation({ onSuccess: () => { payoutQuery.refetch(); } });
-  const [payoutDrafts, setPayoutDrafts] = useState<Record<number, { externalReference: string; note: string }>>({});
+  const [payoutDrafts, setPayoutDrafts] = useState<Record<number, { externalReference: string; note: string; secondApprover: string }>>({});
   const currencyQuery = trpc.adminOperations.currencies.useQuery(undefined, { staleTime: 60_000 });
   const currencies = (currencyQuery.data ?? []) as unknown as Array<{ code: string; scale: number }>;
   const scales = new Map(currencies.map((currency) => [currency.code.toUpperCase(), Math.max(0, Math.min(8, Number(currency.scale) || 0))]));
   const payoutItems = payoutQuery.data?.items ?? [];
   const pendingItems = payoutItems.filter((request) => request.status === "confirming" || request.status === "processing");
+  // Batch decline (open requests only — each completion still needs its own unique
+  // external reference and stays a per-row action).
+  const [declineSelection, setDeclineSelection] = useState<number[]>([]);
+  const [batchNote, setBatchNote] = useState("");
+  // Printable payout receipt for a single history row.
+  const [receiptFor, setReceiptFor] = useState<any>(null);
+  const allOpenSelected = pendingItems.length > 0 && pendingItems.every((request) => declineSelection.includes(Number(request.id)));
+  const toggleDeclineSelection = (requestId: number) => setDeclineSelection((current) => current.includes(requestId) ? current.filter((id) => id !== requestId) : [...current, requestId]);
+  const toggleAllOpenSelected = () => setDeclineSelection(allOpenSelected ? [] : pendingItems.map((request) => Number(request.id)));
+  const declineSelected = () => {
+    const note = batchNote.trim();
+    if (note.length < 3 || !declineSelection.length) return;
+    for (const requestId of declineSelection) {
+      resolvePayout.mutate({ requestId: Number(requestId), action: "declined", note });
+    }
+    setDeclineSelection([]);
+    setBatchNote("");
+  };
   const canGoNext = payoutQuery.data?.hasMore === true && Boolean(payoutQuery.data.nextCursor);
   const goToNextPayoutPage = () => {
     const nextCursor = payoutQuery.data?.nextCursor;
@@ -734,22 +752,39 @@ export function AdminManualPayouts() {
             <span className="admin-ops-subtle">{payoutQuery.isLoading || payoutQuery.isError ? "Unavailable" : pendingItems.length} open on this page</span>
           </div>
           <div className="admin-ops-note"><ShieldCheck size={16} /><span>Funds were reserved when the request was created. Mark a request completed only after independently confirming the external transfer and entering its reference. Arbitrade does not send transfers from this screen.</span></div>
+          <p className="admin-payout-dual-approval-note" role="note"><ShieldCheck size={14} /> Two-person control: a second approver (administrator) is required before a request can be marked successful. Their name is recorded in the audited resolution note — this is a recorded process control, not cryptographic enforcement.</p>
+          <div className="admin-payout-batch-controls" aria-label="Batch decline open requests">
+            <label className="admin-payout-batch-select-all">
+              <input type="checkbox" checked={allOpenSelected} onChange={toggleAllOpenSelected} disabled={!pendingItems.length} />
+              <span>Select all open on this page</span>
+            </label>
+            <label className="admin-payout-batch-note">
+              <span>Batch operator note</span>
+              <textarea rows={2} minLength={3} maxLength={1000} value={batchNote} onChange={(event) => setBatchNote(event.target.value)} placeholder="Reason recorded for every selected decline (required, at least 3 characters)" />
+            </label>
+            <button className="admin-ops-button admin-payout-batch-decline" type="button" disabled={!declineSelection.length || batchNote.trim().length < 3 || resolvePayout.isPending} onClick={declineSelected}>{"Decline & release selected ("}{declineSelection.length}{")"}</button>
+          </div>
           {resolvePayout.error && <div className="admin-ops-empty error">{resolvePayout.error.message}</div>}
           {payoutQuery.isLoading ? <LoadingState /> : payoutQuery.isError ? <div className="admin-ops-empty error">Payout requests could not be loaded.</div> : <>
             {!pendingItems.length ? <div className="admin-ops-empty compact">No open payout requests on this page.</div> : <div className="admin-ops-table-wrap" role="region" tabIndex={0} aria-label="Customer payout requests">
-              <table className="admin-ops-table"><thead><tr><th>Customer / reference</th><th>Requested amount</th><th>Destination details</th><th>External reference / note</th><th>Resolution</th></tr></thead>
+              <table className="admin-ops-table"><thead><tr><th aria-label="Select" /><th>Customer / reference</th><th>Requested amount</th><th>Destination details</th><th>External reference / note</th><th>Resolution</th></tr></thead>
                 <tbody>{pendingItems.map((request) => {
-                  const draft = payoutDrafts[request.id] || { externalReference: "", note: "" };
+                  const draft = payoutDrafts[request.id] || { externalReference: "", note: "", secondApprover: "" };
                   return <tr key={request.id}>
+                    <td><input type="checkbox" aria-label={`Select ${request.requestReference} for batch decline`} checked={declineSelection.includes(Number(request.id))} onChange={() => toggleDeclineSelection(Number(request.id))} /></td>
                     <td><strong>{request.customerName || request.customerEmail || `Account ${request.userId}`}</strong><small>{request.requestReference}</small><small>{request.destinationType === "bank_transfer" ? "Bank transfer" : "Crypto wallet transfer"}</small></td>
                     <td>{formatAmount(Number(request.amountMinor), request.currency)}</td>
                     <td><div className="admin-payout-destination">{request.destinationDetails}</div></td>
                     <td>
                       <input aria-label={`External transfer reference for ${request.requestReference}`} maxLength={160} value={draft.externalReference} onChange={(event) => setPayoutDrafts((current) => ({ ...current, [request.id]: { ...draft, externalReference: event.target.value } }))} placeholder="External reference (required to mark successful)" />
                       <textarea aria-label={`Required operator note for ${request.requestReference}`} rows={2} minLength={3} maxLength={1000} value={draft.note} onChange={(event) => setPayoutDrafts((current) => ({ ...current, [request.id]: { ...draft, note: event.target.value } }))} placeholder="Operator note (required, at least 3 characters)" />
+                      <label className="admin-payout-second-approver">
+                        <span>Second approver (administrator)</span>
+                        <input aria-label={`Second approver for ${request.requestReference}`} minLength={3} maxLength={160} value={draft.secondApprover} onChange={(event) => setPayoutDrafts((current) => ({ ...current, [request.id]: { ...draft, secondApprover: event.target.value } }))} placeholder="Second administrator who verified the transfer" />
+                      </label>
                     </td>
                     <td><div className="admin-payout-actions">
-                      <button className="admin-ops-button" type="button" disabled={resolvePayout.isPending || draft.externalReference.trim().length < 3 || draft.externalReference.trim().length > 160 || draft.note.trim().length < 3 || draft.note.trim().length > 1000} onClick={() => resolvePayout.mutate({ requestId: Number(request.id), action: "completed", externalReference: draft.externalReference.trim(), note: draft.note.trim() })}><CheckCircle2 size={14} /> Mark successful</button>
+                      <button className="admin-ops-button" type="button" disabled={resolvePayout.isPending || draft.externalReference.trim().length < 3 || draft.externalReference.trim().length > 160 || draft.note.trim().length < 3 || draft.note.trim().length > 1000 || draft.secondApprover.trim().length < 3} onClick={() => resolvePayout.mutate({ requestId: Number(request.id), action: "completed", externalReference: draft.externalReference.trim(), note: `${draft.secondApprover.trim()} · second approver · ${draft.note.trim()}` })}><CheckCircle2 size={14} /> Mark successful</button>
                       <button className="admin-ops-button" type="button" disabled={resolvePayout.isPending || draft.note.trim().length < 3 || draft.note.trim().length > 1000} onClick={() => resolvePayout.mutate({ requestId: Number(request.id), action: "declined", note: draft.note.trim() })}><XCircle size={14} /> Decline and release</button>
                     </div></td>
                   </tr>;
@@ -758,15 +793,16 @@ export function AdminManualPayouts() {
             </div>}
             <div className="admin-ops-panel-head admin-payout-history-head"><div><span className="admin-ops-kicker">Recent outcomes</span><h2>Payout history</h2></div></div>
             <div className="admin-ops-table-wrap" role="region" tabIndex={0} aria-label="Payout request history">
-              <table className="admin-ops-table"><thead><tr><th>Created</th><th>Customer</th><th>Request</th><th>Amount</th><th>Status / external reference</th></tr></thead><tbody>
+              <table className="admin-ops-table"><thead><tr><th>Created</th><th>Customer</th><th>Request</th><th>Amount</th><th>Status / external reference</th><th>Receipt</th></tr></thead><tbody>
                 {payoutItems.map((request) => <tr key={request.id}>
                   <td>{timestamp(request.createdAt)}</td>
                   <td><strong>{request.customerName || "Customer"}</strong><small>{request.customerEmail || `Account ${request.userId}`}</small></td>
                   <td><small>{request.requestReference}</small><small>{request.destinationType === "bank_transfer" ? "Bank transfer" : "Crypto transfer"}</small></td>
                   <td>{formatAmount(Number(request.amountMinor), request.currency)}</td>
                   <td><span className="admin-ops-entry-type">{request.status}</span>{request.externalReference && <small>External: {request.externalReference}</small>}{request.resolutionNote && <small>{request.resolutionNote}</small>}</td>
+                  <td><button className="admin-ops-button admin-payout-receipt-button" type="button" onClick={() => setReceiptFor(request)}>Receipt</button></td>
                 </tr>)}
-                {!payoutItems.length && <tr><td colSpan={5} className="admin-ops-table-empty">{payoutPageIndex ? "No payout history on this page." : "No payout history is available."}</td></tr>}
+                {!payoutItems.length && <tr><td colSpan={6} className="admin-ops-table-empty">{payoutPageIndex ? "No payout history on this page." : "No payout history is available."}</td></tr>}
               </tbody></table>
             </div>
             <div className="admin-payout-actions" aria-label="Payout history pagination">
@@ -776,6 +812,29 @@ export function AdminManualPayouts() {
             </div>
           </>}
         </section>
+        {receiptFor && (
+          <section className="admin-payout-receipt" role="dialog" aria-label={`Payout receipt ${receiptFor.requestReference}`}>
+            <div className="admin-payout-receipt-head">
+              <h3>Payout receipt</h3>
+              <div className="admin-payout-receipt-actions">
+                <button className="admin-ops-button" type="button" onClick={() => window.print()}>Print receipt</button>
+                <button className="admin-ops-button" type="button" onClick={() => setReceiptFor(null)}>Close</button>
+              </div>
+            </div>
+            <dl className="admin-payout-receipt-grid">
+              <div><dt>Reference</dt><dd>{receiptFor.requestReference}</dd></div>
+              <div><dt>Customer</dt><dd>{receiptFor.customerName || receiptFor.customerEmail || `Account ${receiptFor.userId}`}</dd></div>
+              <div><dt>Amount</dt><dd>{formatAmount(Number(receiptFor.amountMinor), receiptFor.currency)}</dd></div>
+              <div><dt>Destination</dt><dd>{receiptFor.destinationDetails}</dd></div>
+              <div><dt>Status</dt><dd>{receiptFor.status}</dd></div>
+              <div><dt>External reference</dt><dd>{receiptFor.externalReference || "—"}</dd></div>
+              <div><dt>Resolution note</dt><dd>{receiptFor.resolutionNote || "—"}</dd></div>
+              <div><dt>Created</dt><dd>{timestamp(receiptFor.createdAt)}</dd></div>
+              <div><dt>Resolved</dt><dd>{timestamp(receiptFor.resolvedAt)}</dd></div>
+            </dl>
+            <small className="admin-payout-receipt-note">This receipt records the request and the administrator outcome. It is not proof of an external bank or blockchain transfer.</small>
+          </section>
+        )}
     </ToolPage>
   );
 }
