@@ -57,7 +57,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 
 ## Current pointer
 
-> **Start here:** Stage **S5** (customer deposit flow upgrade + withdrawal wizard). S0–S4 are `DONE`.
+> **Start here:** Stage **S6** (customer KYC stepper + notification preferences centre). S0–S5 are `DONE`.
 
 ## Stage plan
 
@@ -68,7 +68,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 | **S2** | 19 | Global command palette (⌘K) | DONE |
 | **S3** | 20 | PWA + mobile-first hardening | DONE |
 | **S4** | 1, 5 | Customer: Live portfolio dashboard + transaction timeline | DONE |
-| **S5** | 3, 4 | Customer: deposit flow upgrade + withdrawal wizard | QUEUED |
+| **S5** | 3, 4 | Customer: deposit flow upgrade + withdrawal wizard | DONE |
 | **S6** | 6, 7 | Customer: KYC stepper + notification preferences centre | QUEUED |
 | **S7** | 2, 8 | Customer: price charts + opportunity/earning UX polish | QUEUED |
 | **S8** | 9 | Admin: real-time operations command centre | QUEUED |
@@ -136,6 +136,21 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
   New `client/src/customer-portfolio-timeline.contract.test.ts` (registered in
   `vitest.config.ts`). `pnpm check` clean; full `pnpm test`: **2545 passing (+6)**,
   only the 4 pre-existing failures.
+- **S5** — items 3 & 4, customer deposit flow upgrade + withdrawal wizard.
+  Deposit side: per-chain QR toggle (`qrcode.react` `QRCodeSVG`) and a
+  browser-local address book (`.crypto-address-book`) with per-chain labels, a
+  copy action and its own QR, plus a confirmation progress bar
+  (`role="progressbar"`) per crypto deposit and an explorer deep-link; a
+  review/confirmation progress bar per bank deposit. New helpers
+  `readDepositAddressBook`/`setDepositAddressLabel` in
+  `client/src/deposit-navigation.ts`. Withdrawal side: a saved-destinations
+  picker, a fee/ETA preview (explicitly labelled an estimate) and a per-request
+  status timeline in `client/src/components/PayoutRequests.tsx`, backed by the
+  new browser-local destination store in `client/src/withdrawal-navigation.ts`.
+  New `client/src/deposit-withdrawal-wizard.contract.test.ts` (registered in
+  `vitest.config.ts`, 8 tests). Additive/in-place only: no nav-registry,
+  frozen-drawer, server/schema or runtime-dependency change. `pnpm check` clean;
+  full `pnpm test`: **2553 passing (+8)**, only the 4 pre-existing failures.
 
 ## The 20 items (detail + integration points)
 

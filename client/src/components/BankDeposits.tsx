@@ -74,6 +74,17 @@ function isOpenStatus(status: string) {
   return status === "submitted" || status === "processing" || status === "awaiting_approval";
 }
 
+// Confirmation progress for the per-deposit bar: a bank transfer moves from
+// review (submitted → processing → second approval) to credited. Declined and
+// cancelled deposits stop at 0 because they are terminal, not in progress.
+const DEPOSIT_REVIEW_MAX = 3;
+function depositReviewStep(status: string): number {
+  if (status === "credited") return DEPOSIT_REVIEW_MAX;
+  if (status === "processing" || status === "awaiting_approval") return 2;
+  if (status === "submitted") return 1;
+  return 0;
+}
+
 /** Two-phase local upload: mint a scoped key, then PUT the bytes to it. */
 async function uploadDepositProofFile(file: File): Promise<DepositProofMeta> {
   const mimeType = file.type || "application/octet-stream";
@@ -498,6 +509,17 @@ export function CustomerBankDeposits({ initialCurrency }: { initialCurrency?: st
                 <div className="bank-deposit-item-details">
                   <span>Your bank reference: {deposit.customerReference}</span>
                   <time>{deposit.createdAt ? new Date(deposit.createdAt).toLocaleString() : ""}</time>
+                </div>
+                <div
+                  className="bank-deposit-review-progress"
+                  role="progressbar"
+                  aria-label={`Deposit ${deposit.depositReference} review progress`}
+                  aria-valuemin={0}
+                  aria-valuemax={DEPOSIT_REVIEW_MAX}
+                  aria-valuenow={depositReviewStep(deposit.status)}
+                  aria-valuetext={depositStatusLabel(deposit.status)}
+                >
+                  <span className="bank-deposit-review-bar" style={{ width: `${(depositReviewStep(deposit.status) / DEPOSIT_REVIEW_MAX) * 100}%` }} />
                 </div>
                 {deposit.disputed && <div className="bank-deposit-disputed" role="status"><Flag size={13} /> Discrepancy reported — the deposit desk is investigating.</div>}
                 {deposit.resolutionNote && <p>Note: {deposit.resolutionNote}</p>}

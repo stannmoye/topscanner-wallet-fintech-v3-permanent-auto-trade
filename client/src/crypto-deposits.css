@@ -32,4 +32,25 @@
 .crypto-chain-tabs button:disabled{opacity:.5;cursor:not-allowed}
 .crypto-admin-mono{font-family:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;word-break:break-all}
 
+/* Deposit address book + per-chain QR (Stage S5). Token-driven. */
+.crypto-address-book{margin-top:16px;padding:16px;border:1px solid var(--arb-color-border,var(--border-color,rgba(128,150,172,.3)));border-radius:var(--arb-radius-md,12px);background:var(--arb-color-surface,var(--panel-bg,rgba(4,15,27,.25)))}
+.crypto-address-book-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--arb-space-3,12px);flex-wrap:wrap;margin-bottom:var(--arb-space-3,12px)}
+.crypto-address-book-head h3{margin:4px 0 0;font-size:15px;color:var(--arb-color-text,inherit)}
+.crypto-address-book-head small{max-width:420px;color:var(--arb-color-text-muted,var(--muted-text,#8ba0b4));font-size:11px;line-height:1.5}
+.crypto-address-book-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--arb-space-3,12px)}
+.crypto-address-book-row{display:grid;gap:8px;padding:12px;border:1px solid var(--arb-color-border,var(--border-color,rgba(128,150,172,.24)));border-radius:var(--arb-radius-sm,10px);background:var(--arb-color-canvas,var(--panel-bg,rgba(4,15,27,.25)))}
+.crypto-address-book-row-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.crypto-address-book-row-top strong{font-size:12px;color:var(--arb-color-text,inherit)}
+.crypto-address-book-value{display:block;font-family:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--arb-color-accent,var(--accent-color,#38bdf8));overflow-wrap:anywhere;word-break:break-all}
+.crypto-address-book-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.crypto-address-book-qr{display:flex;align-items:center;justify-content:center;padding:10px;border-radius:10px;background:#fff;width:max-content}
+.crypto-address-book-label-field{display:flex;flex-direction:column;gap:5px}
+.crypto-address-book-label-field span{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--arb-color-text-muted,var(--muted-text,#8ba0b4))}
+.crypto-address-book-label-field input{box-sizing:border-box;width:100%;border:1px solid var(--arb-color-border,var(--input-border,rgba(128,150,172,.4)));border-radius:9px;padding:8px 10px;background:var(--arb-color-canvas,var(--input-bg,rgba(5,15,26,.6)));color:var(--arb-color-text,inherit);font:inherit;font-size:12px}
+
+/* Confirmation progress bar per deposit. */
+.crypto-confirm-progress{position:relative;height:6px;margin:8px 0 2px;border-radius:999px;background:var(--arb-color-border,var(--border-color,rgba(128,150,172,.28)));overflow:hidden}
+.crypto-confirm-progress-bar{display:block;height:100%;border-radius:999px;background:var(--arb-color-accent,var(--accent-color,#38bdf8));transition:width .4s ease}
+@media(prefers-reduced-motion:reduce){.crypto-confirm-progress-bar{transition:none}}
+
 @media(max-width:620px){.crypto-address-card{grid-template-columns:1fr}.crypto-address-qr{margin:0 auto}}

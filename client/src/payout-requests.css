@@ -66,3 +66,44 @@
 .payout-summary-grid dd{margin:3px 0 0;font-size:12px;overflow-wrap:anywhere}
 .payout-history-pagination{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
 @media(max-width:620px){.payout-destination-grid,.payout-summary-grid{grid-template-columns:1fr}.payout-summary{grid-column:auto}}
+
+/* Withdrawal wizard: destination picker, saved destinations, fee/ETA preview
+   and status timeline (Stage S5). Token-driven. */
+.payout-saved-destinations{grid-column:1/-1;padding:13px 14px;border:1px solid var(--arb-color-border,var(--border-color,rgba(128,150,172,.26)));border-radius:var(--arb-radius-md,11px);background:var(--arb-color-surface,var(--panel-bg,rgba(4,15,27,.3)))}
+.payout-saved-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.payout-saved-head small{max-width:420px;color:var(--arb-color-text-muted,var(--muted-text,#8ba0b4));font-size:11px;line-height:1.45}
+.payout-saved-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.payout-saved-list li{display:flex;align-items:stretch;gap:8px}
+.payout-saved-pick{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid var(--arb-color-border,var(--border-color,rgba(128,150,172,.32)));border-radius:9px;background:transparent;color:inherit;padding:9px 11px;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.payout-saved-pick:hover{border-color:var(--arb-color-accent,var(--accent-color,#38bdf8));color:var(--arb-color-accent,var(--accent-color,#38bdf8))}
+.payout-saved-pick small{color:var(--arb-color-text-muted,var(--muted-text,#8ba0b4));font-size:10px;font-weight:600;overflow-wrap:anywhere;word-break:break-all}
+.payout-saved-remove{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;border:1px solid var(--arb-color-border,var(--border-color,rgba(128,150,172,.32)));border-radius:9px;background:transparent;color:#e3a1a1;padding:9px 11px;font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+.payout-saved-remove:disabled,.payout-saved-pick:disabled,.payout-save-destination:disabled{opacity:.55;cursor:not-allowed}
+.payout-saved-empty{margin:12px 0 0;padding:11px 12px;border:1px dashed var(--arb-color-border,var(--border-color,rgba(128,150,172,.32)));border-radius:9px;color:var(--arb-color-text-muted,var(--muted-text,#8ba0b4));font-size:11px;line-height:1.5}
+.payout-save-row{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:12px}
+.payout-save-field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:200px}
+.payout-save-field span{font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--arb-color-text-muted,var(--muted-text,#8ba0b4))}
+.payout-save-field input{box-sizing:border-box;width:100%;border:1px solid var(--arb-color-border,var(--input-border,rgba(128,150,172,.4)));border-radius:9px;padding:9px 11px;background:var(--arb-color-canvas,var(--input-bg,rgba(5,15,26,.6)));color:inherit;font:inherit;font-size:13px}
+.payout-save-destination{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;border:1px solid var(--arb-color-accent,var(--accent-color,#138bd1));border-radius:9px;background:transparent;color:var(--arb-color-accent,var(--accent-color,#138bd1));padding:9px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+
+.payout-fee-preview{grid-column:1/-1;padding:14px 16px;border:1px solid var(--arb-color-border,var(--border-color,rgba(128,150,172,.26)));border-radius:var(--arb-radius-md,11px);background:var(--arb-color-surface,var(--panel-bg,rgba(4,15,27,.3)))}
+.payout-fee-preview-head h3{margin:4px 0 0;font-size:14px}
+.payout-fee-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:10px 0 0}
+.payout-fee-preview-grid>div{min-width:0}
+.payout-fee-preview-grid dt{color:var(--arb-color-text-muted,var(--muted-text,#8ba0b4));font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.payout-fee-preview-grid dd{margin:3px 0 0;font-size:12px;overflow-wrap:anywhere}
+.payout-fee-preview-note{display:block;margin-top:10px;color:var(--arb-color-text-muted,var(--muted-text,#8ba0b4));font-size:11px;line-height:1.5}
+
+.payout-request-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.payout-timeline-toggle{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--arb-color-border,var(--border-color,rgba(128,150,172,.35)));border-radius:9px;background:transparent;color:inherit;padding:8px 11px;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.payout-timeline{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.payout-timeline-step{position:relative;display:flex;align-items:flex-start;gap:10px;padding-left:4px}
+.payout-timeline-step:not(:last-child)::before{content:"";position:absolute;left:10px;top:18px;bottom:-12px;width:1px;background:var(--arb-color-border,var(--border-color,rgba(128,150,172,.35)))}
+.payout-timeline-dot{flex:0 0 auto;width:13px;height:13px;margin-top:3px;border-radius:999px;border:2px solid var(--arb-color-border,var(--border-color,rgba(128,150,172,.5)));background:var(--arb-color-canvas,var(--panel-bg,transparent))}
+.payout-timeline-step.is-done .payout-timeline-dot{border-color:var(--arb-color-accent,var(--accent-color,#58c79a));background:var(--arb-color-accent,var(--accent-color,#58c79a))}
+.payout-timeline-step.is-current .payout-timeline-dot{border-color:var(--arb-color-info,var(--accent-color,#d9ad55));background:color-mix(in srgb,var(--arb-color-info,var(--accent-color,#d9ad55)) 40%,transparent)}
+.payout-timeline-step div{min-width:0}
+.payout-timeline-step strong{display:block;font-size:12px;color:var(--arb-color-text,inherit)}
+.payout-timeline-step.is-pending strong{color:var(--arb-color-text-muted,var(--muted-text,#8ba0b4))}
+.payout-timeline-step small{display:block;margin-top:3px;color:var(--arb-color-text-muted,var(--muted-text,#8ba0b4));font-size:11px;line-height:1.5}
+@media(max-width:620px){.payout-fee-preview-grid{grid-template-columns:1fr}.payout-saved-destinations,.payout-fee-preview{grid-column:auto}}

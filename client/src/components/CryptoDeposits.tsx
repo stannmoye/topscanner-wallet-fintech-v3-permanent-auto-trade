@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { AlertCircle, CheckCircle2, ClipboardCopy, Clock3, ExternalLink, History, RefreshCw, ShieldCheck } from "lucide-react";
+import { AlertCircle, CheckCircle2, ClipboardCopy, Clock3, ExternalLink, History, QrCode, RefreshCw, ShieldCheck } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { CRYPTO_DEPOSIT_EVENT_LABELS, cryptoDepositChainLabel, cryptoDepositExplorerUrl, formatChainAmount, isCryptoDepositChain, type CryptoDepositChain } from "@shared/crypto-deposits";
 import "../bank-deposits.css";
 import "../crypto-deposits.css";
+import { readDepositAddressBook, setDepositAddressLabel } from "../deposit-navigation";
 import { visibilityAwareRefetchInterval } from "../visibility-aware-polling";
 
 /**
@@ -93,8 +94,13 @@ export function CustomerCryptoDeposits({ initialChain }: { initialChain?: string
   const active = requestedChain ? (chains.find((entry: any) => entry.chain === requestedChain) ?? null) : (chains[0] ?? null);
   const chainLabel = active?.label ?? (requestedChain ? cryptoDepositChainLabel(requestedChain) : "Crypto");
   const [expandedActivity, setExpandedActivity] = useState<number | null>(null);
+  const [showQrFor, setShowQrFor] = useState<string | null>(null);
+  // The address book is a local convenience: the customer tags each permanent
+  // address with a friendly label so the chains are easy to tell apart.
+  const [bookLabels, setBookLabels] = useState<Record<string, string>>(() => readDepositAddressBook());
 
   const depositItems = deposits.data?.items ?? [];
+  const bookEntries = chains.filter((entry: any) => entry.available && entry.address);
 
   return (
     <section className="bank-deposit-panel" aria-labelledby="crypto-deposit-heading">
@@ -171,6 +177,55 @@ export function CustomerCryptoDeposits({ initialChain }: { initialChain?: string
               </section>
             </>
           )}
+
+          {bookEntries.length > 0 && (
+            <section className="crypto-address-book" aria-label="Deposit address book">
+              <header className="crypto-address-book-head">
+                <div>
+                  <span className="bank-deposit-eyebrow">Address book</span>
+                  <h3>Your deposit addresses</h3>
+                </div>
+                <small>Every enabled chain&apos;s permanent address. Add a label so you can tell them apart, copy one, or show its own QR code.</small>
+              </header>
+              <ul className="crypto-address-book-list">
+                {bookEntries.map((entry: any) => (
+                  <li key={entry.chain} className="crypto-address-book-row">
+                    <div className="crypto-address-book-row-top">
+                      <span className="crypto-pill">{entry.label}</span>
+                      <strong>{bookLabels[entry.chain] || "No label yet"}</strong>
+                    </div>
+                    <code className="crypto-address-book-value">{entry.address.address}</code>
+                    <div className="crypto-address-book-row-actions">
+                      <CopyButton value={entry.address.address} label={`${entry.label} deposit address`} />
+                      <button
+                        type="button"
+                        className="crypto-copy-button"
+                        aria-expanded={showQrFor === entry.chain}
+                        onClick={() => setShowQrFor(showQrFor === entry.chain ? null : entry.chain)}
+                      >
+                        <QrCode size={14} /> {showQrFor === entry.chain ? `Hide ${entry.label} QR` : `${entry.label} QR code`}
+                      </button>
+                    </div>
+                    {showQrFor === entry.chain && (
+                      <div className="crypto-address-book-qr" aria-hidden="true">
+                        <QRCodeSVG value={entry.address.address} size={120} level="M" marginSize={2} />
+                      </div>
+                    )}
+                    <label className="crypto-address-book-label-field">
+                      <span>Address label</span>
+                      <input
+                        type="text"
+                        autoComplete="off"
+                        defaultValue={bookLabels[entry.chain] || ""}
+                        placeholder={`e.g. My ${entry.label} savings`}
+                        onBlur={(event) => setBookLabels(setDepositAddressLabel(entry.chain, event.target.value))}
+                      />
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </>
       )}
 
@@ -180,7 +235,12 @@ export function CustomerCryptoDeposits({ initialChain }: { initialChain?: string
       {deposits.isLoading ? <p className="bank-deposit-empty" role="status">Loading deposit history…</p> : deposits.isError ? <div className="bank-deposit-error" role="alert">Deposit history could not be loaded. <button type="button" onClick={() => void deposits.refetch()}>Retry</button></div> : !depositItems.length ? <p className="bank-deposit-empty">No {chainLabel} deposits have been recorded yet.</p> : (
         <div className="bank-deposit-list">
           {depositItems.map((deposit: any) => {
-            const confirmed = Number(deposit.confirmations) >= Number(deposit.requiredConfirmations) && Number(deposit.requiredConfirmations) > 0;
+            const requiredConfirmations = Number(deposit.requiredConfirmations) || 0;
+            const confirmations = Number(deposit.confirmations) || 0;
+            const confirmed = confirmations >= requiredConfirmations && requiredConfirmations > 0;
+            const confirmationPercent = requiredConfirmations > 0
+              ? Math.min(100, Math.round((Math.min(confirmations, requiredConfirmations) / requiredConfirmations) * 100))
+              : confirmations > 0 ? 100 : 0;
             return (
               <article className="bank-deposit-item" key={deposit.id}>
                 <div className="bank-deposit-item-top">
@@ -195,8 +255,20 @@ export function CustomerCryptoDeposits({ initialChain }: { initialChain?: string
                 </div>
                 <div className="bank-deposit-item-details">
                   <span className="crypto-admin-mono">{shorten(deposit.txHash, 14, 10)}</span>
-                  <time>Confirmations {Number(deposit.confirmations)}/{Number(deposit.requiredConfirmations) || 0}{confirmed ? " ✓" : ""}</time>
+                  <time>Confirmations {confirmations}/{requiredConfirmations || 0}{confirmed ? " ✓" : ""}</time>
                 </div>
+                {requiredConfirmations > 0 && (
+                  <div
+                    className="crypto-confirm-progress"
+                    role="progressbar"
+                    aria-label={`${chainLabel} deposit confirmation progress`}
+                    aria-valuemin={0}
+                    aria-valuemax={requiredConfirmations}
+                    aria-valuenow={Math.min(confirmations, requiredConfirmations)}
+                  >
+                    <span className="crypto-confirm-progress-bar" style={{ width: `${confirmationPercent}%` }} />
+                  </div>
+                )}
                 <div className="bank-deposit-item-actions">
                   <a className="crypto-tx-link" href={cryptoDepositExplorerUrl(deposit.chain, deposit.txHash)} target="_blank" rel="noopener noreferrer">
                     <ExternalLink size={13} /> View on explorer

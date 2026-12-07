@@ -1,8 +1,9 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { AlertCircle, CheckCircle2, Clock3, Lock, RefreshCw, Send, XCircle } from "lucide-react";
+import { AlertCircle, BookmarkPlus, CheckCircle2, Clock3, History, Lock, RefreshCw, Send, XCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { notify } from "./MotionFeedback";
 import "../payout-requests.css";
-import { currentWithdrawalCurrency } from "../withdrawal-navigation";
+import { currentWithdrawalCurrency, listSavedWithdrawalDestinations, removeWithdrawalDestination, saveWithdrawalDestination, type SavedWithdrawalDestination } from "../withdrawal-navigation";
 import { visibilityAwareRefetchInterval } from "../visibility-aware-polling";
 
 const PAYOUT_ASSETS = ["USD", "EUR", "GBP", "BTC", "ETH", "USDT"] as const;
@@ -77,6 +78,29 @@ function payoutStatusTone(status: string): "completed" | "open" | "closed" {
   return "closed";
 }
 
+// The withdrawal wizard's status timeline. Steps read from the same lifecycle
+// vocabulary the server persists (confirming/processing are "open"; completed is
+// the only success; declined/cancelled release the reserved funds).
+type PayoutTimelineStepState = "done" | "current" | "pending";
+type PayoutTimelineStep = { key: string; label: string; detail: string; state: PayoutTimelineStepState };
+
+function payoutTimelineSteps(status: string): PayoutTimelineStep[] {
+  const succeeded = status === "completed" || status === "paid";
+  const failed = status === "declined" || status === "rejected" || status === "cancelled";
+  const steps: PayoutTimelineStep[] = [
+    { key: "requested", label: "Request received", detail: "The requested amount is reserved while an administrator reviews it.", state: "done" },
+    { key: "review", label: "Administrator review", detail: "An administrator reviews the amount and destination.", state: succeeded || failed ? "done" : "current" },
+  ];
+  if (succeeded) {
+    steps.push({ key: "settled", label: "Successful", detail: "The administrator marked the request successful.", state: "done" });
+  } else if (failed) {
+    steps.push({ key: "settled", label: status === "cancelled" ? "Cancelled · funds released" : "Declined · funds released", detail: "The reserved funds were returned to your available balance.", state: "done" });
+  } else {
+    steps.push({ key: "settled", label: "Awaiting decision", detail: "You will be notified once the request is resolved.", state: "pending" });
+  }
+  return steps;
+}
+
 // Composes the free-text destination the server persists from the structured
 // fields, so no database schema or procedure change is required.
 function composeCryptoDestination(network: string, address: string) {
@@ -123,6 +147,11 @@ export function CustomerPayoutRequests() {
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [feedback, setFeedback] = useState("");
   const [receipt, setReceipt] = useState<any>(null);
+  // Withdrawal wizard: saved destinations (browser-local), a label for the new
+  // one, and which request's status timeline is expanded.
+  const [savedDestinations, setSavedDestinations] = useState<SavedWithdrawalDestination[]>(() => listSavedWithdrawalDestinations());
+  const [destinationLabel, setDestinationLabel] = useState("");
+  const [timelineFor, setTimelineFor] = useState<number | null>(null);
 
   // Withdrawals are always available to customers. The eligibility probe is
   // informational only: a failed check must never disable the request form.
@@ -192,6 +221,11 @@ export function CustomerPayoutRequests() {
   const pageNumber = cursorStack.length;
   const payoutItems = requests.data?.items ?? [];
   const hasNextPage = requests.data?.hasMore === true && Boolean(requests.data.nextCursor);
+  // Saved destinations for the selected currency and destination type only, so
+  // the picker never offers a bank account for a crypto withdrawal (or vice versa).
+  const destinationsForCurrency = savedDestinations.filter(
+    (entry) => entry.type === destinationType && String(entry.currency).toUpperCase() === currency,
+  );
   const now = new Date();
 
   const changeFormValue = (change: () => void) => {
@@ -199,6 +233,40 @@ export function CustomerPayoutRequests() {
     change();
     setIdempotencyKey(newIdempotencyKey());
     setFeedback("");
+  };
+
+  // Repopulate the form from a saved destination (destination picker).
+  const applyDestination = (destination: SavedWithdrawalDestination) => {
+    if (formDisabled) return;
+    changeFormValue(() => {
+      if (destination.type === "crypto_transfer") {
+        setNetwork(destination.network || firstPayoutNetwork(currency));
+        setWalletAddress(destination.address || "");
+      } else {
+        setBeneficiaryName(destination.beneficiaryName || "");
+        setBankName(destination.bankName || "");
+        setAccountNumber(destination.accountNumber || "");
+        setSwiftCode(destination.swiftCode || "");
+        setBankCountry(destination.bankCountry || "");
+      }
+    });
+  };
+
+  const saveCurrentDestination = () => {
+    if (formDisabled || !destinationReady) return;
+    const next = saveWithdrawalDestination(
+      isCryptoAsset
+        ? { currency, type: "crypto_transfer", label: destinationLabel.trim(), network, address: walletAddress.trim() }
+        : { currency, type: "bank_transfer", label: destinationLabel.trim(), beneficiaryName: beneficiaryName.trim(), bankName: bankName.trim(), accountNumber: accountNumber.trim(), swiftCode: swiftCode.trim(), bankCountry: bankCountry.trim() },
+    );
+    setSavedDestinations(next);
+    setDestinationLabel("");
+    notify.success("Destination saved for next time.");
+  };
+
+  const removeSavedDestination = (id: string) => {
+    if (formDisabled) return;
+    setSavedDestinations(removeWithdrawalDestination(id));
   };
 
   const submitRequest = (event: FormEvent<HTMLFormElement>) => {
@@ -259,6 +327,38 @@ export function CustomerPayoutRequests() {
 
         <div className="payout-form-field payout-destination-details">
           <span className="payout-form-label">{isCryptoAsset ? "Withdrawal address" : "Bank details"}</span>
+          <div className="payout-saved-destinations" aria-label="Saved destinations">
+            <div className="payout-saved-head">
+              <span className="payout-form-label">Saved destinations</span>
+              <small>Pick one you have withdrawn to before, or save the details you enter below.</small>
+            </div>
+            {destinationsForCurrency.length > 0 ? (
+              <ul className="payout-saved-list">
+                {destinationsForCurrency.map((destination) => (
+                  <li key={destination.id}>
+                    <button type="button" className="payout-saved-pick" disabled={formDisabled} onClick={() => applyDestination(destination)}>
+                      <span>{destination.label}</span>
+                      <small>{destination.type === "crypto_transfer" ? `${destination.network} · ${destination.address}` : `Account ending ${String(destination.accountNumber || "").slice(-4)}`}</small>
+                    </button>
+                    <button type="button" className="payout-saved-remove" aria-label={`Remove saved destination ${destination.label}`} disabled={formDisabled} onClick={() => removeSavedDestination(destination.id)}>
+                      <XCircle size={13} /> Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="payout-saved-empty" role="note">No saved {currency} destinations yet. Complete the details below, then save them to reuse next time.</p>
+            )}
+            <div className="payout-save-row">
+              <label className="payout-save-field">
+                <span>Name this destination</span>
+                <input type="text" autoComplete="off" maxLength={60} value={destinationLabel} disabled={formDisabled} placeholder={`e.g. My ${currency} account`} onChange={(event) => setDestinationLabel(event.target.value)} />
+              </label>
+              <button type="button" className="payout-save-destination" disabled={formDisabled || !destinationReady} onClick={saveCurrentDestination}>
+                <BookmarkPlus size={14} /> Save destination
+              </button>
+            </div>
+          </div>
           {isCryptoAsset ? (
             <div className="payout-destination-grid">
               <div className="payout-form-field">
@@ -309,6 +409,17 @@ export function CustomerPayoutRequests() {
           </dl>
         </div>
 
+        <div className="payout-fee-preview" aria-label="Fee and timing preview">
+          <div className="payout-fee-preview-head"><span className="payout-request-eyebrow">Before you confirm</span><h3>Fee &amp; timing preview</h3></div>
+          <dl className="payout-fee-preview-grid">
+            <div><dt>You request</dt><dd>{amountMinor !== null && amountMinor > 0 ? formatPayoutAmount(amountMinor, currency, scale) : "—"}</dd></div>
+            <div><dt>Platform withdrawal fee</dt><dd>None</dd></div>
+            <div><dt>You receive</dt><dd>{amountMinor !== null && amountMinor > 0 ? formatPayoutAmount(amountMinor, currency, scale) : "—"}</dd></div>
+            <div><dt>Estimated processing</dt><dd>{isCryptoAsset ? "After an administrator approves it; network speed varies by chain" : "After an administrator approves it; usually 1–3 business days"}</dd></div>
+          </dl>
+          <small className="payout-fee-preview-note">This is an estimate, not a guaranteed settlement time. Your bank or the receiving network may apply their own fees; the platform charges no withdrawal fee.</small>
+        </div>
+
         <div className="payout-form-field">
           <label htmlFor="payout-pin">Withdrawal PIN</label>
           <input id="payout-pin" type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]{6}" maxLength={6} value={pin} disabled={formDisabled} placeholder="6-digit PIN" onChange={(event) => changeFormValue(() => setPin(event.target.value.replace(/\D/g, "").slice(0, 6)))} />
@@ -354,6 +465,21 @@ export function CustomerPayoutRequests() {
               </div>
               {request.externalReference && <p>Transaction reference: <strong>{request.externalReference}</strong></p>}
               {request.resolutionNote && <p>Administrator note: {request.resolutionNote}</p>}
+              <div className="payout-request-actions">
+                <button className="payout-timeline-toggle" type="button" aria-expanded={timelineFor === Number(request.id)} onClick={() => setTimelineFor(timelineFor === Number(request.id) ? null : Number(request.id))}>
+                  <History size={14} /> {timelineFor === Number(request.id) ? "Hide status timeline" : "Status timeline"}
+                </button>
+              </div>
+              {timelineFor === Number(request.id) && (
+                <ol className="payout-timeline" aria-label={`Withdrawal ${request.requestReference} status timeline`}>
+                  {payoutTimelineSteps(request.status).map((step) => (
+                    <li key={step.key} className={`payout-timeline-step is-${step.state}`}>
+                      <span className="payout-timeline-dot" aria-hidden="true" />
+                      <div><strong>{step.label}</strong><small>{step.detail}</small></div>
+                    </li>
+                  ))}
+                </ol>
+              )}
               {isOpenPayoutStatus(request.status) && <button className="payout-cancel" type="button" disabled={isBusy} onClick={() => cancelRequest(Number(request.id))}><XCircle size={14} /> {cancelMutation.isPending ? "Cancelling…" : "Cancel request"}</button>}
             </article>;
           })}

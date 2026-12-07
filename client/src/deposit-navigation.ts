@@ -56,3 +56,53 @@ export function currentDepositCurrency(fallback = "USD") {
 export function isCryptoDepositCurrency(currency: string): boolean {
   return (CRYPTO_DEPOSIT_CURRENCIES as readonly string[]).includes(String(currency ?? "").trim().toUpperCase());
 }
+
+// ---------------------------------------------------------------------------
+// Deposit address book
+// ---------------------------------------------------------------------------
+//
+// The customer address book lets a customer keep a friendly label against each
+// of their permanent per-chain deposit addresses so they can tell them apart at
+// a glance. It is a purely local convenience: labels live in this browser only
+// and are never sent to the server (the deposit address itself is derived from
+// the platform public key and is unchanged).
+
+const DEPOSIT_ADDRESS_BOOK_KEY = "arbitrade:deposit-address-book";
+
+/** Read the saved chain → label map. Returns an empty map when unset or unreadable. */
+export function readDepositAddressBook(): Record<string, string> {
+  if (typeof window === "undefined" || !window.localStorage) return {};
+  try {
+    const raw = window.localStorage.getItem(DEPOSIT_ADDRESS_BOOK_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown> | null;
+    if (!parsed || typeof parsed !== "object") return {};
+    const book: Record<string, string> = {};
+    for (const [chain, label] of Object.entries(parsed)) {
+      const code = String(chain ?? "").trim().toUpperCase();
+      const text = typeof label === "string" ? label.trim() : "";
+      if (code && text) book[code] = text;
+    }
+    return book;
+  } catch {
+    return {};
+  }
+}
+
+/** Set (or clear, when `label` is blank) one chain's saved label and return the new book. */
+export function setDepositAddressLabel(chain: string, label: string): Record<string, string> {
+  const code = String(chain ?? "").trim().toUpperCase();
+  const text = String(label ?? "").trim();
+  const book = readDepositAddressBook();
+  if (!code) return book;
+  if (text) book[code] = text;
+  else delete book[code];
+  if (typeof window !== "undefined" && window.localStorage) {
+    try {
+      window.localStorage.setItem(DEPOSIT_ADDRESS_BOOK_KEY, JSON.stringify(book));
+    } catch {
+      // A blocked/full storage must never break the deposit page.
+    }
+  }
+  return book;
+}
