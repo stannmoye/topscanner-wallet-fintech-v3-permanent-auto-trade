@@ -1,3 +1,17 @@
+## 2026-12-08 (main) — Portal enhancement programme — Stage 4: customer portfolio dashboard + transaction timeline (items 1, 5)
+
+- **Ask** — continue the 20-item programme; Stage 4 covers roadmap items **1 (customer live portfolio dashboard)** and **5 (customer transaction timeline)**; one stage = one commit + push to `main`.
+- **What shipped** —
+  - **Portfolio dashboard** — new `client/src/components/CustomerPortfolioDashboard.tsx` (+ `client/src/components/customer-portfolio.css`): a compact dashboard-embedded companion to the full Portfolio Intelligence desk. Total balance (USD reference) with an animated count-up (`AnimatedNumber`), an available/locked/withdrawing split, an allocation donut (`recharts` `Pie`/`Cell`, token-colour palette, custom legend) and 24h/7d/30d **net wallet flow** tiles computed from `customer.walletLedger` (USD-converted using each currency's `usdRate`). The flow tiles are explicitly labelled "Ledger activity (credits & debits) — not market performance" to respect the money-labelling rules.
+  - **Transaction timeline** — new `client/src/components/CustomerTransactionTimeline.tsx` (+ `client/src/components/customer-timeline.css`): a day-grouped, credit/debit-filterable feed over the same persisted `customer.walletLedger`, with expandable rows (`aria-expanded`) revealing the ledger reference, type, currency, direction and timestamp, plus a "show more" pager.
+  - **Mounting** — both are `lazy()`-imported in `client/src/App.tsx` and rendered under the **dashboard** section only (`{section==="dashboard"&&<Suspense…>}`), so the admin nav registry and the frozen customer drawer (12 + 12) are untouched and no new nav entry was added.
+  - Both components reuse Stage 1's `Reveal`/`AnimatedNumber` from `MotionFeedback` and the `--arb-*` design tokens, honouring `prefers-reduced-motion`.
+- **Contract test** — new `client/src/customer-portfolio-timeline.contract.test.ts` (registered in `vitest.config.ts`, 6 tests) asserts the data sources, the recharts donut + motion kit, the honest flow labelling, the timeline filter/expand affordances, and the lazy dashboard-only mounting.
+- **Guardrails respected** — admin nav registry untouched; customer drawer untouched (still 12 + 12); no server/schema changes; no new runtime dependency (`recharts` already present).
+- **Verification** — `pnpm check` (tsc --noEmit) clean. Full `pnpm test`: **2545 passing** (was 2539; +6 new) with only the same 4 pre-existing failures, re-confirmed unchanged after this stage — no new regression.
+- **Tracker** — `docs/PORTAL_ENHANCEMENT_ROADMAP.md` pointer advanced to **S5**; S4 marked `DONE`; Completed-stages log updated.
+- **Next steps** — **S5**: customer deposit flow upgrade + withdrawal wizard (items 3, 4) — per-chain QR (`qrcode.react`), address book and confirmation progress on the deposit side; target picker, fee/ETA preview and status timeline on the withdrawal side (`client/src/components/CryptoDeposits.tsx`, `BankDeposits.tsx`, `PayoutRequests.tsx`).
+
 ## 2026-12-08 (main) — Portal enhancement programme — Stage 3: PWA + mobile-first hardening (item 20)
 
 - **Ask** — continue the 20-item programme; Stage 3 is roadmap item **20 (PWA + mobile-first hardening)**; one stage = one commit + push to `main`.

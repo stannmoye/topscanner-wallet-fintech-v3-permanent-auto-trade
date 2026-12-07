@@ -57,7 +57,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 
 ## Current pointer
 
-> **Start here:** Stage **S4** (customer live portfolio dashboard + transaction timeline). S0–S3 are `DONE`.
+> **Start here:** Stage **S5** (customer deposit flow upgrade + withdrawal wizard). S0–S4 are `DONE`.
 
 ## Stage plan
 
@@ -67,7 +67,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 | **S1** | 17, 18 | Design-system + motion + feedback foundation | DONE |
 | **S2** | 19 | Global command palette (⌘K) | DONE |
 | **S3** | 20 | PWA + mobile-first hardening | DONE |
-| **S4** | 1, 5 | Customer: Live portfolio dashboard + transaction timeline | QUEUED |
+| **S4** | 1, 5 | Customer: Live portfolio dashboard + transaction timeline | DONE |
 | **S5** | 3, 4 | Customer: deposit flow upgrade + withdrawal wizard | QUEUED |
 | **S6** | 6, 7 | Customer: KYC stepper + notification preferences centre | QUEUED |
 | **S7** | 2, 8 | Customer: price charts + opportunity/earning UX polish | QUEUED |
@@ -124,6 +124,18 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
   `client/src/pwa-mobile.contract.test.ts` (registered in `vitest.config.ts`).
   `pnpm check` clean; full `pnpm test`: **2539 passing (+9)**, only the 4
   pre-existing failures.
+- **S4** — items 1 & 5, customer live portfolio dashboard + transaction timeline.
+  New `client/src/components/CustomerPortfolioDashboard.tsx` (+ `customer-portfolio.css`):
+  total balance (USD reference), an allocation donut (`recharts` `Pie`/`Cell` with
+  a token-colour legend) and 24h/7d/30d **net wallet flow** tiles derived from
+  the ledger (explicitly labelled "not market performance"). New
+  `client/src/components/CustomerTransactionTimeline.tsx` (+ `customer-timeline.css`):
+  a day-grouped, credit/debit-filterable feed over `customer.walletLedger` with
+  expandable rows showing the ledger reference. Both lazy-mounted on the
+  customer **dashboard** section only (no nav-registry or frozen-drawer change).
+  New `client/src/customer-portfolio-timeline.contract.test.ts` (registered in
+  `vitest.config.ts`). `pnpm check` clean; full `pnpm test`: **2545 passing (+6)**,
+  only the 4 pre-existing failures.
 
 ## The 20 items (detail + integration points)
 
