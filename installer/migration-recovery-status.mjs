@@ -75,6 +75,13 @@ const portalMigrationFiles = [
   "0118_customer_withdrawals_unrestricted.sql",
   "0120_customer_api_v1.sql",
   "0121_customer_api_settings.sql",
+  "0141_content_publishing.sql",
+  "0142_crypto_deposits.sql",
+  "0144_customer_ui_overrides.sql",
+  "0145_customer_ui_strings.sql",
+  "0146_theme_color_overrides.sql",
+  "0147_support_ticket_advanced.sql",
+  "0148_registration_email_verification.sql",
   // 0101/0102 are reported through MAIN DRIZZLE MIGRATIONS, not this
   // portal tracker, because guarded-main-migrate owns their execution.
 ];
