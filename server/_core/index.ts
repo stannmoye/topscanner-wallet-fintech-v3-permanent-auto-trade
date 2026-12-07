@@ -29,7 +29,7 @@ import { csrfProtectionMiddleware } from "./csrfProtection";
 import { openTransactionConsoleSession } from "../transactionConsole";
 import { runOpportunityRetention } from "../opportunityLifecycle";
 import { getLocalSessionFromRequest } from "./localAuth";
-import { confirmEmailVerification, requestEmailVerification, requestPasswordReset, resetPasswordWithCode } from "../emailAuth";
+import { confirmEmailVerification, confirmRegistrationVerification, isEmailVerificationPending, requestEmailVerification, requestPasswordReset, resetPasswordWithCode } from "../emailAuth";
 import { startEmailWorkers } from "../emailQueue";
 import { runDailyEmailReports } from "../emailAdmin";
 import { startHeartbeatWorker } from "./heartbeat";
@@ -270,7 +270,7 @@ async function startServer() {
     const record = await recordDeviceLogin(userId, context);
     await safeLogDeviceEvent(userId, { deviceKey: context.deviceKey, deviceName: context.deviceName, action: record.isNew ? "device_first_seen" : "login", actorRole: "customer", actorId: userId, detail: record.isNew ? "New device signed in." : "Signed in from a recognised device.", ipAddress: context.ipAddress, userAgent: context.userAgent });
     if (record.isNew) {
-      void createNotification(userId, "New device signed in", `A new device signed in to your account: ${context.deviceName}. If this was not you, open Account Settings → Trusted Devices to block it and change your password.`, { eventKey: `device-new:${record.id}`, category: "security", priority: "high", href: "/customer" })
+      void createNotification(userId, "New device signed in", `A new device signed in to your account: ${context.deviceName}. If this was not you, open Account Settings → Trusted Devices to block it and change your password.`, { eventKey: `device-new:${record.id}`, category: "security", priority: "high", href: "/customer", emailEventKey: "login_new_device", emailValues: { message: `Device: ${context.deviceName}` } })
         .catch((error) => console.error("[TrustedDevices] New-device notice failed:", error instanceof Error ? error.name : "UnknownError"));
     }
     return { deviceKey: context.deviceKey, deviceName: context.deviceName, blocked: false };
@@ -289,12 +289,21 @@ async function startServer() {
         if (!existing || !verifyPassword(password, existing.passwordHash)) throw createError;
         user = existing;
       }
+      // Self-registration never grants a session here. The customer must confirm the
+      // secure 6-digit code emailed to them before they can sign in or open the portal
+      // (unlike admin-created customers, who have immediate access). Only when the
+      // account is already verified do we treat this as a normal sign-in.
+      if (await isEmailVerificationPending(user.id)) {
+        void requestEmailVerification(user.id).catch(error => console.error("[Email] Registration verification enqueue failed:", error instanceof Error ? error.name : "UnknownError"));
+        recordAuthAnalytics(req, res, "signup", user.id, "customer");
+        recordSignInActivityEvent(req, user, "signup", "customer", null);
+        return res.status(202).json({ verificationRequired: true, email: user.email });
+      }
       const device = await registerLoginDevice(req, user.id, req.body?.device);
       setLocalSession(req, res, user, device.deviceKey);
       warmCustomerDeskCatalogues();
       recordAuthAnalytics(req, res, "signup", user.id, "customer");
       recordSignInActivityEvent(req, user, "signup", "customer", device.deviceName);
-      void requestEmailVerification(user.id).catch(error => console.error("[Email] Registration verification enqueue failed:", error instanceof Error ? error.name : "UnknownError"));
       try {
         await openTransactionConsoleSession(req, res, user.id);
       } catch (error) {
@@ -315,6 +324,43 @@ async function startServer() {
       return res.status(400).json({ error: "We could not create your account with those details. If you already have an account, sign in or reset your password instead." });
     }
   });
+  // Confirm the secure 6-digit code emailed at registration. Success grants the
+  // normal portal session, so the customer lands signed in after confirming.
+  app.post("/api/customer/register/verify", emailVerificationConfirmRateLimit, async (req, res) => {
+    try {
+      const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+      const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+      if (!email || !/^\d{6}$/.test(code)) return res.status(400).json({ error: "Enter the 6-digit code we emailed you." });
+      await confirmRegistrationVerification(email, code);
+      const user = await getUserByEmail(email.toLowerCase());
+      if (!user || (user.role !== "user" && user.role !== "admin")) return res.status(400).json({ error: "The verification code is invalid or expired" });
+      const device = await registerLoginDevice(req, user.id, req.body?.device);
+      if (device.blocked) return res.status(403).json({ error: "This device has been blocked for this account. If you believe this is a mistake, contact support." });
+      setLocalSession(req, res, user, device.deviceKey);
+      warmCustomerDeskCatalogues();
+      recordAuthAnalytics(req, res, "login", user.id, "customer");
+      recordSignInActivityEvent(req, user, "login", "customer", device.deviceName);
+      await openTransactionConsoleSession(req, res, user.id);
+      const { passwordHash: _passwordHash, ...safeUser } = user;
+      return res.json({ user: { ...safeUser, packageName: await resolveCustomerPackageName(user.id) } });
+    } catch (error) {
+      return res.status(400).json({ error: error instanceof Error ? error.message : "The verification code is invalid or expired" });
+    }
+  });
+  // Resend the registration confirmation code. Always responds neutrally so the
+  // endpoint cannot be used to discover which addresses have pending accounts.
+  app.post("/api/customer/register/resend", emailVerificationRequestRateLimit, async (req, res) => {
+    try {
+      const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+      if (email) {
+        const user = await getUserByEmail(email);
+        if (user && (await isEmailVerificationPending(user.id))) {
+          await requestEmailVerification(user.id).catch(error => console.error("[Email] Registration code resend failed:", error instanceof Error ? error.name : "UnknownError"));
+        }
+      }
+    } catch { /* neutral response below */ }
+    return res.status(202).json({ message: "If an account is awaiting confirmation, a new code has been sent." });
+  });
   app.post("/api/customer/login", customerLoginRateLimit, async (req, res) => {
     try {
       const { email, password } = req.body || {};
@@ -324,6 +370,9 @@ async function startServer() {
       const passwordMatches = verifyPassword(String(password || ""), user?.passwordHash ?? TIMING_DECOY_PASSWORD_HASH);
       // Administrators may sign into their own customer workspace; authorization remains database-role based.
       if (!user || (user.role !== "user" && user.role !== "admin") || !passwordMatches) return res.status(401).json({ error: "Invalid email or password" });
+      // A self-registered account cannot sign in until it confirms the emailed
+      // 6-digit code. Admin-created and pre-existing accounts are never gated here.
+      if (await isEmailVerificationPending(user.id)) return res.status(403).json({ error: "Confirm your email to continue. Enter the 6-digit code we emailed you.", emailVerificationRequired: true, email: user.email });
       const device = await registerLoginDevice(req, user.id, req.body?.device);
       if (device.blocked) return res.status(403).json({ error: "This device has been blocked for this account. If you believe this is a mistake, contact support or ask an administrator to restore access." });
       setLocalSession(req, res, user, device.deviceKey);

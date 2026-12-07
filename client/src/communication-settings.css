@@ -111,3 +111,14 @@
 .rich-text-editor img{max-width:100%;height:auto}
 .rich-text-source{width:100%;min-height:240px;border:0;padding:14px 15px;background:transparent;color:var(--text-color,inherit);font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical;outline:none}
 @media(max-width:520px){.richtext-ignore,.rich-text-toolbar{gap:4px}.rich-text-group{padding-right:4px}}
+/* Default Email Templates menu (automatic customer account emails) */
+.default-email-group{display:grid;gap:7px;min-width:0}
+.default-email-group-label{margin:8px 2px 1px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#8491a5)}
+.default-email-group:first-child .default-email-group-label{margin-top:0}
+.default-email-editor-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.default-email-lock{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:var(--muted,#8491a5);border:1px solid var(--border-color,#273447);border-radius:999px;padding:5px 9px}
+.default-email-event-desc{margin:0;font-size:11px;line-height:1.6;color:var(--muted,#8491a5)}
+.default-email-placeholder{cursor:pointer;display:inline-flex;border:1px solid var(--border-color,#273447);border-radius:6px;padding:4px 6px;font-size:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent,#70a4ff);background:transparent}
+@media(hover:hover){.default-email-placeholder:hover{background:color-mix(in srgb,var(--accent,#4f8cff) 12%,transparent)}}
+.default-email-placeholder:focus-visible{outline:2px solid var(--accent,#70a4ff);outline-offset:2px}
+@media(max-width:520px){.default-email-editor-actions{width:100%}.default-email-editor-actions .secondary-button{width:100%;justify-content:center}}

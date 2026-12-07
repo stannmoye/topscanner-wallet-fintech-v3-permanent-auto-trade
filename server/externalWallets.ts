@@ -652,6 +652,7 @@ export async function reviewExternalWallet(adminId: number, input: ReviewExterna
         eventKey: `external-wallet:${input.walletId}:${event}`,
         category: "account",
         priority: "normal",
+        ...(status === "verified" ? { emailEventKey: "external_wallet_verified", emailValues: { message: messages.verified } } : {}),
       });
     } catch (error) {
       console.error("[ExternalWallets] Customer review notification failed:", error instanceof Error ? error.name : "UnknownError");

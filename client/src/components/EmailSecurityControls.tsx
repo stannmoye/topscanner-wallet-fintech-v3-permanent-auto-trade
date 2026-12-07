@@ -23,8 +23,8 @@ export function EmailSecurityControls() {
     <p className="settings-copy">{verified ? "This inbox is verified." : "Inbox verification is required for account alerts and daily summaries."} Email verification is separate from KYC and does not establish identity.</p>
     {!verified && <button type="button" className="secondary-button" disabled={request.isPending} onClick={() => void requestCode()}>{request.isPending ? "Requesting…" : "Send verification code"}</button>}
     {!verified && <form onSubmit={e => { e.preventDefault(); confirm.mutate({ code }); }}>
-      <label>Eight-digit verification code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))} required /></label>
-      <button className="primary-button" disabled={confirm.isPending || code.length !== 8}>{confirm.isPending ? "Verifying…" : "Verify inbox"}</button>
+      <label>Six-digit verification code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} required /></label>
+      <button className="primary-button" disabled={confirm.isPending || code.length !== 6}>{confirm.isPending ? "Verifying…" : "Verify inbox"}</button>
     </form>}
     <div className="email-preference-list">
       <label><input type="checkbox" checked={prefs.data?.systemAlerts ?? true} onChange={e => toggle("systemAlerts", e.target.checked)} disabled={update.isPending} /> System notifications by email</label>

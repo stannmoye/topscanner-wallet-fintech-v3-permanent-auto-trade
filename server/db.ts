@@ -1416,6 +1416,11 @@ export async function createLocalCustomer(input: { email: string; passwordHash: 
   const openId = `local:customer:${email}`;
   const result = await db.insert(users).values({ openId, email, name: input.name, loginMethod: "email", role: "user", passwordHash: input.passwordHash });
   const userId = Number(result[0].insertId);
+  // Self-registration is gated: the account cannot sign in or open the portal
+  // until the customer confirms the secure 6-digit code emailed to them. This is
+  // deliberately different from admin-created customers, who default to verified.
+  // The upsert also wins if a default controls row was created earlier in the request.
+  try { await db.insert(customerControls).values({ userId, registrationVerified: false }).onDuplicateKeyUpdate({ set: { registrationVerified: false } }); } catch { /* controls provisioning is retried on first login */ }
   if (input.firstName || input.lastName) {
     try { await db.insert(customerPersonalDetails).values({ userId, firstName: input.firstName || null, lastName: input.lastName || null }); } catch { /* row may already exist; keep going */ }
   }
@@ -1980,7 +1985,7 @@ export async function deleteCannedResponse(actorId:number,id:number) {
   return {success:true};
 }
 
-export async function createNotification(userId:number,title:string,body:string,options:{eventKey?:string|null;category?:NotificationCategory;priority?:NotificationPriority;href?:string|null}={}) {
+export async function createNotification(userId:number,title:string,body:string,options:{eventKey?:string|null;category?:NotificationCategory;priority?:NotificationPriority;href?:string|null;emailEventKey?:string|null;emailValues?:Record<string,string|number|undefined>}={}) {
   const db=await getDb(); if(!db) throw new Error("Database is not available");
   const safeTitle=normalizeNotificationText(title,200,"title");
   const safeBody=normalizeNotificationText(body,10000,"body");
@@ -2002,10 +2007,16 @@ export async function createNotification(userId:number,title:string,body:string,
   // notification row can be identified (including on idempotent duplicate retries).
   if(!notificationId) throw new Error("Notification persistence could not be confirmed");
   // Email delivery is keyed by the persisted notification ID; duplicate event
-  // retries therefore reuse the same outbox idempotency key.
+  // retries therefore reuse the same outbox idempotency key. The matching
+  // automatic-email template (admin editable) is chosen by explicit event key
+  // when provided, otherwise mapped from the notification category.
   if(notificationId){
-    try { const { enqueueSystemNotificationEmail }=await import("./emailQueue"); await enqueueSystemNotificationEmail(userId,safeTitle,safeBody,`notification:${notificationId}`); }
-    catch(error) { console.error("[Email] System notification enqueue failed:",error instanceof Error?error.name:"UnknownError"); }
+    try {
+      const { enqueueCustomerEventEmail, mapNotificationCategoryToEmailEvent }=await import("./customerEmails");
+      const emailEventKey=options.emailEventKey||mapNotificationCategoryToEmailEvent(options.category);
+      await enqueueCustomerEventEmail(userId,emailEventKey,{title:safeTitle,message:safeBody,...(options.emailValues||{})},`notification:${notificationId}`);
+    }
+    catch(error) { console.error("[Email] Customer event notification enqueue failed:",error instanceof Error?error.name:"UnknownError"); }
   }
   return notificationId;
 }
@@ -2740,13 +2751,31 @@ export async function getCustomerPayoutEligibility(userId: number) {
   return { allowed: true, reason: null };
 }
 
-async function notifyPayoutRequest(userId: number, title: string, body: string, eventKey: string) {
+async function notifyPayoutRequest(userId: number, title: string, body: string, eventKey: string, options?: { emailEventKey?: string; amountMinor?: number; currency?: string; status?: string; reason?: string }) {
+  let emailValues: Record<string, string | number | undefined> | undefined;
+  if (options) {
+    let amount: string | undefined;
+    const currency = options.currency ? String(options.currency).toUpperCase() : undefined;
+    if (currency && Number.isSafeInteger(options.amountMinor)) {
+      let scale = 2;
+      try {
+        const db = await getDb();
+        const row = db ? (await db.select({ scale: currencyRegistry.scale }).from(currencyRegistry).where(eq(currencyRegistry.code, currency)).limit(1))[0] : undefined;
+        const resolved = Number(row?.scale);
+        if (Number.isInteger(resolved) && resolved >= 0 && resolved <= 8) scale = resolved;
+      } catch { /* fall back to two decimals */ }
+      amount = (Number(options.amountMinor) / Math.pow(10, scale)).toFixed(scale);
+    }
+    emailValues = { amount, currency, status: options.status, reason: options.reason };
+  }
   try {
     await createNotification(userId, title, body, {
       eventKey,
       category: "withdrawal",
       priority: "normal",
       href: "/customer",
+      emailEventKey: options?.emailEventKey,
+      emailValues,
     });
   } catch (error) {
     console.error("[Notifications] Payout state notice failed after commit:", error instanceof Error ? error.name : "UnknownError");
@@ -3134,6 +3163,7 @@ export async function createCustomerPayoutRequest(userId: number, input: Custome
       "Payout request received",
       `Your ${currencyCode} payout request ${outcome.request.requestReference} is ${pendingStatus === "confirming" ? "confirming with the network" : "processing"}. Funds have been reserved; no transfer has been sent. An administrator will review it and mark it completed or declined.`,
       `payout-request:${outcome.request.requestReference}`,
+      { emailEventKey: "withdrawal_requested", amountMinor: Number(outcome.request.amountMinor), currency: currencyCode, status: pendingStatus },
     );
     await notifyAdminsOfPayoutRequest(outcome.request, resolvedScale);
     await openPayoutSupportTicket(outcome.request, resolvedScale);
@@ -3198,6 +3228,7 @@ export async function cancelCustomerPayoutRequest(userId: number, requestId: num
     "Payout request cancelled",
     `Your payout request ${result.requestReference} was cancelled. Reserved funds have been returned to your available balance.`,
     `payout:${result.requestReference}:cancelled`,
+    { emailEventKey: "account_update", amountMinor: Number(result.amountMinor), currency: result.currency },
   );
   return result;
 }
@@ -3290,6 +3321,7 @@ export async function resolveCustomerPayoutRequest(adminId: number, input: Payou
       "Payout completed",
       `Your ${result.currency} payout request ${result.requestReference} was marked completed by an administrator. Reference: ${result.externalReference}. This record reflects a manual confirmation; no transfer was initiated by Arbitrade.`,
       `payout:${result.requestReference}:completed`,
+      { emailEventKey: "withdrawal_completed", amountMinor: Number(result.amountMinor), currency: result.currency, status: "completed" },
     );
   } else {
     await notifyPayoutRequest(
@@ -3297,6 +3329,7 @@ export async function resolveCustomerPayoutRequest(adminId: number, input: Payou
       "Payout request declined",
       `Your payout request ${result.requestReference} was declined. The reserved funds have been returned to your available balance. Reason: ${note}`,
       `payout:${result.requestReference}:declined`,
+      { emailEventKey: "withdrawal_declined", amountMinor: Number(result.amountMinor), currency: result.currency, reason: note },
     );
   }
   return result;

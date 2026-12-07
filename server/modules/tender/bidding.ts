@@ -359,6 +359,8 @@ export async function placeTenderBid(userId: number, input: { tenderId: number; 
         eventKey: `tender-bid-placed:${bidRow.id}`,
         category: "transaction",
         priority: "normal",
+        emailEventKey: "bid_submitted",
+        emailValues: { reference: `bid-${bidRow.id}` },
       });
     } catch (error) {
       console.error("[Notifications] Tender-bid placed notice failed after commit:", error instanceof Error ? error.name : "UnknownError");
@@ -574,6 +576,8 @@ export async function recordTenderBidOutcome(_adminId: number, input: { bidId: n
       eventKey: `tender-bid-outcome:${bidId}`,
       category: "transaction",
       priority: input.outcome === "won" ? "high" : "normal",
+      emailEventKey: input.outcome === "won" ? "bid_won" : "bid_lost",
+      emailValues: { reference: `bid-${bidId}` },
     });
   } catch (error) {
     console.error("[Notifications] Tender-bid outcome notice failed after commit:", error instanceof Error ? error.name : "UnknownError");

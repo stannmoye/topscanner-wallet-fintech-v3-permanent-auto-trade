@@ -45,6 +45,10 @@ export const customerControls = mysqlTable("customer_controls", {
   kycRequired: boolean("kycRequired").default(true).notNull(),
   twoFactorRequired: boolean("twoFactorRequired").default(false).notNull(),
   emailVerified: boolean("emailVerified").default(false).notNull(),
+  // Cleared (0) only for self-registered accounts until they confirm the emailed
+  // 6-digit code. Admin-created and pre-existing accounts default to verified (1),
+  // so they are never gated by the self-registration email confirmation flow.
+  registrationVerified: boolean("registrationVerified").default(true).notNull(),
   riskTier: varchar("riskTier", { length: 24 }).default("standard").notNull(),
   adminNote: text("adminNote"),
   companyCountryRestrictions: text("companyCountryRestrictions"),

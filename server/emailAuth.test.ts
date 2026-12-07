@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { canAttemptOneTimeCode, generateOneTimeCode, hashOneTimeCode, isWithinResendCooldown } from "./emailAuth";
 
 describe("email auth codes", () => {
-  it("generates eight-digit numeric one-time codes", () => {
-    for (let i = 0; i < 100; i++) expect(generateOneTimeCode()).toMatch(/^\d{8}$/);
+  it("generates six-digit numeric one-time codes", () => {
+    for (let i = 0; i < 100; i++) expect(generateOneTimeCode()).toMatch(/^\d{6}$/);
   });
 
   it("uses a salted SHA-256 hash instead of storing the code", () => {
-    const code = "01234567";
+    const code = "482915";
     const a = hashOneTimeCode(code, "salt-a");
     const b = hashOneTimeCode(code, "salt-b");
     expect(a).toMatch(/^[a-f0-9]{64}$/);

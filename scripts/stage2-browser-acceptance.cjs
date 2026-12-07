@@ -1436,11 +1436,11 @@ async function runCustomerRecoveryInteractionCheck(browser) {
       await retrying.getAttribute("aria-busy") === "true";
     await page.getByRole("status").filter({ hasText: "Simulated reset code queued." }).waitFor({ state: "visible" });
     const requestStatus = await page.getByRole("status").innerText();
-    const code = page.getByLabel("Eight-digit code");
+    const code = page.getByLabel("Six-digit code");
     const password = page.getByLabel("New password");
     const confirmRequired = await code.getAttribute("required") !== null &&
-      await code.getAttribute("pattern") === "[0-9]{8}" &&
-      await code.getAttribute("maxlength") === "8" &&
+      await code.getAttribute("pattern") === "[0-9]{6}" &&
+      await code.getAttribute("maxlength") === "6" &&
       await password.getAttribute("required") !== null &&
       await password.getAttribute("minlength") === "12";
     record("customer-password-recovery-request-retry-and-confirm-transition",
@@ -1448,7 +1448,7 @@ async function runCustomerRecoveryInteractionCheck(browser) {
       confirmRequired && requestCount === 2 && pageErrors.length === 0,
       { retryBusy, requestStatus, confirmRequired, requestCount, pageErrors });
 
-    await code.fill("12345678");
+    await code.fill("123456");
     await password.fill("ValidRecoveryPass123!");
     const update = page.getByRole("button", { name: "Set new password", exact: true });
     await update.click();

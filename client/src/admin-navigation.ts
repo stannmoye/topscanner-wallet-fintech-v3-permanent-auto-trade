@@ -296,6 +296,11 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Saved templates", detail: "Reusable templates with a name, channel and rich message body" },
       { label: "Support templates", detail: "The customer-facing support message copy" },
     ]},
+    { id: "default-email-templates", target: "defaultEmailTemplates", label: "Default Email Templates", detail: "Compose the automatic email sent for each account event — registration confirmation, deposits, withdrawals, KYC, mining earnings, packages, bids, password reset and security alerts — using the same SMTP transport", icon: PenLine, children: [
+      { label: "Account & security", detail: "Registration confirmation code, password reset, new-device and security notices" },
+      { label: "Money movement", detail: "Deposit and withdrawal received, credited, completed and declined emails" },
+      { label: "Products & trading", detail: "Daily mining earnings, package purchase/activation and tender bid emails" },
+    ]},
   ]},
   { id: "signup-onboarding", label: "Signup & Onboarding", detail: "Customer sign-up rules, gates and jurisdiction coverage", items: [
     { id: "signup-onboarding", target: "signup", label: "Signup & Onboarding", detail: "Signup rules, gates and jurisdiction matrix", icon: Globe2 },

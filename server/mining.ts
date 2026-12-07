@@ -405,7 +405,21 @@ export async function confirmCustomerMiningPurchase(userId: number, input: { quo
     const rewardPostingReady = canStartMiningAccrual({ expectedDailyRewardCki });
     const result = { purchaseId, packageId: Number(quote.packageId), packageVersionId: Number(quote.packageVersionId), packageName: packageNameSnapshot, status: "active", startsAt: now.toISOString(), entitlementStartedAt: now.toISOString(), expiresAt: expiresAt?.toISOString() || null, rewardPostingEnabled: true, rewardPostingReady, paymentAsset, paymentAmount: quotedTotal.toString(), baseThs: String(quote.baseThs), expectedDailyRewardCki, calculationModel:rewardMethodSnapshot, ckiPerThsPerDay:ckiPerThsPerDaySnapshot, boostBonusThs: String(quote.boostBonusThs), receiptReference: ledger.referenceCode, mainWalletReference: canonicalReference, disclaimer: "The package entitlement starts at purchase. Its reward method and daily CKI amount are snapshotted at purchase and accrue by eligible time; rewards are internal estimates, not verified pool output or a cash payout." };
     await finishMiningIdempotency(conn, key, result);
-    await createMiningNotification(conn, userId, "Mining package entitlement activated", `${quote.name} is active from purchase time. The main-wallet charge and entitlement were recorded. Configured CKI rewards accrue automatically. Receipt ${ledger.referenceCode}.`, `mining-purchase:${ledger.referenceCode}`);
+    await createMiningNotification(conn, userId, "Mining package entitlement activated", `${quote.name} is active from purchase time. The main-wallet charge and entitlement were recorded. Configured CKI rewards accrue automatically. Receipt ${ledger.referenceCode}.`, `mining-purchase:${ledger.referenceCode}`, { eventKey: "package_activated", values: { packageName: quote.name, reference: ledger.referenceCode, amount: quotedTotal.toString(), currency: paymentAsset } });
+    // Purchase receipt is a distinct automatic email event from activation. It is
+    // enqueued directly (rather than through a second notification) so the customer
+    // gets one in-app alert but both configured default templates are honoured.
+    try {
+      const { enqueueCustomerEventEmail } = await import("./customerEmails");
+      await enqueueCustomerEventEmail(
+        userId,
+        "package_purchased",
+        { packageName: quote.name, reference: ledger.referenceCode, amount: quotedTotal.toString(), currency: paymentAsset, date: now.toISOString() },
+        `mining-purchase-receipt:${ledger.referenceCode}`,
+      );
+    } catch (error) {
+      console.error("[Email] Package purchase enqueue failed:", error instanceof Error ? error.name : "UnknownError");
+    }
     return result;
   }));
   let initialAccrualIntervals = 0;
@@ -958,7 +972,7 @@ async function accrueOneUser(conn: Db, userId: number, limit = 30) {
     }
   }
   for(const notice of committedRewardNotices){
-    try { await createNotification(userId,"Mining reward credited",`${notice.amount} ${notice.symbol} was posted to your mining reward balance. Reward event ${notice.rewardEventId}.`,{eventKey:`mining-reward:${notice.rewardEventId}`,category:"mining_reward",priority:"normal"}); }
+    try { await createNotification(userId,"Mining reward credited",`${notice.amount} ${notice.symbol} was posted to your mining reward balance. Reward event ${notice.rewardEventId}.`,{eventKey:`mining-reward:${notice.rewardEventId}`,category:"mining_reward",priority:"normal",emailEventKey:"mining_daily_earning",emailValues:{amount:notice.amount,asset:notice.symbol,reference:String(notice.rewardEventId)}}); }
     catch(error) { console.error("[Notifications] Mining reward notice failed after ledger commit:",error instanceof Error?error.name:"UnknownError"); }
   }
   return processed;

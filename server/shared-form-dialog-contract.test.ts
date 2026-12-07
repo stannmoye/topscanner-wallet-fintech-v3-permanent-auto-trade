@@ -6,7 +6,7 @@ const input = readFileSync(new URL("../client/src/components/ui/input.tsx", impo
 const textarea = readFileSync(new URL("../client/src/components/ui/textarea.tsx", import.meta.url), "utf8");
 const select = readFileSync(new URL("../client/src/components/ui/select.tsx", import.meta.url), "utf8");
 const button = readFileSync(new URL("../client/src/components/ui/button.tsx", import.meta.url), "utf8");
-const app = readFileSync(new URL("../client/src/App.tsx", import.meta.url), "utf8");
+const customerAuth = readFileSync(new URL("../client/src/components/CustomerAuthScreen.tsx", import.meta.url), "utf8");
 const serverAuth = readFileSync(new URL("./_core/index.ts", import.meta.url), "utf8");
 const recovery = readFileSync(new URL("../client/src/components/EmailRecoveryPanel.tsx", import.meta.url), "utf8");
 
@@ -71,13 +71,13 @@ describe("shared form and dialog interaction contracts", () => {
 
   
   it("validates customer signup and sign-in fields before making auth requests", () => {
-    expect(app).toContain('if(mode==="signup"&&(!form.firstName.trim()||!form.lastName.trim()||!emailIsValid||form.password.length<12))');
-    expect(app).toContain('if(mode==="signin"&&(!emailIsValid||!form.password))');
-    expect(app).toContain('autoComplete="given-name" required aria-invalid={Boolean(error && mode==="signup" && !form.firstName.trim())}');
-    expect(app).toContain('autoComplete="family-name" required aria-invalid={Boolean(error && mode==="signup" && !form.lastName.trim())}');
-    expect(app).toContain('autoComplete="email" required aria-invalid={Boolean(error && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(form.email.trim()))}');
-    expect(app).toContain('required minLength={mode==="signup" ? 12 : 1}');
-    expect(app).toContain("password of at least 12 characters");
+    expect(customerAuth).toContain('if (mode === "signup" && (!form.firstName.trim() || !form.lastName.trim() || !emailIsValid || form.password.length < 12))');
+    expect(customerAuth).toContain('if (mode === "signin" && (!emailIsValid || !form.password))');
+    expect(customerAuth).toContain('autoComplete="given-name" required aria-invalid={Boolean(error && mode === "signup" && !form.firstName.trim())}');
+    expect(customerAuth).toContain('autoComplete="family-name" required aria-invalid={Boolean(error && mode === "signup" && !form.lastName.trim())}');
+    expect(customerAuth).toContain('autoComplete="email" required aria-invalid={Boolean(error && !EMAIL_PATTERN.test(form.email.trim()))}');
+    expect(customerAuth).toContain('required minLength={mode === "signup" ? 12 : 1}');
+    expect(customerAuth).toContain("password of at least 12 characters");
     expect(serverAuth).toContain("password.length < 12");
     expect(serverAuth).toContain("password of at least 12 characters");
   });
@@ -89,12 +89,12 @@ describe("shared form and dialog interaction contracts", () => {
     expect(recovery.split("disabled={busy}")).toHaveLength(3);
     expect(recovery).toContain('{message && <p role="status" className="test-notice">');
     expect(recovery).toContain('{error && <p role="alert" className="auth-error">');
-    expect(recovery).toContain('pattern="[0-9]{8}" maxLength={8} required');
+    expect(recovery).toContain('pattern="[0-9]{6}" maxLength={6} required');
     expect(recovery).toContain('minLength={12} maxLength={200} required');
   });
 
   it("announces customer authentication errors and exposes pending submission state", () => {
-    expect(app).toContain('id="customer-auth-error" className="auth-error" role="alert" aria-live="assertive"');
-    expect(app).toContain('disabled={busy} aria-busy={busy} aria-describedby={error ? "customer-auth-error" : undefined}');
+    expect(customerAuth).toContain('id="customer-auth-error" className="auth-error" role="alert" aria-live="assertive"');
+    expect(customerAuth).toContain('disabled={busy} aria-busy={busy} aria-describedby={error ? "customer-auth-error" : undefined}');
   });
 });

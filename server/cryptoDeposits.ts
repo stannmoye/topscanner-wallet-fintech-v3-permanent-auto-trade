@@ -971,7 +971,7 @@ export async function creditCryptoDeposit(adminId: number, input: CreditCryptoDe
       deposit.userId,
       "Crypto deposit credited",
       `Your ${meta.label} deposit was confirmed and credited to your ${meta.walletCode} wallet.`,
-      { eventKey: `crypto-deposit:${deposit.id}:credited`, category: "deposit", priority: "high" },
+      { eventKey: `crypto-deposit:${deposit.id}:credited`, category: "deposit", priority: "high", emailEventKey: "deposit_credited", emailValues: { amount: String(deposit.amountMinor), currency: meta.walletCode, reference: `crypto-${deposit.id}` } },
     );
   } catch (error) {
     console.error("[CryptoDeposits] Credit notification failed after ledger commit:", error instanceof Error ? error.name : "UnknownError");

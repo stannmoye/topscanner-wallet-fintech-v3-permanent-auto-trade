@@ -10,7 +10,9 @@ const localAuth = readFileSync(new URL("./_core/localAuth.ts", import.meta.url),
 describe("auth enumeration hardening", () => {
   it("returns a generic registration error and never surfaces the underlying cause", () => {
     const start = indexSource.indexOf('app.post("/api/customer/register"');
-    const end = indexSource.indexOf('app.post("/api/customer/login"', start);
+    // Bound the slice to the registration handler itself. The confirmation-code
+    // route that follows it (register/verify) may echo its own generic message.
+    const end = indexSource.indexOf('app.post("/api/customer/register/verify"', start);
     const handler = indexSource.slice(start, end);
     expect(handler).toContain("We could not create your account with those details. If you already have an account, sign in or reset your password instead.");
     // The response must be a fixed string, never the caught error's message.

@@ -343,7 +343,7 @@ export async function postMiningLedgerEntries(conn: Db, transaction: { id: numbe
   return inserted;
 }
 
-export async function createMiningNotification(conn: Db, userId: number, title: string, body: string, eventKey?: string) {
+export async function createMiningNotification(conn: Db, userId: number, title: string, body: string, eventKey?: string, email?: { eventKey: string; values?: Record<string, string | number | undefined> }) {
   const safeTitle = title.trim().slice(0, 200);
   const safeBody = body.trim().slice(0, 4000);
   if (!Number.isSafeInteger(userId) || userId <= 0) throw new MiningError("Notification recipient is invalid");
@@ -357,12 +357,27 @@ export async function createMiningNotification(conn: Db, userId: number, title: 
        ON DUPLICATE KEY UPDATE eventKey=VALUES(eventKey)`,
       [userId, safeTitle, safeBody, scopedEventKey, "mining", "normal"],
     );
-    return;
+  } else {
+    await conn.execute(
+      `INSERT INTO customer_notifications (userId,title,body,category,priority) VALUES (?,?,?,?,?)`,
+      [userId, safeTitle, safeBody, "mining", "normal"],
+    );
   }
-  await conn.execute(
-    `INSERT INTO customer_notifications (userId,title,body,category,priority) VALUES (?,?,?,?,?)`,
-    [userId, safeTitle, safeBody, "mining", "normal"],
-  );
+  // Best-effort automatic email for the mining event. Never let a queue failure
+  // affect the persisted mining ledger or notification.
+  if (email?.eventKey) {
+    try {
+      const { enqueueCustomerEventEmail } = await import("./customerEmails");
+      await enqueueCustomerEventEmail(
+        userId,
+        email.eventKey,
+        { title: safeTitle, message: safeBody, ...(email.values || {}) },
+        scopedEventKey || `mining:${userId}:${safeTitle}`,
+      );
+    } catch (error) {
+      console.error("[Email] Mining event enqueue failed:", error instanceof Error ? error.name : "UnknownError");
+    }
+  }
 }
 
 export async function quoteRatesDetails(conn: Db, sourceAsset: string, targetAsset: string, config: MiningConfig, now = new Date()) {

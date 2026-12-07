@@ -37,11 +37,11 @@ export function EmailRecoveryPanel({ defaultEmail = "", onClose }: Props) {
     <div className="eyebrow">Account recovery</div><h2>Reset password</h2>
     {stage === "request" ? <form onSubmit={requestCode}>
       <label>Email address<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
-      <p className="settings-copy">If the account exists and SMTP is configured, an eight-digit, one-time code will be sent. Requests are rate-limited.</p>
+      <p className="settings-copy">If the account exists and SMTP is configured, a six-digit, one-time code will be sent. Requests are rate-limited.</p>
       <button className="primary-button" disabled={busy} aria-busy={busy}>{busy ? "Requesting…" : "Send reset code"}</button>
     </form> : <form onSubmit={confirmReset}>
       <label>Email address<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
-      <label>Eight-digit code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} required value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))} /></label>
+      <label>Six-digit code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} /></label>
       <label>New password<input type="password" autoComplete="new-password" minLength={12} maxLength={200} required value={password} onChange={e => setPassword(e.target.value)} /></label>
       <p className="settings-copy">The code expires in 30 minutes and is limited to five attempts.</p>
       <button className="primary-button" disabled={busy} aria-busy={busy}>{busy ? "Updating…" : "Set new password"}</button>

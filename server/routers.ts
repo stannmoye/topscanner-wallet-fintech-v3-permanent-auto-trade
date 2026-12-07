@@ -9,6 +9,7 @@ import { listAdminTradeAuditHistory, listAdminTradingHistory, resetTradeOpportun
 import { countCompanyReferences, findCompanyReferencesBySymbol, getCompanyReferenceById, getCompanyReferenceSummary, getRandomCompanyReference, searchCompanyReferences } from "./modules/company-catalogue-reference";
 import { z } from "zod";
 import { communicationSettingsInput, getAdminCommunicationSettings, getCustomerCommunicationOptions, saveAdminCommunicationSettings, validateCommunicationSettingsInput } from "./communicationSettings";
+import { customerEmailSettingsInput, getAdminCustomerEmailSettings, saveAdminCustomerEmailSettings } from "./customerEmails";
 import { getAdminPromotionalBannerState, getCustomerPromotionalBanners, promotionalBannerInput, promotionalBannerSettingsInput, removeAdminPromotionalBanner, saveAdminPromotionalBanner, saveAdminPromotionalBannerSettings } from "./promotionalBanners";
 import { bonusBulkInput, bonusCampaignInput, bonusRedeemInput, bonusSettingsInput, generateAdminBulkBonuses, getAdminBonusState, getCustomerBonuses, previewAdminBonusCode, redeemCustomerBonus, removeAdminBonusCampaign, saveAdminBonusCampaign, saveAdminBonusSettings } from "./bonuses";
 import { TRPCError } from "@trpc/server";
@@ -897,7 +898,7 @@ export const appRouter = router({
       return { ...safeUser, packageName: await resolveCustomerPackageName(opts.ctx.user.id) };
     }),
     requestEmailVerification: protectedProcedure.mutation(({ ctx }) => requestEmailVerification(ctx.user.id)),
-    confirmEmailVerification: protectedProcedure.input(z.object({ code: z.string().regex(/^\d{8}$/) })).mutation(({ ctx, input }) => confirmEmailVerification(ctx.user.id, input.code)),
+    confirmEmailVerification: protectedProcedure.input(z.object({ code: z.string().regex(/^\d{6}$/) })).mutation(({ ctx, input }) => confirmEmailVerification(ctx.user.id, input.code)),
     logout: publicProcedure.mutation(async ({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       let user = ctx.user;
@@ -1907,6 +1908,14 @@ export const appRouter = router({
       const errors = validateCommunicationSettingsInput(input);
       if (errors.length) throw new TRPCError({ code: "BAD_REQUEST", message: errors.join(" ") });
       return saveAdminCommunicationSettings(ctx.user.id, input);
+    }),
+    customerEmailTemplates: adminProcedure.query(() => getAdminCustomerEmailSettings()),
+    updateCustomerEmailTemplates: adminProcedure.input(customerEmailSettingsInput).mutation(async ({ ctx, input }) => {
+      try {
+        return await saveAdminCustomerEmailSettings(ctx.user.id, input);
+      } catch (error) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: error instanceof Error ? error.message : "Default email templates could not be saved." });
+      }
     }),
 
     privacyPolicyState: adminProcedure.query(() => privacyService.getAdminPrivacyPolicyState()),

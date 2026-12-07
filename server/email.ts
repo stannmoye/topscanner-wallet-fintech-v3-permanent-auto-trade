@@ -7,7 +7,8 @@ export type EmailTemplate =
   | "daily_digest"
   | "email_verification"
   | "password_reset"
-  | "email_test";
+  | "email_test"
+  | "customer_event";
 
 export type EmailPayload = Record<string, string | number | boolean | null | undefined>;
 export type RenderedEmail = { subject: string; text: string; html: string };
@@ -59,6 +60,12 @@ export function renderEmail(template: EmailTemplate, payload: EmailPayload): Ren
       const code = cleanText(payload.code, 12);
       const title = "Reset your password";
       return { subject: title, text: `Your one-time password reset code is ${code}. It expires in 30 minutes.\n\nIf you did not request this, ignore this message.`, html: wrap(title, `<p>Your one-time password reset code is:</p><p style="font-size:28px;letter-spacing:6px"><strong>${escapeHtml(code)}</strong></p><p>It expires in 30 minutes. If you did not request this, ignore this message.</p>`) };
+    }
+    case "customer_event": {
+      const subject = cleanText(payload.subject, 200) || "Account notification";
+      const heading = cleanText(payload.heading, 200) || subject;
+      const body = cleanText(payload.body, 8000);
+      return { subject, text: `${heading}\n\n${body}`, html: wrap(heading, `<p>${paragraph(body)}</p>`) };
     }
     case "email_test": {
       const testId = cleanText(payload.testId, 80);

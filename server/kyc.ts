@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { sendRenderedEmail } from "./email";
-import { resolveCustomerPackageNames } from "./db";
+import { resolveCustomerPackageNames, createNotification } from "./db";
 import { type RowDataPacket, type ResultSetHeader } from "mysql2/promise";
 import { getSharedMysqlPool } from "./_core/mysql";
 
@@ -291,6 +291,25 @@ export async function adminDecision(adminId: number, profileId: number, stage: s
   const update = await exec("UPDATE kyc_manual_reviews SET status=?,assignedAdminId=?,reason=?,updatedAt=NOW() WHERE profileId=? AND stageCode=? AND status='OPEN'", [reviewStatus, adminId, rationale, profileId, stage]);
   if (!update.affectedRows) await exec("INSERT INTO kyc_manual_reviews (profileId,stageCode,status,assignedAdminId,reason) VALUES (?,?,?,?,?)", [profileId, stage, reviewStatus, adminId, rationale]);
   await audit("MANUAL_REVIEW_DECISION", profileId, Number(profile.userId), adminId, "ADMIN", nextState, rationale, undefined, undefined, undefined, { stage, decision });
+  try {
+    await createNotification(
+      Number(profile.userId),
+      decision === "APPROVE" ? "Identity verification approved" : "Identity verification needs attention",
+      decision === "APPROVE"
+        ? "Your identity verification (KYC) has been approved. Your account now has verified-customer access for eligible deposit and withdrawal features."
+        : `Your identity verification could not be approved. ${rationale}`,
+      {
+        eventKey: `kyc-decision:${profileId}:${stage}`,
+        category: "account",
+        priority: decision === "APPROVE" ? "normal" : "high",
+        href: "/customer",
+        emailEventKey: decision === "APPROVE" ? "kyc_approved" : "kyc_rejected",
+        emailValues: { reason: rationale, status: nextState },
+      },
+    );
+  } catch (error) {
+    console.error("[Notifications] KYC decision notice failed after commit:", error instanceof Error ? error.name : "UnknownError");
+  }
   return getCenter(Number(profile.userId));
 }
 

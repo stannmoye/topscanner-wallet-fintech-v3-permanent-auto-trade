@@ -104,6 +104,10 @@ const migrationFiles = [
   // timestamp / customer satisfaction columns, plus administrator-only internal
   // notes and reusable reply templates. Idempotent/additive, safe to replay.
   "0147_support_ticket_advanced.sql",
+  // Self-registration email-confirmation gate: a `registrationVerified` column on
+  // customer_controls defaulting to 1 (verified). Only self-registered accounts are
+  // written as 0 until they confirm the emailed 6-digit code. Idempotent/additive.
+  "0148_registration_email_verification.sql",
   // 0101/0102 are canonical Drizzle-journal migrations. They must not be
   // replayed by this legacy portal tracker after guarded-main-migrate.
 ];

@@ -35,7 +35,7 @@ describe("financial notification delivery observability", () => {
     expect(end).toBeGreaterThan(start);
     expect(create).toContain("buildNotificationEventKey(userId,options.eventKey)");
     expect(create).toContain("assertNotificationPayloadMatches(existing,{userId,title:safeTitle,body:safeBody,category:options.category||\"account\",priority:options.priority||\"normal\",href})");
-    expect(create.indexOf("assertNotificationPayloadMatches")).toBeLessThan(create.indexOf("enqueueSystemNotificationEmail"));
+    expect(create.indexOf("assertNotificationPayloadMatches")).toBeLessThan(create.indexOf("enqueueCustomerEventEmail"));
     expect(create).toContain("`notification:${notificationId}`");
   });
 

@@ -914,7 +914,7 @@ export async function createCustomerBankDeposit(userId: number, input: CreateBan
       userId,
       "Deposit received for review",
       `We logged your ${currency} bank-transfer deposit of ${(input.amountMinor / 100).toFixed(2)} ${currency} (reference ${reference.reference}). It will be credited to your ${currency} wallet once the receiving bank confirms the funds.`,
-      { eventKey: `bank-deposit:${depositReference}:submitted`, category: "deposit", priority: "normal" },
+      { eventKey: `bank-deposit:${depositReference}:submitted`, category: "deposit", priority: "normal", emailEventKey: "deposit_received", emailValues: { amount: (input.amountMinor / 100).toFixed(2), currency, reference: reference.reference } },
     );
   } catch (error) {
     console.error("[BankDeposits] Deposit acknowledgement notification failed after persistence:", error instanceof Error ? error.name : "UnknownError");
@@ -1214,7 +1214,7 @@ export async function resolveCustomerBankDeposit(adminId: number, input: Resolve
         rawUserId,
         "Deposit not completed",
         `Your ${deposit.currency} deposit (reference ${deposit.depositReference}) could not be completed. ${note}`,
-        { eventKey: `bank-deposit:${deposit.depositReference}:declined`, category: "deposit", priority: "normal" },
+        { eventKey: `bank-deposit:${deposit.depositReference}:declined`, category: "deposit", priority: "normal", emailEventKey: "deposit_declined", emailValues: { reference: deposit.depositReference, currency: deposit.currency, reason: note, amount: (deposit.amountMinor / 100).toFixed(2) } },
       );
     } catch (error) {
       console.error("[BankDeposits] Decline notification failed after persistence:", error instanceof Error ? error.name : "UnknownError");
@@ -1289,7 +1289,7 @@ export async function resolveCustomerBankDeposit(adminId: number, input: Resolve
       rawUserId,
       "Deposit credited",
       `Your ${deposit.currency} bank-transfer deposit of ${(creditedMinor / 100).toFixed(2)} ${deposit.currency} (reference ${deposit.depositReference}) was confirmed and credited to your ${deposit.currency} wallet.`,
-      { eventKey: `bank-deposit:${deposit.depositReference}:credited`, category: "deposit", priority: "high" },
+      { eventKey: `bank-deposit:${deposit.depositReference}:credited`, category: "deposit", priority: "high", emailEventKey: "deposit_credited", emailValues: { amount: (creditedMinor / 100).toFixed(2), currency: deposit.currency, reference: deposit.depositReference } },
     );
   } catch (error) {
     console.error("[BankDeposits] Credit notification failed after ledger commit:", error instanceof Error ? error.name : "UnknownError");
