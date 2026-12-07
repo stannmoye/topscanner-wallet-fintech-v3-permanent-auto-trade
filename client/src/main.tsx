@@ -10,6 +10,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { readLastKnownTheme } from "./contexts/theme-storage";
 import { LanguageProvider } from "./i18n/LanguageProvider";
 import PortalRenderBoundary from "./components/PortalRenderBoundary";
+import { MotionFeedbackProvider } from "./components/MotionFeedback";
 import "./index.css";
 import "./design-system.css";
 import "./theme-system.css";
@@ -133,13 +134,15 @@ const renderApp = () => createRoot(rootElement).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme={readLastKnownTheme()} switchable>
-        <LanguageProvider>
-          <PortalRenderBoundary portal="application">
-            <Suspense fallback={<div role="status" aria-live="polite">Loading Arbitrade workspace…</div>}>
-              <App />
-            </Suspense>
-          </PortalRenderBoundary>
-        </LanguageProvider>
+        <MotionFeedbackProvider>
+          <LanguageProvider>
+            <PortalRenderBoundary portal="application">
+              <Suspense fallback={<div role="status" aria-live="polite">Loading Arbitrade workspace…</div>}>
+                <App />
+              </Suspense>
+            </PortalRenderBoundary>
+          </LanguageProvider>
+        </MotionFeedbackProvider>
       </ThemeProvider>
     </QueryClientProvider>
   </trpc.Provider>

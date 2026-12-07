@@ -1,3 +1,20 @@
+## 2026-12-08 (main) — Portal enhancement programme — Stage 1: motion & feedback foundation (items 17, 18)
+
+- **Ask** — "develop all 20 … push to main for every stage … set up a durable to-do list so we can always know where we stopped." Stage 1 covers roadmap items **17 (design-system pass)** and **18 (motion & feedback layer)** — the shared foundation every later stage builds on.
+- **What shipped** — new `client/src/components/MotionFeedback.tsx` + `client/src/components/motion-feedback.css`:
+  - `notify` — a small toast API (`success/error/info/warning/loading/message/dismiss`) over the already-present `sonner` dependency, so later stages have one consistent feedback surface.
+  - `MotionFeedbackProvider` — mounts a single themed `<Toaster>` (theme bridged from the app's own `ThemeContext`, not `next-themes`), wrapping the app root.
+  - `Reveal` — IntersectionObserver fade/slide wrapper (`delayMs`, `once`) for entrance motion.
+  - `AnimatedNumber` — requestAnimationFrame count-up with `format`; jumps straight to the value under reduced motion.
+  - `useReducedMotion()` — SSR-safe `prefers-reduced-motion` hook.
+  - `motion-feedback.css` — token-driven `.mf-reveal`/`.is-visible`, `.mf-toast`, the `[data-arb-density="compact"]` density hook (`.mf-density-pad`), a `.streamline-skeleton` shimmer, and a `@media (prefers-reduced-motion: reduce)` block that disables all motion.
+- **Design-system (item 17)** — the semantic token set already exists in `client/src/design-system.css` (`--arb-*` colour/space/radius + `.arb-*` primitives, dark+light via `data-arb-theme`). This stage reuses those tokens rather than inventing a parallel set; the density hook is now available for later surfaces. No token changes were required.
+- **Wiring** — `client/src/main.tsx`: imported `MotionFeedbackProvider` and wrapped the tree as `ThemeProvider → MotionFeedbackProvider → LanguageProvider → PortalRenderBoundary → App`. The single `renderApp()` call and all existing import-ordering contracts (customer-startup-resilience, portal-design-pass4) are preserved.
+- **Guardrails respected** — admin nav registry untouched; customer drawer untouched (still 12 + 12); no new runtime dependency (used present `sonner`).
+- **Verification** — `pnpm check` (tsc --noEmit) clean. Targeted contract suites pass (29 tests): `client/src/admin-navigation.test.ts`, `client/src/admin-navigation-drawer.contract.test.ts`, `client/src/customer-navigation-consolidation.contract.test.ts`. No server/schema changes.
+- **Tracker** — `docs/PORTAL_ENHANCEMENT_ROADMAP.md` pointer advanced to **S2**; S0 and S1 marked `DONE`; Completed-stages log updated. Committed + pushed to `main` (one stage = one commit).
+- **Next steps** — **S2**: global command palette (⌘K) — new `client/src/components/CommandPalette.tsx` mounted at the app root, keyboard-first search across customers, tickets, payouts and settings.
+
 ## 2026-12-08 (main) — Portal enhancement programme (20 items): resumable roadmap + Stage 0
 
 - **Ask** — "develop all 20 [advanced admin/customer portal + graphical] ideas, push to main for every stage, and set up a durable to-do list so we always know where we stopped and can continue from there — even from another AI."

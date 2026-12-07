@@ -1,0 +1,80 @@
+/*
+ * Motion & feedback foundation (roadmap items 17 and 18).
+ *
+ * Shared, token-driven animation + toast styling used by new admin and customer
+ * screens. Colours come from the semantic design-system tokens (--arb-*) so
+ * every theme and both portals stay consistent. All motion is disabled under
+ * `prefers-reduced-motion: reduce`.
+ */
+
+/* ---- Scroll reveal ---- */
+.mf-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 520ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 520ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.mf-reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- Toast surface ---- */
+.mf-toast {
+  border-radius: var(--arb-radius-md) !important;
+  border: 1px solid var(--arb-color-border) !important;
+  background: var(--arb-color-surface-raised) !important;
+  color: var(--arb-color-text) !important;
+  box-shadow: var(--arb-shadow-card) !important;
+  font-family: var(--arb-font-body) !important;
+}
+
+.mf-toast [data-title] {
+  font-weight: 600 !important;
+}
+
+/* ---- Density + light-theme affordances adopted incrementally ---- */
+:root[data-arb-density="compact"] .mf-density-pad {
+  padding-block: var(--arb-space-2) !important;
+}
+
+.streamline-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--arb-color-surface-raised) 88%, transparent);
+}
+
+.streamline-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--arb-color-text) 8%, transparent),
+    transparent
+  );
+  animation: mf-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes mf-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mf-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .streamline-skeleton::after {
+    animation: none;
+  }
+}

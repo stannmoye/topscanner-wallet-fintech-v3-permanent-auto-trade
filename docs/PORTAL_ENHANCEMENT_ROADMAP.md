@@ -57,15 +57,14 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 
 ## Current pointer
 
-> **Start here:** Stage 0 (this file) is `IN PROGRESS` until first push, then the
-> next `QUEUED` stage in stage order.
+> **Start here:** Stage **S2** (global command palette). S0 and S1 are `DONE`.
 
 ## Stage plan
 
 | Stage | Items | Scope | Status |
 | --- | --- | --- | --- |
-| **S0** | — | This roadmap + `progress.md` bootstrap | IN PROGRESS |
-| **S1** | 17, 18 | Design-system + motion + feedback foundation | QUEUED |
+| **S0** | — | This roadmap + `progress.md` bootstrap | DONE |
+| **S1** | 17, 18 | Design-system + motion + feedback foundation | DONE |
 | **S2** | 19 | Global command palette (⌘K) | QUEUED |
 | **S3** | 20 | PWA + mobile-first hardening | QUEUED |
 | **S4** | 1, 5 | Customer: Live portfolio dashboard + transaction timeline | QUEUED |
@@ -79,6 +78,20 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 | **S12** | 14 | Admin: RBAC permissions matrix + audit timeline | QUEUED |
 | **S13** | 15 | Admin: campaign composer + A/B test | QUEUED |
 | **S14** | 16 | Admin: saved views + bulk table actions | QUEUED |
+
+## Completed stages log
+
+- **S0** — added this roadmap; `progress.md` entry. (docs only)
+- **S1** — items 17/18 foundation. New `client/src/components/MotionFeedback.tsx`
+  (`notify` toast API on `sonner`, `MotionFeedbackProvider` mounting a themed
+  `Toaster`, `Reveal`, `AnimatedNumber`, `useReducedMotion`) + new
+  `client/src/components/motion-feedback.css` (token-driven reveal/toast/
+  skeleton, all motion disabled under `prefers-reduced-motion`). Wired into the
+  app root in `client/src/main.tsx` (provider inside `ThemeProvider`). The
+  semantic token set (`client/src/design-system.css` `--arb-*`) already existed
+  and is reused; the density hook (`[data-arb-density="compact"]`) is available
+  for later surfaces. `pnpm check` clean; nav/portal contract tests pass
+  (29 tests). No runtime deps added.
 
 ## The 20 items (detail + integration points)
 
