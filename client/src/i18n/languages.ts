@@ -48,6 +48,12 @@ export const SUPPORTED_LANGUAGES: SupportedLanguage[] = [
   { code: "bn", label: "Bengali", nativeLabel: "বাংলা", target: "bn" },
   { code: "vi", label: "Vietnamese", nativeLabel: "Tiếng Việt", target: "vi" },
   { code: "pa", label: "Punjabi", nativeLabel: "ਪੰਜਾਬੀ", target: "pa" },
+  { code: "zh-TW", label: "Chinese (Traditional)", nativeLabel: "繁體中文", target: "zh-TW" },
+  { code: "th", label: "Thai", nativeLabel: "ไทย", target: "th" },
+  { code: "fil", label: "Filipino", nativeLabel: "Filipino", target: "tl" },
+  { code: "ms", label: "Malay", nativeLabel: "Bahasa Melayu", target: "ms" },
+  { code: "ta", label: "Tamil", nativeLabel: "தமிழ்", target: "ta" },
+  { code: "nl", label: "Dutch", nativeLabel: "Nederlands", target: "nl" },
 ];
 
 const LANGUAGE_BY_CODE = new Map(SUPPORTED_LANGUAGES.map((language) => [language.code, language]));

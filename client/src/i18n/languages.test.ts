@@ -22,8 +22,8 @@ function fakeStorage(initial: Record<string, string> = {}) {
 }
 
 describe("supported languages", () => {
-  it("offers nineteen languages with English as the default", () => {
-    expect(SUPPORTED_LANGUAGES).toHaveLength(19);
+  it("offers twenty-five languages with English as the default", () => {
+    expect(SUPPORTED_LANGUAGES).toHaveLength(25);
     expect(DEFAULT_LANGUAGE).toBe("en");
     expect(SUPPORTED_LANGUAGES[0].code).toBe("en");
   });
@@ -31,7 +31,7 @@ describe("supported languages", () => {
   it("uses unique codes and includes the added languages and right-to-left scripts", () => {
     const codes = SUPPORTED_LANGUAGES.map((language) => language.code);
     expect(new Set(codes).size).toBe(codes.length);
-    for (const code of ["ar", "fa", "id", "ur", "bn", "vi", "pa"]) {
+    for (const code of ["ar", "fa", "id", "ur", "bn", "vi", "pa", "zh-TW", "th", "fil", "ms", "ta", "nl"]) {
       expect(codes).toContain(code);
     }
     expect(codes).not.toContain("he");

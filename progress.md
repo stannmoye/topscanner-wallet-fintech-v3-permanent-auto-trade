@@ -1,3 +1,12 @@
+## 2026-12-07 (main) — Languages: add 6 more (Traditional Chinese, Thai, Filipino, Malay, Tamil, Dutch)
+
+- **Ask** — after the earlier 7-language addition, the owner asked for the next-best set of languages for worldwide reach; Swahili was dropped in favour of a non-African language (Tamil). Agreed set: Chinese (Traditional), Thai, Filipino/Tagalog, Malay, Tamil, Dutch.
+- **`client/src/i18n/languages.ts`** — appended six entries: `zh-TW` "Chinese (Traditional) / 繁體中文" (target `zh-TW`), `th` "Thai / ไทย", `fil` "Filipino" (translation target `tl`, Google's code for Tagalog), `ms` "Malay / Bahasa Melayu", `ta` "Tamil / தமிழ்", `nl` "Dutch / Nederlands". Catalogue now has 25 languages; all six are LTR, so no RTL changes.
+- **`shared/region-language.ts`** — added region exceptions: `TW/HK/MO → zh-TW`, `TH → th`, `PH → fil`, `MY → ms`, `LK → ta`, `NL → nl`. India (`IN`) deliberately stays English (Tamil is regional, not national). Brunei (`BN`) kept on `id` (its already-approved mapping); could optionally move to `ms` now that Malay exists.
+- **Tests** — `client/src/i18n/languages.test.ts` and `client/src/language-time-preference.contract.test.ts` updated: count 19 → 25, new codes asserted present without duplicating `tr`/`hi`/`zh-CN`, and the region map asserted for the six new mappings plus `IN → en`.
+- **Verification** — file-based only: `node_modules` is not installed here, so `pnpm check` / `pnpm test` / `pnpm build` could not run; the catalogue entry count (25) and mapping behaviour were verified by inspection. The contract test's entry-count regex was tightened to `/\{ code: "/` so it no longer also matches the `code: "rtl"` doc comment.
+- **Next steps** — run `pnpm check`, `pnpm test` and `pnpm build` on the build host.
+
 ## 2026-12-07 (main) — Languages: add 7 new languages, RTL support, and region auto-detect
 
 - **Ask** — add Arabic, Persian, Turkish, Mandarin, Hindi, Indonesian, Urdu, Bengali, Vietnamese and Punjabi, but only the ones not already present; and auto-select a language from the visitor's region, with English as the default for every unlisted country.

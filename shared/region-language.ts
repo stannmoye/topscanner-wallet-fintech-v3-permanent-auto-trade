@@ -19,12 +19,23 @@ export const REGION_LANGUAGE_DEFAULT = "en";
 export const REGION_LANGUAGE_MAP: Readonly<Record<string, string>> = Object.freeze({
   // Chinese (Simplified)
   CN: "zh-CN",
+  // Chinese (Traditional) — Taiwan, Hong Kong, Macau
+  TW: "zh-TW",
+  HK: "zh-TW",
+  MO: "zh-TW",
   // Arabic
   SA: "ar",
   QA: "ar",
   AE: "ar",
   // Brunei is Malay-speaking; Indonesian is the closest supported language.
   BN: "id",
+  // Malay — Malaysia
+  MY: "ms",
+  // Thai, Filipino, Tamil, Dutch
+  TH: "th",
+  PH: "fil",
+  LK: "ta",
+  NL: "nl",
   // Russian
   RU: "ru",
   // Japanese

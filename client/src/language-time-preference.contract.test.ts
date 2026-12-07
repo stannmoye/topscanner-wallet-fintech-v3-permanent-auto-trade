@@ -28,14 +28,14 @@ describe("language & time preference wiring", () => {
     expect(main).toMatch(/<LanguageProvider>[\s\S]*?<App \/>[\s\S]*?<\/LanguageProvider>/);
   });
 
-  it("offers nineteen languages with English as the default", () => {
+  it("offers twenty-five languages with English as the default", () => {
     expect(languages).toContain('export const DEFAULT_LANGUAGE = "en"');
-    const count = (languages.match(/code: "/g) || []).length;
-    expect(count).toBe(19);
+    const count = (languages.match(/\{ code: "/g) || []).length;
+    expect(count).toBe(25);
   });
 
   it("adds the requested languages that were not already present", () => {
-    for (const code of ["ar", "fa", "id", "ur", "bn", "vi", "pa"]) {
+    for (const code of ["ar", "fa", "id", "ur", "bn", "vi", "pa", "zh-TW", "th", "fil", "ms", "ta", "nl"]) {
       expect(languages).toContain(`code: "${code}"`);
     }
     // Already present — must not be duplicated.
@@ -61,14 +61,23 @@ describe("language & time preference wiring", () => {
 
   it("maps only the agreed region exceptions, everything else to English", () => {
     expect(languageForCountry("CN")).toBe("zh-CN");
+    expect(languageForCountry("TW")).toBe("zh-TW");
+    expect(languageForCountry("HK")).toBe("zh-TW");
+    expect(languageForCountry("MO")).toBe("zh-TW");
     expect(languageForCountry("SA")).toBe("ar");
     expect(languageForCountry("QA")).toBe("ar");
     expect(languageForCountry("AE")).toBe("ar");
     expect(languageForCountry("BN")).toBe("id");
+    expect(languageForCountry("MY")).toBe("ms");
+    expect(languageForCountry("TH")).toBe("th");
+    expect(languageForCountry("PH")).toBe("fil");
+    expect(languageForCountry("LK")).toBe("ta");
+    expect(languageForCountry("NL")).toBe("nl");
     expect(languageForCountry("RU")).toBe("ru");
     expect(languageForCountry("JP")).toBe("ja");
     expect(languageForCountry("US")).toBe("en");
     expect(languageForCountry("FR")).toBe("en");
+    expect(languageForCountry("IN")).toBe("en");
     expect(languageForCountry(null)).toBe("en");
   });
 
