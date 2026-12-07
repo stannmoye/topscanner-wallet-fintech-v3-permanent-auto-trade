@@ -1953,7 +1953,9 @@
 .customer-portal .reference-popup-wallet > div { display:grid; justify-items:center; gap:5px; padding:12px 8px; border:1px solid #243452; border-radius:12px; color:#7DD3FC; background:#0B1220; text-align:center; }
 .customer-portal .reference-popup-wallet strong { color:#F2F6FF; font:700 13px 'JetBrains Mono',ui-monospace,monospace; }
 .customer-portal .reference-popup-wallet span { letter-spacing:.04em; }
-.customer-portal .reference-popup-warning { display:flex; align-items:center; gap:8px; margin:12px 28px 0; padding:10px 12px; border:1px solid rgba(251,191,36,.42); border-radius:10px; color:#FBBF24; background:rgba(251,191,36,.08); font-size:11px; }
+.customer-portal .reference-popup-warning { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 28px 0; padding:10px 12px; border:1px solid rgba(251,191,36,.42); border-radius:10px; color:#FBBF24; background:rgba(251,191,36,.08); font-size:11px; }
+.customer-portal .reference-popup-topup { margin-left:auto; height:30px; padding:0 12px; border:1px solid rgba(251,191,36,.55); border-radius:8px; color:#FBBF24; background:rgba(251,191,36,.12); font:600 11px Inter,ui-sans-serif,sans-serif; cursor:pointer; }
+.customer-portal .reference-popup-topup:hover { background:rgba(251,191,36,.22); }
 .customer-portal .reference-popup-actions { display:grid; grid-template-columns:1.6fr 1fr; gap:12px; padding:20px 28px 0; }
 .customer-portal .reference-popup-actions button { height:52px; border-radius:14px; font:600 15px Inter,ui-sans-serif,sans-serif; cursor:pointer; }
 .customer-portal .reference-popup-execute { display:flex; align-items:center; justify-content:center; gap:8px; border:0; color:#04130C; background:linear-gradient(135deg,#34D399,#10B981); box-shadow:0 10px 26px rgba(16,185,129,.35); }

@@ -30,6 +30,7 @@ export default defineConfig({
       "client/src/kyc-notification-preferences.contract.test.ts",
       "client/src/customer-portfolio-timeline.contract.test.ts",
       "client/src/deposit-withdrawal-wizard.contract.test.ts",
+      "client/src/price-charts-opportunity-polish.contract.test.ts",
       "client/src/customer-navigation-consolidation.contract.test.ts",
       "client/src/edit-content.contract.test.ts",
       "client/src/theme-colors.contract.test.ts",

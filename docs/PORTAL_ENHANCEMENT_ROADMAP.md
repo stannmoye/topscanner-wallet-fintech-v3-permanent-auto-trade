@@ -57,7 +57,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 
 ## Current pointer
 
-> **Start here:** Stage **S7** (customer price charts + opportunity/earning UX polish). S0–S6 are `DONE`.
+> **Start here:** Stage **S8** (admin real-time operations command centre). S0–S7 are `DONE`.
 
 ## Stage plan
 
@@ -70,7 +70,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 | **S4** | 1, 5 | Customer: Live portfolio dashboard + transaction timeline | DONE |
 | **S5** | 3, 4 | Customer: deposit flow upgrade + withdrawal wizard | DONE |
 | **S6** | 6, 7 | Customer: KYC stepper + notification preferences centre | DONE |
-| **S7** | 2, 8 | Customer: price charts + opportunity/earning UX polish | QUEUED |
+| **S7** | 2, 8 | Customer: price charts + opportunity/earning UX polish | DONE |
 | **S8** | 9 | Admin: real-time operations command centre | QUEUED |
 | **S9** | 10 | Admin: fraud/risk console | QUEUED |
 | **S10** | 11, 12 | Admin: crypto-deposit desk + payout queue upgrade | QUEUED |
@@ -174,6 +174,30 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
   (registered in `vitest.config.ts`, 8 tests). No new runtime dependency.
   `pnpm check` clean; full `pnpm test`: **2561 passing (+8)**, only the 4
   pre-existing failures.
+- **S7** — items 2 & 8, customer interactive price charts + opportunity/earning
+  UX polish. Charts side: new `client/src/components/CustomerPriceCharts.tsx`
+  (+ `client/src/components/customer-price-charts.css`) with a BTC/ETH/USDT
+  symbol switcher and a `recharts` `LineChart`. **Honest data only:** the
+  market feed (`trpc.customer.fxRates`, sourced from `server/marketProviders.ts`)
+  exposes **spot prices only** — there is no OHLC/candle/volume table anywhere —
+  so the chart draws a live line built from **client-side sampled spot points**
+  (one per ~60s poll) and computes MA/RSI strictly from those samples, with an
+  explicit "no OHLC … never fabricates candles" notice and a clearly-labelled
+  single-price card before a second sample exists. No market data is invented.
+  Mounted **inside the existing `dashboard` section** in `client/src/App.tsx`
+  (same additive pattern as `CustomerPortfolioDashboard`) — no new nav entry,
+  frozen drawer and `admin-navigation.ts` untouched. Opportunity/earning polish
+  (in-place, additive): `client/src/components/CustomerMining.tsx` now labels
+  reward/projected/boost figures as an **administrator-configured estimate**
+  that shows **configured returns — never market-earned profit**; the customer
+  opportunity popup (`CustomerOpportunityAlert` in `client/src/App.tsx`) gains
+  an explicit **"Missed — insufficient balance"** state with a **Top up balance**
+  shortcut that navigates to deposit via
+  `window.dispatchEvent(new CustomEvent("arbitrade:customer-navigate",{detail:"deposit"}))`.
+  New `client/src/price-charts-opportunity-polish.contract.test.ts` (registered
+  in `vitest.config.ts`, 9 tests). No new runtime dependency (`recharts` already
+  present). `pnpm check` clean; full `pnpm test`: **2570 passing (+9)**, only the
+  4 pre-existing failures.
 
 ## The 20 items (detail + integration points)
 

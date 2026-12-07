@@ -655,6 +655,8 @@
 .cm-dashboard-frame .cm-analytics-heading .cm-eyebrow{display:inline-flex;align-items:center;gap:6px}
 .cm-dashboard-frame .cm-analytics-heading h2{margin:9px 0 0;color:#eef6ff;font-size:20px;letter-spacing:-.01em}
 .cm-dashboard-frame .cm-analytics-heading p{margin:7px 0 0;max-width:640px;color:#8ea7bf;font-size:10px;line-height:1.6}
+.cm-dashboard-frame .cm-analytics-disclosure{margin:6px 0 0;max-width:640px;color:#f0c878;font-size:9px;font-weight:700;letter-spacing:.02em}
+.cm-dashboard-frame .cm-boost-estimate-note{color:#8ea7bf;font-size:8px;font-weight:700;letter-spacing:.02em}
 .cm-dashboard-frame .cm-analytics-pill{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border:1px solid #1d577f;border-radius:999px;background:#071a2e;color:#8be7ff;font-size:9px;font-weight:800;letter-spacing:.04em;white-space:nowrap}
 .cm-dashboard-frame .cm-analytics-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
 .cm-dashboard-frame .cm-analytics-kpi{display:flex;flex-direction:column;gap:6px;min-width:0;padding:15px 15px 16px;border:1px solid #17456a;border-radius:15px;background:linear-gradient(150deg,#0a2440,#051424 82%);box-shadow:inset 0 1px rgba(255,255,255,.045)}
