@@ -15,7 +15,12 @@ describe("admin Home content and navigation", () => {
   it("starts navigation groups collapsed and does not auto-expand the active group on Home", () => {
     expect(app).toContain('const [expandedGroups,setExpandedGroups]=useState<Record<string,boolean>>({});');
     expect(app).toContain('useEffect(()=>{if(section==="overview") setExpandedGroups({})},[section]);');
-    expect(app).toContain('const isOpen=Boolean(expandedGroups[group.id] || (section!=="overview" && group.items.some((item)=>item.target===section && item.focus===focus)));');
+    // A manual collapse must win over route auto-expansion: an explicit `false`
+    // in expandedGroups is respected via nullish coalescing, so the − / + toggles
+    // always respond. Home (overview) still resolves collapsed because routeActive
+    // is false there and the group state is reset on entering Home.
+    expect(app).toContain('const routeActive=section!=="overview" && group.items.some((item)=>item.target===section && item.focus===focus);');
+    expect(app).toContain('const isOpen=expandedGroups[group.id]??routeActive;');
   });
 
   it("distinguishes unconfirmed settlement reviews from confirmed trades awaiting wallet credit", () => {

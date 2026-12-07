@@ -77,6 +77,11 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Today vs Yesterday", detail: "Day-over-day change for each growth metric" },
       { label: "Countries", detail: "Where visitors came from, ranked by visit count" },
     ]},
+    { id: "global-customer-map", target: "globalMap", label: "Global Customer Map", detail: "The whole world shaded by where customers arrive from, with per-country detail and the region carrying the most traffic", icon: Globe2, children: [
+      { label: "World map", detail: "Every country drawn and shaded by the selected traffic metric" },
+      { label: "Region ranking", detail: "Which region carries the most customer traffic" },
+      { label: "Top countries", detail: "Countries ranked by visits, visitors, logins and sign-ups" },
+    ]},
   ]},
   { id: "customers", label: "Customers", detail: "Accounts, access and customer controls", items: [
     { id: "customer-directory", target: "customers", label: "Customer Directory", detail: "Search, create and manage customer accounts", icon: Users, children: [

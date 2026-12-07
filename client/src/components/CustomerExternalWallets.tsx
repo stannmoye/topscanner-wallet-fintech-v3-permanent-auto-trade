@@ -116,7 +116,7 @@ function FundFromLinkedWallet({ chainView, loading }: { chainView: ChainAddressV
           <span className="xw-fund-label">Your permanent {chainView.label} deposit address</span>
           <code className="xw-fund-addr">{address}</code>
           <div className="xw-fund-meta">
-            <span className="xw-fund-pill">Min <strong>{formatChainAmount(chainView.chain, chainView.minimumMinor)} {chainView.chain}</strong></span>
+            <span className="xw-fund-pill">Min <strong>{isCryptoDepositChain(chainView.chain) ? formatChainAmount(chainView.chain, chainView.minimumMinor) : chainView.minimumMinor} {chainView.chain}</strong></span>
             <span className="xw-fund-pill">{chainView.confirmations} confirmations</span>
           </div>
           <CopyAddressButton value={address} label={`${chainView.label} deposit address`} />
