@@ -1,3 +1,15 @@
+## 2026-12-07 (main) — Startup: resilient DB connect for main migrations (fix ETIMEDOUT boot abort)
+
+- **Symptom** — production boot aborted: phase `main-database-migrations` failed with `[main-migrate] Failure detail: connect ETIMEDOUT` (code `ETIMEDOUT`) after ~10.5s, then `startup-aborted` (`CHILD_EXIT_NONZERO`). The whole app never started. Reported on a 1 GB RAM / 5 GB disk server.
+- **Root cause** — the migration script opened a single `mysql.createConnection` with a fixed 10s `connectTimeout` and no retry. Any DB that was slow to accept (co-located MySQL still booting, a cold managed instance, or a 1 GB box where MySQL was OOM-killed) timed out once and the supervisor treated it as fatal.
+- **Fix (`scripts/guarded-main-migrate.mjs`)** — the connection is now established via `connectWithRetry()`: bounded exponential backoff, retrying only transient network codes (`ETIMEDOUT`, `ECONNREFUSED`, `ECONNRESET`, `EHOSTUNREACH`, `ENETUNREACH`, `ENOTFOUND`, `EAI_AGAIN`, `PROTOCOL_CONNECTION_LOST`). It retries **only the TCP handshake** — no migration SQL, guard read, or named lock runs until a connection exists — so this cannot replay a non-idempotent migration; SQL replay after a recorded failure stays blocked.
+- **Diagnostics** — a failed reachability attempt now prints an actionable message (check DB running/reachable, DATABASE_URL host/port, firewall/security-group allowlist, and whether a co-located MySQL/MariaDB was stopped or OOM-killed) instead of the generic failure line.
+- **New env knobs** — `MAIN_MIGRATE_CONNECT_ATTEMPTS` (default 3, 1–20), `MAIN_MIGRATE_CONNECT_RETRY_BASE_MS` (default 2000), `MAIN_MIGRATE_CONNECT_RETRY_MAX_MS` (default 8000), `MAIN_MIGRATE_CONNECT_TIMEOUT_MS` (default 10000).
+- **Tests** — added a case to `scripts/guarded-main-migrate-diagnostics.test.mjs` asserting the connect-retry wiring, the reachability message, and that `main()` is still invoked exactly once (the migration run is not looped). Note these `scripts/**` tests are outside the current vitest `include` list.
+- **Verification** — `node --check` passes on the changed scripts (`node_modules` is not installed here, so `pnpm test` could not run).
+- **Infra note for the owner** — the deeper cause is DB reachability, not schema. On a 1 GB box a co-located MySQL/MariaDB competes with the Node app for RAM; it can be OOM-killed (→ connect timeout/refused at next boot). 5 GB disk is also very tight for InnoDB redo/undo + temp files. Consider a swap file, a smaller MySQL buffer pool, more RAM, more disk, or moving the DB off-box.
+- **Next steps** — run `pnpm check`, `pnpm test` and `pnpm build` on the build host; if a boot times out, confirm DB reachability before retrying.
+
 ## 2026-12-07 (main) — Languages: add 6 more (Traditional Chinese, Thai, Filipino, Malay, Tamil, Dutch)
 
 - **Ask** — after the earlier 7-language addition, the owner asked for the next-best set of languages for worldwide reach; Swahili was dropped in favour of a non-African language (Tamil). Agreed set: Chinese (Traditional), Thai, Filipino/Tagalog, Malay, Tamil, Dutch.

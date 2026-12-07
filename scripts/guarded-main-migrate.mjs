@@ -16,6 +16,34 @@ const databaseUrl = process.env.DATABASE_URL;
 const lockName = "arbitrade-main-migrations";
 const guardTable = "main_migration_run_guard";
 
+// Boot resilience for small/constrained hosts. The database is often
+// co-located on the same box, or is a cold managed instance that takes longer
+// than a single 10s TCP connect to start accepting connections. This retries
+// ONLY the initial connection — before any migration SQL, guard read or lock is
+// attempted — so it can never replay a non-idempotent migration. Replaying
+// migration SQL after a recorded failure stays blocked (see the guard logic).
+const CONNECT_MAX_ATTEMPTS = readPositiveIntEnv("MAIN_MIGRATE_CONNECT_ATTEMPTS", 3, 1, 20);
+const CONNECT_RETRY_BASE_MS = readPositiveIntEnv("MAIN_MIGRATE_CONNECT_RETRY_BASE_MS", 2000, 100, 60000);
+const CONNECT_RETRY_MAX_MS = readPositiveIntEnv("MAIN_MIGRATE_CONNECT_RETRY_MAX_MS", 8000, 100, 60000);
+// Codes that describe a transient network/availability problem rather than a
+// configuration error, so a bounded retry is worthwhile.
+const RETRYABLE_CONNECT_CODES = new Set([
+  "ETIMEDOUT",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "PROTOCOL_CONNECTION_LOST",
+]);
+
+function readPositiveIntEnv(name, fallback, min, max) {
+  const raw = Number(process.env[name]);
+  if (!Number.isFinite(raw) || raw <= 0) return fallback;
+  return Math.min(Math.max(Math.floor(raw), min), max);
+}
+
 // The guard exists to stop blind replay of the non-idempotent historical
 // Drizzle chain. The post-migration schema reconciliations below are a
 // different class of work: every one of them only adds a column/index, widens
@@ -64,9 +92,39 @@ function parseDatabaseUrl(value) {
     password: decodeURIComponent(url.password),
     database: decodeURIComponent(url.pathname.replace(/^\/+/, "")),
     ssl,
-    connectTimeout: 10000,
+    connectTimeout: readPositiveIntEnv("MAIN_MIGRATE_CONNECT_TIMEOUT_MS", 10000, 1000, 120000),
     multipleStatements: true,
   };
+}
+
+/**
+ * Establish the migration connection, retrying a transient network failure with
+ * exponential backoff. Only the TCP handshake is retried; no migration SQL,
+ * guard read or named lock is attempted until a connection is established, so a
+ * retry cannot replay a migration. A non-transient error (for example a bad
+ * SASL/authentication response or a malformed URL) is rethrown immediately.
+ */
+async function connectWithRetry(options) {
+  let lastError;
+  for (let attempt = 1; attempt <= CONNECT_MAX_ATTEMPTS; attempt += 1) {
+    try {
+      return await mysql.createConnection(options);
+    } catch (error) {
+      lastError = error;
+      const code = safeCode(error);
+      if (attempt >= CONNECT_MAX_ATTEMPTS || !RETRYABLE_CONNECT_CODES.has(code)) {
+        throw error;
+      }
+      const delayMs = Math.min(CONNECT_RETRY_BASE_MS * 2 ** (attempt - 1), CONNECT_RETRY_MAX_MS);
+      console.warn(
+        "[main-migrate] Database connection attempt " + attempt + "/" + CONNECT_MAX_ATTEMPTS +
+          " failed (code: " + code + "); retrying in " + Math.round(delayMs / 1000) +
+          "s. No migration SQL has run and the guard is untouched.",
+      );
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw lastError;
 }
 
 
@@ -313,7 +371,7 @@ async function main() {
   let currentMigration = null;
   let currentStatement = null;
   try {
-    connection = await mysql.createConnection(parseDatabaseUrl(databaseUrl));
+    connection = await connectWithRetry(parseDatabaseUrl(databaseUrl));
 
     // Verify repository journal and imported tracker before creating guard tables or running DDL.
     const expectedHistory = await loadExpectedMainMigrationHistory(root);
@@ -588,6 +646,8 @@ async function main() {
     const unknownColumn = sqlMessage.match(/Unknown column ['"\x60]([^'"\x60]+)['"\x60] in ['"\x60]([^'"\x60]+)['"\x60]/i);
     if (!connection && code === "ECONNREFUSED") {
       console.error("[main-migrate] ERROR: Database connection was refused before migration SQL ran (code: ECONNREFUSED). This attempt could not inspect or update the migration guard; any existing guard state remains unchanged. Check database service availability, DATABASE_URL host/port, and network access from the app runtime.");
+    } else if (!connection && RETRYABLE_CONNECT_CODES.has(code)) {
+      console.error("[main-migrate] ERROR: The database could not be reached before any migration SQL ran (code: " + code + "), after " + CONNECT_MAX_ATTEMPTS + " attempt(s). Nothing was inspected or changed; any existing guard state is unchanged. Verify that the database is running and reachable from this host: check the DATABASE_URL host/port, that the database host's firewall/security group allows this server's address, and — on a small server that also runs the database — that MySQL/MariaDB has not been stopped or OOM-killed.");
     } else {
       console.error("[main-migrate] ERROR: Main migration run failed" + location + " (code: " + code + "). Review the migration guard and database state before retrying; do not assume this attempt updated the guard unless the connection and migration run had started.");
       const failureDetail = String(error?.message || error?.sqlMessage || "")

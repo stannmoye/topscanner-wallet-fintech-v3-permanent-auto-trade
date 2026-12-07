@@ -28,6 +28,21 @@ describe("guarded main migration failure diagnostics", () => {
     expect(source).toContain("Failure detail: ");
   });
 
+  it("retries only the initial connection with bounded backoff and never loops the migration run", async () => {
+    const source = await readFile(new URL("./guarded-main-migrate.mjs", import.meta.url), "utf8");
+
+    // The connection is established through a bounded retry helper.
+    expect(source).toContain("connection = await connectWithRetry(parseDatabaseUrl(databaseUrl));");
+    expect(source).toContain("await mysql.createConnection(options)");
+    expect(source).toContain("CONNECT_MAX_ATTEMPTS");
+    expect(source).toContain("RETRYABLE_CONNECT_CODES.has(code)");
+    // A failed reachability attempt produces an actionable message and touches nothing.
+    expect(source).toContain("RETRYABLE_CONNECT_CODES.has(code)) {");
+    expect(source).toContain("The database could not be reached before any migration SQL ran");
+    // The migration run is still a single attempt: main() is invoked exactly once.
+    expect((source.match(/await main\(\);/g) || []).length).toBe(1);
+  });
+
   it("audits base columns referenced by recent package-activation and accounting migrations", async () => {
     const audit = await readFile(new URL("./audit-portal-schema.mjs", import.meta.url), "utf8");
 
