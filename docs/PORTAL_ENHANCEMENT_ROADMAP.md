@@ -57,7 +57,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 
 ## Current pointer
 
-> **Start here:** Stage **S6** (customer KYC stepper + notification preferences centre). S0–S5 are `DONE`.
+> **Start here:** Stage **S7** (customer price charts + opportunity/earning UX polish). S0–S6 are `DONE`.
 
 ## Stage plan
 
@@ -69,7 +69,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 | **S3** | 20 | PWA + mobile-first hardening | DONE |
 | **S4** | 1, 5 | Customer: Live portfolio dashboard + transaction timeline | DONE |
 | **S5** | 3, 4 | Customer: deposit flow upgrade + withdrawal wizard | DONE |
-| **S6** | 6, 7 | Customer: KYC stepper + notification preferences centre | QUEUED |
+| **S6** | 6, 7 | Customer: KYC stepper + notification preferences centre | DONE |
 | **S7** | 2, 8 | Customer: price charts + opportunity/earning UX polish | QUEUED |
 | **S8** | 9 | Admin: real-time operations command centre | QUEUED |
 | **S9** | 10 | Admin: fraud/risk console | QUEUED |
@@ -151,6 +151,29 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
   `vitest.config.ts`, 8 tests). Additive/in-place only: no nav-registry,
   frozen-drawer, server/schema or runtime-dependency change. `pnpm check` clean;
   full `pnpm test`: **2553 passing (+8)**, only the 4 pre-existing failures.
+- **S6** — items 6 & 7, customer KYC onboarding stepper + notification
+  preferences centre. KYC side (`client/src/components/KycCenter.tsx`): a
+  horizontal visual progression stepper (`<nav className="kyc-stepper">`) that
+  maps the real stage list plus a terminal **Approved** node, a drag-and-drop
+  upload zone with in-browser image preview and a camera-capture file input
+  (`accept="image/*" capture="environment"`), and an inline reviewer-feedback
+  block (`role="alert"`) rendered from the server's existing `failureReason`.
+  Notification side: new `client/src/components/CustomerNotificationPreferences.tsx`
+  (+ `client/src/components/customer-notification-preferences.css`) whose
+  per-event toggles are derived from the shared catalogue
+  (`shared/customer-email-events.ts`), with transactional/security events
+  rendered **LOCKED ON** (disabled, labelled) because the server always sends
+  them. Mounted **inside the existing `notifications` section** in
+  `client/src/App.tsx`, below the `CustomerNotifications` inbox — the
+  lower-risk, purely additive mount point (no `customerPreferenceGroups` rail
+  entry, no `CUSTOMER_SECTIONS` change, and neither the frozen
+  `CustomerSlideMenu.tsx` nor `admin-navigation.ts` is touched). It **reuses**
+  the existing `customer.emailPreferences` / `customer.updateEmailPreferences`
+  tRPC pair and the `customerEmailPreferences` table — no duplicate endpoint was
+  added. New `client/src/kyc-notification-preferences.contract.test.ts`
+  (registered in `vitest.config.ts`, 8 tests). No new runtime dependency.
+  `pnpm check` clean; full `pnpm test`: **2561 passing (+8)**, only the 4
+  pre-existing failures.
 
 ## The 20 items (detail + integration points)
 

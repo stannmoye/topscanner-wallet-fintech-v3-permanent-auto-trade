@@ -696,3 +696,118 @@
   .kyc-inline-actions input { flex-basis: 100%; }
   .kyc-success-banner { flex-wrap: wrap; }
 }
+
+/* ==========================================================================
+   Stage 6 — KYC onboarding stepper, drag-drop/camera upload and inline
+   reviewer feedback. Token-driven (--arb-*) so it inherits every theme, with a
+   prefers-reduced-motion opt-out on the animated parts.
+   ========================================================================== */
+.kyc-stepper { width: 100%; }
+
+.kyc-stepper-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 0;
+}
+
+.kyc-stepper-step {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 120px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.kyc-stepper-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 12px;
+  height: 2px;
+  background: var(--arb-color-border);
+  transform: translateY(-50%);
+}
+
+.kyc-stepper-dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--arb-color-border);
+  background: var(--arb-color-surface);
+  color: var(--arb-color-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.kyc-stepper-copy { display: flex; flex-direction: column; min-width: 0; }
+.kyc-stepper-copy b { font-size: 12.5px; color: var(--arb-color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kyc-stepper-copy small { font-size: 10.5px; color: var(--arb-color-text-muted); }
+
+.kyc-stepper-step.complete .kyc-stepper-dot { background: var(--arb-color-accent); border-color: transparent; color: #fff; }
+.kyc-stepper-step.attention .kyc-stepper-dot { background: color-mix(in srgb, var(--arb-color-warning) 22%, var(--arb-color-surface)); border-color: var(--arb-color-warning); color: var(--arb-color-warning); }
+.kyc-stepper-step.progress .kyc-stepper-dot { background: color-mix(in srgb, var(--arb-color-info) 20%, var(--arb-color-surface)); border-color: var(--arb-color-info); color: var(--arb-color-info); }
+.kyc-stepper-step.is-current .kyc-stepper-copy b { color: var(--arb-color-accent); }
+.kyc-stepper-step.is-current .kyc-stepper-dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--arb-color-accent) 18%, transparent); }
+.kyc-stepper-step.terminal .kyc-stepper-dot { border-style: dashed; }
+.kyc-stepper-step.terminal.complete .kyc-stepper-dot { border-style: solid; }
+
+/* ---- Drag-drop / camera upload with in-browser preview */
+.kyc-dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0;
+  padding: 20px;
+  border: 1.5px dashed var(--arb-color-border);
+  border-radius: var(--arb-radius-md, 12px);
+  background: color-mix(in srgb, var(--arb-color-accent) 6%, var(--arb-color-surface));
+  color: var(--arb-color-text-muted);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease;
+}
+
+.kyc-dropzone:hover,
+.kyc-dropzone.has-preview { border-color: var(--arb-color-accent); color: var(--arb-color-text); }
+
+.kyc-dropzone-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.kyc-dropzone-hint { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.kyc-dropzone-preview { max-height: 160px; max-width: 100%; border-radius: var(--arb-radius-sm, 8px); box-shadow: 0 8px 22px rgb(0 0 0 / 14%); }
+.kyc-dropzone-file { font-size: 11px; color: var(--arb-color-text-muted); word-break: break-all; }
+
+/* ---- Inline reviewer feedback (rejection / review reason) */
+.kyc-rejection-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--arb-color-danger) 40%, var(--arb-color-border));
+  border-radius: var(--arb-radius-md, 12px);
+  background: color-mix(in srgb, var(--arb-color-danger) 10%, var(--arb-color-surface));
+}
+
+.kyc-rejection-reason svg { flex: none; margin-top: 1px; color: var(--arb-color-danger); }
+.kyc-rejection-reason b { display: block; font-size: 12.5px; color: var(--arb-color-text); }
+.kyc-rejection-reason span { font-size: 12px; color: var(--arb-color-text-soft); }
+
+@media (max-width: 820px) {
+  .kyc-stepper-step { flex: 1 1 40%; min-width: 0; }
+  .kyc-stepper-step:not(:last-child)::after { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kyc-dropzone { transition: none; }
+}

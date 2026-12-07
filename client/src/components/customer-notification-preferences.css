@@ -1,0 +1,259 @@
+/* ==========================================================================
+   Customer notification preferences centre (roadmap item 7).
+   Per-event delivery toggles derived from shared/customer-email-events.ts.
+   Fully theme-aware through the shared --arb-* semantic tokens, and it honours
+   prefers-reduced-motion.
+   ========================================================================== */
+
+.notification-preferences {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: var(--arb-color-text);
+  color-scheme: light dark;
+}
+
+.notification-preference-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.notification-preference-group {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--arb-color-border);
+  border-radius: 18px;
+  background: var(--arb-color-surface);
+  padding: clamp(16px, 2.4vw, 24px);
+  box-shadow: 0 14px 34px rgba(16, 24, 32, .08);
+}
+
+.notification-preference-group-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--arb-color-border);
+}
+
+.notification-preference-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--arb-color-accent) 14%, transparent);
+  color: var(--arb-color-accent);
+}
+
+.notification-preference-icon.locked {
+  background: color-mix(in srgb, var(--arb-color-info) 14%, transparent);
+  color: var(--arb-color-info);
+}
+
+.notification-preference-group-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.notification-preference-group-copy h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: var(--arb-color-text);
+}
+
+.notification-preference-group-copy p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--arb-color-text-muted);
+}
+
+.notification-lock-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid color-mix(in srgb, var(--arb-color-info) 50%, var(--arb-color-border));
+  border-radius: 99px;
+  padding: 5px 10px;
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--arb-color-info);
+  white-space: nowrap;
+}
+
+.notification-event-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.notification-event-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 0;
+  min-width: 0;
+}
+
+.notification-event-row:not(:last-child) {
+  border-bottom: 1px solid color-mix(in srgb, var(--arb-color-border) 60%, transparent);
+}
+
+.notification-event-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.notification-event-copy b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--arb-color-text);
+}
+
+.notification-event-copy span {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--arb-color-text-muted);
+}
+
+.notification-event-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 99px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--arb-color-info);
+  background: color-mix(in srgb, var(--arb-color-info) 13%, transparent);
+}
+
+/* ---- Toggle switch ---- */
+.notification-switch {
+  flex: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.notification-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.notification-switch input:disabled {
+  cursor: not-allowed;
+}
+
+.notification-switch-track {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 26px;
+  border-radius: 99px;
+  border: 1px solid var(--arb-color-border);
+  background: var(--arb-color-surface-raised);
+  transition: background .18s ease, border-color .18s ease;
+}
+
+.notification-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--arb-color-text-muted);
+  transition: transform .18s ease, background .18s ease;
+}
+
+.notification-switch input:checked + .notification-switch-track {
+  background: color-mix(in srgb, var(--arb-color-accent) 32%, var(--arb-color-surface));
+  border-color: var(--arb-color-accent);
+}
+
+.notification-switch input:checked + .notification-switch-track .notification-switch-thumb {
+  transform: translateX(18px);
+  background: var(--arb-color-accent);
+}
+
+.notification-switch input:disabled + .notification-switch-track {
+  opacity: .72;
+}
+
+.notification-switch input:disabled:checked + .notification-switch-track {
+  background: color-mix(in srgb, var(--arb-color-info) 30%, var(--arb-color-surface));
+  border-color: var(--arb-color-info);
+}
+
+.notification-switch input:disabled:checked + .notification-switch-track .notification-switch-thumb {
+  background: var(--arb-color-info);
+}
+
+.notification-switch input:focus-visible + .notification-switch-track {
+  outline: 2px solid var(--arb-focus-ring);
+  outline-offset: 2px;
+}
+
+.notification-preference-footnote {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 13px 15px;
+  border: 1px solid var(--arb-color-border);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--arb-color-surface-raised) 70%, transparent);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--arb-color-text-muted);
+}
+
+.notification-preference-footnote svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--arb-color-accent);
+}
+
+.notification-preference-footnote span svg {
+  vertical-align: -1px;
+}
+
+@media (max-width: 620px) {
+  .notification-preference-group-head {
+    flex-wrap: wrap;
+  }
+
+  .notification-preference-group-head .notification-switch {
+    order: 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification-switch-track,
+  .notification-switch-thumb {
+    transition: none;
+  }
+}

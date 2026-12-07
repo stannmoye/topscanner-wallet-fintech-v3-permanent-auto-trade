@@ -27,6 +27,7 @@ export default defineConfig({
       "client/src/admin-navigation-drawer.contract.test.ts",
       "client/src/command-palette.contract.test.ts",
       "client/src/pwa-mobile.contract.test.ts",
+      "client/src/kyc-notification-preferences.contract.test.ts",
       "client/src/customer-portfolio-timeline.contract.test.ts",
       "client/src/deposit-withdrawal-wizard.contract.test.ts",
       "client/src/customer-navigation-consolidation.contract.test.ts",
