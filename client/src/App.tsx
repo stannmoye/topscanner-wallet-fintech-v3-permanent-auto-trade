@@ -36,6 +36,7 @@ import { CustomerTradingEligibility } from "@/components/CustomerTradingEligibil
 import { CustomerExchangeScanner } from "@/components/CustomerExchangeScanner";
 import { CustomerExternalWallets } from "@/components/CustomerExternalWallets";
 import { CustomerAuthScreen } from "@/components/CustomerAuthScreen";
+import { CommandPalette } from "@/components/CommandPalette";
 const CustomerPowerTools = lazy(() => import("@/components/CustomerPowerTools").then((module) => ({ default: module.CustomerPowerTools })));
 const CustomerPortfolioIntelligence = lazy(() => import("@/components/CustomerPortfolioIntelligence").then((module) => ({ default: module.CustomerPortfolioIntelligence })));
 import { requestWalletWithdrawal } from "./withdrawal-navigation";
@@ -2656,8 +2657,8 @@ function App() {
   }, []);
   const pathname = typeof window !== "undefined" ? window.location.pathname : "/";
   if (pathname === "/") return <PortalGateway />;
-  if (pathname.startsWith("/ops-console-7f3a")) return <AdminRoute />;
-  return <CustomerPortal />;
+  if (pathname.startsWith("/ops-console-7f3a")) return <><AdminRoute /><CommandPalette /></>;
+  return <><CustomerPortal /><CommandPalette /></>;
 }
 
 export default App;

@@ -32,7 +32,8 @@ describe("dead code removal", () => {
     expect(appSource).toContain("function CustomerDashboard(");
     expect(appSource).toContain("function AdminPortal(");
     expect(appSource).toContain("function AdminRoute(");
-    expect(appSource).toContain("return <CustomerPortal />;");
+    expect(appSource).toContain("<CustomerPortal />");
+    expect(appSource).toContain("<CommandPalette />");
     expect(appSource.trimEnd().endsWith("export default App;")).toBe(true);
   });
 });

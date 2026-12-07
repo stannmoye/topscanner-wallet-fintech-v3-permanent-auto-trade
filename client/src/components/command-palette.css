@@ -1,0 +1,208 @@
+/*
+ * Global command palette (roadmap item 19, Stage 2).
+ *
+ * Token-driven (--arb-*) so it inherits every theme, including the light theme.
+ * The layer sits above the portal chrome; motion is disabled under
+ * prefers-reduced-motion.
+ */
+
+.command-palette-trigger {
+  position: fixed;
+  right: var(--arb-space-4, 16px);
+  bottom: var(--arb-space-4, 16px);
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--arb-space-2, 8px);
+  padding: var(--arb-space-2, 8px) var(--arb-space-3, 12px);
+  border: 1px solid var(--arb-color-border);
+  border-radius: 999px;
+  background: var(--arb-color-surface-raised);
+  color: var(--arb-color-text-soft);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: var(--arb-shadow-card);
+  transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.command-palette-trigger:hover {
+  color: var(--arb-color-text);
+  border-color: var(--arb-color-accent);
+  transform: translateY(-1px);
+}
+
+.command-palette-trigger kbd,
+.command-palette-footer kbd,
+.command-palette-esc {
+  padding: 1px 6px;
+  border: 1px solid var(--arb-color-border);
+  border-radius: var(--arb-radius-sm, 6px);
+  background: var(--arb-color-surface);
+  color: var(--arb-color-text-muted);
+  font-family: var(--arb-font-body);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.command-palette-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(48px, 12vh, 140px) var(--arb-space-4, 16px) var(--arb-space-4, 16px);
+  background: rgb(4 8 14 / 62%);
+  backdrop-filter: blur(3px);
+}
+
+.command-palette {
+  display: flex;
+  flex-direction: column;
+  width: min(660px, 100%);
+  max-height: min(72vh, 620px);
+  overflow: hidden;
+  border: 1px solid var(--arb-color-border);
+  border-radius: var(--arb-radius-lg, 14px);
+  background: var(--arb-color-surface);
+  color: var(--arb-color-text);
+  box-shadow: 0 28px 70px rgb(0 0 0 / 42%);
+  animation: command-palette-in 0.16s ease-out;
+}
+
+@keyframes command-palette-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.command-palette-input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--arb-space-2, 8px);
+  padding: var(--arb-space-3, 12px) var(--arb-space-4, 16px);
+  border-bottom: 1px solid var(--arb-color-border);
+}
+
+.command-palette-input-icon { color: var(--arb-color-text-muted); flex: none; }
+
+.command-palette-input-row input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--arb-color-text);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.command-palette-input-row input::placeholder { color: var(--arb-color-text-muted); }
+
+.command-palette-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--arb-space-2, 8px);
+}
+
+.command-palette-empty {
+  padding: var(--arb-space-5, 24px);
+  text-align: center;
+  color: var(--arb-color-text-muted);
+}
+
+.command-palette-option {
+  display: flex;
+  align-items: center;
+  gap: var(--arb-space-3, 12px);
+  width: 100%;
+  padding: var(--arb-space-2, 8px) var(--arb-space-3, 12px);
+  border: 1px solid transparent;
+  border-radius: var(--arb-radius-md, 10px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.command-palette-option.is-active {
+  border-color: var(--arb-color-accent);
+  background: color-mix(in srgb, var(--arb-color-accent) 12%, transparent);
+}
+
+.command-palette-option-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--arb-radius-sm, 6px);
+  background: var(--arb-color-surface-raised);
+  color: var(--arb-color-accent);
+}
+
+.command-palette-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.command-palette-option-copy strong {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.command-palette-option-copy small {
+  color: var(--arb-color-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.command-palette-option-badge {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--arb-color-border);
+  border-radius: 999px;
+  color: var(--arb-color-text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.command-palette-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--arb-space-3, 12px);
+  padding: var(--arb-space-2, 8px) var(--arb-space-4, 16px);
+  border-top: 1px solid var(--arb-color-border);
+  color: var(--arb-color-text-muted);
+  font-size: 12px;
+}
+
+.command-palette-footer span { display: inline-flex; align-items: center; gap: 4px; }
+.command-palette-footer-kind { margin-left: auto; }
+
+@media (max-width: 600px) {
+  .command-palette-trigger span { display: none; }
+  .command-palette-layer { padding: 0; }
+  .command-palette {
+    width: 100%;
+    max-height: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .command-palette-trigger { transition: none; }
+  .command-palette { animation: none; }
+}

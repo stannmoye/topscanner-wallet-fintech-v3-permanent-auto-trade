@@ -25,6 +25,7 @@ export default defineConfig({
       "client/src/language-time-preference.contract.test.ts",
       "client/src/admin-navigation.test.ts",
       "client/src/admin-navigation-drawer.contract.test.ts",
+      "client/src/command-palette.contract.test.ts",
       "client/src/customer-navigation-consolidation.contract.test.ts",
       "client/src/edit-content.contract.test.ts",
       "client/src/theme-colors.contract.test.ts",

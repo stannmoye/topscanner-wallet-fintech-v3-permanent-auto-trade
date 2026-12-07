@@ -57,7 +57,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 
 ## Current pointer
 
-> **Start here:** Stage **S2** (global command palette). S0 and S1 are `DONE`.
+> **Start here:** Stage **S3** (PWA + mobile-first hardening). S0, S1 and S2 are `DONE`.
 
 ## Stage plan
 
@@ -65,7 +65,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 | --- | --- | --- | --- |
 | **S0** | — | This roadmap + `progress.md` bootstrap | DONE |
 | **S1** | 17, 18 | Design-system + motion + feedback foundation | DONE |
-| **S2** | 19 | Global command palette (⌘K) | QUEUED |
+| **S2** | 19 | Global command palette (⌘K) | DONE |
 | **S3** | 20 | PWA + mobile-first hardening | QUEUED |
 | **S4** | 1, 5 | Customer: Live portfolio dashboard + transaction timeline | QUEUED |
 | **S5** | 3, 4 | Customer: deposit flow upgrade + withdrawal wizard | QUEUED |
@@ -92,6 +92,22 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
   and is reused; the density hook (`[data-arb-density="compact"]`) is available
   for later surfaces. `pnpm check` clean; nav/portal contract tests pass
   (29 tests). No runtime deps added.
+- **S2** — item 19, global command palette. New
+  `client/src/components/CommandPalette.tsx` + `client/src/components/command-palette.css`.
+  Keyboard-first (⌘K / Ctrl+K toggles, Escape closes, ↑/↓/Enter navigate) search
+  over (a) destinations — the administrator registry (`adminNavigationGroups`)
+  on the console or a curated customer list — and (b) live administrator records
+  (customers, tickets, payouts) that are queried only while the palette is open
+  **and** the console is the active portal. Navigation reuses the URL-backed
+  route (`pushPortalRoute` + a dispatched `popstate`), so it stays decoupled from
+  the portals and touches no navigation registry. Mounted once at the app root in
+  `client/src/App.tsx` (admin + customer routes only, never the gateway). New
+  `client/src/command-palette.contract.test.ts` (registered in `vitest.config.ts`).
+  The stale `return <CustomerPortal />;` literal in
+  `server/dead-code-removal.contract.test.ts` was updated to `<CustomerPortal />`
+  (+ a `<CommandPalette />` assertion) — its intent (both live portal entry points
+  are still rendered) is preserved. `pnpm check` clean; full `pnpm test`: **2530
+  passing**, only the 4 pre-existing failures.
 
 ## The 20 items (detail + integration points)
 

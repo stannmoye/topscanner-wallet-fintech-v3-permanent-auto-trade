@@ -1,3 +1,19 @@
+## 2026-12-08 (main) — Portal enhancement programme — Stage 2: global command palette (item 19)
+
+- **Ask** — continue the 20-item programme; Stage 2 is roadmap item **19 (global command palette ⌘K)**, one stage = one commit + push to `main`.
+- **What shipped** — new `client/src/components/CommandPalette.tsx` + `client/src/components/command-palette.css`:
+  - **Keyboard-first**: `⌘K` / `Ctrl+K` toggles the palette, `Escape` closes, `↑/↓` move the highlight and `Enter` runs the highlighted command. A small fixed "Search ⌘K" trigger button (bottom-right) opens it by mouse too.
+  - **Destinations** (no network): on the administrator console every item in the canonical registry (`adminNavigationGroups`) is searchable; on the customer portal a curated list of the live customer sections is searchable.
+  - **Live administrator records** (customers, support tickets, manual payouts) are queried **only** while the palette is open **and** the active portal is the console (`const recordsEnabled = open && adminMode;`), so a customer session never fires an admin procedure and never logs an UNAUTHORIZED error. Results are grouped by kind and each kind is capped so a large source (customers) cannot crowd out the rest; the section-by-section list is capped at 40.
+  - **Navigation** reuses the URL-backed portal route: `pushPortalRoute(section, focus, defaultSection)` followed by a dispatched `popstate` event, which both portals already listen for (`client/src/lib/portal-route.ts`). This keeps the palette fully decoupled from the portal components and touches **no** navigation registry (admin registry and the frozen customer drawer are unchanged).
+  - **Styling** is token-driven (`--arb-*`) so it inherits every theme including light, is responsive (full-screen under 600px), and disables its entrance animation under `prefers-reduced-motion`.
+- **Mounting** — `client/src/App.tsx`: imported `CommandPalette` and mounted it once at the app root for the two authenticated routes only (`return <><AdminRoute /><CommandPalette /></>` / `return <><CustomerPortal /><CommandPalette /></>`); the marketing gateway `"/"` never mounts it.
+- **Contract test** — new `client/src/command-palette.contract.test.ts` (registered in `vitest.config.ts`) asserts the mount points, the ⌘K/Escape handlers, the `recordsEnabled` gating of all three admin queries, the `pushPortalRoute` + `popstate` navigation, and the token/reduced-motion styling.
+- **One pinned assertion updated** — `server/dead-code-removal.contract.test.ts` pinned the exact literal `return <CustomerPortal />;`, which Stage 2 intentionally changed to a fragment. The assertion now reads `<CustomerPortal />` plus `<CommandPalette />`, preserving its intent (every live portal entry point is still rendered). Clicking through the four assertions of that suite passes.
+- **Verification** — `pnpm check` (tsc --noEmit) clean. Full `pnpm test`: **2530 passing** (was 2524; +6 new) with only the same 4 pre-existing failures, re-confirmed unchanged after this stage — no new regression.
+- **Tracker** — `docs/PORTAL_ENHANCEMENT_ROADMAP.md` pointer advanced to **S3**; S2 marked `DONE`; Completed-stages log updated.
+- **Next steps** — **S3**: PWA + mobile-first hardening (item 20) — `client/public/manifest.webmanifest`, a service worker, `client/index.html` wiring and install/offline behaviour.
+
 ## 2026-12-08 (main) — Portal enhancement programme — Stage 1: motion & feedback foundation (items 17, 18)
 
 - **Ask** — "develop all 20 … push to main for every stage … set up a durable to-do list so we can always know where we stopped." Stage 1 covers roadmap items **17 (design-system pass)** and **18 (motion & feedback layer)** — the shared foundation every later stage builds on.
