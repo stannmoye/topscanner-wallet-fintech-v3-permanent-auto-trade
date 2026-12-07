@@ -85,7 +85,7 @@ function validatePackageInput(input: any) {
 async function packageList(conn: Db) {
   const config = await loadMiningConfig(conn);
   const [rows] = await conn.query<any[]>(`SELECT p.id packageId,p.code,p.name,p.displayOrder,p.status packageStatus,p.currentVersionId,p.createdBy,p.createdAt,p.updatedAt,
-      v.id versionId,v.version,v.displayName,v.versionStatus,v.priceAmount,v.priceAsset,v.baseThs,v.boostBonusThs,v.boostDurationSeconds,v.maxPerCustomer,v.stackingPolicy,v.expirySeconds,v.durationMonths,v.expectedDailyRewardCki,v.themeKey,v.termsText,v.effectiveAt,v.createdAt versionCreatedAt,v.createdBy versionCreatedBy,
+      v.id versionId,v.version,v.displayName,v.versionStatus,v.priceAmount,v.priceAsset,v.baseThs,v.boostBonusThs,v.boostDurationSeconds,v.maxPerCustomer,v.stackingPolicy,v.expirySeconds,v.durationMonths,v.expectedDailyRewardCki,v.themeKey,v.termsText,v.simulationAcknowledgementRequired,v.effectiveAt,v.createdAt versionCreatedAt,v.createdBy versionCreatedBy,
       (SELECT COUNT(*) FROM mining_customer_packages cp WHERE cp.packageId=p.id) purchaseCount,
       (SELECT COUNT(DISTINCT cp.userId) FROM mining_customer_packages cp WHERE cp.packageId=p.id AND cp.status='active' AND cp.startsAt<=UTC_TIMESTAMP(3) AND (cp.expiresAt IS NULL OR cp.expiresAt>UTC_TIMESTAMP(3)) AND (cp.endedAt IS NULL OR cp.endedAt>UTC_TIMESTAMP(3))) activeHolders,
       (SELECT COALESCE(SUM(cp.baseThsSnapshot+cp.boostBonusThsSnapshot),0) FROM mining_customer_packages cp WHERE cp.packageId=p.id AND cp.status='active' AND cp.startsAt<=UTC_TIMESTAMP(3) AND (cp.expiresAt IS NULL OR cp.expiresAt>UTC_TIMESTAMP(3)) AND (cp.endedAt IS NULL OR cp.endedAt>UTC_TIMESTAMP(3))) activeAllocatedThs
@@ -103,7 +103,7 @@ async function packageList(conn: Db) {
     expectedDailyRewardCki:row.expectedDailyRewardCki===null?null:String(row.expectedDailyRewardCki),baseDailyRewardCki:baseDaily?.toString()??null,effectiveDailyRewardCki:daily?.toString()??null,estimatedDailyTokens:daily?.toString()??null,
     estimatedHourlyTokens:daily?.div(24).toString()??null,estimatedDailyUsd:daily?.div(config.tokenUnitsPerUsd).toDecimalPlaces(2,Decimal.ROUND_DOWN).toFixed(2)??null,
     calculationModel:config.calculationModel,ckiPerThsPerDay:config.ckiPerThsPerDay,miningSpeedMultiplier:config.miningSpeedMultiplier,availableForPurchase:row.packageStatus==="published"&&row.versionStatus==="published"&&Number(row.versionId)===Number(row.currentVersionId),lastConfigurationUpdatedAt:byDate(row.versionCreatedAt),lastConfigurationUpdatedBy:row.versionCreatedBy?Number(row.versionCreatedBy):null,
-    themeKey:getMiningPackageTheme(row.themeKey).key,termsText:row.termsText||null,effectiveAt:byDate(row.effectiveAt),createdAt:byDate(row.createdAt),updatedAt:byDate(row.updatedAt),
+    themeKey:getMiningPackageTheme(row.themeKey).key,termsText:row.termsText||null,simulationAcknowledgementRequired:Number(row.simulationAcknowledgementRequired??1)!==0,effectiveAt:byDate(row.effectiveAt),createdAt:byDate(row.createdAt),updatedAt:byDate(row.updatedAt),
   };});
 }
 
