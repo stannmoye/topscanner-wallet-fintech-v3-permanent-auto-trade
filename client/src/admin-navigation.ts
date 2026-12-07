@@ -90,6 +90,12 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
     ]},
     { id: "customer-withdrawal-pins", target: "withdrawalPins", label: "Withdrawal PINs", detail: "View every customer's 6-digit withdrawal PIN, masked until you reveal it", icon: KeyRound },
   ]},
+  { id: "administrators", label: "Administrators", detail: "Who can sign in here and receive operational alerts", items: [
+    { id: "admin-accounts", target: "administrators", label: "Administrators", detail: "Add or remove administrator accounts — every administrator receives the crypto-deposit detection email on the shared SMTP transport", icon: ShieldCheck, children: [
+      { label: "Notification recipients", detail: "Every administrator account that is emailed when a crypto deposit is detected or recorded" },
+      { label: "Add administrator", detail: "Create a portal sign-in that is notified on every detected deposit" },
+    ]},
+  ]},
   { id: "finance", label: "Finance", detail: "Wallets, ledger and asset controls", items: [
     { id: "wallet-ledger", target: "transactionReview", focus: "ledger", label: "Wallet & Ledger", detail: "Read-only wallet balances and transaction history", icon: WalletCards },
     { id: "bank-deposits", target: "bankDeposits", label: "Bank Deposits", detail: "Publish the receiving bank account, instructions, limits and availability each currency shows, and review the bank-transfer deposit queue", icon: Landmark, children: [

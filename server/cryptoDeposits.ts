@@ -26,11 +26,13 @@ import {
   CRYPTO_DEPOSIT_CHAIN_META,
   CRYPTO_DEPOSIT_CHAINS,
   DEFAULT_USDT_CONTRACT,
+  formatChainAmount,
   normalizeCryptoDepositChain,
   type CryptoDepositAssetType,
   type CryptoDepositChain,
   type CryptoDepositStatus,
 } from "@shared/crypto-deposits";
+import { isEmailAdminConfigured, sendEmail } from "./emailAdmin";
 import {
   deriveAddressFromBundle,
   getWatchOnlyBundle,
@@ -867,12 +869,19 @@ export async function recordCryptoDepositAsAdmin(adminId: number, input: RecordC
 /**
  * Tell every administrator that money has arrived, without crediting anything.
  * The customer is notified only when an administrator credits the deposit.
+ *
+ * This is the single alert point for both detection paths — the automatic
+ * on-chain watcher and an administrator recording a deposit by hand — so both
+ * create the in-app notification AND email every administrator on the shared
+ * SMTP transport (recipients are the administrator accounts managed in the
+ * Administrators menu). Email is best-effort: a missing transport or a failed
+ * send never blocks detection and never credits anything.
  */
 export async function notifyAdminsOfCryptoDeposit(deposit: CryptoDepositRow): Promise<void> {
   try {
     const pool = await requirePool();
     const meta = CRYPTO_DEPOSIT_CHAIN_META[deposit.chain];
-    const [admins] = await pool.query<any[]>("SELECT id FROM users WHERE role = 'admin' LIMIT 200");
+    const [admins] = await pool.query<any[]>("SELECT id, email FROM users WHERE role = 'admin' LIMIT 200");
     for (const admin of admins as any[]) {
       await createNotification(
         Number(admin.id),
@@ -880,6 +889,30 @@ export async function notifyAdminsOfCryptoDeposit(deposit: CryptoDepositRow): Pr
         `A ${meta.label} payment of ${deposit.amountMinor} ${deposit.chain} minor units arrived at a customer deposit address. Review and credit it manually in Crypto Deposits.`,
         { eventKey: `crypto-deposit:${deposit.id}:detected`, category: "deposit", priority: "high" },
       );
+    }
+    const recipients = (admins as any[])
+      .map((admin) => String(admin.email ?? "").trim())
+      .filter((email) => email.length > 0);
+    if (recipients.length && (await isEmailAdminConfigured())) {
+      const amount = formatChainAmount(deposit.chain, deposit.amountMinor);
+      const subject = `[WiseBond] ${meta.label} deposit detected — manual review required`;
+      const html = [
+        `<p>A <strong>${meta.label}</strong> deposit has arrived at a customer deposit address and needs manual review.</p>`,
+        `<table cellpadding="6" cellspacing="0" border="0">`,
+        `<tr><td><strong>Amount</strong></td><td>${amount} ${deposit.chain}</td></tr>`,
+        `<tr><td><strong>Network</strong></td><td>${meta.networkLabel}</td></tr>`,
+        `<tr><td><strong>Deposit reference</strong></td><td>crypto-${deposit.id}</td></tr>`,
+        `<tr><td><strong>Customer account</strong></td><td>#${deposit.userId}</td></tr>`,
+        `<tr><td><strong>Transaction</strong></td><td>${deposit.txHash}</td></tr>`,
+        `<tr><td><strong>Deposit address</strong></td><td>${deposit.address}</td></tr>`,
+        `</table>`,
+        `<p>Nothing is credited automatically. Sign in to <strong>Finance &rarr; Crypto Deposits</strong> to confirm the payment and credit the customer wallet manually.</p>`,
+      ].join("");
+      try {
+        await sendEmail({ to: recipients, subject, html });
+      } catch (emailError) {
+        console.error("[CryptoDeposits] Admin deposit email failed:", emailError instanceof Error ? emailError.name : "UnknownError");
+      }
     }
   } catch (error) {
     console.error("[CryptoDeposits] Admin detection notification failed:", error instanceof Error ? error.name : "UnknownError");

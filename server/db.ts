@@ -3412,6 +3412,39 @@ export async function createAdminCustomer(input:{name:string;email:string;passwo
   await db.insert(customerControls).values({userId:id});
   return {id,email,name:input.name.trim(),packageName:"No active package"};
 }
+// Administrator accounts. Every account with role "admin" receives the
+// crypto-deposit detection alert email, so this is the surface the owner uses to
+// manage who is notified. New administrators sign in with the same password
+// login as customers; the role alone grants the admin portal.
+export async function listAdminAccounts(){
+  const db=await getDb();if(!db)throw new Error("Database is not available");
+  const rows=await db.select({id:users.id,name:users.name,email:users.email,createdAt:users.createdAt}).from(users).where(eq(users.role,"admin")).orderBy(desc(users.createdAt)).limit(500);
+  return rows.map(row=>({id:Number(row.id),name:row.name||row.email||"Administrator",email:row.email||"",createdAt:row.createdAt}));
+}
+export async function createAdminAccount(input:{name:string;email:string;password:string}){
+  const db=await getDb();if(!db)throw new Error("Database is not available");
+  const email=input.email.trim().toLowerCase();
+  if(input.password.length<10)throw new Error("Administrator password must be at least 10 characters");
+  const existing=(await db.select({id:users.id}).from(users).where(eq(users.email,email)).limit(1))[0];
+  if(existing)throw new Error("That email is already registered to a portal account");
+  const salt=crypto.randomBytes(16).toString("hex");
+  const digest=crypto.scryptSync(input.password,salt,32).toString("hex");
+  const result=await db.insert(users).values({openId:`local:admin:${crypto.randomUUID()}`,name:input.name.trim(),email,loginMethod:"password",role:"admin",passwordHash:`scrypt$${salt}$${digest}`,packageName:"Administrator"});
+  const id=Number(result[0].insertId);
+  return {id,email,name:input.name.trim()};
+}
+export async function removeAdminAccount(actorAdminId:number,userId:number){
+  const db=await getDb();if(!db)throw new Error("Database is not available");
+  if(actorAdminId===userId)throw new Error("You cannot remove your own administrator access.");
+  const target=(await db.select({id:users.id,role:users.role}).from(users).where(eq(users.id,userId)).limit(1))[0];
+  if(!target||target.role!=="admin")throw new Error("That administrator account was not found.");
+  const admins=await db.select({id:users.id}).from(users).where(eq(users.role,"admin"));
+  if(admins.length<=1)throw new Error("At least one administrator account must remain.");
+  // Access is revoked by demoting to a normal account; the record is kept so no
+  // audit, ledger or notification history that references it is deleted.
+  await db.update(users).set({role:"user"}).where(and(eq(users.id,userId),eq(users.role,"admin")));
+  return {success:true};
+}
 export async function updateAdminCustomer(input:{id:number;name:string;email:string}){
   const db=await getDb();if(!db)throw new Error("Database is not available");
   const email=input.email.trim().toLowerCase();
