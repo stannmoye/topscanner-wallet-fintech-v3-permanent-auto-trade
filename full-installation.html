@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Full Installation Guide — Arbitrade Crypto Deposit &amp; Sweep</title>
+<meta name="description" content="Complete, plain-English guide: from a fresh 8 GB server to receiving your first customer crypto deposit and sweeping it into your BitPay wallet.">
+<style>
+  :root{
+    --bg:#070b16;
+    --bg-2:#0a1024;
+    --panel:rgba(255,255,255,.045);
+    --panel-2:rgba(255,255,255,.07);
+    --border:rgba(125,165,255,.18);
+    --border-2:rgba(125,165,255,.30);
+    --text:#e8eefc;
+    --muted:#93a4c4;
+    --accent:#22d3ee;
+    --accent-2:#34d399;
+    --violet:#8b8cf5;
+    --warn:#fbbf24;
+    --danger:#f87171;
+    --radius:16px;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,"Cascadia Code","Roboto Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"Noto Sans",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:
+      radial-gradient(1200px 700px at 85% -5%,rgba(34,211,238,.14),transparent 55%),
+      radial-gradient(900px 600px at 5% 10%,rgba(139,140,245,.14),transparent 50%),
+      var(--bg);
+    color:var(--text);font-family:var(--sans);line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.86em;background:rgba(120,160,255,.12);
+    border:1px solid var(--border);border-radius:6px;padding:.08em .38em;color:#cfe3ff}
+  h1,h2,h3{line-height:1.25;margin:0 0 .5em}
+  h2{font-size:1.7rem;letter-spacing:-.01em}
+  h3{font-size:1.15rem;margin-top:1.6em}
+  p{margin:.6em 0}
+  img{max-width:100%;display:block}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+
+  /* ---------- Hero ---------- */
+  .hero{position:relative;overflow:hidden;border-bottom:1px solid var(--border);
+    background:linear-gradient(180deg,rgba(10,16,36,.65),rgba(7,11,22,.2))}
+  .hero-inner{display:grid;grid-template-columns:1.15fr .85fr;gap:34px;align-items:center;
+    padding:64px 0 56px}
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-size:.78rem;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--accent);font-weight:700;
+    background:rgba(34,211,238,.09);border:1px solid rgba(34,211,238,.28);
+    padding:6px 12px;border-radius:999px;margin-bottom:18px}
+  .hero h1{font-size:2.9rem;letter-spacing:-.02em;margin-bottom:.35em}
+  .grad{background:linear-gradient(92deg,var(--accent),var(--accent-2) 55%,var(--violet));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.lead{font-size:1.12rem;color:var(--muted);max-width:56ch}
+  .badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .badge{font-size:.82rem;color:var(--text);background:var(--panel);
+    border:1px solid var(--border);border-radius:999px;padding:6px 13px}
+  .badge b{color:var(--accent-2)}
+  .hero-art{border-radius:20px;overflow:hidden;border:1px solid var(--border-2);
+    box-shadow:0 30px 70px -30px rgba(34,211,238,.45);aspect-ratio:4/3}
+  .hero-art img{width:100%;height:100%;object-fit:cover}
+
+  /* ---------- Layout ---------- */
+  .layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:44px;padding:46px 0 90px}
+  nav.toc{position:sticky;top:24px;align-self:start;font-size:.9rem;
+    border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);
+    padding:18px 16px;backdrop-filter:blur(6px)}
+  nav.toc h4{margin:0 0 12px;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  nav.toc a{display:block;color:var(--muted);padding:5px 8px;border-radius:8px;border-left:2px solid transparent}
+  nav.toc a:hover{color:var(--text);background:var(--panel-2);text-decoration:none}
+  main{min-width:0}
+  section{margin-bottom:54px;scroll-margin-top:20px}
+  .sec-head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .sec-num{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:11px;
+    font-weight:800;font-size:1rem;color:#04121a;
+    background:linear-gradient(140deg,var(--accent),var(--accent-2));
+    box-shadow:0 8px 22px -10px rgba(34,211,238,.7)}
+
+  /* ---------- Cards ---------- */
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:20px 22px;margin:16px 0}
+  .grid{display:grid;gap:16px}
+  .grid.two{grid-template-columns:1fr 1fr}
+  .grid.three{grid-template-columns:repeat(3,1fr)}
+  .tile{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+  .tile h4{margin:.2em 0 .4em;font-size:1rem}
+  .tile .ico{font-size:1.35rem}
+  .muted{color:var(--muted)}
+  .small{font-size:.9rem}
+
+  /* ---------- Callouts ---------- */
+  .callout{border-radius:var(--radius);padding:16px 18px;margin:16px 0;border:1px solid var(--border);
+    background:var(--panel);display:flex;gap:12px}
+  .callout .ci{font-size:1.2rem;line-height:1.5}
+  .callout.note{border-color:rgba(34,211,238,.35);background:rgba(34,211,238,.07)}
+  .callout.tip{border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.07)}
+  .callout.warn{border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
+  .callout.danger{border-color:rgba(248,113,113,.42);background:rgba(248,113,113,.08)}
+  .callout b{color:#fff}
+
+  /* ---------- Code ---------- */
+  .code{position:relative;margin:14px 0;border:1px solid var(--border);border-radius:14px;
+    overflow:hidden;background:#050912}
+  .code .bar{display:flex;align-items:center;justify-content:space-between;
+    padding:8px 12px;background:rgba(120,160,255,.08);border-bottom:1px solid var(--border)}
+  .code .bar .lang{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .code .bar .dots{display:flex;gap:6px}
+  .code .bar .dots i{width:11px;height:11px;border-radius:50%;background:#2a3550;display:block}
+  .code pre{margin:0;padding:16px 16px;overflow-x:auto;font-family:var(--mono);font-size:.86rem;
+    line-height:1.6;color:#cfe3ff}
+  .code .copy{font-family:var(--sans);font-size:.74rem;font-weight:700;color:var(--accent);
+    background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.3);
+    border-radius:8px;padding:4px 10px;cursor:pointer}
+  .code .copy:hover{background:rgba(34,211,238,.2)}
+  .code .copy.done{color:var(--accent-2);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.12)}
+
+  /* ---------- Tables ---------- */
+  .tbl{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9rem;
+    border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .tbl th,.tbl td{padding:11px 13px;text-align:left;border-bottom:1px solid var(--border)}
+  .tbl thead th{background:rgba(120,160,255,.1);color:#dbe7ff;font-size:.78rem;
+    letter-spacing:.05em;text-transform:uppercase}
+  .tbl tbody tr:nth-child(even){background:rgba(255,255,255,.02)}
+  .tbl tbody tr:last-child td{border-bottom:0}
+  .tbl td:first-child{color:#dbe7ff;font-weight:600}
+
+  /* ---------- Flow diagram ---------- */
+  .diagram{background:linear-gradient(180deg,rgba(10,16,36,.7),rgba(7,11,22,.4));
+    border:1px solid var(--border);border-radius:18px;padding:22px;margin:18px 0;overflow-x:auto}
+  .diagram svg{display:block;min-width:640px;width:100%;height:auto}
+
+  /* ---------- Timeline ---------- */
+  .timeline{position:relative;margin:20px 0 0;padding-left:34px}
+  .timeline:before{content:"";position:absolute;left:11px;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(180deg,var(--accent),var(--violet))}
+  .tstep{position:relative;margin-bottom:22px}
+  .tstep .dot{position:absolute;left:-34px;top:2px;width:24px;height:24px;border-radius:50%;
+    display:grid;place-items:center;font-size:.72rem;font-weight:800;color:#04121a;
+    background:linear-gradient(140deg,var(--accent),var(--accent-2))}
+  .tstep h4{margin:0 0 .2em;font-size:1rem}
+  .tstep p{margin:.2em 0;color:var(--muted)}
+
+  /* ---------- Checklist ---------- */
+  .check{list-style:none;padding:0;margin:12px 0}
+  .check li{position:relative;padding:7px 0 7px 32px;border-bottom:1px dashed var(--border)}
+  .check li:before{content:"";position:absolute;left:0;top:11px;width:18px;height:18px;
+    border-radius:5px;border:1.5px solid var(--border-2);background:rgba(120,160,255,.08)}
+
+  .figure{border:1px solid var(--border);border-radius:16px;overflow:hidden;margin:18px 0}
+  .figure img{width:100%;height:auto}
+  .figure figcaption{font-size:.82rem;color:var(--muted);padding:10px 14px;background:var(--panel)}
+
+  footer{border-top:1px solid var(--border);padding:30px 0 70px;color:var(--muted);font-size:.88rem}
+
+  @media (max-width:900px){
+    .hero-inner{grid-template-columns:1fr;padding:44px 0}
+    .hero h1{font-size:2.15rem}
+    .layout{grid-template-columns:1fr;gap:26px}
+    nav.toc{position:static}
+    .grid.two,.grid.three{grid-template-columns:1fr}
+  }
+  @media print{
+    body{background:#fff;color:#111}
+    nav.toc,.code .copy{display:none}
+    .layout{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <div class="wrap hero-inner">
+    <div>
+      <span class="kicker">● Arbitrade · Crypto Deposits</span>
+      <h1>Full Installation Guide:<br><span class="grad">first customer deposit to BitPay</span></h1>
+      <p class="lead">Everything you need, in plain English — from a brand-new <b>8&nbsp;GB server</b> with nothing installed, all the way to a customer sending crypto and you sweeping it into your <b>BitPay wallet</b>. Every command, explained like you're 16.</p>
+      <div class="badges">
+        <span class="badge"><b>Program A</b> watch-only watcher</span>
+        <span class="badge"><b>Program B</b> offline sweeper</span>
+        <span class="badge">BTC · ETH · USDT</span>
+        <span class="badge">Seed never on the server</span>
+      </div>
+    </div>
+    <div class="hero-art">
+      <img src="https://core-normal.trae.ai/api/ide/v1/text_to_image?prompt=modern%20fintech%20data%20center%2C%20glowing%20cyan%20and%20emerald%20server%20racks%2C%20secure%20digital%20vault%20concept%2C%20cinematic%20lighting%2C%20clean%20professional%20technology%20photography&amp;image_size=portrait_4_3" alt="Secure financial data center illustration" loading="lazy">
+    </div>
+  </div>
+</header>
+
+<div class="wrap layout">
+
+  <!-- ================= TOC ================= -->
+  <nav class="toc" aria-label="Table of contents">
+    <h4>On this page</h4>
+    <a href="#model">The big picture</a>
+    <a href="#contract">The USDT contract explained</a>
+    <a href="#shopping">1 · What you need first</a>
+    <a href="#server">2 · Prepare the server</a>
+    <a href="#code">3 · Get the code &amp; runtime</a>
+    <a href="#env">4 · Write the .env</a>
+    <a href="#install">5 · Run the installer</a>
+    <a href="#keys">6 · Offline key ceremony</a>
+    <a href="#admin">7 · Admin portal settings</a>
+    <a href="#detect">8 · How detection works</a>
+    <a href="#deposit">9 · First deposit, end to end</a>
+    <a href="#sweep">10 · Sweep into BitPay</a>
+    <a href="#harden">11 · Drills &amp; hardening</a>
+    <a href="#daily">Day-to-day &amp; recovery</a>
+  </nav>
+
+  <main>
+
+    <!-- ---------- MODEL ---------- -->
+    <section id="model">
+      <div class="sec-head"><span class="sec-num">★</span><h2>The big picture</h2></div>
+      <p>Your platform runs <b>two separate programs</b> on one server. Understanding this one idea makes everything else obvious.</p>
+
+      <div class="diagram" role="img" aria-label="Diagram: customer sends crypto to a deposit address; the watcher detects it and notifies the admin; the admin credits the wallet; the offline sweeper signs and sends funds to the BitPay wallet.">
+        <svg viewBox="0 0 1040 380" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif">
+          <defs>
+            <linearGradient id="gA" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#34d399"/>
+            </linearGradient>
+            <linearGradient id="gB" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#8b8cf5"/><stop offset="1" stop-color="#f472b6"/>
+            </linearGradient>
+            <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L8,3 L0,6 Z" fill="#7da5ff"/>
+            </marker>
+          </defs>
+
+          <!-- Customer -->
+          <rect x="20" y="150" width="150" height="80" rx="14" fill="rgba(255,255,255,.05)" stroke="#7da5ff" stroke-opacity=".5"/>
+          <text x="95" y="186" fill="#e8eefc" font-size="15" font-weight="700" text-anchor="middle">👤 Customer</text>
+          <text x="95" y="208" fill="#93a4c4" font-size="12" text-anchor="middle">sends BTC/ETH/USDT</text>
+
+          <!-- Deposit address -->
+          <rect x="215" y="150" width="165" height="80" rx="14" fill="rgba(255,255,255,.05)" stroke="#7da5ff" stroke-opacity=".5"/>
+          <text x="297" y="182" fill="#e8eefc" font-size="14" font-weight="700" text-anchor="middle">📍 Their deposit</text>
+          <text x="297" y="202" fill="#e8eefc" font-size="14" font-weight="700" text-anchor="middle">address</text>
+          <text x="297" y="220" fill="#93a4c4" font-size="11" text-anchor="middle">permanent · never reused</text>
+
+          <!-- Watcher -->
+          <rect x="425" y="120" width="215" height="140" rx="16" fill="url(#gA)" fill-opacity=".12" stroke="url(#gA)"/>
+          <text x="532" y="150" fill="#e8eefc" font-size="15" font-weight="800" text-anchor="middle">Program A · Watcher</text>
+          <text x="532" y="174" fill="#9fe8d3" font-size="12" text-anchor="middle">Holds PUBLIC keys only (xpub)</text>
+          <text x="532" y="194" fill="#9fe8d3" font-size="12" text-anchor="middle">Detects deposit · notifies admin</text>
+          <text x="532" y="214" fill="#f6a5a5" font-size="12" text-anchor="middle">⛔ can NEVER move coins</text>
+          <text x="532" y="240" fill="#93a4c4" font-size="11" text-anchor="middle">runs every 60s in the web app</text>
+
+          <!-- Admin credit -->
+          <rect x="685" y="150" width="150" height="80" rx="14" fill="rgba(255,255,255,.05)" stroke="#7da5ff" stroke-opacity=".5"/>
+          <text x="760" y="182" fill="#e8eefc" font-size="14" font-weight="700" text-anchor="middle">🛡️ Admin</text>
+          <text x="760" y="202" fill="#e8eefc" font-size="14" font-weight="700" text-anchor="middle">credits wallet</text>
+          <text x="760" y="220" fill="#93a4c4" font-size="11" text-anchor="middle">manual · audited</text>
+
+          <!-- Sweeper -->
+          <rect x="685" y="265" width="300" height="90" rx="16" fill="url(#gB)" fill-opacity=".12" stroke="url(#gB)"/>
+          <text x="835" y="295" fill="#e8eefc" font-size="15" font-weight="800" text-anchor="middle">Program B · Offline Sweeper</text>
+          <text x="835" y="317" fill="#d9c8ff" font-size="12" text-anchor="middle">SSH tunnel + password + 2FA · holds the SEED</text>
+          <text x="835" y="337" fill="#d9c8ff" font-size="12" text-anchor="middle">signs &amp; broadcasts → only to BitPay</text>
+
+          <!-- BitPay -->
+          <rect x="880" y="70" width="140" height="60" rx="14" fill="rgba(52,211,153,.12)" stroke="#34d399"/>
+          <text x="950" y="98" fill="#e8eefc" font-size="14" font-weight="800" text-anchor="middle">💳 BitPay</text>
+          <text x="950" y="116" fill="#9fe8d3" font-size="11" text-anchor="middle">your treasury</text>
+
+          <!-- arrows -->
+          <line x1="170" y1="190" x2="212" y2="190" stroke="#7da5ff" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="380" y1="190" x2="422" y2="190" stroke="#7da5ff" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="640" y1="190" x2="682" y2="190" stroke="#7da5ff" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="760" y1="230" x2="760" y2="262" stroke="#7da5ff" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="985" y1="200" x2="950" y2="132" stroke="#34d399" stroke-width="2" marker-end="url(#arrow)"/>
+        </svg>
+      </div>
+
+      <div class="grid two">
+        <div class="tile">
+          <div class="ico">🌐</div>
+          <h4>Program A — the watcher (public)</h4>
+          <p class="small muted">Gives each customer their own deposit address, notices incoming payments, records them, and notifies you. It holds <b>only public keys</b> — it can create addresses but <b>can never spend</b>.</p>
+        </div>
+        <div class="tile">
+          <div class="ico">🔐</div>
+          <h4>Program B — the sweeper (private)</h4>
+          <p class="small muted">Moves coins from customer addresses into your <b>BitPay wallet</b> when you choose. It is <b>not on the internet</b> — you reach it through a secure <b>SSH tunnel</b>, and it never trusts the web app's numbers.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="ci">💡</span><div>Customer money sits in the deposit address until <b>you</b> sweep it. The customer's platform balance updates only when <b>you</b> credit it. There is <b>no automatic credit</b> and <b>no customer withdrawal</b> via crypto — by design.</div></div>
+    </section>
+
+    <!-- ---------- CONTRACT ---------- -->
+    <section id="contract">
+      <div class="sec-head"><span class="sec-num">?</span><h2>"Accepted USDT contract" — what it actually is</h2></div>
+      <p>This confuses almost everyone, because it <b>looks</b> like a wallet address. It isn't.</p>
+      <div class="grid two">
+        <div class="tile">
+          <h4>🧾 The USDT contract</h4>
+          <p class="small muted">The fixed home of the USDT token on Ethereum. It never changes:</p>
+          <div class="code"><div class="bar"><span class="lang">contract address</span><span class="dots"><i></i><i></i><i></i></span></div><pre>0xdAC17F958D2ee523a2206206994597C13D831ec7</pre></div>
+          <p class="small muted">The platform accepts <b>only this token</b> — fake "USDT" tokens sent to an address are ignored.</p>
+        </div>
+        <div class="tile">
+          <h4>👤 A customer's deposit address</h4>
+          <p class="small muted">Also a <code>0x…</code> string, but a <b>different</b> address — derived from your public key, unique per customer, and permanent.</p>
+          <p class="small muted"><b>USDT lives on Ethereum</b>, so a customer's USDT address is the same as their ETH address.</p>
+        </div>
+      </div>
+      <div class="callout tip"><span class="ci">🧠</span><div><b>Remember:</b> the <b>contract</b> is the token's identity card. The <b>wallet/deposit address</b> is where a specific customer receives money. They only <i>look</i> alike.</div></div>
+    </section>
+
+    <!-- ---------- SHOPPING ---------- -->
+    <section id="shopping">
+      <div class="sec-head"><span class="sec-num">1</span><h2>What you need <em>before</em> touching the server</h2></div>
+      <p>Gather these first so the install goes smoothly.</p>
+      <div class="grid two">
+        <div class="tile"><div class="ico">🌍</div><h4>A domain</h4><p class="small muted">e.g. <code>yourdomain.com</code>, with DNS you can point at the server.</p></div>
+        <div class="tile"><div class="ico">💳</div><h4>A BitPay wallet</h4><p class="small muted">Gives you a <b>BTC</b> receive address (<code>bc1…</code>) and an <b>ETH</b> receive address (<code>0x…</code>). USDT lands in the ETH address too (it's ERC-20).</p></div>
+        <div class="tile"><div class="ico">🔑</div><h4>A free Alchemy account</h4><p class="small muted">Create an app on <b>Ethereum Mainnet</b> → copy the URL <code>https://eth-mainnet.g.alchemy.com/v2/&lt;KEY&gt;</code>. BTC needs no account (public mempool.space).</p></div>
+        <div class="tile"><div class="ico">⛽</div><h4>A gas wallet (for USDT)</h4><p class="small muted">A <b>separate</b> wallet with its own seed, funded with a little ETH, so it can pay the network fee to move USDT. Note its public address.</p></div>
+      </div>
+      <div class="callout warn"><span class="ci">⚠️</span><div><b>None of the private keys or the seed ever go on the web server.</b> Only public endpoints and public addresses do.</div></div>
+    </section>
+
+    <!-- ---------- SERVER ---------- -->
+    <section id="server">
+      <div class="sec-head"><span class="sec-num">2</span><h2>Prepare the fresh 8&nbsp;GB server</h2></div>
+      <p>Assume a brand-new <b>Debian 12</b> or <b>Ubuntu 22.04/24.04</b> VPS. 8&nbsp;GB RAM is plenty for the app + MariaDB; add a little swap for the build step.</p>
+      <div class="code">
+        <div class="bar"><span class="lang">bash · as root</span><button class="copy" type="button">Copy</button></div>
+        <pre>ssh root@YOUR_SERVER_IP
+
+apt-get update &amp;&amp; apt-get upgrade -y
+apt-get install -y curl git ca-certificates ufw
+
+# 2 GB swap file (safe builds on an 8 GB box)
+fallocate -l 2G /swapfile &amp;&amp; chmod 600 /swapfile &amp;&amp; mkswap /swapfile &amp;&amp; swapon /swapfile
+echo '/swapfile none swap sw 0 0' &gt;&gt; /etc/fstab
+
+# Firewall: expose ONLY 80/443 (+ SSH for you)
+ufw allow OpenSSH
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw --force enable
+ufw status</pre>
+      </div>
+      <div class="callout danger"><span class="ci">🚫</span><div><b>Golden rule:</b> the database port (<code>3306</code>) and the sweeper port (<code>8787</code>) must <b>never</b> be open to the internet.</div></div>
+    </section>
+
+    <!-- ---------- CODE ---------- -->
+    <section id="code">
+      <div class="sec-head"><span class="sec-num">3</span><h2>Get the code and the runtime</h2></div>
+      <p>Clone your repository into a <b>private</b> path (never inside a public web folder):</p>
+      <div class="code">
+        <div class="bar"><span class="lang">bash</span><button class="copy" type="button">Copy</button></div>
+        <pre>cd /var/www
+git clone https://stannmoye:&lt;YOUR_TOKEN&gt;@github.com/stannmoye/topscanner-wallet-fintech-v3-permanent-auto-trade.git arbitrade-platform
+cd /var/www/arbitrade-platform</pre>
+      </div>
+      <div class="callout danger"><span class="ci">🔑</span><div>The token you shared was pasted in plain chat — <b>revoke/rotate it in GitHub</b> after deploy, and don't commit it. Prefer a <b>deploy key</b> over a token in the clone URL.</div></div>
+
+      <p>Install <b>Node.js 22 + pnpm 10.18 + nginx</b> and provision the service user, systemd unit and reverse proxy:</p>
+      <div class="code">
+        <div class="bar"><span class="lang">bash</span><button class="copy" type="button">Copy</button></div>
+        <pre>sudo bash installer/vps-preflight.sh
+sudo bash installer/vps-setup.sh --domain=YOUR_DOMAIN --email=you@example.com --install-runtime</pre>
+      </div>
+      <p>Install the database on the fresh host:</p>
+      <div class="code">
+        <div class="bar"><span class="lang">bash</span><button class="copy" type="button">Copy</button></div>
+        <pre>sudo apt-get install -y mariadb-server
+sudo systemctl enable --now mariadb</pre>
+      </div>
+      <p>Add HTTPS <b>only after</b> DNS points at the server:</p>
+      <div class="code">
+        <div class="bar"><span class="lang">bash</span><button class="copy" type="button">Copy</button></div>
+        <pre>sudo bash installer/vps-setup.sh --domain=YOUR_DOMAIN --email=you@example.com --enable-https</pre>
+      </div>
+      <div class="callout note"><span class="ci">ℹ️</span><div><code>vps-setup.sh</code> creates a dedicated service user (<code>arbitrade</code>), a protected env file (<code>/etc/arbitrade/arbitrade.env</code>), a systemd service, and an nginx reverse proxy. It refuses to overwrite existing config, so it's safe to re-check.</div></div>
+    </section>
+
+    <!-- ---------- ENV ---------- -->
+    <section id="env">
+      <div class="sec-head"><span class="sec-num">4</span><h2>Write the <code>.env</code></h2></div>
+      <div class="code">
+        <div class="bar"><span class="lang">bash</span><button class="copy" type="button">Copy</button></div>
+        <pre>cp .env.example .env
+nano .env
+chmod 600 .env</pre>
+      </div>
+      <p>Fill in at least these values:</p>
+      <div class="code">
+        <div class="bar"><span class="lang">.env</span><button class="copy" type="button">Copy</button></div>
+        <pre># --- Core (production) ---
+NODE_ENV=production
+PORT=3000
+PUBLIC_APP_URL=https://YOUR_DOMAIN
+DATABASE_URL=mysql://arbitrade:STRONG_PASSWORD@127.0.0.1:3306/arbitrade
+SESSION_SECRET=&lt;generated-by-installer&gt;
+PASSWORD_PEPPER=&lt;generated-by-wizard&gt;
+TOTP_ENCRYPTION_KEY=&lt;generated-by-wizard · KEEP FOREVER&gt;
+
+# --- Crypto watcher (Program A) ---
+CRYPTO_DEPOSIT_BTC_API=https://mempool.space
+CRYPTO_DEPOSIT_ALCHEMY_URL=https://eth-mainnet.g.alchemy.com/v2/&lt;YOUR_ALCHEMY_KEY&gt;
+CRYPTO_DEPOSIT_XPUB_FILE=
+CRYPTO_DEPOSIT_WATCH_DISABLED=0
+CRYPTO_DEPOSIT_WATCH_MAX_PER_CYCLE=200
+
+# --- Sweeper (Program B) ---
+SWEEPER_CONFIG_FILE=
+SWEEPER_PASSWORD=STRONG_LOGIN_PASSWORD
+SWEEPER_TOTP_SECRET=&lt;BASE32_AUTHENTICATOR_SECRET&gt;
+SWEEPER_GAS_ADDRESS=0x&lt;your_gas_wallet_public_address&gt;
+SWEEPER_PORT=8787
+SWEEPER_USDT_CONTRACT=
+SWEEPER_ETH_CHAIN_ID=
+SWEEPER_REQUIRE_HARDENING=1</pre>
+      </div>
+    </section>
+
+    <!-- ---------- INSTALL ---------- -->
+    <section id="install">
+      <div class="sec-head"><span class="sec-num">5</span><h2>Run the installer (stage by stage)</h2></div>
+      <p>The installer creates the database, runs <b>all migrations</b> (including the crypto tables <code>crypto_deposit_addresses</code>, <code>crypto_deposit_derivation_counters</code>, <code>crypto_deposits</code>), builds the app, and creates your admin + customer logins.</p>
+
+      <div class="timeline">
+        <div class="tstep"><span class="dot">1</span><h4>Open the browser wizard</h4><p><code>https://YOUR_DOMAIN/installer/</code> → Mission 01: <b>Fresh installation</b> + profile <b>Application + crypto deposits</b>.</p></div>
+        <div class="tstep"><span class="dot">2</span><h4>Mission 02 &amp; 03</h4><p>App URL, port, database credentials; then admin + customer email/password (must be <b>different</b> from each other).</p></div>
+        <div class="tstep"><span class="dot">3</span><h4>Run the printed command</h4><p>From the app root, with the crypto profile.</p></div>
+      </div>
+
+      <div class="code">
+        <div class="bar"><span class="lang">bash</span><button class="copy" type="button">Copy</button></div>
+        <pre>node installer/run-install.mjs --fresh-install --profile=app-crypto</pre>
+      </div>
+      <p>Then verify everything and close the installer door:</p>
+      <div class="code">
+        <div class="bar"><span class="lang">bash</span><button class="copy" type="button">Copy</button></div>
+        <pre>pnpm installer:verify
+pnpm installer:diagnose
+pnpm installer:verify-workers
+curl -fsS https://YOUR_DOMAIN/api/health
+
+# After verifying, DELETE or block /installer/</pre>
+      </div>
+    </section>
+
+    <!-- ---------- KEYS ---------- -->
+    <section id="keys">
+      <div class="sec-head"><span class="sec-num">6</span><h2>The offline key ceremony</h2></div>
+      <p>This is the most important security step. The <b>seed</b> generates every customer address and is the only thing that can spend your money. It must <b>never</b> touch the server.</p>
+
+      <figure class="figure">
+        <img src="https://core-normal.trae.ai/api/ide/v1/text_to_image?prompt=a%20seed%20phrase%20written%20on%20paper%20next%20to%20a%20metal%20backup%20plate%2C%20locked%20in%20a%20safe%20with%20a%20key%2C%20cybersecurity%20and%20cryptocurrency%20security%20concept%2C%20moody%20dramatic%20lighting&amp;image_size=landscape_16_9" alt="Seed phrase stored safely offline" loading="lazy">
+        <figcaption>The seed is written on paper/metal, two copies in two places — and typed only into the offline sweeper.</figcaption>
+      </figure>
+
+      <p><b>On a clean, offline machine</b> (an old laptop you can keep offline):</p>
+      <div class="code">
+        <div class="bar"><span class="lang">bash · OFFLINE machine</span><button class="copy" type="button">Copy</button></div>
+        <pre>pnpm crypto:keys generate
+# Prints a 12/24-word seed  →  write it on paper/metal, TWO copies, TWO places.
+# Writes the watch-only bundle .crypto-deposit/xpub.json  (public only, no seed).</pre>
+      </div>
+      <p>Carry <b>only that bundle</b> to the server, then import and verify:</p>
+      <div class="code">
+        <div class="bar"><span class="lang">bash · on the server</span><button class="copy" type="button">Copy</button></div>
+        <pre>pnpm crypto:keys import     # writes bundle 0600, dir 0700
+pnpm crypto:keys verify     # must print:  verify OK
+pnpm crypto:drills --phase preflight   # optional readiness check</pre>
+      </div>
+
+      <h3>How addresses are generated</h3>
+      <p>Each customer + chain gets the next unused index, and the address is derived from the <b>xpub</b> along fixed paths — BTC <code>m/84'/0'/0'</code>, ETH/USDT <code>m/44'/60'/0'</code>. The result is stored <b>permanently</b>: the same customer always gets the same address, and addresses are never reused across customers.</p>
+      <div class="callout tip"><span class="ci">🛡️</span><div>The server holds only <b>public</b> keys. Even a full server compromise can generate addresses but <b>cannot move a single coin</b>.</div></div>
+    </section>
+
+    <!-- ---------- ADMIN ---------- -->
+    <section id="admin">
+      <div class="sec-head"><span class="sec-num">7</span><h2>Configure it in the admin portal</h2></div>
+      <p>Log in as admin, then open <b>Crypto Deposits → Settings</b>. For each chain you control:</p>
+      <table class="tbl">
+        <thead><tr><th>Setting</th><th>What it means</th><th>Default</th></tr></thead>
+        <tbody>
+          <tr><td>BTC / ETH / USDT: Open / Paused</td><td>Whether customers can get that address</td><td>you choose</td></tr>
+          <tr><td>Minimum deposit</td><td>Smallest amount you'll accept</td><td>BTC 0.0001 · ETH 0.001 · USDT 1</td></tr>
+          <tr><td>Confirmations</td><td>Blocks before a deposit is "confirmed"</td><td>BTC 3 · ETH/USDT 12</td></tr>
+          <tr><td>Accepted USDT contract (ERC-20)</td><td>The anti-fake-token guard</td><td><code>0xdAC17F958D2ee523a2206206994597C13D831ec7</code></td></tr>
+          <tr><td>Active / Quiet poll interval</td><td>How often busy vs idle addresses are checked</td><td>60s / 900s</td></tr>
+        </tbody>
+      </table>
+      <p>Everything here is stored server-side and <b>overrides</b> the built-in defaults. Press <b>Save settings</b>.</p>
+    </section>
+
+    <!-- ---------- DETECT ---------- -->
+    <section id="detect">
+      <div class="sec-head"><span class="sec-num">8</span><h2>How detection works (automatic)</h2></div>
+      <p>You run nothing extra. The <b>crypto-deposit-watcher</b> is a built-in worker that runs <b>every 60 seconds inside the app</b> (only on the <code>app-crypto</code> profile). It:</p>
+      <ul class="check">
+        <li>checks each deposit address against mempool.space (BTC) and Alchemy (ETH/USDT);</li>
+        <li>records any payment with chain, address, transaction id and amount;</li>
+        <li>remembers the transaction id so a payment can <b>never be counted twice</b>;</li>
+        <li><b>notifies you</b> in the portal;</li>
+        <li>watches confirmations (BTC 3, ETH/USDT 12 — your settings);</li>
+        <li><b>fails closed</b> if the provider is down — it records a blocked state and never invents a deposit.</li>
+      </ul>
+      <div class="callout note"><span class="ci">⏱️</span><div>Detection and notification are automatic. <b>Crediting is your decision.</b> There is no auto-credit.</div></div>
+    </section>
+
+    <!-- ---------- DEPOSIT ---------- -->
+    <section id="deposit">
+      <div class="sec-head"><span class="sec-num">9</span><h2>Your first customer deposit, end to end</h2></div>
+      <div class="timeline">
+        <div class="tstep"><span class="dot">1</span><h4>Customer opens Crypto Deposits</h4><p>They see <b>their permanent address</b> with a QR code and copy button, plus the minimum and required confirmations you set.</p></div>
+        <div class="tstep"><span class="dot">2</span><h4>They send crypto</h4><p>USDT must be <b>ERC-20</b>, on Ethereum, to their <code>0x…</code> address.</p></div>
+        <div class="tstep"><span class="dot">3</span><h4>Watcher detects it (~60s)</h4><p>You get a notification in <b>Crypto Deposits → Deposit queue</b>. Status goes <code>detected → confirmed</code>. Coins now sit at the deposit address.</p></div>
+        <div class="tstep"><span class="dot">4</span><h4>You verify &amp; credit</h4><p>Open the deposit, check the <b>tx id on a block explorer</b>, press <b>Credit wallet</b>, enter amount + wallet + reason.</p></div>
+        <div class="tstep"><span class="dot">5</span><h4>Balance updates</h4><p>The credit is atomic, idempotent (double-click can't double-credit), audited, and the customer is notified.</p></div>
+      </div>
+    </section>
+
+    <!-- ---------- SWEEP ---------- -->
+    <section id="sweep">
+      <div class="sec-head"><span class="sec-num">10</span><h2>Sweep the money into your BitPay wallet</h2></div>
+      <p>This is the "get money in BitPay" step — and it is <b>deliberately manual and secret</b>. It never appears in the web portal.</p>
+
+      <figure class="figure">
+        <img src="https://core-normal.trae.ai/api/ide/v1/text_to_image?prompt=secure%20cryptocurrency%20transfer%20concept%2C%20glowing%20coins%20moving%20through%20an%20encrypted%20tunnel%20into%20a%20digital%20vault%2C%20cyber%20security%20photography%2C%20teal%20and%20violet%20lighting&amp;image_size=landscape_16_9" alt="Secure sweep of crypto into a treasury vault" loading="lazy">
+        <figcaption>The sweeper signs transactions offline and can only ever send to your two configured BitPay addresses.</figcaption>
+      </figure>
+
+      <h3>One-time setup — the protected config</h3>
+      <p>Create <code>.crypto-deposit/sweeper.json</code> and lock it down:</p>
+      <div class="code">
+        <div class="bar"><span class="lang">.crypto-deposit/sweeper.json</span><button class="copy" type="button">Copy</button></div>
+        <pre>{
+  "version": 1,
+  "network": "mainnet",
+  "walletLabel": "BitPay treasury",
+  "destinations": {
+    "BTC": "bc1q…your BitPay BTC…",
+    "ETH": "0x…your BitPay ETH…"
+  }
+}</pre>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="lang">bash</span><button class="copy" type="button">Copy</button></div>
+        <pre>chmod 600 .crypto-deposit/sweeper.json</pre>
+      </div>
+
+      <h3>Start the sweeper</h3>
+      <div class="code">
+        <div class="bar"><span class="lang">bash · on the server</span><button class="copy" type="button">Copy</button></div>
+        <pre>pnpm sweeper        # binds to 127.0.0.1:8787 only
+# For production, install sweeper/sweeper.service (LimitCORE=0 → no core dumps):
+#   systemctl enable --now sweeper</pre>
+      </div>
+
+      <h3>Reach it safely from your own computer</h3>
+      <div class="code">
+        <div class="bar"><span class="lang">bash · your computer</span><button class="copy" type="button">Copy</button></div>
+        <pre>ssh -N -L 8787:127.0.0.1:8787 user@YOUR_SERVER
+# then open  http://127.0.0.1:8787</pre>
+      </div>
+
+      <h3>Run the sweep</h3>
+      <div class="timeline">
+        <div class="tstep"><span class="dot">1</span><h4>Log in</h4><p>Password + authenticator code (from <code>SWEEPER_PASSWORD</code> + <code>SWEEPER_TOTP_SECRET</code>).</p></div>
+        <div class="tstep"><span class="dot">2</span><h4>Review</h4><p>See every address holding money, with balances read <b>live from the blockchain</b>, then open the preview (every transaction + fee).</p></div>
+        <div class="tstep"><span class="dot">3</span><h4>Retype the destinations</h4><p>Type the first and last 6 characters of the BTC and ETH addresses (mistype guard).</p></div>
+        <div class="tstep"><span class="dot">4</span><h4>Type the seed</h4><p>And, for USDT, the gas-wallet key. The sweeper derives every address from your typed seed and compares to the database — <b>if even one mismatches it aborts and sends nothing</b>.</p></div>
+        <div class="tstep"><span class="dot">5</span><h4>Broadcast</h4><p>It signs, sends, prints the tx ids, and <b>wipes the seed from memory</b>.</p></div>
+        <div class="tstep"><span class="dot">6</span><h4>Confirm</h4><p>Open your <b>BitPay wallet</b> and check the BTC/ETH/USDT arrived.</p></div>
+      </div>
+      <div class="callout tip"><span class="ci">⛽</span><div><b>USDT needs gas:</b> the sweeper sends a little ETH from the gas wallet to the customer address, moves the USDT, then recovers leftover ETH.</div></div>
+    </section>
+
+    <!-- ---------- HARDEN ---------- -->
+    <section id="harden">
+      <div class="sec-head"><span class="sec-num">11</span><h2>Drills &amp; hardening — before real money</h2></div>
+      <p>Test with worthless coins first (same code path):</p>
+      <div class="code">
+        <div class="bar"><span class="lang">bash</span><button class="copy" type="button">Copy</button></div>
+        <pre>pnpm crypto:drills                            # guided, read-only safe tour
+pnpm crypto:drills --phase preflight           # settings / files / addresses
+pnpm crypto:drills --run-cycle                 # actually poll now
+pnpm crypto:drills --network mainnet --confirm-mainnet --phase mainnet   # only when ready</pre>
+      </div>
+      <p>Then tick every box:</p>
+      <ul class="check">
+        <li>Only <b>80/443</b> public; DB / sweeper / SSH not internet-facing.</li>
+        <li>SSH key-only (<code>PasswordAuthentication no</code>, <code>PermitRootLogin no</code>).</li>
+        <li>Automatic security updates enabled (<code>unattended-upgrades</code>).</li>
+        <li>Separate Linux users (<code>arbitrade</code>, <code>arbitrade-sweeper</code>), least privilege.</li>
+        <li><code>.env</code> and <code>sweeper.json</code> mode <code>0600</code>; directories <code>0700</code>.</li>
+        <li><b>No core dumps / no swap</b> for the sweeper (<code>LimitCORE=0</code>).</li>
+        <li>Encrypted database backups that contain <b>no keys</b>.</li>
+        <li>The <b>seed is never typed on the internet-facing host</b> — only into the offline sweeper.</li>
+      </ul>
+    </section>
+
+    <!-- ---------- DAILY ---------- -->
+    <section id="daily">
+      <div class="sec-head"><span class="sec-num">★</span><h2>Day-to-day &amp; recovery</h2></div>
+      <div class="grid two">
+        <div class="tile"><h4>🗓️ Every day</h4><p class="small muted"><b>Customer pays</b> → watcher detects + notifies → you credit → balance updates. <b>You sweep</b> daily/weekly → coins go to BitPay → you spend from the BitPay app.</p></div>
+        <div class="tile"><h4>🧯 If the server dies</h4><p class="small muted">Coins are safe (the seed regenerates every address). Restore the DB backup and re-import the xpub bundle. The treasury is the <b>seed</b>, kept offline — the database is just a convenience.</p></div>
+      </div>
+      <h3>Handy commands</h3>
+      <div class="code">
+        <div class="bar"><span class="lang">bash</span><button class="copy" type="button">Copy</button></div>
+        <pre>pnpm crypto:keys export --out crypto-deposit-xpub-export.json   # for a server move
+pnpm crypto:keys import --in crypto-deposit-xpub-export.json
+pnpm crypto:keys verify
+pnpm installer:recovery-report
+pnpm installer:migration-recovery</pre>
+      </div>
+      <div class="callout danger"><span class="ci">⚠️</span><div><b>Rotate that GitHub token now</b> — it was pasted in plain chat. And remember: <b>holding customer funds may be regulated</b> where you operate. This guide is not legal advice.</div></div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p><b>Arbitrade</b> · Full Installation Guide — Crypto Deposits &amp; Sweeping. Derived from the platform's canonical docs (<code>docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md</code>, <code>installer/INSTALLATION_GUIDE.md</code>, <code>.env.example</code>).</p>
+    <p class="small">Two programs on one server: a watch-only watcher that can never spend, and an offline sweeper that holds the seed only while sweeping. The seed is the treasury — keep it offline, on paper or metal, in two places.</p>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.code').forEach(function (block) {
+    var btn = block.querySelector('.copy');
+    var pre = block.querySelector('pre');
+    if (!btn || !pre) return;
+    btn.addEventListener('click', function () {
+      var text = pre.innerText;
+      var done = function () {
+        btn.textContent = 'Copied!';
+        btn.classList.add('done');
+        setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+      } else { fallback(text, done); }
+    });
+  });
+  function fallback(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+</script>
+</body>
+</html>
