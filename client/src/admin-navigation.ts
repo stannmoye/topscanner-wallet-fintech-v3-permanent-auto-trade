@@ -90,6 +90,9 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
   { id: "analytics", label: "Analytics", detail: "Read-only charts over stored records — activity trend, lifecycle funnel and sign-up cohort retention", items: [
     { id: "analytics-charts", target: "analyticsCharts", label: "Analytics & Trends", detail: "Deposits/withdrawals/trades trend, stored lifecycle funnel and sign-up cohort retention from existing queries", icon: BarChart3 },
   ]},
+  { id: "access-control", label: "Access Control", detail: "The role gate behind every admin surface plus a read-only timeline of stored audit events", items: [
+    { id: "permissions-matrix", target: "permissionsMatrix", label: "Permissions & Audit", detail: "Per-surface role matrix read from the navigation registry, plus the stored administrator audit timeline", icon: KeyRound },
+  ]},
   { id: "customers", label: "Customers", detail: "Accounts, access and customer controls", items: [
     { id: "customer-directory", target: "customers", label: "Customer Directory", detail: "Search, create and manage customer accounts", icon: Users, children: [
       { label: "Add Customer", detail: "Create a database-backed account" },

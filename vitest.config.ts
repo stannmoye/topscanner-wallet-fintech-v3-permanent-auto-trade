@@ -35,6 +35,7 @@ export default defineConfig({
       "client/src/admin-operations-command-center.contract.test.ts",
       "client/src/admin-risk-console.contract.test.ts",
       "client/src/admin-analytics-charts.contract.test.ts",
+      "client/src/admin-permissions-matrix.contract.test.ts",
       "client/src/customer-navigation-consolidation.contract.test.ts",
       "client/src/edit-content.contract.test.ts",
       "client/src/theme-colors.contract.test.ts",

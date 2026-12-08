@@ -57,7 +57,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 
 ## Current pointer
 
-> **Start here:** Stage **S12** (admin RBAC permissions matrix + audit timeline). S0–S11 are `DONE`.
+> **Start here:** Stage **S13** (admin campaign composer + A/B test). S0–S12 are `DONE`.
 
 ## Stage plan
 
@@ -75,7 +75,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 | **S9** | 10 | Admin: fraud/risk console | DONE |
 | **S10** | 11, 12 | Admin: crypto-deposit desk + payout queue upgrade | DONE |
 | **S11** | 13 | Admin: charting/analytics layer | DONE |
-| **S12** | 14 | Admin: RBAC permissions matrix + audit timeline | QUEUED |
+| **S12** | 14 | Admin: RBAC permissions matrix + audit timeline | DONE |
 | **S13** | 15 | Admin: campaign composer + A/B test | QUEUED |
 | **S14** | 16 | Admin: saved views + bulk table actions | QUEUED |
 
@@ -343,6 +343,35 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
   (`recharts` already present); `server/**`, `CUSTOMER_SECTIONS` and
   `CustomerSlideMenu.tsx` untouched. `pnpm check` clean; targeted suite
   (new test + nav tests): **49 passing**.
+- **S12** — item 14, admin RBAC permissions matrix + audit timeline. New
+  `client/src/components/AdminPermissionsMatrix.tsx` (exporting
+  `export function AdminPermissionsMatrix()`, with shared primitives
+  `PermissionMatrixGrid`, `AdminAccountsPanel`, `AuditTimeline`, and
+  `client/src/components/admin-permissions-matrix.css`, class prefix `.apm`).
+  **Documents the gate that is actually enforced:** the per-surface matrix is
+  built from the canonical `adminNavigationGroups` registry and reports that every
+  admin destination requires the single binary `admin` role gated by the server
+  `adminProcedure` (`role === "admin"`). The screen states plainly that the current
+  schema defines no finer-grained per-section scopes, so none are fabricated. Live
+  data comes only from EXISTING administrator tRPC queries —
+  `trpc.adminOperations.adminAccounts` (list of administrator accounts) and
+  `trpc.adminOperations.audit` (stored `v5_audit_events`) — no new endpoint, no
+  schema change. The audit timeline shows action / entity / actor / reason /
+  reference / timestamp exactly as recorded (never paraphrased) and resolves the
+  actor to an administrator email from the accounts list (falling back to
+  `Administrator #id` or `System`). Both panels render explicit **"Unavailable"**
+  states when a source errors. Polls every 30s via `visibilityAwareRefetchInterval`
+  and is wrapped in the shared `Reveal` (no `as` prop). Added **one new PRIMARY
+  group** `access-control` (`id` not starting with `trade-`, NOT in
+  `adminSecondaryNavigationGroupIds`) owning the single item `permissions-matrix`
+  (target `permissionsMatrix`, label "Permissions & Audit") in
+  `client/src/admin-navigation.ts`; lazy-loaded and mounted **inside the existing
+  admin `PortalRenderBoundary`** in `client/src/App.tsx` (no `ADMIN_SECTIONS`,
+  `CUSTOMER_SECTIONS` or customer drawer change). New
+  `client/src/admin-permissions-matrix.contract.test.ts` (registered in
+  `vitest.config.ts`, 9 tests). No new runtime dependency; `server/**`,
+  `CUSTOMER_SECTIONS` and `CustomerSlideMenu.tsx` untouched. `pnpm check` clean;
+  targeted suite (new test + nav tests): **40 passing**.
 
 ## The 20 items (detail + integration points)
 
