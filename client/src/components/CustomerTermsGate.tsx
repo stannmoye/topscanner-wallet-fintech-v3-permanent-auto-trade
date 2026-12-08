@@ -42,6 +42,7 @@ function TermsDocument({ content }: { content: CustomerTermsContent }) {
   const [choice, setChoice] = useState<"yes" | "no" | null>(null);
   const [error, setError] = useState("");
   const [reviewed, setReviewed] = useState(false);
+  const [progress, setProgress] = useState(0);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const accept = trpc.customerTerms.accept.useMutation({
@@ -58,12 +59,17 @@ function TermsDocument({ content }: { content: CustomerTermsContent }) {
   const onScroll = useCallback(() => {
     const node = scrollRef.current;
     if (!node) return;
+    const max = node.scrollHeight - node.clientHeight;
+    setProgress(max > 0 ? Math.min(1, Math.max(0, node.scrollTop / max)) : 1);
     if (node.scrollTop + node.clientHeight >= node.scrollHeight - 24) setReviewed(true);
   }, []);
 
   useEffect(() => {
     const node = scrollRef.current;
-    if (node && node.scrollHeight <= node.clientHeight + 24) setReviewed(true);
+    if (node && node.scrollHeight <= node.clientHeight + 24) {
+      setReviewed(true);
+      setProgress(1);
+    }
   }, [content]);
 
   const updatedLabel = content.updatedAt ? new Date(content.updatedAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) : null;
@@ -92,6 +98,7 @@ function TermsDocument({ content }: { content: CustomerTermsContent }) {
     <div className="terms-gate">
       <div className="terms-gate-frame">
         <aside className="terms-gate-brand" aria-hidden="true">
+          <span className="terms-gate-brand-glow" />
           <div className="terms-gate-brand-top">
             <div className="terms-gate-brand-logo"><img src="/arbitrade-mark.svg" alt="" /><span>arbitrade</span></div>
             <span className="terms-gate-brand-chip"><ShieldCheck size={13} /> Customer agreement</span>
@@ -133,7 +140,8 @@ function TermsDocument({ content }: { content: CustomerTermsContent }) {
             ))}
           </div>
 
-          <div className="terms-gate-consent">
+          <div className="terms-gate-consent terms-gate-dock">
+            <div className="terms-gate-progress" aria-hidden="true"><span className="terms-gate-progress-fill" style={{ width: `${Math.round(progress * 100)}%` }} /></div>
             <p className="terms-gate-question">{content.acceptanceQuestion}</p>
             <div className="terms-gate-options" role="radiogroup" aria-label={content.acceptanceQuestion}>
               <button

@@ -3,7 +3,36 @@
  * confirmation). Built on the shared theme tokens so it stays readable across
  * every theme, and laid out to be portable from small phones to wide desktops.
  */
-.cust-auth{display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:clamp(14px,3.5vw,44px)}
+
+/* ---------------------------------------------------------------------------
+ * Brand palette lock. The sign-in flow renders BEFORE the customer's theme is
+ * resolved (pre-auth) and the first-login agreement renders immediately AFTER
+ * it, so following the live tokens made the colours visibly flip mid-login for
+ * no reason the customer could see. The auth flow is the brand's front door, so
+ * it is pinned to one premium palette (deep navy + emerald + gold) and stays put
+ * regardless of the active theme or policy. The portal itself still follows the
+ * customer's chosen theme.
+ * ------------------------------------------------------------------------- */
+.cust-auth,
+.terms-gate{
+  color-scheme:dark;
+  --arb-color-canvas:#050b16;
+  --arb-color-surface:#0a1728;
+  --arb-color-surface-raised:#102338;
+  --arb-color-border:#1d3550;
+  --arb-color-text:#eef5ff;
+  --arb-color-text-soft:#b6c8dc;
+  --arb-color-text-muted:#7c92a9;
+  --arb-color-accent:#33e0a3;
+  --arb-color-info:#6ea8ff;
+  --arb-color-warning:#f6c96b;
+  --arb-color-danger:#ff8d8d;
+  --arb-color-decorative:#37b6ff;
+  --arb-focus-ring:#33e0a3;
+}
+
+.cust-auth{position:relative;display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:clamp(14px,3.5vw,44px);overflow:hidden}
+
 .cust-auth-frame{position:relative;z-index:1;width:min(1120px,100%);display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);border:1px solid var(--arb-color-border,rgba(255,255,255,.14));border-radius:26px;overflow:hidden;background:var(--arb-color-surface,#0f1e33);box-shadow:0 40px 90px rgba(0,0,0,.42)}
 .cust-auth-brand{position:relative;display:grid;align-content:space-between;gap:24px;padding:clamp(26px,3.2vw,46px);background:linear-gradient(155deg,color-mix(in srgb,var(--arb-color-accent,#57d9b8) 18%,transparent),transparent 62%),linear-gradient(210deg,color-mix(in srgb,var(--arb-color-decorative,#6f8dff) 22%,transparent),transparent 58%),var(--arb-color-surface-raised,#13253c);border-right:1px solid var(--arb-color-border,rgba(255,255,255,.14));overflow:hidden}
 .cust-auth-brand:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;background-image:linear-gradient(color-mix(in srgb,var(--arb-color-accent,#57d9b8) 12%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--arb-color-accent,#57d9b8) 10%,transparent) 1px,transparent 1px);background-size:42px 42px;mask-image:radial-gradient(120% 90% at 100% 0%,black,transparent 72%)}
@@ -111,7 +140,7 @@
   radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--arb-color-accent,#57d9b8) 14%,transparent),transparent 58%),
   radial-gradient(120% 90% at 0% 100%,color-mix(in srgb,var(--arb-color-decorative,#6f8dff) 16%,transparent),transparent 60%),
   var(--arb-color-canvas,#0a1424)}
-.terms-gate-frame{position:relative;z-index:1;width:min(1240px,100%);max-height:min(94dvh,940px);min-height:0;margin:auto;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);border:1px solid var(--arb-color-border,rgba(255,255,255,.14));border-radius:26px;overflow:hidden;background:var(--arb-color-surface,#0f1e33);box-shadow:0 42px 94px rgba(0,0,0,.46);animation:termsGateRise .34s ease both}
+.terms-gate-frame{position:relative;z-index:1;width:min(1240px,100%);height:min(94dvh,940px);max-height:min(94dvh,940px);min-height:0;margin:auto;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);grid-template-rows:minmax(0,1fr);border:1px solid var(--arb-color-border,rgba(255,255,255,.14));border-radius:26px;overflow:hidden;background:var(--arb-color-surface,#0f1e33);box-shadow:0 42px 94px rgba(0,0,0,.46);animation:termsGateRise .34s ease both}
 @keyframes termsGateRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .terms-gate--loading{align-items:center;justify-content:center}
 .terms-gate-loading-card{display:grid;justify-items:center;gap:10px;max-width:360px;margin:auto;padding:34px;text-align:center;border:1px solid var(--arb-color-border,rgba(255,255,255,.14));border-radius:22px;background:var(--arb-color-surface,#0f1e33);box-shadow:0 30px 70px rgba(0,0,0,.42)}
@@ -189,25 +218,28 @@
 .terms-gate-footnote{display:flex;align-items:flex-start;gap:7px;margin:0;font-size:10.5px;line-height:1.6;color:var(--arb-color-text-muted,#7e93a8)}
 .terms-gate-footnote svg{flex:0 0 auto;margin-top:1px;color:var(--arb-color-accent,#57d9b8)}
 @media(max-width:960px){
-  .terms-gate-frame{grid-template-columns:1fr;max-height:none;min-height:100dvh}
+  .terms-gate{padding:12px}
+  .terms-gate-frame{grid-template-columns:1fr;height:calc(100dvh - 24px);max-height:calc(100dvh - 24px);min-height:0;grid-template-rows:minmax(0,1fr)}
   .terms-gate-brand{display:none}
   .terms-gate-panel{padding:clamp(18px,4vw,30px)}
   .terms-gate-scroll{max-height:none;min-height:0}
 }
 @media(max-width:560px){
   .terms-gate{padding:0}
-  .terms-gate-frame{border-radius:0;border-left:0;border-right:0;min-height:100dvh}
+  .terms-gate-frame{border-radius:0;border-left:0;border-right:0;height:100dvh;max-height:100dvh;min-height:100dvh}
   .terms-gate-options{grid-template-columns:1fr}
   .terms-gate-head h1{font-size:24px}
   .terms-gate-scroll{max-height:none;border-radius:12px}
   .terms-gate-signout{justify-self:stretch}
 }
-/* Short viewports (mobile landscape, split screens, small windows): release the
- * frame cap so the whole gate scrolls and the agree actions are never clipped. */
+/* Short viewports (mobile landscape, split screens, small windows): compress
+ * the panel and consent dock so the pinned agree actions still fit the frame. */
 @media(max-height:640px){
-  .terms-gate-frame{max-height:none;min-height:0}
-  .terms-gate-panel{padding:clamp(16px,2.6vh,28px)}
-  .terms-gate-scroll{max-height:min(58vh,440px)}
+  .terms-gate-panel{padding:clamp(14px,2.4vh,24px)}
+  .terms-gate-head{padding-bottom:10px}
+  .terms-gate-options{gap:8px}
+  .terms-gate-option{padding:10px 12px}
+  .terms-gate-consent{padding-top:10px;gap:8px}
 }
 [dir="rtl"] .terms-gate-brand{border-right:0;border-left:1px solid var(--arb-color-border,rgba(255,255,255,.14))}
 
@@ -235,3 +267,114 @@
   .customer-terms-history-reason{white-space:normal}
 }
 @media(prefers-reduced-motion:reduce){.terms-gate *,.lang-globe *{transition:none!important;animation:none!important}}
+
+/* ---------------------------------------------------------------------------
+ * Brand-locked auth controls. The legacy entry/auth bridge in theme-system.css
+ * and clean-light-theme.css hard-code per-theme button colours for these
+ * surfaces, so locking the tokens alone is not enough: when the customer's
+ * policy theme resolves mid-login the primary button, active tab and secondary
+ * button repainted to a different accent for no visible reason. These rules use
+ * higher specificity than every theme variant so sign-in, registration and the
+ * agreement stay on one brand palette end to end.
+ * ------------------------------------------------------------------------- */
+:root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) :is(.auth-primary,.terms-gate-accept){
+  color:#04140f!important;
+  background:linear-gradient(135deg,#33e0a3,#33b8ff)!important;
+  background-image:linear-gradient(135deg,#33e0a3,#33b8ff)!important;
+  border-color:transparent!important;
+  box-shadow:0 16px 36px rgba(51,224,163,.28),inset 0 1px rgba(255,255,255,.35)!important;
+}
+:root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) :is(.auth-primary,.terms-gate-accept):hover:not(:disabled){transform:translateY(-1px)}
+:root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) .auth-tabs button{color:#b6c8dc!important}
+:root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) .auth-tabs button.active{
+  color:#eef5ff!important;
+  background:color-mix(in srgb,#33e0a3 18%,transparent)!important;
+  box-shadow:inset 0 -2px 0 #33e0a3!important;
+}
+:root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) .auth-feature-strip div{color:#b6c8dc!important}
+:root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) :is(.secondary-button,.terms-gate-decline,.terms-gate-signout){
+  color:#b6c8dc!important;
+  background:color-mix(in srgb,#33e0a3 8%,transparent)!important;
+  background-image:none!important;
+  border-color:#1d3550!important;
+}
+:root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) :is(.secondary-button,.terms-gate-decline,.terms-gate-signout):hover:not(:disabled){
+  color:#eef5ff!important;
+  border-color:color-mix(in srgb,#33e0a3 46%,transparent)!important;
+}
+
+/* ---------------------------------------------------------------------------
+ * Financial backdrop: layered grid, drifting orbs, an animated market trace and
+ * a slow scanline. All decorative (aria-hidden) and pinned to the brand palette
+ * so the front door never follows the in-app theme.
+ * ------------------------------------------------------------------------- */
+.cust-auth-backdrop{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:
+  radial-gradient(120% 92% at 84% -12%,color-mix(in srgb,var(--arb-color-info,#6ea8ff) 18%,transparent),transparent 56%),
+  radial-gradient(96% 84% at 4% 112%,color-mix(in srgb,var(--arb-color-accent,#33e0a3) 15%,transparent),transparent 60%),
+  linear-gradient(158deg,#050b16,#08182a 55%,#050b16)}
+.cust-auth-backdrop-grid{position:absolute;inset:0;opacity:.55;background-image:linear-gradient(rgba(120,180,220,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(120,180,220,.06) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:radial-gradient(120% 100% at 50% 0%,#000,transparent 78%);mask-image:radial-gradient(120% 100% at 50% 0%,#000,transparent 78%)}
+.cust-auth-orb{position:absolute;border-radius:50%;filter:blur(64px);opacity:.5;animation:custOrbFloat 17s ease-in-out infinite}
+.cust-auth-orb--teal{width:min(46vw,440px);height:min(46vw,440px);top:-130px;left:-90px;background:radial-gradient(circle,color-mix(in srgb,var(--arb-color-accent,#33e0a3) 58%,transparent),transparent 70%)}
+.cust-auth-orb--indigo{width:min(52vw,520px);height:min(52vw,520px);bottom:-190px;right:-130px;background:radial-gradient(circle,color-mix(in srgb,var(--arb-color-decorative,#37b6ff) 52%,transparent),transparent 72%);animation-delay:-6s}
+.cust-auth-orb--gold{width:min(30vw,320px);height:min(30vw,320px);top:38%;right:16%;background:radial-gradient(circle,color-mix(in srgb,var(--arb-color-warning,#f6c96b) 38%,transparent),transparent 72%);animation-delay:-11s}
+.cust-auth-trace{position:absolute;left:0;right:0;bottom:0;width:100%;height:56%;opacity:.9}
+.cust-auth-trace-area{opacity:.75}
+.cust-auth-trace-line{fill:none;stroke:color-mix(in srgb,var(--arb-color-accent,#33e0a3) 82%,transparent);stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 9px color-mix(in srgb,var(--arb-color-accent,#33e0a3) 55%,transparent));stroke-dasharray:2600;stroke-dashoffset:2600;animation:custTraceDraw 3.6s ease forwards}
+.cust-auth-scanline{position:absolute;left:0;right:0;height:190px;top:-190px;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--arb-color-accent,#33e0a3) 7%,transparent),transparent);animation:custScan 8s linear infinite}
+@keyframes custOrbFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(26px,-32px,0)}}
+@keyframes custTraceDraw{to{stroke-dashoffset:0}}
+@keyframes custScan{0%{transform:translateY(0)}100%{transform:translateY(165vh)}}
+
+/* ---------------------------------------------------------------------------
+ * Glass credential card + simulated market feed + password strength rail.
+ * ------------------------------------------------------------------------- */
+.cust-auth-glass{position:relative;padding:clamp(20px,2.6vw,30px);border:1px solid color-mix(in srgb,var(--arb-color-border,#1d3550) 82%,transparent);border-radius:20px;background:linear-gradient(162deg,color-mix(in srgb,var(--arb-color-surface-raised,#102338) 74%,transparent),color-mix(in srgb,var(--arb-color-surface,#0a1728) 90%,transparent));box-shadow:0 26px 64px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.06);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.cust-auth-glass:before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(150deg,color-mix(in srgb,var(--arb-color-accent,#33e0a3) 45%,transparent),transparent 42%,color-mix(in srgb,var(--arb-color-decorative,#37b6ff) 32%,transparent));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.85}
+.cust-auth-market{position:relative;display:grid;gap:10px;padding:14px;border:1px solid var(--arb-color-border,#1d3550);border-radius:16px;background:color-mix(in srgb,var(--arb-color-canvas,#050b16) 62%,transparent)}
+.cust-auth-market-head{display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--arb-color-text-soft,#b6c8dc)}
+.cust-auth-market-head svg{color:var(--arb-color-accent,#33e0a3);flex:0 0 auto}
+.cust-auth-market-head em{margin-left:auto;font-style:normal;font-size:9px;letter-spacing:.08em;padding:3px 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--arb-color-warning,#f6c96b) 42%,transparent);color:var(--arb-color-warning,#f6c96b);background:color-mix(in srgb,var(--arb-color-warning,#f6c96b) 12%,transparent)}
+.cust-auth-market-list{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.cust-auth-market-row{display:grid;grid-template-columns:auto minmax(40px,1fr) auto auto;align-items:center;gap:10px}
+.cust-auth-market-symbol{font-size:11px;font-weight:700;color:var(--arb-color-text,#eef5ff)}
+.cust-auth-spark{width:100%;height:22px}
+.cust-auth-spark polyline{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.cust-auth-market-row.is-up .cust-auth-spark polyline{stroke:var(--arb-color-accent,#33e0a3)}
+.cust-auth-market-row.is-down .cust-auth-spark polyline{stroke:var(--arb-color-danger,#ff8d8d)}
+.cust-auth-market-price{font-size:11px;font-variant-numeric:tabular-nums;color:var(--arb-color-text-soft,#b6c8dc)}
+.cust-auth-market-change{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;font-variant-numeric:tabular-nums;padding:3px 7px;border-radius:999px}
+.cust-auth-market-row.is-up .cust-auth-market-change{color:var(--arb-color-accent,#33e0a3);background:color-mix(in srgb,var(--arb-color-accent,#33e0a3) 14%,transparent)}
+.cust-auth-market-row.is-down .cust-auth-market-change{color:var(--arb-color-danger,#ff8d8d);background:color-mix(in srgb,var(--arb-color-danger,#ff8d8d) 14%,transparent)}
+.cust-auth-strength{display:grid;gap:7px}
+.cust-auth-strength-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.cust-auth-strength-seg{height:5px;border-radius:999px;background:color-mix(in srgb,var(--arb-color-border,#1d3550) 84%,transparent);transition:background .2s ease}
+.cust-auth-strength[data-score="1"] .cust-auth-strength-seg.is-on{background:#ff8d8d}
+.cust-auth-strength[data-score="2"] .cust-auth-strength-seg.is-on{background:var(--arb-color-warning,#f6c96b)}
+.cust-auth-strength[data-score="3"] .cust-auth-strength-seg.is-on{background:var(--arb-color-info,#6ea8ff)}
+.cust-auth-strength[data-score="4"] .cust-auth-strength-seg.is-on{background:var(--arb-color-accent,#33e0a3)}
+.cust-auth-strength-label{font-size:10.5px;color:var(--arb-color-text-muted,#7c92a9)}
+.cust-auth-strength-label strong{color:var(--arb-color-text-soft,#b6c8dc)}
+/* Keep the brand column balanced on tall desktop plans; trim the benefits on
+ * short viewports so the market panel never pushes the card off-screen. */
+@media(min-width:901px) and (max-height:780px){.cust-auth-benefits{display:none}}
+
+/* ---------------------------------------------------------------------------
+ * Agreement gate: brand glow, docked consent with a scroll-progress rail.
+ * ------------------------------------------------------------------------- */
+.terms-gate-brand-glow{position:absolute;width:300px;height:300px;border-radius:50%;top:-90px;left:-70px;background:radial-gradient(circle,color-mix(in srgb,var(--arb-color-accent,#33e0a3) 55%,transparent),transparent 70%);filter:blur(52px);opacity:.6;pointer-events:none}
+.terms-gate-dock{position:relative;margin-top:14px;border-top:1px solid color-mix(in srgb,var(--arb-color-accent,#33e0a3) 22%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--arb-color-surface,#0a1728) 78%,transparent),var(--arb-color-surface,#0a1728));padding-bottom:max(0px,env(safe-area-inset-bottom))}
+.terms-gate-progress{height:4px;border-radius:999px;background:color-mix(in srgb,var(--arb-color-border,#1d3550) 72%,transparent);overflow:hidden;margin-bottom:12px}
+.terms-gate-progress-fill{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--arb-color-accent,#33e0a3),var(--arb-color-info,#6ea8ff));transition:width .22s ease}
+
+/* The frame carries a definite height (see .terms-gate-frame) so the panel's
+ * scroll region flexes and the consent dock with "Yes, I agree" can never fall
+ * below the clip edge at any viewport. */
+@media(max-width:480px){
+  .cust-auth-glass{padding:20px 16px}
+  .cust-auth-market-row{grid-template-columns:auto 1fr auto}
+  .cust-auth-market-price{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .cust-auth-orb,.cust-auth-scanline,.cust-auth-trace-line{animation:none!important}
+  .cust-auth-trace-line{stroke-dashoffset:0!important}
+}
