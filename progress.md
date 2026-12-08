@@ -1,3 +1,21 @@
+## 2026-12-09 (main) — Investigate: why the customer portal loads but `customer.authenticatorStatus` 500s (missing portal-only TOTP table); self-heal it
+
+- **Ask** — "investigate is there any reason why the database could crash as the customer portal refuse to load only the admin portal is loading, what could affect this."
+- **Live investigation (production `stan.prod.page`)** —
+  - Logged in live as the customer (`info@wisebond.org`, user id 5) and as the admin (`admin@wisebond.org`, id 1): both `/api/customer/login` and `/api/admin/login` return HTTP 200, so auth is not the failure.
+  - Admin `adminOperations.incidents` → **0** incidents (0 fatal/error/warning); `systemDiagnostics.database.status` → **connected**, `error: null`; `workerHealth` → all current workers healthy, no `lastError`. `resourceReport.improvements` → none. **There is no evidence the database crashes.**
+  - `adminOperations.resourceReport`/`systemDiagnostics` show the only pressure is **memory** (heapUsePercent 84–93%, container 60–63%) — a restart risk, not a database fault.
+  - Probed all **60** no-input `customer.*` queries live: **58 return 200**; only two fail — `customer.companySpotlightPreview` (500, raw error "An active automatically assigned Trading tier is required…"; no client calls it) and `customer.authenticatorStatus` (500: `select … from customer_totp_authenticators …` — the table is missing). Every boot-path query (`auth.me`, `soundSettings`, `opportunities`, `uiOverrides`, `themeColors`, `deskHeads`, `balances`, `customerTerms.status`) returns 200, and every referenced JS/CSS asset and all **113** lazy chunks load (200).
+- **Root cause** — the same schema-drift class as the earlier KYC/support-ticket 500s: the production host runs the **main** migration chain only, so the additive **portal-only** migrations are never applied. KYC (`0033`), support tickets (`0056`/`0147`), the customer API (`0120`/`0121`) and the withdrawal PIN are self-healed at boot, but **`customer_totp_authenticators` (`0060` + recovery-codes column `0061`) is not**, so `getCustomerAuthenticatorStatus` throws and the customer **Account Settings → Authenticator** panel and the **withdrawal** page (`PayoutRequests.tsx` reads `authenticatorStatus`) fail. This affects only the customer workspace (the admin workspace reads main-chain tables), which matches the reported asymmetry.
+- **Fix (mirrors `ensureWithdrawalPinSchema` / `ensureSupportTicketSchema`)** —
+  - New `server/customer-auth/schema.ts` → `ensureCustomerAuthenticatorSchema()`: idempotent `CREATE TABLE IF NOT EXISTS \`customer_totp_authenticators\`` **including `recoveryCodesHash`**, plus a guarded `ALTER TABLE … ADD COLUMN \`recoveryCodesHash\`` for hosts that ran `0060` but not `0061`; verified via `information_schema`.
+  - `server/_core/index.ts` — calls it in the boot block (after `ensureSupportTicketSchema`).
+  - `server/db.ts` — `getCustomerAuthenticatorStatus` also lazily imports + awaits the repair (dynamic import, same pattern as `tryRepairSupportTicketSchema`) so a host that skips the startup wrapper still self-heals.
+- **Live verification (as requested)** — against the sandbox MariaDB `payout_test`: (1) **table dropped** (production scenario) → `getCustomerAuthenticatorStatus(5)` returned `{"enabled":false,…}` and recreated the table with `recoveryCodesHash`; (2) **table present but `recoveryCodesHash` dropped** → the guarded `ALTER` re-added it and the read succeeded. Both **PASS**.
+- **Tests** — new `server/customer-auth/schema.contract.test.ts` pins the table DDL, the `recoveryCodesHash` column, the db lazy-repair, and the index boot call.
+- **Verification** — `pnpm check` clean; `pnpm build` succeeds; contract pins green (`manual-payout` **10**, `company-spotlight-rotation` **7**, `customer-terms` **18**, `customer-auth/schema` **2**); live MySQL payout integration suite **11/11 passed**.
+- **Deploy note** — the TOTP table heals on the next app start; requires a redeploy of `main`. Still-open (unrelated, no client callers): `companySpotlightPreview` throws a raw 500 instead of a handled "no eligible tier" state.
+
 ## 2026-12-09 (main) — Fix: customer delete failed on `kyc_audit_logs` (`:uid` only replaced once) and `email_outbox` (`[object Object]`)
 
 - **Symptom** — deleting a customer from the admin console failed twice in a row:

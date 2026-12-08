@@ -2539,6 +2539,15 @@ function createTotpRecoveryCodeSet() {
 export async function getCustomerAuthenticatorStatus(userId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
+  // Self-heal the additive authenticator table on hosts that run only the
+  // guarded main migrations, so the Account Settings authenticator panel and the
+  // withdrawal page do not 500 on a missing customer_totp_authenticators table.
+  try {
+    const { ensureCustomerAuthenticatorSchema } = await import("./customer-auth/schema");
+    await ensureCustomerAuthenticatorSchema();
+  } catch (error) {
+    console.error("[CustomerAuthenticator] Lazy schema repair did not apply.", error instanceof Error ? error.name : "UnknownError");
+  }
   const row = (await db.select({
     confirmedAt: customerTotpAuthenticators.confirmedAt,
     pendingExpiresAt: customerTotpAuthenticators.pendingExpiresAt,

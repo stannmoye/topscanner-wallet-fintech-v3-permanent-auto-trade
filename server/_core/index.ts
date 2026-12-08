@@ -49,6 +49,7 @@ import { ensureExampleLendingDesk } from "../lendingDossiers";
 import { warmCustomerDeskCatalogues } from "../deskCatalogueWarmup";
 import { ensureCustomerApiSchema } from "../customer-api/schema";
 import { ensureSupportTicketSchema } from "../support-tickets/schema";
+import { ensureCustomerAuthenticatorSchema } from "../customer-auth/schema";
 import { registerCustomerApiRoutes } from "../customer-api/gateway";
 import { purgeExpiredRevokedApiKeys } from "../customer-api/keys";
 import { purgeCustomerDataRetention } from "../customerDataRetention";
@@ -740,6 +741,11 @@ async function startServer() {
     // Guarantee the additive support-ticket columns and side tables exist even
     // when the host runs only the guarded main migration chain.
     await ensureSupportTicketSchema();
+    // Guarantee the additive customer authenticator (TOTP) table exists before
+    // serving, so the customer Account Settings authenticator panel and the
+    // withdrawal page work on hosts that run only the guarded main migrations
+    // (the additive portal migration that creates it is not on that path).
+    await ensureCustomerAuthenticatorSchema();
     // Guarantee the additive Customer API tables exist before serving, so the
     // customer/admin key-management surface works on hosts that run only the
     // guarded main migrations (the additive portal migration is not on that path).
