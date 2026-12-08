@@ -1,3 +1,14 @@
+## 2026-12-08 (main) — Fix: admin "Create customer" returns HTTP 500 (customer_controls column drift)
+
+- **Ask** — the admin portal "create new customer" action was not working; log in, reproduce, and fix it properly.
+- **Root cause** — the live `customer_controls` table is missing the portal-only columns `registrationVerified` (`0148`) and `termsAcceptedVersion` / `termsAcceptedAt` / `termsDeclinedAt` (`0150`). The supported startup path runs `scripts/guarded-main-migrate.mjs` (Drizzle journal ends at `0143`) plus the `ensure-*` phases but **never** `scripts/apply-portal-migrations.mjs`, so a main-migration-only host never applies `0148`/`0150`. Drizzle's `insert(customerControls).values({userId})` emits **every** schema column, so one missing column makes `adminOperations.createCustomer` return HTTP 500 — reproduced live, and `adminOperations.customers` + `customerTerms.status` fail the same way.
+- **Fix** —
+  - `scripts/guarded-main-migrate.mjs` — new idempotent `reconcileCustomerControlsSchema()` (registered in `IDEMPOTENT_RECONCILIATION_STEPS`) that checks `information_schema` and applies the safe additive `0148`/`0150` DDL when the columns are absent, then re-verifies them, so a main-migration-only host self-heals on boot.
+  - `server/db.ts` — `createAdminCustomer` now creates the account **and** its controls row in one transaction, so a controls-write failure can no longer leave an orphaned customer account (observed during reproduction).
+- **Contract test** — new `scripts/customer-controls-schema-repair.test.mjs` (portal-only chain + reconciliation pins).
+- **Verification** — `pnpm check` (tsc --noEmit) **clean**; `customer-controls-schema-repair` + `guarded-main-migrate-diagnostics` pass; `trading-admin-navigation` + `trading-auto-tier-qualification` **50 passed**.
+- **Deploy note** — the live schema heals on the next app start (guarded-main-migrate runs the repair); requires a redeploy of `main`.
+
 ## 2026-12-08 (main) — First-login Terms & Conditions gate + global language switcher
 
 - **Ask** — when a customer signs in for the **first time**, greet them with a **full-page Terms & Conditions** screen (own-idea content, editable in the admin portal) that they must accept by **ticking yes or no** before the portal opens, with **advanced styling across devices**, and gate it to the **first login only**. Also add a **globe language switcher** from the **registration page → sign-in page → portal** that lists **every language we already have**. Push everything (including anything not pushed before) to `main`.

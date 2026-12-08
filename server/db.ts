@@ -3457,9 +3457,15 @@ export async function createAdminCustomer(input:{name:string;email:string;passwo
   if(existing)throw new Error("A customer with this email already exists");
   const salt=crypto.randomBytes(16).toString("hex");
   const digest=crypto.scryptSync(input.password,salt,32).toString("hex");
-  const result=await db.insert(users).values({openId:`local:customer:${crypto.randomUUID()}`,name:input.name.trim(),email,loginMethod:"password",role:"user",passwordHash:`scrypt$${salt}$${digest}`,packageName:"No active package"});
-  const id=Number(result[0].insertId);
-  await db.insert(customerControls).values({userId:id});
+  // Create the account and its controls row in one transaction: if controls
+  // provisioning fails, the account insert must roll back too, so a failure can
+  // never leave an orphaned customer that has no controls row.
+  const id=await db.transaction(async tx=>{
+    const result=await tx.insert(users).values({openId:`local:customer:${crypto.randomUUID()}`,name:input.name.trim(),email,loginMethod:"password",role:"user",passwordHash:`scrypt$${salt}$${digest}`,packageName:"No active package"});
+    const userId=Number(result[0].insertId);
+    await tx.insert(customerControls).values({userId});
+    return userId;
+  });
   return {id,email,name:input.name.trim(),packageName:"No active package"};
 }
 // Administrator accounts. Every account with role "admin" receives the

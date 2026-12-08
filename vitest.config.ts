@@ -55,6 +55,7 @@ export default defineConfig({
       "client/src/visibility-aware-polling.test.ts",
       "client/src/refresh-balance-invalidation.test.ts",
       "client/src/customer-bid-pagination.contract.test.ts",
+      "scripts/customer-controls-schema-repair.test.mjs",
     ],
   },
 });

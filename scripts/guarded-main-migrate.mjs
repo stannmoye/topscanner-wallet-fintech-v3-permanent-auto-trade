@@ -56,6 +56,7 @@ const IDEMPOTENT_RECONCILIATION_STEPS = new Set([
   "trading-opportunity-execution-lease-schema-reconciliation",
   "trading-package-policy-schema-reconciliation",
   "manual-payout-request-lifecycle-schema-reconciliation",
+  "customer-controls-schema-reconciliation",
   "delivery-diagnostics-schema-reconciliation",
   "mining-customer-package-schema-reconciliation",
   "privacy-center-schema-reconciliation",
@@ -358,6 +359,40 @@ async function reconcilePayoutRequestLifecycleSchema(connection, root) {
   return { repaired: true };
 }
 
+// The `customer_controls` columns below are introduced only by the legacy portal
+// migration chain (0148 registration-email-verification and 0150 Terms
+// acceptance). A host that boots through guarded-main-migrate alone — the
+// supported startup path — never applies the portal chain, so the live table is
+// missing these columns and every insert/select against customer_controls fails.
+// That is what made the admin "create customer" action return HTTP 500 (and the
+// customer directory and Terms gate fail with it). Apply the same idempotent
+// additive DDL here so a main-migration-only host self-heals the columns.
+async function reconcileCustomerControlsSchema(connection, root) {
+  const requiredColumns = ["registrationVerified", "termsAcceptedVersion", "termsAcceptedAt", "termsDeclinedAt"];
+  const readColumns = async () => {
+    const [rows] = await connection.query(
+      "SELECT column_name AS columnName FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='customer_controls'",
+    );
+    return new Set(rows.map((row) => String(row.columnName ?? row.COLUMN_NAME ?? "")));
+  };
+
+  let columns = await readColumns();
+  if (requiredColumns.every((column) => columns.has(column))) return { repaired: false };
+
+  for (const filename of ["0148_registration_email_verification.sql", "0150_customer_terms_acceptance.sql"]) {
+    const sql = await readFile(resolve(root, "drizzle", filename), "utf8");
+    await executeCompatibleMigrationSql(connection, sql);
+  }
+
+  columns = await readColumns();
+  const missing = requiredColumns.filter((column) => !columns.has(column));
+  if (missing.length) {
+    throw new Error("customer_controls schema verification failed after additive repair: missing " + missing.join(", "));
+  }
+  console.log("[main-migrate] Reconciled customer_controls schema using the idempotent 0148/0150 portal repairs.");
+  return { repaired: true };
+}
+
 async function main() {
   if (!databaseUrl) {
     console.error("[main-migrate] ERROR: DATABASE_URL is required.");
@@ -575,6 +610,11 @@ async function main() {
     currentMigration = "manual-payout-request-lifecycle-schema-reconciliation";
     currentStatement = { index: null, label: "manual payout request lifecycle schema verification and additive repair" };
     await reconcilePayoutRequestLifecycleSchema(connection, root);
+    currentMigration = "customer-controls-schema-reconciliation";
+    currentStatement = { index: null, label: "customer_controls portal-column verification and additive repair" };
+    const customerControlsSchema = await reconcileCustomerControlsSchema(connection, root);
+    console.log("[main-migrate] customer_controls schema " +
+      (customerControlsSchema.repaired ? "reconciled using the idempotent 0148/0150 portal repairs." : "verified."));
     currentMigration = null;
     currentStatement = null;
 
