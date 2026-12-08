@@ -113,6 +113,11 @@ const migrationFiles = [
   // account instead of duplicating an existing email/password account.
   // Idempotent/additive, safe to replay.
   "0149_customer_social_identities.sql",
+  // First-login Terms & Conditions acceptance: the version a customer accepted
+  // (plus accepted/declined timestamps) on customer_controls. Empty version
+  // means nothing accepted yet, so the gate is shown once per version.
+  // Idempotent/additive, safe to replay.
+  "0150_customer_terms_acceptance.sql",
   // 0101/0102 are canonical Drizzle-journal migrations. They must not be
   // replayed by this legacy portal tracker after guarded-main-migrate.
 ];

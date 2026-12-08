@@ -38,6 +38,7 @@ import {
   PlugZap,
   ReceiptText,
   Scale,
+  ScrollText,
   Search,
   Settings2,
   ShieldAlert,
@@ -376,6 +377,12 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
     { id: "edit-customer-data", target: "editCustomerData", label: "Customer Database", detail: "Select a customer by email and edit the records the platform stores for that customer", icon: Database, children: [
       { label: "Find by email", detail: "Pick the customer whose stored records you want to edit" },
       { label: "Edit records", detail: "Change safe account records field by field, each with a recorded reason" },
+    ]},
+    { id: "customer-terms", target: "customerTerms", label: "Terms & Conditions", detail: "Author the full-page agreement every customer is greeted with on their first sign-in and must accept before the portal opens, and review each save and acceptance in the audit history", icon: ScrollText, children: [
+      { label: "Page header", detail: "Version, title and introductory copy shown at the top of the agreement" },
+      { label: "Sections", detail: "Add, reorder and edit every numbered section of the agreement body" },
+      { label: "Consent wording", detail: "The yes/no question, the answer labels and the accept and decline buttons" },
+      { label: "Audit history", detail: "Every administrator save and every customer acceptance or decline" },
     ]},
   ]},
   { id: "theme-colors", label: "Theme Colors", detail: "The single owner for customer-portal theming — edit every theme's colours and choose the published default and which themes customers may select", items: [

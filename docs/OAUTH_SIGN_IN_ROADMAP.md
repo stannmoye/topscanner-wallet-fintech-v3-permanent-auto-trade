@@ -8,6 +8,13 @@ OpenID Connect sign-in / sign-up for **customers**, configurable from the admin
 portal, with a mandatory first-name + last-name confirmation before the main
 customer portal opens.
 
+> **Parallel shipped work (2026-12-08):** the customer **first-login Terms &
+> Conditions gate** (full-page, admin-editable, accept-before-portal, first login
+> only) and the **global language switcher** (globe dropdown on registration,
+> sign-in and the portal) are complete — see the top entry in `progress.md`. They
+> touch the same auth/registration surface as O3/O4 but are tracked there, not as
+> an O-stage.
+
 ## Owner-confirmed decisions
 
 1. **Implementation** — reuse the existing **`jose`** dependency for ID-token /

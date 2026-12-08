@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } 
 import { BadgeCheck, CheckCircle2, ChevronRight, CircleHelp, Eye, EyeOff, Fingerprint, KeyRound, Lock, Mail, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import { collectDeviceDescriptor } from "@/lib/device-identity";
 import { EmailRecoveryPanel } from "@/components/EmailRecoveryPanel";
+import { LanguageGlobeMenu } from "@/components/LanguageGlobeMenu";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_LENGTH = 6;
@@ -228,6 +229,7 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
         </aside>
 
         <section className="cust-auth-form-panel">
+          <div className="cust-auth-lang-bar"><LanguageGlobeMenu variant="auth" /></div>
           {step === "form" ? (
             <div className="cust-auth-card">
               <div className="auth-logo"><img src="/arbitrade-mark.svg" alt="Arbitrade" /><span>arbitrade</span></div>

@@ -10,6 +10,7 @@ import { countCompanyReferences, findCompanyReferencesBySymbol, getCompanyRefere
 import { z } from "zod";
 import { communicationSettingsInput, getAdminCommunicationSettings, getCustomerCommunicationOptions, saveAdminCommunicationSettings, validateCommunicationSettingsInput } from "./communicationSettings";
 import { getAdminOAuthProviderSettings, oauthProviderSettingsInput, saveAdminOAuthProviderSettings, validateOAuthProviderSettingsInput } from "./oauth/settings";
+import { getCustomerTermsContent, getCustomerTermsStatus, listCustomerTermsAudit, recordCustomerTermsDecision, saveCustomerTermsContent } from "./customerTerms";
 import { customerEmailSettingsInput, getAdminCustomerEmailSettings, saveAdminCustomerEmailSettings } from "./customerEmails";
 import { getAdminPromotionalBannerState, getCustomerPromotionalBanners, promotionalBannerInput, promotionalBannerSettingsInput, removeAdminPromotionalBanner, saveAdminPromotionalBanner, saveAdminPromotionalBannerSettings } from "./promotionalBanners";
 import { bonusBulkInput, bonusCampaignInput, bonusRedeemInput, bonusSettingsInput, generateAdminBulkBonuses, getAdminBonusState, getCustomerBonuses, previewAdminBonusCode, redeemCustomerBonus, removeAdminBonusCampaign, saveAdminBonusCampaign, saveAdminBonusSettings } from "./bonuses";
@@ -961,6 +962,17 @@ export const appRouter = router({
     }),
   }),
 
+  // First-login Terms & Conditions gate. `status` returns the document and
+  // whether the signed-in customer still needs to accept it; `accept` records
+  // the yes/no answer. Only an acceptance for the live version unlocks the
+  // customer portal.
+  customerTerms: router({
+    status: protectedProcedure.query(({ ctx }) => getCustomerTermsStatus(ctx.user.id)),
+    accept: protectedProcedure
+      .input(z.object({ version: z.string().trim().min(1).max(40), accepted: z.boolean() }).strict())
+      .mutation(({ ctx, input }) => recordCustomerTermsDecision(ctx.user.id, input)),
+  }),
+
   customer: router({
     tradingEligibility: protectedProcedure.query(({ ctx }) => {
       if (ctx.user.role !== "user") throw new TRPCError({ code: "FORBIDDEN", message: "Trading eligibility is available to customer accounts." });
@@ -1689,6 +1701,19 @@ export const appRouter = router({
         auditId: z.number().int().positive(),
         reason: z.string().trim().min(5).max(500),
       }).strict()).mutation(({ ctx, input }) => themeColorsService.revertThemeColorChange(ctx.user.id, input)),
+    }),
+    // "Terms & Conditions": the administrator authors the full-page document
+    // every customer must accept on first sign-in. Every save is audited with a
+    // reason and inherits the administrator role gate + mutation rate limit.
+    customerTerms: router({
+      get: adminProcedure.query(() => getCustomerTermsContent()),
+      save: adminProcedure.input(z.object({
+        content: z.unknown(),
+        reason: z.string().trim().min(5).max(500),
+      }).strict()).mutation(({ ctx, input }) => saveCustomerTermsContent(ctx.user.id, input.content, input.reason)),
+      history: adminProcedure.input(z.object({
+        limit: z.number().int().min(1).max(200).optional(),
+      }).strict().optional()).query(({ input }) => listCustomerTermsAudit(input?.limit)),
     }),
     // "Stake & Earn": the dedicated administrator menu for the staking desk.
     // Products created here are the exact rows the customer portal sells from,
