@@ -1,6 +1,6 @@
 # Google & Microsoft Customer Sign-in — Resumable Roadmap
 
-> **Start here:** Stage **O2** — OIDC engine + customer routes. **O1** is `DONE`.
+> **Start here:** Stage **O3** — customer UI buttons + OAuth error surfacing. **O1** and **O2** are `DONE`.
 
 This is a **new** programme (the previous 20-item UI roadmap in
 `docs/PORTAL_ENHANCEMENT_ROADMAP.md` is complete). It adds Google and Microsoft
@@ -41,9 +41,9 @@ customer portal opens.
 | Stage | Scope | Status |
 | --- | --- | --- |
 | **O1** | Admin: Google/Microsoft provider configuration (shared registry + `app_settings`-backed server module + admin console + nav + contract test) | DONE |
-| **O2** | Server: OIDC engine (PKCE, signed state, JWKS via `jose`) + customer `/api/customer/oauth/:provider/start` & `/callback` routes + account create/link + audit + rate limits | QUEUED |
+| **O2** | Server: OIDC engine (PKCE, signed state, JWKS via `jose`) + customer `/api/customer/oauth/providers`, `:provider/start` & `:callback` routes + account create/link + `customer_social_identities` migration + audit + rate limits | DONE |
 | **O3** | Customer UI: "Continue with Google / Microsoft" buttons on the auth screen + OAuth error surfacing | QUEUED |
-| **O4** | First/last name confirmation gate: `customer_controls.profileNameConfirmed` migration + `auth.me` flag + `POST /api/customer/complete-profile` + profile-gate screen (prefilled) | QUEUED |
+| **O4** | First/last name confirmation gate: `customer_controls.profileNameConfirmed` migration (`0150`) + `auth.me` flag + `POST /api/customer/complete-profile` + profile-gate screen (prefilled) | QUEUED |
 | **O5** | Hardening + full `pnpm check`/`pnpm test` verification + docs + final tracker update | QUEUED |
 
 ## Stage detail
@@ -61,24 +61,32 @@ customer portal opens.
 - Contract test registered in `vitest.config.ts`.
 
 ### O2 — OIDC engine + customer routes
-- `server/oauth/oidc.ts` — discovery/JWKS (cached), PKCE (S256), signed `state`,
-  authorize-URL build, token exchange, ID-token verification via `jose`
-  (issuer/audience/exp/nonce) with userinfo fallback.
-- `server/oauth/customerLink.ts` — find-or-create/link by `openId = <provider>:<sub>`
-  or verified email; write provider given/family name; provision controls + signup
-  credit; audit create/link.
-- `server/_core/index.ts` — `GET /api/customer/oauth/providers`,
-  `GET|POST|GET /api/customer/oauth/:provider/start`, `…/callback`; reuse the
-  existing `setLocalSession`, device step, sign-in activity and analytics helpers;
-  redirect to `/customer` on success and `/customer?oauth_error=…` on failure.
+- `server/oauth/oidc.ts` — HMAC-signed expiring `state` (carrying the PKCE
+  verifier + CSRF nonce), S256 PKCE, cached remote JWKS, authorize-URL build,
+  token exchange, ID-token verification via `jose` (signature/audience/exp/issuer/
+  nonce) with a userinfo fallback, and provider-claim → identity extraction.
+- `server/oauth/customerLink.ts` — find-or-link-or-create: an existing identity
+  link wins; otherwise a **verified** email links to the matching account; else a
+  new account is created from provider facts only. Writes prefilled names,
+  provisions customer controls + signup credit, and audits
+  `oauth_account_created` / `oauth_account_linked`. Closed accounts are refused.
+- `drizzle/0149_customer_social_identities.sql` (+ schema table) — durable
+  `provider`+`subject` → `userId` links.
+- `server/oauth/customerRoutes.ts` (registered in `server/_core/index.ts`) —
+  `GET /api/customer/oauth/providers`, `…/:provider/start`, `…/:callback`; reuse
+  the existing `setLocalSession`, device step, sign-in activity and analytics
+  helpers; redirect to `/customer?oauth=complete&provider=…` on success and
+  `/customer?oauth_error=…` on failure. Per-route rate limits.
+- Contract test `server/oauth/oauth-signin.contract.test.ts`.
 
 ### O3 — Customer UI buttons
 - Fetch enabled providers; render provider buttons that navigate to the start
   route; surface `?oauth_error=…`.
 
 ### O4 — Name confirmation gate
-- Migration `0149_…` adds `customer_controls.profileNameConfirmed` (default 1);
-  OAuth-created accounts write 0 and prefill `customer_personal_details` names.
+- Migration `0150_…` adds `customer_controls.profileNameConfirmed` (default 1);
+  OAuth-created accounts (already written in O2) prefill `customer_personal_details`
+  names and the new column defaults to 0 so they are asked to confirm.
 - `auth.me` gains `profileComplete`; `POST /api/customer/complete-profile` writes
   the names and flips the flag; `CustomerProfileGate` screen shows before the
   workspace.

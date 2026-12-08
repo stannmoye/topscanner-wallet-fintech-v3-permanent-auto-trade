@@ -1184,6 +1184,29 @@ export const customerPersonalDetails = mysqlTable("customer_personal_details", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
+/**
+ * Links a customer account to one social sign-in identity (Google / Microsoft
+ * OpenID Connect). `users.openId` is unique per account; this table is the
+ * durable map from a provider's stable subject (`sub`) to the owning customer,
+ * so a second provider — or a later sign-in — resolves to one account instead of
+ * creating a duplicate alongside an existing email/password account. A link is
+ * only written after the provider asserts the identity, and an existing account
+ * is only linked when the provider reports the email as verified.
+ */
+export const customerSocialIdentities = mysqlTable("customer_social_identities", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  provider: mysqlEnum("provider", ["google", "microsoft"]).notNull(),
+  /** The provider's stable subject identifier (`sub`). */
+  subject: varchar("subject", { length: 255 }).notNull(),
+  /** Email asserted by the provider at link time (audit / display only). */
+  email: varchar("email", { length: 320 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  providerSubjectUnique: uniqueIndex("customer_social_identity_provider_subject_idx").on(table.provider, table.subject),
+  userIdx: index("customer_social_identity_user_idx").on(table.userId),
+}));
 export const customerOpportunityRules = mysqlTable("customer_opportunity_rules", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull().unique(),

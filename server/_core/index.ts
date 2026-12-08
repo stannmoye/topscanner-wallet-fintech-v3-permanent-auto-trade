@@ -8,6 +8,7 @@ import { getHeapStatistics } from "node:v8";
 import { createServer } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerProviderOAuthRoutes } from "./providerOAuth";
+import { registerCustomerOAuthRoutes } from "../oauth/customerRoutes";
 import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
@@ -668,6 +669,10 @@ async function startServer() {
     }
   });
   registerProviderOAuthRoutes(app);
+  // Customer Google / Microsoft OIDC sign-in (Stage O2). Registered before the
+  // tRPC/static fallback; reuses the same session, device, analytics and
+  // sign-in-activity helpers as the email/password routes above.
+  registerCustomerOAuthRoutes(app, { setLocalSession, registerLoginDevice, recordAuthAnalytics, recordSignInActivityEvent });
   // Customer API v1 — versioned public REST surface (scoped API keys + read
   // gateway) and the customer-portal key-management routes. Registered before
   // the tRPC/static fallback so /api/v1 is never shadowed by the SPA.
