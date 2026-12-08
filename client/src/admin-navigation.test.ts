@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as adminNavigation from "./admin-navigation";
-import { adminNavigationGroups, adminPrimaryNavigationGroups, adminSecondaryNavigationGroups, adminSecondaryNavigationGroupIds } from "./admin-navigation";
+import { adminNavigationGroups, adminPrimaryNavigationGroups, adminSecondaryNavigationGroups, adminSecondaryNavigationGroupIds, adminOverviewNavigationGroups, adminHeaderNavigationGroups } from "./admin-navigation";
 import { tradeSettingsOwnershipRegistry } from "./trade-settings-ownership";
 
 describe("Trading administrator navigation", () => {
@@ -167,7 +167,8 @@ describe("Trading administrator navigation", () => {
   });
 
   it("gives each registered control exactly one existing owner route", () => {
-    const routes = new Set(adminPrimaryNavigationGroups.flatMap((item) => item.items.map((route) => route.id)));
+    const surfaced = [...adminPrimaryNavigationGroups, ...adminOverviewNavigationGroups, ...adminHeaderNavigationGroups];
+    const routes = new Set(surfaced.flatMap((item) => item.items.map((route) => route.id)));
     const keys = tradeSettingsOwnershipRegistry.map((entry) => entry.key);
     expect(new Set(keys).size).toBe(keys.length);
     for (const entry of tradeSettingsOwnershipRegistry) {

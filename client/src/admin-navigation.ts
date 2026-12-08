@@ -85,8 +85,8 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Top countries", detail: "Countries ranked by visits, visitors, logins and sign-ups" },
     ]},
   ]},
-  { id: "operations-command", label: "Live Command Centre", detail: "Real-time operational KPIs and an actionable alert rail, polled live and paused while the tab is hidden", items: [
-    { id: "operations-command-centre", target: "operationsCommand", label: "Live Command Centre", detail: "Live KPI grid and alert rail read from existing operations queries", icon: Activity },
+  { id: "operations-command", label: "Command Center", detail: "Real-time operational KPIs and an actionable alert rail, polled live and paused while the tab is hidden", items: [
+    { id: "operations-command-centre", target: "operationsCommand", label: "Command Center", detail: "Live KPI grid and alert rail read from existing operations queries", icon: Activity },
   ]},
   { id: "analytics", label: "Analytics", detail: "Read-only charts over stored records — activity trend, lifecycle funnel and sign-up cohort retention", items: [
     { id: "analytics-charts", target: "analyticsCharts", label: "Analytics & Trends", detail: "Deposits/withdrawals/trades trend, stored lifecycle funnel and sign-up cohort retention from existing queries", icon: BarChart3 },
@@ -437,8 +437,32 @@ export const adminSecondaryNavigationGroups = adminNavigationGroups.filter((grou
   adminSecondaryNavigationGroupIds.includes(group.id as typeof adminSecondaryNavigationGroupIds[number])
 );
 
+/** Groups surfaced as quick menu buttons on the Overview dashboard instead of the left rail. */
+export const adminOverviewNavigationGroupIds = [
+  "operations-command",
+  "analytics",
+  "access-control",
+  "data-views",
+] as const;
+
+export const adminOverviewNavigationGroups = adminNavigationGroups.filter((group) =>
+  adminOverviewNavigationGroupIds.includes(group.id as typeof adminOverviewNavigationGroupIds[number])
+);
+
+/** Groups surfaced as quick menu buttons in the admin portal top header instead of the left rail. */
+export const adminHeaderNavigationGroupIds = [
+  "diagnostics-health",
+  "worker-health",
+] as const;
+
+export const adminHeaderNavigationGroups = adminNavigationGroups.filter((group) =>
+  adminHeaderNavigationGroupIds.includes(group.id as typeof adminHeaderNavigationGroupIds[number])
+);
+
 export const adminPrimaryNavigationGroups = adminNavigationGroups.filter((group) =>
-  !adminSecondaryNavigationGroupIds.includes(group.id as typeof adminSecondaryNavigationGroupIds[number])
+  !adminSecondaryNavigationGroupIds.includes(group.id as typeof adminSecondaryNavigationGroupIds[number]) &&
+  !adminOverviewNavigationGroupIds.includes(group.id as typeof adminOverviewNavigationGroupIds[number]) &&
+  !adminHeaderNavigationGroupIds.includes(group.id as typeof adminHeaderNavigationGroupIds[number])
 );
 
 export const allAdminNavigationItems = adminNavigationGroups.flatMap((group) => group.items);
