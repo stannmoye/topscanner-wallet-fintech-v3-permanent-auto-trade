@@ -2104,7 +2104,7 @@
 :root[data-arb-theme="clean-light"] .customer-portal .customer-market-hero,
 :root[data-arb-theme="clean-light"] .customer-portal .customer-hero-panel,
 :root[data-arb-theme="clean-light"] .customer-portal .customer-console-panel {
-  background: linear-gradient(110deg, #ffffff, #f7f9fb) !important; border-color: #cdd8d2 !important; color: #17212b !important;
+  background: linear-gradient(110deg, #ffffff, #f6f8fc) !important; border-color: #e2e8f0 !important; color: #172033 !important;
 }
 :root[data-arb-theme] .customer-portal .customer-primary-menu-scrim { background: color-mix(in srgb, var(--arb-color-canvas) 72%, transparent) !important; backdrop-filter: blur(5px); }
 :root[data-arb-theme] .customer-portal .admin-slide-drawer {

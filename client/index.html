@@ -61,11 +61,17 @@
       })();
     </script>
 
-    <!-- THIS IS THE START OF A COMMENT BLOCK, BLOCK TO BE DELETED: Google Fonts here, example:
+    <!--
+      Inter is the Loan primary typeface and is already the first entry of the
+      design-system font stack (see client/src/design-system.css and index.css).
+      Load the webfont here so the Loan look renders even when Inter is not
+      installed locally. The Content-Security-Policy already allows
+      https://fonts.googleapis.com (style-src) and https://fonts.gstatic.com
+      (font-src); the layout degrades to the system stack if the request fails.
+    -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    THIS IS THE END OF A COMMENT BLOCK, BLOCK TO BE DELETED -->
   </head>
 
   <body>

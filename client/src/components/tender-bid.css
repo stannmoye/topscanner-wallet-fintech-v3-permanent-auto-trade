@@ -1034,190 +1034,190 @@
 :root[data-arb-theme="clean-light"] .tb-desk {
   --tb-surface: #ffffff;
   --tb-surface-2: #ffffff;
-  --tb-line: #c7d2cb;
+  --tb-line: #e2e8f0;
   --tb-line-soft: #d6dfd9;
-  --tb-accent-line: #9ccdae;
-  --tb-info-line: #b6d2e6;
-  --tb-white: #101820;
-  --tb-muted: #46545f;
-  --tb-accent: #087a43;
-  --tb-info: #155b88;
-  --tb-warning: #805600;
-  --tb-danger: #a52e29;
-  --tb-tint-weak: #f1f4f7;
-  --tb-tint: #eaf3ed;
-  --tb-well: #f1f4f7;
+  --tb-accent-line: #bfdbfe;
+  --tb-info-line: #bfdbfe;
+  --tb-white: #14243d;
+  --tb-muted: #475569;
+  --tb-accent: #2563eb;
+  --tb-info: #1d4ed8;
+  --tb-warning: #b45309;
+  --tb-danger: #dc2626;
+  --tb-tint-weak: #f1f5f9;
+  --tb-tint: #eff6ff;
+  --tb-well: #f1f5f9;
 }
 
 /* Cards: solid white, defined edge, controlled shadow, dark crisp text. */
 :root[data-arb-theme="clean-light"] .tb-desk .tb-card {
   background: #ffffff !important;
-  border: 1px solid #c7d2cb !important;
-  box-shadow: 0 5px 16px rgba(20, 45, 32, .10) !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 5px 16px rgba(20,36,61, .10) !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-card-title {
-  color: #101820 !important;
+  color: #14243d !important;
   font-weight: 700;
 }
 :root[data-arb-theme="clean-light"] .tb-desk :is(.tb-card-meta, .tb-card-dates, .tb-multi-source) {
-  color: #46545f !important;
+  color: #475569 !important;
 }
 
 /* Contract figures: solid recessed wells with bold, dark values. */
 :root[data-arb-theme="clean-light"] .tb-desk .tb-card-figures > div {
-  background: #f1f4f7 !important;
-  border-color: #c7d2cb !important;
+  background: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
 }
-:root[data-arb-theme="clean-light"] .tb-desk .tb-card-figures strong { color: #101820 !important; }
-:root[data-arb-theme="clean-light"] .tb-desk .tb-card-figures :is(small, em) { color: #46545f !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-card-figures strong { color: #14243d !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-card-figures :is(small, em) { color: #475569 !important; }
 
 /* Filters and search: defined, solid, recessed surfaces. */
 :root[data-arb-theme="clean-light"] .tb-desk .tb-filters {
-  background: #f1f4f7 !important;
-  border: 1px solid #c7d2cb !important;
+  background: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-search {
-  background: #f1f4f7 !important;
-  border: 1px solid #c7d2cb !important;
-  color: #46545f !important;
+  background: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk select,
 :root[data-arb-theme="clean-light"] .tb-desk input {
-  background: #f1f4f7 !important;
-  color: #101820 !important;
-  border: 1px solid #c7d2cb !important;
+  background: #f1f5f9 !important;
+  color: #14243d !important;
+  border: 1px solid #e2e8f0 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-search input { background: transparent !important; }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-field > span,
-:root[data-arb-theme="clean-light"] .tb-desk .eyebrow { color: #34434d !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .eyebrow { color: #334155 !important; }
 
 /* Ghost controls and the on/off toggle. */
 :root[data-arb-theme="clean-light"] .tb-desk :is(.tb-toggle, .tb-refresh, .tb-reset) {
   background: #ffffff !important;
-  color: #26333d !important;
-  border: 1px solid #c7d2cb !important;
+  color: #334155 !important;
+  border: 1px solid #e2e8f0 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-toggle.is-on {
-  background: #087a43 !important;
-  border-color: #056235 !important;
+  background: #2563eb !important;
+  border-color: #1e40af !important;
   color: #ffffff !important;
 }
 
 /* Status and source badges: solid, coloured, readable. */
 :root[data-arb-theme="clean-light"] .tb-desk .tb-status {
-  background: #f1f4f7 !important; border-color: #c7d2cb !important; color: #46545f !important;
+  background: #f1f5f9 !important; border-color: #e2e8f0 !important; color: #475569 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-status-open {
-  background: #ddf0e4 !important; border-color: #9ccdae !important; color: #075d35 !important;
+  background: #dbeafe !important; border-color: #bfdbfe !important; color: #1d4ed8 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-status-closing {
-  background: #fff1c2 !important; border-color: #ddb64d !important; color: #805600 !important;
+  background: #f7ecd0 !important; border-color: #c99a34 !important; color: #b45309 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-status-upcoming {
-  background: #eaf4fc !important; border-color: #b6d2e6 !important; color: #155b88 !important;
+  background: #eff6ff !important; border-color: #bfdbfe !important; color: #1d4ed8 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-status-awarded {
-  background: #eaf0ed !important; border-color: #c7d2cb !important; color: #26333d !important;
+  background: #f1f5f9 !important; border-color: #e2e8f0 !important; color: #334155 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-source-badge {
-  background: #f1f4f7 !important; border-color: #c7d2cb !important; color: #46545f !important;
+  background: #f1f5f9 !important; border-color: #e2e8f0 !important; color: #475569 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-source-badge.is-government {
-  background: #eaf4fc !important; border-color: #b6d2e6 !important; color: #155b88 !important;
+  background: #eff6ff !important; border-color: #bfdbfe !important; color: #1d4ed8 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-source-badge.is-private {
-  background: #ddf0e4 !important; border-color: #9ccdae !important; color: #075d35 !important;
+  background: #dbeafe !important; border-color: #bfdbfe !important; color: #1d4ed8 !important;
 }
 
 /* Actions: strong green primary, solid green secondary, defined margins. */
 :root[data-arb-theme="clean-light"] .tb-desk :is(.tb-view, .tb-page-btn) {
-  background: #ddf0e4 !important; border-color: #9ccdae !important; color: #075d35 !important;
+  background: #dbeafe !important; border-color: #bfdbfe !important; color: #1d4ed8 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-commit {
-  background: #087a43 !important; border-color: #056235 !important; color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(5, 98, 53, .18) !important;
+  background: #2563eb !important; border-color: #1e40af !important; color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(30,64,175, .18) !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-commit:hover:not(:disabled) {
-  background: #056235 !important; color: #ffffff !important;
-  box-shadow: 0 6px 16px rgba(5, 98, 53, .26) !important;
+  background: #1e40af !important; color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(30,64,175, .26) !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-bid-button {
-  background: #087a43 !important; border-color: #056235 !important; color: #ffffff !important;
-  box-shadow: 0 4px 13px rgba(5, 98, 53, .20) !important;
+  background: #2563eb !important; border-color: #1e40af !important; color: #ffffff !important;
+  box-shadow: 0 4px 13px rgba(30,64,175, .20) !important;
 }
 
 /* Summary tiles: a high-contrast financial board, each range its own colour. */
 :root[data-arb-theme="clean-light"] .tb-desk .tb-summary-tile {
-  box-shadow: 0 5px 16px rgba(20, 45, 32, .10) !important;
+  box-shadow: 0 5px 16px rgba(20,36,61, .10) !important;
 }
 /* 1 · Published tenders — deep forest green. */
 :root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(1) {
-  background: linear-gradient(135deg, #075a36, #022d1d) !important;
-  border-color: #056235 !important; color: #ffffff !important;
-  box-shadow: 0 7px 20px rgba(2, 45, 29, .22) !important;
+  background: linear-gradient(135deg, #1d4ed8, #14243d) !important;
+  border-color: #1e40af !important; color: #ffffff !important;
+  box-shadow: 0 7px 20px rgba(20,36,61, .22) !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(1) :is(small, strong) { color: #ffffff !important; }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(1) .tb-summary-icon {
-  background: #022d1d !important; border-color: #087a43 !important; color: #e3b331 !important;
+  background: #14243d !important; border-color: #2563eb !important; color: #b8892e !important;
 }
 /* 2 · Open for bidding — strong green tint. */
 :root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(2) {
-  background: #d9eddf !important; border-color: #8fc5a2 !important; color: #123a25 !important;
+  background: #d9eddf !important; border-color: #8fc5a2 !important; color: #1e293b !important;
 }
-:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(2) :is(small, strong) { color: #123a25 !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(2) :is(small, strong) { color: #1e293b !important; }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(2) .tb-summary-icon {
-  background: #ffffff !important; border-color: #8fc5a2 !important; color: #087a43 !important;
+  background: #ffffff !important; border-color: #8fc5a2 !important; color: #2563eb !important;
 }
 /* 3 · Closing within 24 hours — gold accent. */
 :root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(3) {
-  background: #fff1c2 !important; border-color: #ddb64d !important; color: #805600 !important;
+  background: #f7ecd0 !important; border-color: #c99a34 !important; color: #b45309 !important;
 }
-:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(3) :is(small, strong) { color: #805600 !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(3) :is(small, strong) { color: #b45309 !important; }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(3) .tb-summary-icon {
-  background: #ffffff !important; border-color: #ddb64d !important; color: #a97508 !important;
+  background: #ffffff !important; border-color: #c99a34 !important; color: #a97508 !important;
 }
 /* 4 · Closing within 7 days — bright white. */
 :root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(4) {
-  background: #ffffff !important; border-color: #c7d2cb !important;
+  background: #ffffff !important; border-color: #e2e8f0 !important;
 }
 /* 5 · Closing within 1 month — professional blue. */
 :root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(5) {
-  background: #eaf4fc !important; border-color: #b6d2e6 !important; color: #155b88 !important;
+  background: #eff6ff !important; border-color: #bfdbfe !important; color: #1d4ed8 !important;
 }
-:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(5) :is(small, strong) { color: #155b88 !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(5) :is(small, strong) { color: #1d4ed8 !important; }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(5) .tb-summary-icon {
-  background: #ffffff !important; border-color: #b6d2e6 !important; color: #155b88 !important;
+  background: #ffffff !important; border-color: #bfdbfe !important; color: #1d4ed8 !important;
 }
 /* 6 · Your bids — bright white. */
 :root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile:nth-child(6) {
-  background: #ffffff !important; border-color: #c7d2cb !important;
+  background: #ffffff !important; border-color: #e2e8f0 !important;
 }
 /* Selected range: a clear ring in the tile's own text colour. */
 :root[data-arb-theme="clean-light"] .tb-desk .tb-summary > .tb-summary-tile.is-selected {
-  box-shadow: inset 0 0 0 2px currentColor, 0 6px 16px rgba(5, 98, 53, .20) !important;
+  box-shadow: inset 0 0 0 2px currentColor, 0 6px 16px rgba(30,64,175, .20) !important;
 }
 
 /* Modal: a real dark scrim and a solid white panel. */
 :root[data-arb-theme="clean-light"] .tb-desk .tb-modal-backdrop {
-  background: rgba(16, 24, 32, .55) !important;
+  background: rgba(23,32,51, .55) !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-modal {
   background: #ffffff !important;
-  border-color: #9ccdae !important;
-  box-shadow: 0 24px 60px rgba(2, 45, 29, .28) !important;
+  border-color: #bfdbfe !important;
+  box-shadow: 0 24px 60px rgba(20,36,61, .28) !important;
 }
-:root[data-arb-theme="clean-light"] .tb-desk .tb-modal-head { border-bottom-color: #c7d2cb !important; }
-:root[data-arb-theme="clean-light"] .tb-desk .tb-modal-head h2 { color: #101820 !important; }
-:root[data-arb-theme="clean-light"] .tb-desk :is(.tb-modal-sub, .tb-modal-block h3) { color: #46545f !important; }
-:root[data-arb-theme="clean-light"] .tb-desk :is(.tb-modal-summary, .tb-modal-description, .tb-modal-facts dd) { color: #17212b !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-modal-head { border-bottom-color: #e2e8f0 !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-modal-head h2 { color: #14243d !important; }
+:root[data-arb-theme="clean-light"] .tb-desk :is(.tb-modal-sub, .tb-modal-block h3) { color: #475569 !important; }
+:root[data-arb-theme="clean-light"] .tb-desk :is(.tb-modal-summary, .tb-modal-description, .tb-modal-facts dd) { color: #172033 !important; }
 :root[data-arb-theme="clean-light"] .tb-desk :is(.tb-modal-figures > div, .tb-modal-facts > div, .tb-modal-description) {
-  background: #f1f4f7 !important; border-color: #c7d2cb !important;
+  background: #f1f5f9 !important; border-color: #e2e8f0 !important;
 }
-:root[data-arb-theme="clean-light"] .tb-desk .tb-modal-figures strong { color: #101820 !important; }
-:root[data-arb-theme="clean-light"] .tb-desk .tb-modal-figures :is(small, em) { color: #46545f !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-modal-figures strong { color: #14243d !important; }
+:root[data-arb-theme="clean-light"] .tb-desk .tb-modal-figures :is(small, em) { color: #475569 !important; }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-modal-close {
-  background: #ffffff !important; border-color: #c7d2cb !important; color: #26333d !important;
+  background: #ffffff !important; border-color: #e2e8f0 !important; color: #334155 !important;
 }
 :root[data-arb-theme="clean-light"] .tb-desk .tb-flag {
-  filter: drop-shadow(0 1px 1px rgba(2, 45, 29, .35)) !important;
+  filter: drop-shadow(0 1px 1px rgba(20,36,61, .35)) !important;
 }
