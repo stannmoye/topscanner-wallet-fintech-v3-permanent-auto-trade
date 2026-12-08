@@ -36,9 +36,9 @@ describe("global command palette (Stage 2)", () => {
     expect(component).toContain('window.dispatchEvent(new PopStateEvent("popstate"));');
   });
 
-  it("searches the administrator destination registry and a curated customer list", () => {
-    expect(component).toContain('import { adminNavigationGroups } from "@/admin-navigation";');
-    expect(component).toContain("adminNavigationGroups.flatMap((group) =>");
+  it("searches the administrator destination registry (gated by per-menu permissions) and a curated customer list", () => {
+    expect(component).toContain('import { adminNavigationGroups, filterAdminNavigationGroups } from "@/admin-navigation";');
+    expect(component).toContain("filterAdminNavigationGroups(adminNavigationGroups, adminPermissionSummary).flatMap((group) =>");
     expect(component).toContain("const CUSTOMER_DESTINATIONS: CustomerDestination[] = [");
   });
 

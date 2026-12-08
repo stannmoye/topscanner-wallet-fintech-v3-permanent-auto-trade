@@ -466,3 +466,41 @@ export const adminPrimaryNavigationGroups = adminNavigationGroups.filter((group)
 );
 
 export const allAdminNavigationItems = adminNavigationGroups.flatMap((group) => group.items);
+
+/**
+ * The signed-in administrator's per-menu permission summary, exactly as returned
+ * by `auth.me` for an administrator account. `null` on the caller means the
+ * summary is not available yet (still loading, or the caller is not an
+ * administrator), and every gate below treats that as full access so a slow
+ * `auth.me` never flashes an empty console.
+ */
+export type AdminPermissionSummary = {
+  isMainAdmin: boolean;
+  fullAccess: boolean;
+  grantedGroups: readonly string[] | null;
+};
+
+/**
+ * Narrows a navigation group list to the menu units the administrator may open.
+ * The first-created (main) administrator and any account with `fullAccess` keep
+ * everything; a restricted account sees only the groups that are explicitly
+ * granted. Group ids in this registry are identical to the menu unit ids in
+ * `shared/admin-permissions.ts`, so the filter is an exact id match — the server
+ * enforces the same units per procedure path.
+ */
+export function filterAdminNavigationGroups(
+  groups: AdminNavigationGroup[],
+  permissions: AdminPermissionSummary | null | undefined,
+): AdminNavigationGroup[] {
+  if (!permissions || permissions.isMainAdmin || permissions.fullAccess) return groups;
+  if (!Array.isArray(permissions.grantedGroups)) return groups;
+  const granted = new Set<string>(permissions.grantedGroups);
+  return groups.filter((group) => granted.has(group.id));
+}
+
+/** Every section target reachable through the groups the administrator may open. */
+export function permittedAdminNavigationTargets(permissions: AdminPermissionSummary | null | undefined): Set<string> {
+  return new Set(
+    filterAdminNavigationGroups(adminNavigationGroups, permissions).flatMap((group) => group.items.map((item) => item.target)),
+  );
+}

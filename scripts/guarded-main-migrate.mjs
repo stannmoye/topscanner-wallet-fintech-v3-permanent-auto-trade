@@ -57,6 +57,7 @@ const IDEMPOTENT_RECONCILIATION_STEPS = new Set([
   "trading-package-policy-schema-reconciliation",
   "manual-payout-request-lifecycle-schema-reconciliation",
   "customer-controls-schema-reconciliation",
+  "admin-permissions-schema-reconciliation",
   "delivery-diagnostics-schema-reconciliation",
   "mining-customer-package-schema-reconciliation",
   "privacy-center-schema-reconciliation",
@@ -393,6 +394,27 @@ async function reconcileCustomerControlsSchema(connection, root) {
   return { repaired: true };
 }
 
+// The `admin_permissions` table backs the per-menu administrator permission
+// model. It is additive (`CREATE TABLE IF NOT EXISTS`), so it is safe to replay
+// on any host; do it here so a main-migration-only host repairs the table on
+// boot without depending on the portal-only migration runner.
+async function reconcileAdminPermissionsSchema(connection, root) {
+  const [rows] = await connection.query(
+    "SELECT table_name AS tableName FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='admin_permissions'",
+  );
+  if (rows.length) return { present: true, repaired: false };
+
+  const sql = await readFile(resolve(root, "drizzle", "0151_admin_permissions.sql"), "utf8");
+  await executeCompatibleMigrationSql(connection, sql);
+
+  const [verify] = await connection.query(
+    "SELECT table_name AS tableName FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='admin_permissions'",
+  );
+  if (!verify.length) throw new Error("admin_permissions schema verification failed after additive repair.");
+  console.log("[main-migrate] Reconciled admin_permissions schema using the idempotent 0151 additive repair.");
+  return { present: true, repaired: true };
+}
+
 async function main() {
   if (!databaseUrl) {
     console.error("[main-migrate] ERROR: DATABASE_URL is required.");
@@ -615,6 +637,11 @@ async function main() {
     const customerControlsSchema = await reconcileCustomerControlsSchema(connection, root);
     console.log("[main-migrate] customer_controls schema " +
       (customerControlsSchema.repaired ? "reconciled using the idempotent 0148/0150 portal repairs." : "verified."));
+    currentMigration = "admin-permissions-schema-reconciliation";
+    currentStatement = { index: null, label: "admin_permissions table verification and additive repair" };
+    const adminPermissionsSchema = await reconcileAdminPermissionsSchema(connection, root);
+    console.log("[main-migrate] admin_permissions table " +
+      (adminPermissionsSchema.repaired ? "reconciled using the idempotent 0151 additive repair." : "verified."));
     currentMigration = null;
     currentStatement = null;
 

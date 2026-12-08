@@ -62,6 +62,20 @@ export const customerControls = mysqlTable("customer_controls", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+// Per-administrator, per-menu permission grants. Every administrator account is
+// created with the full set of menu units (see shared/admin-permissions.ts). The
+// first administrator ever created (the main administrator) always keeps full
+// access and is the only account allowed to edit another administrator's grants.
+export const adminPermissions = mysqlTable("admin_permissions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  /** JSON array of granted menu unit ids; null means "not restricted" (full access). */
+  grantedGroups: json("grantedGroups").$type<string[]>(),
+  updatedBy: int("updatedBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
 // Maps the KYC profile table created by drizzle/0033_kyc_v2.sql for payout policy checks.
 export const kycProfiles = mysqlTable("kyc_profiles", {
   id: int("id").autoincrement().primaryKey(),

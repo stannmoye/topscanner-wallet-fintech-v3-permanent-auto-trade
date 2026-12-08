@@ -32,7 +32,8 @@ import {
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { pushPortalRoute } from "@/lib/portal-route";
-import { adminNavigationGroups } from "@/admin-navigation";
+import { adminNavigationGroups, filterAdminNavigationGroups } from "@/admin-navigation";
+import { useAdminPermissions } from "@/admin-permission-session";
 import "./command-palette.css";
 
 const ADMIN_PATH_PREFIX = "/ops-console-7f3a";
@@ -106,6 +107,9 @@ export function CommandPalette() {
 
   const adminMode = isAdminPortal();
   const recordsEnabled = open && adminMode;
+  // Per-menu permissions: a restricted administrator only sees the destinations
+  // the server will actually allow (a `null` summary means full access).
+  const adminPermissionSummary = useAdminPermissions();
 
   // Live administrator record sources — only fetched while the palette is open
   // on the administrator console.
@@ -147,7 +151,7 @@ export function CommandPalette() {
 
   const destinations = useMemo<PaletteCommand[]>(() => {
     if (adminMode) {
-      return adminNavigationGroups.flatMap((group) =>
+      return filterAdminNavigationGroups(adminNavigationGroups, adminPermissionSummary).flatMap((group) =>
         group.items.map((item) => ({
           id: `nav-${item.id}`,
           kind: "Navigation" as const,
@@ -170,7 +174,7 @@ export function CommandPalette() {
       haystack: `${item.label} ${item.detail} ${item.target}`.toLowerCase(),
       run: () => navigateToSection(item.target),
     }));
-  }, [adminMode]);
+  }, [adminMode, adminPermissionSummary]);
 
   const recordCommands = useMemo<PaletteCommand[]>(() => {
     if (!recordsEnabled) return [];

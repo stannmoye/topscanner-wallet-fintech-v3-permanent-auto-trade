@@ -22,11 +22,11 @@ describe("admin RBAC permissions matrix + audit timeline (Stage 12, item 14)", (
     expect(component).toContain("visibilityAwareRefetchInterval");
   });
 
-  it("documents the real gate and never invents a granular scope model", () => {
+  it("documents the real per-menu gate enforced in code", () => {
     // The matrix is built from the canonical navigation registry, not a made-up model.
     expect(component).toContain("adminNavigationGroups");
-    expect(component).toContain("does not yet define per-section scopes");
-    expect(component).toContain("fabricated scope");
+    expect(component).toContain("per-menu permission");
+    expect(component).toContain("main administrator");
     expect(component).toContain('role === "admin"');
   });
 

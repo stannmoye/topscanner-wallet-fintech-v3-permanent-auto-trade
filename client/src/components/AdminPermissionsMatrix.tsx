@@ -10,11 +10,14 @@ import "./admin-permissions-matrix.css";
  * Item 14 — admin RBAC permissions matrix + audit timeline.
  *
  * This screen documents the permission model that is ACTUALLY enforced in code,
- * and shows the stored administrator audit trail. It does not invent a granular
- * per-section scope model. The platform enforces a single binary account role
- * (`user` | `admin`) via the server `adminProcedure` gate (role === "admin"); the
- * matrix is built from the canonical admin navigation registry so the surface
- * list can never drift from what the portal offers.
+ * and shows the stored administrator audit trail. Each top-level admin menu is a
+ * permission unit: the server `adminProcedure` gate requires both the account
+ * role (`admin`) and the caller's stored per-menu permission for the invoked
+ * section. Every administrator is created with the full menu set and the
+ * first-created (main) administrator always keeps full access, so a denial only
+ * happens after the main administrator deliberately removes a menu. The matrix is
+ * built from the canonical admin navigation registry so the surface list can
+ * never drift from what the portal offers.
  *
  * Every value is derived from an EXISTING administrator tRPC query
  * (`adminOperations.adminAccounts`, `adminOperations.audit`) or from the shared
@@ -27,7 +30,7 @@ import "./admin-permissions-matrix.css";
 
 const LIVE_POLL_MS = 30_000;
 const ADMIN_ROLE_LABEL = "Administrator";
-const GATE_LABEL = "adminProcedure · role === \"admin\"";
+const GATE_LABEL = "adminProcedure · role + menu unit";
 
 type AuditRow = {
   id: number;
@@ -123,7 +126,7 @@ export function AdminAccountsPanel({ accounts, isError, isLoading }: { accounts:
         <Users size={16} aria-hidden="true" />
         <div>
           <h2>Administrator accounts</h2>
-          <p>Every account currently holding the single binary administrator role.</p>
+          <p>Every account that holds the administrator role and the menu units it may open.</p>
         </div>
       </div>
       {isError ? (
@@ -228,9 +231,10 @@ export function AdminPermissionsMatrix() {
           <h1>Permissions &amp; Audit</h1>
           <p>
             A read-only view of the permission model that is actually enforced, plus the stored administrator audit
-            trail. Every admin surface in the navigation registry requires the single binary administrator role; the
-            platform does not yet define per-section scopes, so none are invented here. Values come only from existing
-            administrator queries and the shared navigation registry.
+            trail. Every admin surface in the navigation registry requires the administrator role and the caller&apos;s
+            per-menu permission for that section; the first-created (main) administrator always keeps full access and
+            can grant or revoke each other administrator&apos;s menus from the Administrators page. Values come only
+            from existing administrator queries and the shared navigation registry.
           </p>
           <span className="apm-live">
             <i aria-hidden="true" /> Live · polling every 30s (paused while this tab is hidden)
@@ -265,10 +269,10 @@ export function AdminPermissionsMatrix() {
         <KeyRound size={16} aria-hidden="true" />
         <span>
           <strong>How access is enforced:</strong> the server gates every administrator operation with{" "}
-          <code>adminProcedure</code>, which requires <code>role === "admin"</code>. There is no finer-grained
-          permission set in the current schema (<code>user</code> | <code>admin</code>), so this grid reports the real
-          gate rather than a fabricated scope. Customer surfaces are gated separately by customer sessions and are
-          outside this admin matrix.
+          <code>adminProcedure</code>, which requires <code>role === "admin"</code> and the caller&apos;s stored
+          per-menu permission for the invoked section. Every administrator is created with the full menu set and the
+          main administrator always keeps full access, so this grid reports the real gate. Customer surfaces are gated
+          separately by customer sessions and are outside this admin matrix.
         </span>
       </div>
 

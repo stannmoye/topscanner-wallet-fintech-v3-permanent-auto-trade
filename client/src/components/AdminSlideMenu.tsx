@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Activity, Menu, Search, X, type LucideIcon } from "lucide-react";
-import { adminSecondaryNavigationGroups, allAdminNavigationItems } from "../admin-navigation";
+import { adminSecondaryNavigationGroups, allAdminNavigationItems, filterAdminNavigationGroups } from "../admin-navigation";
+import { useAdminPermissions } from "../admin-permission-session";
 
 type AdminSlideMenuProps = { section: string; focus?: string; onNavigate: (section: string, focus?: string) => void };
 
@@ -15,6 +16,9 @@ export function AdminSlideMenu({ section, focus, onNavigate }: AdminSlideMenuPro
   );
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLElement | null>(null);
+  // Per-menu permissions: the drawer lists only the menu units the server will
+  // actually allow for this administrator (a `null` summary means full access).
+  const adminPermissionSummary = useAdminPermissions();
   // Item 43: resolve the current section from the FULL navigation registry
   // (primary and secondary) so the label is never a generic fallback, and
   // identify the single owning item by id — overlapping targets can no longer
@@ -25,7 +29,7 @@ export function AdminSlideMenu({ section, focus, onNavigate }: AdminSlideMenuPro
   const activeItemId = activeItem?.id;
   const activeLabel = activeItem?.label || "Admin workspace";
   const normalizedQuery = query.trim().toLowerCase();
-  const visibleGroups = adminSecondaryNavigationGroups.map((group) => ({
+  const visibleGroups = filterAdminNavigationGroups(adminSecondaryNavigationGroups, adminPermissionSummary).map((group) => ({
     ...group,
     items: group.items.filter((item) =>
       !normalizedQuery || [group.label, group.detail, item.label, item.detail, item.target, ...(item.children || []).flatMap((child) => [child.label, child.detail])]

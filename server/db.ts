@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte
 import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
 import { createPool, type Pool } from "mysql2/promise";
 import { ENV } from "./_core/env";
-import { InsertUser, appSettings, authEmailTokens, customerBalances, customerEmailPreferences, customerNotifications, customerPackageSubscriptions, packages, customerSessions, customerTotpAuthenticators, customerWalletPreferences, customerPersonalDetails, currencyRegistry, fxRateSnapshots, customerControls, emailOutbox, kycProfiles, payoutRequests, notificationCampaigns, notificationCampaignDeliveries, customerOpportunityRules, opportunityDeliveryEvents, opportunityDeliveryIdempotency, opportunityOffers, opportunityPackagePolicies, opportunityPopupEvents, opportunityGenerationTemplates, opportunityGenerationAssignments, opportunityGenerationBatches, balanceLedger, tradingTierQualificationJobs, tradingPackageFeePolicyVersions, adminWalletAdjustmentIdempotency, stakePositions, tradePositions, tradePublicIds, tradeRewardReservations, tradeSettlementReferenceClaims, tradeLifecycleEvents, settlementEvidenceRecords, settlementEvidenceAuditEvents, users, v5AuditEvents, v5Wallets, missedOpportunities, opportunityPopupDaily, opportunityDeliveryHistory, tradeSettlementRecoveryCases, marketSnapshots, promotionalBanners, bonusCampaigns, bonusRedemptions } from "../drizzle/schema";
+import { InsertUser, appSettings, authEmailTokens, customerBalances, customerEmailPreferences, customerNotifications, customerPackageSubscriptions, packages, customerSessions, customerTotpAuthenticators, customerWalletPreferences, customerPersonalDetails, currencyRegistry, fxRateSnapshots, customerControls, adminPermissions, emailOutbox, kycProfiles, payoutRequests, notificationCampaigns, notificationCampaignDeliveries, customerOpportunityRules, opportunityDeliveryEvents, opportunityDeliveryIdempotency, opportunityOffers, opportunityPackagePolicies, opportunityPopupEvents, opportunityGenerationTemplates, opportunityGenerationAssignments, opportunityGenerationBatches, balanceLedger, tradingTierQualificationJobs, tradingPackageFeePolicyVersions, adminWalletAdjustmentIdempotency, stakePositions, tradePositions, tradePublicIds, tradeRewardReservations, tradeSettlementReferenceClaims, tradeLifecycleEvents, settlementEvidenceRecords, settlementEvidenceAuditEvents, users, v5AuditEvents, v5Wallets, missedOpportunities, opportunityPopupDaily, opportunityDeliveryHistory, tradeSettlementRecoveryCases, marketSnapshots, promotionalBanners, bonusCampaigns, bonusRedemptions } from "../drizzle/schema";
 import { consumeTotpRecoveryCode, decryptTotpSecret, encryptTotpSecret, generateTotpRecoveryCodes, generateTotpSecret, hashTotpRecoveryCode, totpProvisioningUri, verifyTotpCode } from "./modules/totp";
 import { calculateTradeSettlement } from "./modules/trade-settlement";
 import { calculateAutomaticTradeDebit, calculateAutomaticTradeCredit } from "./modules/automatic-trade-lifecycle-math";
@@ -22,6 +22,7 @@ import { WALLET_FUNDING_PRIORITY_SETTING_KEY, DEFAULT_WALLET_FUNDING_PRIORITY, c
 import { fetchCryptoRates, fetchFiatRates, fetchMostActiveStocks, fetchCurrencyUsdRate } from "./marketProviders";
 import { nativeMinorToUsd, nativeMinorToUsdMinorExact, proportionalMinorAmount, usdUnitsToNativeMinor } from "../shared/money";
 import { selectRotatingExchangeProvider } from "../shared/exchange-providers";
+import { FULL_ADMIN_PERMISSIONS, isFullAdminPermissionSelection, normalizeAdminPermissionSelection, type AdminPermissionGroupId } from "../shared/admin-permissions";
 import { normalizeCompanyRotationCountryNames, normalizeCustomerCompanyCountryRestrictions, intersectCompanyCountryFilters, buildCompanySpotlightPool, nextCompanySpotlight, parseCompanyCatalogueAdminState, createCompanySpotlightDisplayGuard, isCompanySpotlightDisplayAllowed, type CompanySpotlightState } from "./modules/company-spotlight-rotation";
 import { COMPANY_REFERENCE_CATALOGUE, getCompanyReferenceById, normalizeCompanyCatalogueActionReason, transitionCompanyCatalogueAdminState, type CompanyCatalogueStatusAction } from "./modules/company-catalogue-reference";
 import { isPopupExecutionEligible } from "./modules/popup-execution-policy";
@@ -3471,11 +3472,66 @@ export async function createAdminCustomer(input:{name:string;email:string;passwo
 // Administrator accounts. Every account with role "admin" receives the
 // crypto-deposit detection alert email, so this is the surface the owner uses to
 // manage who is notified. New administrators sign in with the same password
-// login as customers; the role alone grants the admin portal.
-export async function listAdminAccounts(){
+// login as customers; the role alone grants the admin portal. Every administrator
+// is created with the full set of menu permissions (see
+// shared/admin-permissions.ts); the first administrator ever created is the main
+// administrator and is the only account that can edit another account's grants.
+export async function getMainAdminUserId(): Promise<number | null> {
+  const db=await getDb();if(!db)return null;
+  const row=(await db.select({id:users.id}).from(users).where(eq(users.role,"admin")).orderBy(asc(users.id)).limit(1))[0];
+  return row?Number(row.id):null;
+}
+export type AdminAccountSummary = {
+  id:number;name:string;email:string;createdAt:Date;
+  isMainAdmin:boolean;grantedGroups:AdminPermissionGroupId[]|null;fullAccess:boolean;
+};
+export async function listAdminAccounts():Promise<AdminAccountSummary[]>{
   const db=await getDb();if(!db)throw new Error("Database is not available");
   const rows=await db.select({id:users.id,name:users.name,email:users.email,createdAt:users.createdAt}).from(users).where(eq(users.role,"admin")).orderBy(desc(users.createdAt)).limit(500);
-  return rows.map(row=>({id:Number(row.id),name:row.name||row.email||"Administrator",email:row.email||"",createdAt:row.createdAt}));
+  const mainAdminId=await getMainAdminUserId();
+  const records=await db.select().from(adminPermissions);
+  const byUser=new Map(records.map(record=>[Number(record.userId),record]));
+  return rows.map(row=>{
+    const id=Number(row.id);
+    const isMainAdmin=id===mainAdminId;
+    const record=byUser.get(id);
+    const grantedGroups=record?.grantedGroups==null?null:normalizeAdminPermissionSelection(record.grantedGroups);
+    return {
+      id,name:row.name||row.email||"Administrator",email:row.email||"",createdAt:row.createdAt,
+      isMainAdmin,grantedGroups,
+      fullAccess:isMainAdmin||grantedGroups===null||isFullAdminPermissionSelection(grantedGroups),
+    };
+  });
+}
+// Per-request permission snapshot for the administrator gate. A missing database
+// or missing table resolves to `null`, which the gate treats as full access so an
+// authenticated administrator is never locked out by an outage. Results are
+// cached briefly because the console polls continuously.
+type AdminPermissionSnapshot = { isMainAdmin:boolean; grantedGroups:AdminPermissionGroupId[]|null };
+const adminPermissionCache=new Map<number,{expiresAt:number;value:AdminPermissionSnapshot}>();
+const ADMIN_PERMISSION_CACHE_MS=10_000;
+export function invalidateAdminPermissionCache(userId:number){ adminPermissionCache.delete(userId); }
+export async function resolveAdminPermissionSnapshot(userId:number):Promise<AdminPermissionSnapshot|null>{
+  try{
+    const now=Date.now();
+    const cached=adminPermissionCache.get(userId);
+    if(cached&&cached.expiresAt>now)return cached.value;
+    const db=await getDb();if(!db)return null;
+    const mainAdminId=await getMainAdminUserId();
+    if(mainAdminId!==null&&userId===mainAdminId){
+      const value={isMainAdmin:true,grantedGroups:null};
+      adminPermissionCache.set(userId,{expiresAt:now+ADMIN_PERMISSION_CACHE_MS,value});
+      return value;
+    }
+    const record=(await db.select().from(adminPermissions).where(eq(adminPermissions.userId,userId)).limit(1))[0];
+    const value={isMainAdmin:false,grantedGroups:record?.grantedGroups==null?null:normalizeAdminPermissionSelection(record.grantedGroups)};
+    adminPermissionCache.set(userId,{expiresAt:now+ADMIN_PERMISSION_CACHE_MS,value});
+    return value;
+  }catch{
+    // Fail open: an unavailable permission store must never lock an
+    // already-authenticated administrator out of the console.
+    return null;
+  }
 }
 export async function createAdminAccount(input:{name:string;email:string;password:string}){
   const db=await getDb();if(!db)throw new Error("Database is not available");
@@ -3485,8 +3541,15 @@ export async function createAdminAccount(input:{name:string;email:string;passwor
   if(existing)throw new Error("That email is already registered to a portal account");
   const salt=crypto.randomBytes(16).toString("hex");
   const digest=crypto.scryptSync(input.password,salt,32).toString("hex");
-  const result=await db.insert(users).values({openId:`local:admin:${crypto.randomUUID()}`,name:input.name.trim(),email,loginMethod:"password",role:"admin",passwordHash:`scrypt$${salt}$${digest}`,packageName:"Administrator"});
-  const id=Number(result[0].insertId);
+  // The account and its full permission grant are written in one transaction, so
+  // a new administrator always has the entire application the moment it exists.
+  const id=await db.transaction(async tx=>{
+    const result=await tx.insert(users).values({openId:`local:admin:${crypto.randomUUID()}`,name:input.name.trim(),email,loginMethod:"password",role:"admin",passwordHash:`scrypt$${salt}$${digest}`,packageName:"Administrator"});
+    const userId=Number(result[0].insertId);
+    await tx.insert(adminPermissions).values({userId,grantedGroups:FULL_ADMIN_PERMISSIONS});
+    return userId;
+  });
+  invalidateAdminPermissionCache(id);
   return {id,email,name:input.name.trim()};
 }
 export async function removeAdminAccount(actorAdminId:number,userId:number){
@@ -3494,12 +3557,42 @@ export async function removeAdminAccount(actorAdminId:number,userId:number){
   if(actorAdminId===userId)throw new Error("You cannot remove your own administrator access.");
   const target=(await db.select({id:users.id,role:users.role}).from(users).where(eq(users.id,userId)).limit(1))[0];
   if(!target||target.role!=="admin")throw new Error("That administrator account was not found.");
+  const mainAdminId=await getMainAdminUserId();
+  if(mainAdminId!==null&&Number(target.id)===mainAdminId)throw new Error("The main administrator cannot be removed.");
   const admins=await db.select({id:users.id}).from(users).where(eq(users.role,"admin"));
   if(admins.length<=1)throw new Error("At least one administrator account must remain.");
   // Access is revoked by demoting to a normal account; the record is kept so no
   // audit, ledger or notification history that references it is deleted.
   await db.update(users).set({role:"user"}).where(and(eq(users.id,userId),eq(users.role,"admin")));
+  invalidateAdminPermissionCache(userId);
   return {success:true};
+}
+// Only the main administrator may change another administrator's menus; the main
+// administrator itself always keeps full access and cannot be restricted. The
+// change is written to the audit log.
+export async function updateAdminPermissions(actorAdminId:number,targetUserId:number,groups:unknown){
+  const db=await getDb();if(!db)throw new Error("Database is not available");
+  const mainAdminId=await getMainAdminUserId();
+  if(mainAdminId===null)throw new Error("No main administrator is provisioned yet.");
+  if(actorAdminId!==mainAdminId)throw new Error("Only the main administrator can change administrator permissions.");
+  if(targetUserId===mainAdminId)throw new Error("The main administrator always keeps full access.");
+  const target=(await db.select({id:users.id,role:users.role}).from(users).where(eq(users.id,targetUserId)).limit(1))[0];
+  if(!target||target.role!=="admin")throw new Error("That administrator account was not found.");
+  const nextGroups=normalizeAdminPermissionSelection(Array.isArray(groups)?groups:[]);
+  const existing=(await db.select().from(adminPermissions).where(eq(adminPermissions.userId,targetUserId)).limit(1))[0];
+  if(existing)await db.update(adminPermissions).set({grantedGroups:nextGroups,updatedBy:actorAdminId}).where(eq(adminPermissions.userId,targetUserId));
+  else await db.insert(adminPermissions).values({userId:targetUserId,grantedGroups:nextGroups,updatedBy:actorAdminId});
+  await db.insert(v5AuditEvents).values({
+    actorUserId:actorAdminId,
+    action:"admin_permissions_updated",
+    entityType:"admin_permissions",
+    entityId:String(targetUserId),
+    reason:"Administrator menu permissions updated from the portal",
+    reference:`admin-permissions:${targetUserId}`,
+    metadataJson:JSON.stringify({grantedGroups:nextGroups}),
+  });
+  invalidateAdminPermissionCache(targetUserId);
+  return {success:true,userId:targetUserId,grantedGroups:nextGroups};
 }
 export async function updateAdminCustomer(input:{id:number;name:string;email:string}){
   const db=await getDb();if(!db)throw new Error("Database is not available");

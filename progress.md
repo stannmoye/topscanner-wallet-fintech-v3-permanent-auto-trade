@@ -1,3 +1,17 @@
+## 2026-12-08 (main) — Feature: server-enforced per-menu administrator permissions
+
+- **Ask** — every administrator must have the entire application the moment it is created; every later administrator also gets full access by default, and only the first-created (main) administrator may edit another administrator's menus from the portal. Owner decisions: **first admin edits others** and **server-enforced per menu**.
+- **Model** — a permission unit is one top-level admin menu (one `adminNavigationGroups` entry). `shared/admin-permissions.ts` is the single source of truth for the 32 unit ids, the full set, normalization, and the procedure-path → unit map. `adminProcedure` resolves the invoked path (`opts.path`) to its unit and denies a call when the caller's stored set does not include it. The main administrator always keeps full access; a missing permission store resolves to full access (fail-open) so an outage never locks an admin out.
+- **Server** —
+  - `drizzle/0151_admin_permissions.sql` + `drizzle/schema.ts` — additive `admin_permissions` table.
+  - `scripts/guarded-main-migrate.mjs` — idempotent `reconcileAdminPermissionsSchema()` (registered in `IDEMPOTENT_RECONCILIATION_STEPS`) creates the table on boot for a main-migration-only host.
+  - `server/db.ts` — `getMainAdminUserId`, upgraded `listAdminAccounts` (`isMainAdmin`/`grantedGroups`/`fullAccess`), 10s cached `resolveAdminPermissionSnapshot`, transactional `createAdminAccount` that provisions `FULL_ADMIN_PERMISSIONS`, `removeAdminAccount` main-admin protection, and `updateAdminPermissions` (main-admin only) with a `v5AuditEvents` audit write.
+  - `server/_core/trpc.ts` — per-menu gate added after the role check.
+  - `server/routers.ts` — `auth.me` returns `adminPermissions`; new `adminOperations.updateAdminPermissions` mutation.
+- **Client** — `client/src/admin-permission-session.ts` (`useAdminPermissions()`), `filterAdminNavigationGroups` / `permittedAdminNavigationTargets` in the nav registry, and gating of all admin menu render sites (left rail, Overview quick menus, top-header menus, mobile drawer, ⌘K palette) plus a URL-restore redirect so a hand-edited `?section=` cannot open a denied page. `AdminAdministrators` gains a main-admin-only per-menu checkbox editor wired to `updateAdminPermissions`, showing the main administrator as locked full access. `AdminPermissionsMatrix` copy now describes the real per-menu gate.
+- **Contract tests** — `server/admin-permissions.contract.test.ts` (every admin path maps to exactly one canonical unit); updated `command-palette` + `admin-permissions-matrix` contract tests.
+- **Verification** — `pnpm check` (tsc --noEmit) **clean**; affected suites (nav registry, drawer, palette, permissions matrix, admin permission/authorization) **50 passed**.
+
 ## 2026-12-08 (main) — Fix: admin "Create customer" returns HTTP 500 (customer_controls column drift)
 
 - **Ask** — the admin portal "create new customer" action was not working; log in, reproduce, and fix it properly.
