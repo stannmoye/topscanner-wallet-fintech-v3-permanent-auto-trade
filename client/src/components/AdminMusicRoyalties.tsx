@@ -139,6 +139,7 @@ export function AdminMusicRoyalties() {
   const [messageKind, setMessageKind] = useState<"success" | "error">("success");
   const [distributionForms, setDistributionForms] = useState<Record<string, { amountUsd: string; note: string }>>({});
   const [settleForms, setSettleForms] = useState<Record<string, { outcome: string; multiplePercent: string; reason: string }>>({});
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const [dossier, setDossier] = useState<DossierForm>(emptyDossier);
   const [editingDossierId, setEditingDossierId] = useState<string | null>(null);
@@ -160,6 +161,15 @@ export function AdminMusicRoyalties() {
   const createDossier = trpc.adminOperations.createMusicDossier.useMutation({ onSuccess: (row: any) => { resetDossierForm(); invalidate(); report("success", `Published opportunity ${row.dossierId} “${row.title}”.`); }, onError });
   const updateDossier = trpc.adminOperations.updateMusicDossier.useMutation({ onSuccess: (row: any) => { resetDossierForm(); invalidate(); report("success", `Updated opportunity ${row.dossierId}.`); }, onError });
   const toggleDossier = trpc.adminOperations.setMusicDossierEnabled.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `${row.title} is now ${row.enabled ? "enabled on" : "disabled from"} the customer desk.`); }, onError });
+  const bulkToggle = trpc.adminOperations.catalogueBulkSetEnabled.useMutation({
+    onSuccess: (result) => {
+      setSelected(new Set());
+      invalidate();
+      if (result.failedCount === 0) report("success", `${result.updatedCount} dossier${result.updatedCount === 1 ? "" : "s"} ${result.enabled ? "enabled" : "disabled"}.`);
+      else report("error", `${result.updatedCount} updated, ${result.failedCount} failed: ${result.failed[0]?.message ?? ""}`);
+    },
+    onError,
+  });
   const setStatus = trpc.adminOperations.setMusicDossierStatus.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `${row.title} status set to ${statusLabel(row.status)}.`); }, onError });
   const reachMilestone = trpc.adminOperations.reachMusicMilestone.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `${row.title} advanced to ${stageLabel(row.stage)}.`); }, onError });
   const deleteDossier = trpc.adminOperations.deleteMusicDossier.useMutation({ onSuccess: (result: any) => { invalidate(); report("success", `Deleted ${result.dossierId}.`); }, onError });
@@ -413,6 +423,11 @@ export function AdminMusicRoyalties() {
     settleInstrument.mutate({ instrumentId: row.instrumentId, outcome: form.outcome as any, funderMultipleBps, reason: form.reason.trim() || "Administrator settlement" });
   };
 
+  const allSelected = dossierRows.length > 0 && dossierRows.every((row) => selected.has(String(row.dossierId)));
+  const toggleSelect = (id: string) => setSelected((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  const toggleSelectAll = () => setSelected((current) => (dossierRows.length > 0 && dossierRows.every((row) => current.has(String(row.dossierId))) ? new Set() : new Set(dossierRows.map((row) => String(row.dossierId)))));
+  const runBulkToggle = (enabled: boolean) => { if (!selected.size || bulkToggle.isPending) return; bulkToggle.mutate({ desk: "musicDossier", ids: Array.from(selected), enabled }); };
+
   return <div className="arb-page portal-page mr-page">
     <header className="mr-hero" aria-label="Music Royalties console">
       <div className="mr-hero-glow" aria-hidden="true" />
@@ -561,10 +576,20 @@ export function AdminMusicRoyalties() {
 
       <div className="mr-admin-list">
         <div className="mr-section-head"><span className="mr-eyebrow">Published opportunities ({dossierRows.length}) · {fundableCount} open for investment</span></div>
+        {dossierRows.length > 0 && <div className="af-bulkbar">
+          <label className="af-bulk-select"><input type="checkbox" checked={allSelected} onChange={toggleSelectAll} /> Select all</label>
+          <div className="af-bulk-actions">
+            <span>{selected.size} selected</span>
+            <button className="secondary-button" type="button" disabled={!selected.size || bulkToggle.isPending} onClick={() => runBulkToggle(true)}>Enable selected</button>
+            <button className="secondary-button" type="button" disabled={!selected.size || bulkToggle.isPending} onClick={() => runBulkToggle(false)}>Disable selected</button>
+            {selected.size > 0 && <button className="secondary-button" type="button" onClick={() => setSelected(new Set())}>Clear</button>}
+          </div>
+        </div>}
         {!dossierRows.length && <div className="mr-empty"><Mic2 size={16}/> No music opportunities yet. Publish one above to open it for investment on the customer desk.</div>}
         {dossierRows.map((row) => {
           const fundable = row.status === "FUNDING" && row.scenarios.length > 0 && row.fundingAskMinor > 0 && !row.outcome;
           return <div className="mr-admin-row" key={row.dossierId}>
+            <label className="af-bulk-check" aria-label={`Select ${row.title}`}><input type="checkbox" checked={selected.has(String(row.dossierId))} onChange={() => toggleSelect(String(row.dossierId))} /></label>
             <div className="mr-admin-row-head">
               <div>
                 <strong>{row.flag} {row.title}</strong>

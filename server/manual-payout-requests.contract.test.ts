@@ -104,10 +104,13 @@ describe("manual payout request lifecycle contract", () => {
     expect(resolveService).not.toContain("sendExternalTransfer");
     const deleteStart = db.indexOf("export async function deleteAdminCustomer");
     const deleteService = db.slice(deleteStart);
-    expect(deleteService).toContain("Direct customer deletion is disabled.");
-    expect(deleteService).toContain("explicit administrator decision workflow");
+    expect(deleteService).toContain("purgeCustomerAccount");
+    expect(deleteService).toContain("success: true");
+    expect(db).toContain("admin_customer_deleted");
+    expect(db).toContain("export async function deleteAdminCustomers");
     expect(router).toContain('code: "PRECONDITION_FAILED"');
-    expect(router).toContain("deleteAdminCustomer(input.userId)");
+    expect(router).toContain("deleteAdminCustomer(ctx.user.id, input.userId)");
+    expect(router).toContain("deleteAdminCustomers(ctx.user.id, input.userIds)");
   });
 
   it("exposes only customer-owned requests and admin-only resolution in the router", () => {

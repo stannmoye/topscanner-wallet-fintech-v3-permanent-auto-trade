@@ -161,6 +161,8 @@ export function AdminIPRoyalties() {
 
   const [portfolio, setPortfolio] = useState<PortfolioForm>(emptyPortfolio);
   const [editingPortfolioId, setEditingPortfolioId] = useState<string | null>(null);
+  const [selectedDossier, setSelectedDossier] = useState<Set<string>>(new Set());
+  const [selectedPortfolio, setSelectedPortfolio] = useState<Set<string>>(new Set());
 
   const report = (kind: "success" | "error", text: string) => { setMessageKind(kind); setMessage(text); };
   const onError = (error: { message: string }) => report("error", error.message);
@@ -175,12 +177,30 @@ export function AdminIPRoyalties() {
   const createDossier = trpc.adminOperations.createIpRoyaltyDossier.useMutation({ onSuccess: (row: any) => { resetDossierForm(); invalidate(); report("success", `Published dossier ${row.dossierId} “${row.rightName}”.`); }, onError });
   const updateDossier = trpc.adminOperations.updateIpRoyaltyDossier.useMutation({ onSuccess: (row: any) => { resetDossierForm(); invalidate(); report("success", `Updated dossier ${row.dossierId}.`); }, onError });
   const toggleDossier = trpc.adminOperations.setIpRoyaltyDossierEnabled.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `${row.rightName} is now ${row.enabled ? "enabled on" : "disabled from"} the customer desk.`); }, onError });
+  const bulkDossierToggle = trpc.adminOperations.catalogueBulkSetEnabled.useMutation({
+    onSuccess: (result) => {
+      setSelectedDossier(new Set());
+      invalidate();
+      if (result.failedCount === 0) report("success", `${result.updatedCount} dossier${result.updatedCount === 1 ? "" : "s"} ${result.enabled ? "enabled" : "disabled"}.`);
+      else report("error", `${result.updatedCount} updated, ${result.failedCount} failed: ${result.failed[0]?.message ?? ""}`);
+    },
+    onError,
+  });
   const setStatus = trpc.adminOperations.setIpRoyaltyDossierStatus.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `${row.rightName} status set to ${row.status}.`); }, onError });
   const deleteDossier = trpc.adminOperations.deleteIpRoyaltyDossier.useMutation({ onSuccess: (result: any) => { invalidate(); report("success", `Deleted ${result.dossierId}.`); }, onError });
 
   const createPortfolio = trpc.adminOperations.createIpRoyaltyPortfolio.useMutation({ onSuccess: (row: any) => { resetPortfolioForm(); invalidate(); report("success", `Published portfolio ${row.portfolioId} “${row.name}”.`); }, onError });
   const updatePortfolio = trpc.adminOperations.updateIpRoyaltyPortfolio.useMutation({ onSuccess: (row: any) => { resetPortfolioForm(); invalidate(); report("success", `Updated portfolio ${row.portfolioId}.`); }, onError });
   const togglePortfolio = trpc.adminOperations.setIpRoyaltyPortfolioEnabled.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `${row.name} is now ${row.enabled ? "enabled on" : "disabled from"} the customer desk.`); }, onError });
+  const bulkPortfolioToggle = trpc.adminOperations.catalogueBulkSetEnabled.useMutation({
+    onSuccess: (result) => {
+      setSelectedPortfolio(new Set());
+      invalidate();
+      if (result.failedCount === 0) report("success", `${result.updatedCount} portfolio${result.updatedCount === 1 ? "" : "s"} ${result.enabled ? "enabled" : "disabled"}.`);
+      else report("error", `${result.updatedCount} updated, ${result.failedCount} failed: ${result.failed[0]?.message ?? ""}`);
+    },
+    onError,
+  });
   const deletePortfolio = trpc.adminOperations.deleteIpRoyaltyPortfolio.useMutation({ onSuccess: (result: any) => { invalidate(); report("success", `Deleted ${result.portfolioId}.`); }, onError });
 
   const recordDistribution = trpc.adminOperations.recordIpRoyaltyDistribution.useMutation({
@@ -420,6 +440,38 @@ export function AdminIPRoyalties() {
 
   const dossierRows: any[] = dossiersQuery.data || [];
   const portfolioRows: any[] = portfoliosQuery.data || [];
+
+  const allDossierSelected = dossierRows.length > 0 && dossierRows.every((row) => selectedDossier.has(String(row.dossierId)));
+  const toggleSelectDossier = (id: string) => setSelectedDossier((current) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const toggleSelectAllDossiers = () => setSelectedDossier((current) => (
+    dossierRows.length > 0 && dossierRows.every((row) => current.has(String(row.dossierId)))
+      ? new Set()
+      : new Set(dossierRows.map((row) => String(row.dossierId)))
+  ));
+  const runBulkDossierToggle = (enabled: boolean) => {
+    if (!selectedDossier.size || bulkDossierToggle.isPending) return;
+    bulkDossierToggle.mutate({ desk: "ipRoyaltyDossier", ids: Array.from(selectedDossier), enabled });
+  };
+
+  const allPortfolioSelected = portfolioRows.length > 0 && portfolioRows.every((row) => selectedPortfolio.has(String(row.portfolioId)));
+  const toggleSelectPortfolio = (id: string) => setSelectedPortfolio((current) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const toggleSelectAllPortfolios = () => setSelectedPortfolio((current) => (
+    portfolioRows.length > 0 && portfolioRows.every((row) => current.has(String(row.portfolioId)))
+      ? new Set()
+      : new Set(portfolioRows.map((row) => String(row.portfolioId)))
+  ));
+  const runBulkPortfolioToggle = (enabled: boolean) => {
+    if (!selectedPortfolio.size || bulkPortfolioToggle.isPending) return;
+    bulkPortfolioToggle.mutate({ desk: "ipRoyaltyPortfolio", ids: Array.from(selectedPortfolio), enabled });
+  };
   const openInstrumentRows: any[] = openInstrumentsQuery.data || [];
   const fundableCount = useMemo(() => dossierRows.filter((row) => row.status === "FUNDING" && row.scenarios.length > 0 && row.fundingAskMinor > 0 && !row.outcome).length, [dossierRows]);
   const openCommittedMinor = useMemo(() => openInstrumentRows.reduce((sum, row) => sum + Number(row.committedMinor || 0), 0), [openInstrumentRows]);
@@ -647,9 +699,19 @@ export function AdminIPRoyalties() {
       <div className="ipr-admin-list">
         <div className="ipr-section-head"><span className="eyebrow">Published dossiers ({dossierRows.length}) · {fundableCount} fundable</span></div>
         {!dossierRows.length && <div className="ipr-empty"><ScrollText size={16}/> No administrator dossiers yet. Publish one above to make a reviewed right fundable.</div>}
+        {dossierRows.length > 0 && <div className="af-bulkbar">
+          <label className="af-bulk-select"><input type="checkbox" checked={allDossierSelected} onChange={toggleSelectAllDossiers}/> Select all</label>
+          <div className="af-bulk-actions">
+            <span>{selectedDossier.size} selected</span>
+            <button className="ipr-btn ipr-btn-sm" type="button" disabled={!selectedDossier.size || bulkDossierToggle.isPending} onClick={() => runBulkDossierToggle(true)}>Enable selected</button>
+            <button className="ipr-btn ipr-btn-sm" type="button" disabled={!selectedDossier.size || bulkDossierToggle.isPending} onClick={() => runBulkDossierToggle(false)}>Disable selected</button>
+            <button className="ipr-btn ipr-btn-sm" type="button" disabled={!selectedDossier.size} onClick={() => setSelectedDossier(new Set())}>Clear</button>
+          </div>
+        </div>}
         {dossierRows.map((row) => {
           const fundable = row.status === "FUNDING" && row.scenarios.length > 0 && row.fundingAskMinor > 0 && !row.outcome;
           return <div className="ipr-admin-row" key={row.dossierId}>
+            <label className="af-bulk-check" aria-label={`Select ${row.rightName}`}><input type="checkbox" checked={selectedDossier.has(String(row.dossierId))} onChange={() => toggleSelectDossier(String(row.dossierId))} /></label>
             <div className="ipr-admin-row-head">
               <div>
                 <strong>{row.flag} {row.rightName}</strong>
@@ -740,9 +802,19 @@ export function AdminIPRoyalties() {
       <div className="ipr-admin-list">
         <div className="ipr-section-head"><span className="eyebrow">Published portfolios ({portfolioRows.length})</span></div>
         {!portfolioRows.length && <div className="ipr-empty"><Layers3 size={16}/> No portfolios yet. Publish one above to pool rights for customers.</div>}
+        {portfolioRows.length > 0 && <div className="af-bulkbar">
+          <label className="af-bulk-select"><input type="checkbox" checked={allPortfolioSelected} onChange={toggleSelectAllPortfolios}/> Select all</label>
+          <div className="af-bulk-actions">
+            <span>{selectedPortfolio.size} selected</span>
+            <button className="ipr-btn ipr-btn-sm" type="button" disabled={!selectedPortfolio.size || bulkPortfolioToggle.isPending} onClick={() => runBulkPortfolioToggle(true)}>Enable selected</button>
+            <button className="ipr-btn ipr-btn-sm" type="button" disabled={!selectedPortfolio.size || bulkPortfolioToggle.isPending} onClick={() => runBulkPortfolioToggle(false)}>Disable selected</button>
+            <button className="ipr-btn ipr-btn-sm" type="button" disabled={!selectedPortfolio.size} onClick={() => setSelectedPortfolio(new Set())}>Clear</button>
+          </div>
+        </div>}
         {portfolioRows.map((row) => {
           const fundedBps = row.targetMinor > 0 ? Math.min(10_000, Math.round((row.committedMinor * 10_000) / row.targetMinor)) : 0;
           return <div className="ipr-admin-row" key={row.portfolioId}>
+            <label className="af-bulk-check" aria-label={`Select ${row.name}`}><input type="checkbox" checked={selectedPortfolio.has(String(row.portfolioId))} onChange={() => toggleSelectPortfolio(String(row.portfolioId))} /></label>
             <div className="ipr-admin-row-head">
               <div><strong>{row.name}</strong><div className="ipr-card-meta"><span>{row.jurisdiction}</span><span>{rightTypeLabel(row.rightType)}</span></div></div>
               <div className="ipr-badges"><span className={`ipr-badge ipr-badge--risk-${String(row.riskGrade).toLowerCase()}`}>{riskGradeLabel(row.riskGrade)}</span><span className="ipr-badge">{row.enabled ? "Enabled" : "Disabled"}</span></div>

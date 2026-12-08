@@ -391,20 +391,33 @@ integrationDescribe("manual payout lifecycle against disposable MySQL/MariaDB", 
     else expect(current.availableMinor).toBe(10000);
   });
 
-  it("blocks direct customer deletion even after payouts are resolved, preserving the account and financial audit trail", async () => {
+  it("permanently deletes a customer and every record stored against them", async () => {
     const userId = await createAccount();
-    const request = await createCustomerPayoutRequest(userId, requestInput(1000, unique("payout-delete-guard")));
-    await expect(deleteAdminCustomer(userId)).rejects.toThrow("Direct customer deletion is disabled.");
-    expect(await balance(userId)).toEqual({ availableMinor: 9000, lockedMinor: 1000, promotionalMinor: 2000 });
+    const request = await createCustomerPayoutRequest(userId, requestInput(1000, unique("payout-delete-purge")));
+    const result = await deleteAdminCustomer(adminId, userId);
+    expect(result.success).toBe(true);
+    expect(result.userId).toBe(userId);
 
-    await cancelCustomerPayoutRequest(userId, Number(request.id));
-    await expect(deleteAdminCustomer(userId)).rejects.toThrow("Direct customer deletion is disabled.");
-    expect(await balance(userId)).toEqual({ availableMinor: 10000, lockedMinor: 0, promotionalMinor: 2000 });
     const [userRows] = await pool!.execute<any[]>("SELECT id FROM users WHERE id=? LIMIT 1", [userId]);
-    const [payoutRows] = await pool!.execute<any[]>("SELECT id,status FROM payout_requests WHERE userId=? LIMIT 1", [userId]);
-    expect(userRows).toHaveLength(1);
-    expect(payoutRows).toHaveLength(1);
-    expect(payoutRows[0].status).toBe("cancelled");
+    const [payoutRows] = await pool!.execute<any[]>("SELECT id FROM payout_requests WHERE userId=? LIMIT 1", [userId]);
+    const [balanceRows] = await pool!.execute<any[]>("SELECT id FROM customer_balances WHERE userId=? LIMIT 1", [userId]);
+    const [controlRows] = await pool!.execute<any[]>("SELECT id FROM customer_controls WHERE userId=? LIMIT 1", [userId]);
+    expect(userRows).toHaveLength(0);
+    expect(payoutRows).toHaveLength(0);
+    expect(balanceRows).toHaveLength(0);
+    expect(controlRows).toHaveLength(0);
+
+    // The audit trail keeps the deletion event but is no longer owned by the removed customer.
+    const [auditRows] = await pool!.execute<any[]>(
+      "SELECT action FROM v5_audit_events WHERE entityType='customer_account' AND entityId=? ORDER BY id DESC LIMIT 1",
+      [String(userId)],
+    );
+    expect(auditRows[0]?.action).toBe("admin_customer_deleted");
+    void request;
+  });
+
+  it("refuses to delete the administrator account through the customer-deletion path", async () => {
+    await expect(deleteAdminCustomer(adminId, adminId)).rejects.toThrow(/cannot delete the administrator account/i);
   });
 
   it("allows every customer to request a payout regardless of global policy, account status, KYC, or 2FA", async () => {

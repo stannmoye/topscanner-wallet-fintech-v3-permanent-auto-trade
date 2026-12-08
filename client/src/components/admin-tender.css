@@ -137,6 +137,19 @@
   padding: 7px 11px;
   font-size: 0.76rem;
 }
+.tb-admin-bulkbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--arb-color-accent) 30%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--arb-color-accent) 8%, transparent);
+  font-size: 0.8rem;
+}
 
 /* --------------------------- Corrections ---------------------------- */
 .tb-admin-row-edit {

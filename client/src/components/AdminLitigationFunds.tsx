@@ -136,6 +136,9 @@ export function AdminLitigationFunds() {
   const [editingBundleId, setEditingBundleId] = useState<string | null>(null);
   const [allocationsText, setAllocationsText] = useState("");
 
+  const [selectedDossier, setSelectedDossier] = useState<Set<string>>(new Set());
+  const [selectedBundle, setSelectedBundle] = useState<Set<string>>(new Set());
+
   const report = (kind: "success" | "error", text: string) => { setMessageKind(kind); setMessage(text); };
   const onError = (error: { message: string }) => report("error", error.message);
   const invalidate = () => {
@@ -148,6 +151,15 @@ export function AdminLitigationFunds() {
   const createDossier = trpc.adminOperations.createLitigationDossier.useMutation({ onSuccess: (row: any) => { resetDossierForm(); invalidate(); report("success", `Published dossier ${row.dossierId} “${row.caseName}”.`); }, onError });
   const updateDossier = trpc.adminOperations.updateLitigationDossier.useMutation({ onSuccess: (row: any) => { resetDossierForm(); invalidate(); report("success", `Updated dossier ${row.dossierId}.`); }, onError });
   const toggleDossier = trpc.adminOperations.setLitigationDossierEnabled.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `${row.caseName} is now ${row.enabled ? "enabled on" : "disabled from"} the customer desk.`); }, onError });
+  const bulkDossierToggle = trpc.adminOperations.catalogueBulkSetEnabled.useMutation({
+    onSuccess: (result) => {
+      setSelectedDossier(new Set());
+      invalidate();
+      if (result.failedCount === 0) report("success", `${result.updatedCount} dossier${result.updatedCount === 1 ? "" : "s"} ${result.enabled ? "enabled" : "disabled"}.`);
+      else report("error", `${result.updatedCount} updated, ${result.failedCount} failed: ${result.failed[0]?.message ?? ""}`);
+    },
+    onError,
+  });
   const setStatus = trpc.adminOperations.setLitigationDossierStatus.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `${row.caseName} status set to ${row.status}.`); }, onError });
   const reachMilestone = trpc.adminOperations.reachLitigationMilestone.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `Milestone recorded on ${row.caseName}.`); }, onError });
   const recordOutcome = trpc.adminOperations.recordLitigationOutcome.useMutation({ onSuccess: (result: any) => { invalidate(); report("success", `Outcome ${result.outcome} recorded: ${result.positions} position(s), ${money(result.paidMinor)} paid, ${money(result.writtenOffMinor)} written off.`); }, onError });
@@ -164,6 +176,15 @@ export function AdminLitigationFunds() {
   const createBundle = trpc.adminOperations.createLitigationBundle.useMutation({ onSuccess: (row: any) => { resetBundleForm(); invalidate(); report("success", `Published bundle ${row.bundleId} “${row.name}”.`); }, onError });
   const updateBundle = trpc.adminOperations.updateLitigationBundle.useMutation({ onSuccess: (row: any) => { resetBundleForm(); invalidate(); report("success", `Updated bundle ${row.bundleId}.`); }, onError });
   const toggleBundle = trpc.adminOperations.setLitigationBundleEnabled.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `${row.name} is now ${row.enabled ? "enabled on" : "disabled from"} the customer desk.`); }, onError });
+  const bulkBundleToggle = trpc.adminOperations.catalogueBulkSetEnabled.useMutation({
+    onSuccess: (result) => {
+      setSelectedBundle(new Set());
+      invalidate();
+      if (result.failedCount === 0) report("success", `${result.updatedCount} bundle${result.updatedCount === 1 ? "" : "s"} ${result.enabled ? "enabled" : "disabled"}.`);
+      else report("error", `${result.updatedCount} updated, ${result.failedCount} failed: ${result.failed[0]?.message ?? ""}`);
+    },
+    onError,
+  });
   const deleteBundle = trpc.adminOperations.deleteLitigationBundle.useMutation({ onSuccess: (result: any) => { invalidate(); report("success", `Deleted ${result.bundleId}.`); }, onError });
 
   const pending = createDossier.isPending || updateDossier.isPending || createBundle.isPending || updateBundle.isPending;
@@ -367,6 +388,16 @@ export function AdminLitigationFunds() {
   const dossierRows: any[] = dossiersQuery.data || [];
   const bundleRows: any[] = bundlesQuery.data || [];
   const openCaseRows: any[] = openCasesQuery.data || [];
+
+  const allDossierSelected = dossierRows.length > 0 && dossierRows.every((row) => selectedDossier.has(String(row.dossierId)));
+  const toggleSelectDossier = (id: string) => setSelectedDossier((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  const toggleSelectAllDossiers = () => setSelectedDossier((current) => (dossierRows.length > 0 && dossierRows.every((row) => current.has(String(row.dossierId))) ? new Set() : new Set(dossierRows.map((row) => String(row.dossierId)))));
+  const runBulkDossierToggle = (enabled: boolean) => { if (!selectedDossier.size || bulkDossierToggle.isPending) return; bulkDossierToggle.mutate({ desk: "litigationDossier", ids: Array.from(selectedDossier), enabled }); };
+
+  const allBundleSelected = bundleRows.length > 0 && bundleRows.every((row) => selectedBundle.has(String(row.bundleId)));
+  const toggleSelectBundle = (id: string) => setSelectedBundle((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  const toggleSelectAllBundles = () => setSelectedBundle((current) => (bundleRows.length > 0 && bundleRows.every((row) => current.has(String(row.bundleId))) ? new Set() : new Set(bundleRows.map((row) => String(row.bundleId)))));
+  const runBulkBundleToggle = (enabled: boolean) => { if (!selectedBundle.size || bulkBundleToggle.isPending) return; bulkBundleToggle.mutate({ desk: "litigationBundle", ids: Array.from(selectedBundle), enabled }); };
   const fundableCount = useMemo(() => dossierRows.filter((row) => row.status === "FUNDING" && row.scenarios.length > 0 && row.fundingAskMinor > 0).length, [dossierRows]);
   const settleTotalMinor = useMemo(() => openCaseRows.reduce((sum, row) => sum + Number(row.committedMinor || 0), 0), [openCaseRows]);
 
@@ -598,11 +629,21 @@ export function AdminLitigationFunds() {
       <div className="lf-admin-list">
         <div className="lf-section-head"><span className="eyebrow">Published dossiers ({dossierRows.length}) · {fundableCount} fundable</span></div>
         {!dossierRows.length && <div className="lf-empty"><Gavel size={16}/> No administrator dossiers yet. Publish one above to make a cited case fundable.</div>}
+        {dossierRows.length > 0 && <div className="af-bulkbar">
+          <label className="af-bulk-select"><input type="checkbox" checked={allDossierSelected} onChange={toggleSelectAllDossiers} /> Select all</label>
+          <div className="af-bulk-actions">
+            <span>{selectedDossier.size} selected</span>
+            <button className="secondary-button" type="button" disabled={!selectedDossier.size || bulkDossierToggle.isPending} onClick={() => runBulkDossierToggle(true)}>Enable selected</button>
+            <button className="secondary-button" type="button" disabled={!selectedDossier.size || bulkDossierToggle.isPending} onClick={() => runBulkDossierToggle(false)}>Disable selected</button>
+            {selectedDossier.size > 0 && <button className="secondary-button" type="button" onClick={() => setSelectedDossier(new Set())}>Clear</button>}
+          </div>
+        </div>}
         {dossierRows.map((row) => {
           const reached = (row.milestones || []).filter((milestone: any) => milestone.status === "REACHED").length;
           const pendingMilestones = (row.milestones || []).filter((milestone: any) => milestone.status !== "REACHED");
           const fundable = row.status === "FUNDING" && row.scenarios.length > 0 && row.fundingAskMinor > 0;
           return <div className="lf-admin-row" key={row.dossierId}>
+            <label className="af-bulk-check" aria-label={`Select ${row.caseName}`}><input type="checkbox" checked={selectedDossier.has(String(row.dossierId))} onChange={() => toggleSelectDossier(String(row.dossierId))} /></label>
             <div className="lf-admin-row-head">
               <div>
                 <strong>{row.flag} {row.caseName}</strong>
@@ -696,9 +737,19 @@ export function AdminLitigationFunds() {
       <div className="lf-admin-list">
         <div className="lf-section-head"><span className="eyebrow">Published bundles ({bundleRows.length})</span></div>
         {!bundleRows.length && <div className="lf-empty"><Layers size={16}/> No bundles yet. Publish one above to pool claims for customers.</div>}
+        {bundleRows.length > 0 && <div className="af-bulkbar">
+          <label className="af-bulk-select"><input type="checkbox" checked={allBundleSelected} onChange={toggleSelectAllBundles} /> Select all</label>
+          <div className="af-bulk-actions">
+            <span>{selectedBundle.size} selected</span>
+            <button className="secondary-button" type="button" disabled={!selectedBundle.size || bulkBundleToggle.isPending} onClick={() => runBulkBundleToggle(true)}>Enable selected</button>
+            <button className="secondary-button" type="button" disabled={!selectedBundle.size || bulkBundleToggle.isPending} onClick={() => runBulkBundleToggle(false)}>Disable selected</button>
+            {selectedBundle.size > 0 && <button className="secondary-button" type="button" onClick={() => setSelectedBundle(new Set())}>Clear</button>}
+          </div>
+        </div>}
         {bundleRows.map((row) => {
           const fundedBps = row.targetMinor > 0 ? Math.min(10_000, Math.round((row.committedMinor * 10_000) / row.targetMinor)) : 0;
           return <div className="lf-admin-row" key={row.bundleId}>
+            <label className="af-bulk-check" aria-label={`Select ${row.name}`}><input type="checkbox" checked={selectedBundle.has(String(row.bundleId))} onChange={() => toggleSelectBundle(String(row.bundleId))} /></label>
             <div className="lf-admin-row-head">
               <div><strong>{row.name}</strong><div className="lf-card-meta"><span>{row.jurisdiction} · {row.claimType}</span></div></div>
               <div className="lf-badges"><span className={`lf-badge lf-badge--risk-${String(row.riskGrade).toLowerCase()}`}>{String(row.riskGrade).replace("_", " ")}</span><span className="lf-badge">{row.enabled ? "Enabled" : "Disabled"}</span></div>

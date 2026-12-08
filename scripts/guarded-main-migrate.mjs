@@ -58,6 +58,8 @@ const IDEMPOTENT_RECONCILIATION_STEPS = new Set([
   "manual-payout-request-lifecycle-schema-reconciliation",
   "customer-controls-schema-reconciliation",
   "admin-permissions-schema-reconciliation",
+  "kyc-schema-reconciliation",
+  "support-ticket-schema-reconciliation",
   "delivery-diagnostics-schema-reconciliation",
   "mining-customer-package-schema-reconciliation",
   "privacy-center-schema-reconciliation",
@@ -415,6 +417,94 @@ async function reconcileAdminPermissionsSchema(connection, root) {
   return { present: true, repaired: true };
 }
 
+// The KYC v2 tables are created only by the legacy portal-only migration chain
+// (drizzle/0033_kyc_v2.sql). A host that boots through guarded-main-migrate
+// alone — the supported startup path — never applies the portal chain, so the
+// whole KYC menu set (dashboard, customers, queue, settings, audit) failed with
+// HTTP 500: "Table 'kyc_stage_states'/'kyc_profiles'/'kyc_stages'/
+// 'kyc_audit_logs' doesn't exist". The file is entirely additive
+// (CREATE TABLE IF NOT EXISTS + INSERT IGNORE), so replay it here to self-heal a
+// main-migration-only host.
+const KYC_REQUIRED_TABLES = [
+  "kyc_settings", "kyc_profiles", "kyc_levels", "kyc_stages", "kyc_stage_requirements",
+  "kyc_stage_dependencies", "kyc_stage_states", "kyc_verification_sessions", "kyc_attempts",
+  "kyc_email_verifications", "kyc_phone_verifications", "kyc_address_verifications",
+  "kyc_documents", "kyc_document_extractions", "kyc_consistency_results", "kyc_liveness_checks",
+  "kyc_face_verifications", "kyc_risk_scores", "kyc_risk_rules", "kyc_manual_reviews",
+  "kyc_admin_overrides", "kyc_consents", "kyc_screening_results", "kyc_provider_configs",
+  "kyc_provider_attempts", "kyc_rejection_reasons", "kyc_retention_policies", "kyc_audit_logs",
+];
+
+async function reconcileKycSchema(connection, root) {
+  const readTables = async () => {
+    const [rows] = await connection.query(
+      "SELECT table_name AS tableName FROM information_schema.tables WHERE table_schema=DATABASE()",
+    );
+    return new Set(rows.map((row) => String(row.tableName ?? row.TABLE_NAME ?? "")));
+  };
+
+  let tables = await readTables();
+  if (KYC_REQUIRED_TABLES.every((table) => tables.has(table))) return { repaired: false };
+
+  const sql = await readFile(resolve(root, "drizzle", "0033_kyc_v2.sql"), "utf8");
+  await executeCompatibleMigrationSql(connection, sql);
+
+  tables = await readTables();
+  const missing = KYC_REQUIRED_TABLES.filter((table) => !tables.has(table));
+  if (missing.length) throw new Error("KYC schema verification failed after additive repair: missing " + missing.join(", "));
+  console.log("[main-migrate] Reconciled KYC v2 schema using the idempotent 0033 portal repair.");
+  return { repaired: true };
+}
+
+// The advanced support-ticket columns and side tables are introduced only by the
+// legacy portal migration chain (0056_support_ticket_assignment.sql adds
+// support_tickets.assignedAdminId; 0147_support_ticket_advanced.sql adds the
+// triage/quality columns plus support_ticket_notes and support_canned_responses).
+// A main-migration-only host never applies the portal chain, so the admin
+// support inbox failed with HTTP 500: "Unknown column 'st.assignedAdminId' in
+// 'SELECT'". Both files are additive and idempotent, so replay them here.
+const SUPPORT_TICKET_REQUIRED_COLUMNS = [
+  "assignedAdminId", "starred", "firstResponseAt",
+  "satisfactionRating", "satisfactionComment", "satisfactionSubmittedAt",
+];
+const SUPPORT_TICKET_REQUIRED_TABLES = ["support_ticket_notes", "support_canned_responses"];
+
+async function reconcileSupportTicketSchema(connection, root) {
+  const readAllTables = async () => {
+    const [rows] = await connection.query(
+      "SELECT table_name AS tableName FROM information_schema.tables WHERE table_schema=DATABASE()",
+    );
+    return new Set(rows.map((row) => String(row.tableName ?? row.TABLE_NAME ?? "")));
+  };
+  const readTicketColumns = async () => {
+    const [rows] = await connection.query(
+      "SELECT column_name AS columnName FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='support_tickets'",
+    );
+    return new Set(rows.map((row) => String(row.columnName ?? row.COLUMN_NAME ?? "")));
+  };
+
+  let columns = await readTicketColumns();
+  let tables = await readAllTables();
+  const columnsReady = SUPPORT_TICKET_REQUIRED_COLUMNS.every((column) => columns.has(column));
+  const tablesReady = SUPPORT_TICKET_REQUIRED_TABLES.every((table) => tables.has(table));
+  if (columnsReady && tablesReady) return { repaired: false };
+
+  for (const filename of ["0056_support_ticket_assignment.sql", "0147_support_ticket_advanced.sql"]) {
+    const sql = await readFile(resolve(root, "drizzle", filename), "utf8");
+    await executeCompatibleMigrationSql(connection, sql);
+  }
+
+  columns = await readTicketColumns();
+  tables = await readAllTables();
+  const missing = [
+    ...SUPPORT_TICKET_REQUIRED_COLUMNS.filter((column) => !columns.has(column)).map((column) => "support_tickets." + column),
+    ...SUPPORT_TICKET_REQUIRED_TABLES.filter((table) => !tables.has(table)),
+  ];
+  if (missing.length) throw new Error("Support ticket schema verification failed after additive repair: missing " + missing.join(", "));
+  console.log("[main-migrate] Reconciled advanced support-ticket schema using the idempotent 0056/0147 portal repairs.");
+  return { repaired: true };
+}
+
 async function main() {
   if (!databaseUrl) {
     console.error("[main-migrate] ERROR: DATABASE_URL is required.");
@@ -642,6 +732,19 @@ async function main() {
     const adminPermissionsSchema = await reconcileAdminPermissionsSchema(connection, root);
     console.log("[main-migrate] admin_permissions table " +
       (adminPermissionsSchema.repaired ? "reconciled using the idempotent 0151 additive repair." : "verified."));
+    // KYC v2 and the advanced support-ticket schema live only in the legacy
+    // portal chain. Self-heal them here so a main-migration-only host no longer
+    // returns HTTP 500 from the KYC menus or the admin support inbox.
+    currentMigration = "kyc-schema-reconciliation";
+    currentStatement = { index: null, label: "KYC v2 tables verification and additive repair" };
+    const kycSchema = await reconcileKycSchema(connection, root);
+    console.log("[main-migrate] KYC v2 schema " +
+      (kycSchema.repaired ? "reconciled using the idempotent 0033 portal repair." : "verified."));
+    currentMigration = "support-ticket-schema-reconciliation";
+    currentStatement = { index: null, label: "advanced support-ticket schema verification and additive repair" };
+    const supportTicketSchema = await reconcileSupportTicketSchema(connection, root);
+    console.log("[main-migrate] Advanced support-ticket schema " +
+      (supportTicketSchema.repaired ? "reconciled using the idempotent 0056/0147 portal repairs." : "verified."));
     currentMigration = null;
     currentStatement = null;
 

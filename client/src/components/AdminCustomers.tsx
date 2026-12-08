@@ -114,6 +114,9 @@ export function AdminCustomers() {
   const remove = trpc.adminOperations.deleteCustomer.useMutation({
     onError: (error) => notify("error", error.message),
   });
+  const bulkRemove = trpc.adminOperations.deleteCustomers.useMutation({
+    onError: (error) => notify("error", error.message),
+  });
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusValue>("all");
@@ -232,25 +235,36 @@ export function AdminCustomers() {
   };
 
   const requestDelete = (row: CustomerRow) => setConfirmState({
-    title: `Delete ${row.name || row.email}?`,
-    body: "Direct deletion is disabled by platform policy. This action is routed to the audited account-closure decision workflow and will be refused unless that workflow has authorised the closure.",
-    confirmLabel: "Request deletion",
+    title: `Permanently delete ${row.name || row.email}?`,
+    body: "This permanently erases the customer and every record stored against them — identity, sessions, KYC, wallets, ledger entries, trades, support tickets, tender bids and API access. Deletion cannot be undone.",
+    confirmLabel: "Delete permanently",
     tone: "danger",
     run: () => remove.mutate({ userId: row.id }, {
-      onSuccess: () => { q.refetch(); setSelected((current) => { const next = new Set(current); next.delete(row.id); return next; }); notify("success", "Customer account deleted."); },
+      onSuccess: () => { q.refetch(); setSelected((current) => { const next = new Set(current); next.delete(row.id); return next; }); notify("success", `${row.name || row.email} and all associated data were deleted.`); },
     }),
   });
 
   const requestBulkDelete = () => setConfirmState({
-    title: `Delete ${selected.size} customer${selected.size === 1 ? "" : "s"}?`,
-    body: "Direct deletion is disabled by platform policy. Each account is routed to the audited account-closure decision workflow and will be refused unless that workflow has authorised the closure.",
-    confirmLabel: "Request deletion",
+    title: `Permanently delete ${selected.size} customer${selected.size === 1 ? "" : "s"}?`,
+    body: "This permanently erases the selected customers and every record stored against them — identity, sessions, KYC, wallets, ledger entries, trades, support tickets, tender bids and API access. Deletion cannot be undone.",
+    confirmLabel: `Delete ${selected.size} permanently`,
     tone: "danger",
     run: () => {
       const ids = Array.from(selected);
-      ids.forEach((userId) => remove.mutate({ userId }));
-      setSelected(new Set());
-      notify("success", `${ids.length} deletion request${ids.length === 1 ? "" : "s"} submitted to the closure workflow.`);
+      bulkRemove.mutate({ userIds: ids }, {
+        onSuccess: (result) => {
+          q.refetch();
+          const failedIds = new Set(result.failed.map((entry) => entry.userId));
+          setSelected((current) => { const next = new Set(current); for (const id of ids) if (!failedIds.has(id)) next.delete(id); return next; });
+          if (result.failedCount === 0) {
+            notify("success", `${result.deletedCount} customer${result.deletedCount === 1 ? "" : "s"} and all associated data were deleted.`);
+          } else if (result.deletedCount === 0) {
+            notify("error", `No accounts were deleted. ${result.failed[0]?.message ?? ""}`.trim());
+          } else {
+            notify("error", `${result.deletedCount} deleted, ${result.failedCount} could not be deleted: ${result.failed[0]?.message ?? ""}`.trim());
+          }
+        },
+      });
     },
   });
 
@@ -399,7 +413,7 @@ export function AdminCustomers() {
             <button type="button" className="ac-button ghost small" disabled={controls.isPending} onClick={() => runBulkStatus("active")}><Check size={13} /> Reactivate</button>
             <button type="button" className="ac-button warn small" disabled={controls.isPending} onClick={() => runBulkStatus("suspended")}><Ban size={13} /> Suspend</button>
             <button type="button" className="ac-button warn small" disabled={controls.isPending} onClick={() => runBulkStatus("restricted")}><ShieldAlert size={13} /> Restrict</button>
-            <button type="button" className="ac-button danger small" onClick={requestBulkDelete}><Trash2 size={13} /> Delete</button>
+            <button type="button" className="ac-button danger small" disabled={bulkRemove.isPending} onClick={requestBulkDelete}><Trash2 size={13} /> {bulkRemove.isPending ? "Deleting…" : "Delete"}</button>
             <button type="button" className="ac-button ghost small" onClick={() => setSelected(new Set())}>Clear selection</button>
           </div>
         </section>
@@ -598,7 +612,7 @@ export function AdminCustomers() {
                   <button type="button" className="ac-button ghost small" onClick={() => { beginEdit(drawerCustomer); closeDrawer(); }}><Pencil size={13} /> Edit profile</button>
                   <button type="button" className="ac-button danger small" onClick={() => requestDelete(drawerCustomer)}><Trash2 size={13} /> Delete</button>
                 </div>
-                <p className="ac-hint"><KeyRound size={12} /> Credit and debit wallets from their dedicated menus. Closure requires the audited account-closure decision workflow.</p>
+                <p className="ac-hint"><KeyRound size={12} /> Credit and debit wallets from their dedicated menus. Delete permanently erases the customer and all of their stored data.</p>
               </section>
             </div>
           </aside>

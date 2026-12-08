@@ -976,3 +976,10 @@ button,a,[role=button]{-webkit-tap-highlight-color:transparent}button{position:r
 .pwa-pull-indicator[data-armed="true"]{color:var(--arb-color-accent,#7ce7c2)}
 @media (prefers-reduced-motion: reduce){.pwa-pull-indicator{transition:none}}
 
+/* Shared bulk-select controls for administrator catalogue menus. */
+.af-bulkbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 12px;padding:8px 12px;border:1px solid color-mix(in srgb,var(--brand-accent,#7ce7c2) 30%,transparent);border-radius:10px;background:color-mix(in srgb,var(--brand-accent,#7ce7c2) 8%,transparent);font-size:.8rem}
+.af-bulk-select{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.af-bulk-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.af-bulk-check{display:inline-flex;align-items:center;margin-right:4px}
+.af-bulk-check input,.af-bulk-select input{width:16px;height:16px;cursor:pointer}
+

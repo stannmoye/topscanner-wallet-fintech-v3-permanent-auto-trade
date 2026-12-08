@@ -114,6 +114,7 @@ export function AdminCooperateDept() {
   const [messageKind, setMessageKind] = useState<"success" | "error">("success");
   const [tab, setTab] = useState<"companies" | "economics">("companies");
   const [econForms, setEconForms] = useState<Record<string, EconForm>>({});
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const onSaved = (text: string) => {
     setMessageKind("success");
@@ -136,6 +137,18 @@ export function AdminCooperateDept() {
   });
   const toggle = trpc.adminOperations.setCooperateDeptCompanyEnabled.useMutation({
     onSuccess: (row: any) => onSaved(`${row.name} is now ${row.enabled ? "enabled on" : "removed from"} the customer desk.`),
+    onError: onFailed,
+  });
+  // Bulk enable/disable straight from the catalogue: one audited action covers
+  // every selected company, each toggled through the same validated setter.
+  const bulkToggle = trpc.adminOperations.catalogueBulkSetEnabled.useMutation({
+    onSuccess: (result: any) => {
+      setSelected(new Set());
+      utils.adminOperations.cooperateDeptCompanies.invalidate();
+      void utils.customer.cooperateDept.market.invalidate();
+      if (result.failedCount === 0) onSaved(`${result.updatedCount} item${result.updatedCount === 1 ? "" : "s"} ${result.enabled ? "enabled" : "disabled"}.`);
+      else onFailed(new Error(`${result.updatedCount} updated, ${result.failedCount} failed: ${result.failed[0]?.message ?? ""}`));
+    },
     onError: onFailed,
   });
   const remove = trpc.adminOperations.deleteCooperateDeptCompany.useMutation({
@@ -318,6 +331,22 @@ export function AdminCooperateDept() {
     reassignEconomics.mutate({ desk: "cooperate", instrumentId: id, salt: `${Date.now()}-${Math.round(Math.random() * 1e6)}` });
   };
 
+  const allSelected = rows.length > 0 && rows.every((row) => selected.has(String(row.companyId)));
+  const toggleSelect = (id: string) => setSelected((current) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const toggleSelectAll = () => setSelected((current) => (
+    rows.length > 0 && rows.every((row) => current.has(String(row.companyId)))
+      ? new Set()
+      : new Set(rows.map((row) => String(row.companyId)))
+  ));
+  const runBulkToggle = (enabled: boolean) => {
+    if (!selected.size || bulkToggle.isPending) return;
+    bulkToggle.mutate({ desk: "cooperateDeptCompany", ids: Array.from(selected), enabled });
+  };
+
   return (
     <div className="arb-page portal-page">
       <div className="portal-page-top">
@@ -460,9 +489,23 @@ export function AdminCooperateDept() {
 
       <div className="admin-table-card">
         <div className="eyebrow">Published companies ({rows.length})</div>
+        {rows.length > 0 && (
+          <div className="af-bulkbar">
+            <label className="af-bulk-select"><input type="checkbox" checked={allSelected} onChange={toggleSelectAll} /> Select all</label>
+            <div className="af-bulk-actions">
+              <span>{selected.size} selected</span>
+              <button className="secondary-button" type="button" disabled={!selected.size || bulkToggle.isPending} onClick={() => runBulkToggle(true)}>Enable selected</button>
+              <button className="secondary-button" type="button" disabled={!selected.size || bulkToggle.isPending} onClick={() => runBulkToggle(false)}>Disable selected</button>
+              {selected.size > 0 && <button className="secondary-button" type="button" onClick={() => setSelected(new Set())}>Clear</button>}
+            </div>
+          </div>
+        )}
         {rows.length === 0 && <div className="empty-records" role="status">No administrator companies yet. Publish one above to add it to the customer desk.</div>}
         {rows.map((row) => (
           <div className="customer-table-row" key={row.companyId}>
+            <label className="af-bulk-check" aria-label={`Select ${row.name}`}>
+              <input type="checkbox" checked={selected.has(String(row.companyId))} onChange={() => toggleSelect(String(row.companyId))} />
+            </label>
             <span>
               <strong>{row.flag} {row.name}</strong>
               <small>{row.country} · {row.companyType} · {row.status.replace(/_/g, " ")} · {row.severity}{row.capitalAskMinor !== null ? ` · ask ${money(row.capitalAskMinor, "USD")}` : ""}</small>

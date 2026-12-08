@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, AlertTriangle, CalendarClock, Check, Gavel, Globe2, History, Pencil, RefreshCw, RotateCcw, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { Activity, AlertTriangle, Ban, CalendarClock, Check, Gavel, Globe2, History, Pencil, RefreshCw, RotateCcw, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { flagFor } from "@shared/country-options";
 import { trpc } from "@/lib/trpc";
 import "./admin-tender.css";
@@ -673,6 +673,7 @@ export function AdminTenderSources() {
   const query = trpc.adminOperations.tenderSources.list.useQuery(undefined, { refetchOnWindowFocus: true });
   const [message, setMessage] = useState("");
   const [messageKind, setMessageKind] = useState<"success" | "error">("success");
+  const [selected, setSelected] = useState<Set<number>>(new Set());
   // Guards a single in-flight source toggle so a double-click cannot post twice.
   const actionLock = useRef(false);
 
@@ -685,6 +686,20 @@ export function AdminTenderSources() {
     },
     onError: (error) => {
       actionLock.current = false;
+      setMessageKind("error");
+      setMessage(error.message);
+    },
+  });
+
+  // Bulk enable/disable: one audited action covers every selected source.
+  const toggleBulk = trpc.adminOperations.tenderSources.setEnabledBulk.useMutation({
+    onSuccess: (result, variables) => {
+      setSelected(new Set());
+      setMessageKind("success");
+      setMessage(`${result.updatedCount} source${result.updatedCount === 1 ? "" : "s"} ${variables.enabled ? "enabled" : "disabled"} and audited${result.skipped.length ? `; ${result.skipped.length} no longer exist` : ""}.`);
+      void utils.adminOperations.tenderSources.list.invalidate();
+    },
+    onError: (error) => {
       setMessageKind("error");
       setMessage(error.message);
     },
@@ -706,6 +721,14 @@ export function AdminTenderSources() {
 
   const rows = useMemo(() => (query.data?.sources ?? []) as SourceRow[], [query.data]);
   const enabledCount = rows.filter((row) => row.enabled).length;
+  const allSelected = rows.length > 0 && rows.every((row) => selected.has(row.id));
+
+  const toggleSelect = (id: number) => setSelected((current) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const toggleSelectAll = () => setSelected((current) => (rows.length > 0 && rows.every((row) => current.has(row.id)) ? new Set() : new Set(rows.map((row) => row.id))));
 
   const setEnabled = (row: SourceRow, enabled: boolean) => {
     if (actionLock.current) return;
@@ -719,6 +742,20 @@ export function AdminTenderSources() {
     }
     actionLock.current = true;
     toggle.mutate({ sourceId: row.id, enabled, reason: reason.trim() });
+  };
+
+  const setEnabledBulk = (enabled: boolean) => {
+    if (toggleBulk.isPending) return;
+    const count = selected.size;
+    const verb = enabled ? "Enable" : "Disable";
+    const reason = window.prompt(`${verb} ${count} selected source${count === 1 ? "" : "s"}? Enter the administrator reason (3–500 characters).`, "");
+    if (reason === null) return;
+    if (reason.trim().length < 3) {
+      setMessageKind("error");
+      setMessage("Enter an administrator reason of at least 3 characters.");
+      return;
+    }
+    toggleBulk.mutate({ sourceIds: Array.from(selected), enabled, reason: reason.trim() });
   };
 
   const runFetchNow = () => {
@@ -758,13 +795,24 @@ export function AdminTenderSources() {
         {query.isLoading && <div role="status">Loading sources…</div>}
         {query.isError && <div className="admin-ops-empty error" role="alert">Sources could not be read. {query.error.message}</div>}
         {query.data && rows.length === 0 && <div className="empty-records">No tender sources are configured.</div>}
+        {selected.size > 0 && (
+          <div className="tb-admin-bulkbar" role="region" aria-label="Bulk source actions">
+            <span>{selected.size} source{selected.size === 1 ? "" : "s"} selected</span>
+            <div className="tb-admin-action-buttons">
+              <button className="primary-button" type="button" disabled={toggleBulk.isPending} onClick={() => setEnabledBulk(true)}>{toggleBulk.isPending ? <span className="tb-admin-spinner" aria-hidden="true" /> : <Check size={14} />} Enable selected</button>
+              <button className="secondary-button" type="button" disabled={toggleBulk.isPending} onClick={() => setEnabledBulk(false)}>{toggleBulk.isPending ? <span className="tb-admin-spinner" aria-hidden="true" /> : <Ban size={14} />} Disable selected</button>
+              <button className="secondary-button" type="button" onClick={() => setSelected(new Set())}>Clear selection</button>
+            </div>
+          </div>
+        )}
         {rows.length > 0 && (
           <div className="admin-ops-table-wrap" role="region" tabIndex={0} aria-label="Tender sources">
             <table className="admin-ops-table">
-              <thead><tr><th>Source</th><th>Country</th><th>Kind</th><th>Adapter</th><th>Tenders</th><th>Last sync</th><th>Status</th><th>Last error</th><th aria-label="Enabled" /></tr></thead>
+              <thead><tr><th><input type="checkbox" checked={allSelected} onChange={toggleSelectAll} aria-label="Select all sources" /></th><th>Source</th><th>Country</th><th>Kind</th><th>Adapter</th><th>Tenders</th><th>Last sync</th><th>Status</th><th>Last error</th><th aria-label="Enabled" /></tr></thead>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id} className={`tb-admin-row tb-admin-row-sync-${row.lastStatus ?? "never"}`}>
+                    <td><input type="checkbox" checked={selected.has(row.id)} onChange={() => toggleSelect(row.id)} aria-label={`Select ${row.label}`} /></td>
                     <td><strong>{row.label}</strong><small>{row.key}</small></td>
                     <td><span className="tb-admin-flag" aria-hidden="true">{flagFor(row.countryCode)}</span>{row.countryCode || "—"}</td>
                     <td>{row.kind}</td>

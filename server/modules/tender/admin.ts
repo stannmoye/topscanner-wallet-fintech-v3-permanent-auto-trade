@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, getTableColumns, like, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, getTableColumns, inArray, like, or } from "drizzle-orm";
 import { getDb } from "../../db";
 import { tenderFieldHistory, tenderSources, tenders, v5AuditEvents } from "../../../drizzle/schema";
 import { runMonitoredWorkerCycle } from "../../_core/workerHealth";
@@ -225,6 +225,56 @@ export async function setTenderSourceEnabled(
 
   const total = (await db.select({ total: count() }).from(tenders).where(eq(tenders.sourceId, sourceId)))[0];
   return toAdminSource({ ...source, enabled: Boolean(input.enabled) }, Number(total?.total ?? 0));
+}
+
+/**
+ * Enable or disable many sources in one audited action. Every listed source is
+ * updated together and a single audit row records the batch, so the
+ * administrator trail stays compact when a whole desk is switched on or off.
+ * Sources that no longer exist are reported back as skipped rather than failing
+ * the batch.
+ */
+export async function setTenderSourcesEnabledBulk(
+  adminId: number,
+  input: { sourceIds: number[]; enabled: boolean; reason: string },
+): Promise<{ updated: AdminTenderSource[]; updatedCount: number; skipped: number[] }> {
+  const db = requireDatabase(await getDb());
+  const ids = Array.from(new Set((input.sourceIds ?? []).map((value) => Number(value)).filter((id) => Number.isSafeInteger(id) && id > 0)));
+  if (!ids.length) throw new Error("Select at least one tender source.");
+  const reason = validateNote(input.reason, "reason");
+  const enabled = Boolean(input.enabled);
+
+  const rows = await db.select().from(tenderSources).where(inArray(tenderSources.id, ids)).limit(TENDER_SOURCE_MAX_ROWS);
+  const foundIds = rows.map((row) => row.id);
+  const skipped = ids.filter((id) => !foundIds.includes(id));
+
+  if (foundIds.length) {
+    await db.update(tenderSources)
+      .set({ enabled, updatedAt: new Date() })
+      .where(inArray(tenderSources.id, foundIds));
+    try {
+      await db.insert(v5AuditEvents).values({
+        actorUserId: adminId,
+        action: enabled ? "tender_sources_bulk_enabled" : "tender_sources_bulk_disabled",
+        entityType: "tender_source",
+        entityId: foundIds.join(","),
+        reason,
+        reference: `tender-sources:bulk-${enabled ? "enable" : "disable"}`,
+        metadataJson: JSON.stringify({ sourceIds: foundIds, enabled, skipped }),
+      });
+    } catch (error) {
+      console.error("[Tender] Bulk source audit write failed:", error instanceof Error ? error.name : "UnknownError");
+    }
+  }
+
+  const counts = foundIds.length
+    ? await db.select({ sourceId: tenders.sourceId, total: count() }).from(tenders).where(inArray(tenders.sourceId, foundIds)).groupBy(tenders.sourceId)
+    : [];
+  const countBySource = new Map<number, number>();
+  for (const row of counts) countBySource.set(Number(row.sourceId), Number(row.total));
+
+  const updated = rows.map((row) => toAdminSource({ ...row, enabled }, countBySource.get(row.id) ?? 0));
+  return { updated, updatedCount: updated.length, skipped };
 }
 
 /**

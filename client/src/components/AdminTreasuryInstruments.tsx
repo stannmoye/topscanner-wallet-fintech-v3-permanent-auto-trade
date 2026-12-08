@@ -83,6 +83,7 @@ export function AdminTreasuryInstruments() {
   const [messageKind, setMessageKind] = useState<"success" | "error">("success");
   const [tab, setTab] = useState<"instruments" | "economics">("instruments");
   const [econForms, setEconForms] = useState<Record<string, EconForm>>({});
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   // Every administrator-published instrument is a candidate for an auto-assigned
   // economic profile the administrator can review and override.
@@ -120,6 +121,18 @@ export function AdminTreasuryInstruments() {
   });
   const toggle = trpc.adminOperations.setTreasuryInstrumentEnabled.useMutation({
     onSuccess: (row: any) => onSaved(`${row.name} is now ${row.enabled ? "enabled on" : "removed from"} the customer desk.`),
+    onError: onFailed,
+  });
+  // Bulk enable/disable straight from the catalogue: one audited action covers
+  // every selected instrument, each toggled through the same validated setter.
+  const bulkToggle = trpc.adminOperations.catalogueBulkSetEnabled.useMutation({
+    onSuccess: (result: any) => {
+      setSelected(new Set());
+      utils.adminOperations.treasuryInstruments.invalidate();
+      void utils.customer.treasuryBonds.market.invalidate();
+      if (result.failedCount === 0) onSaved(`${result.updatedCount} instrument${result.updatedCount === 1 ? "" : "s"} ${result.enabled ? "enabled" : "disabled"}.`);
+      else onFailed(new Error(`${result.updatedCount} updated, ${result.failedCount} failed: ${result.failed[0]?.message ?? ""}`));
+    },
     onError: onFailed,
   });
   const remove = trpc.adminOperations.deleteTreasuryInstrument.useMutation({
@@ -240,6 +253,22 @@ export function AdminTreasuryInstruments() {
     reassignEconomics.mutate({ desk: "treasury", instrumentId: id, salt: `${Date.now()}-${Math.round(Math.random() * 1e6)}` });
   };
 
+  const allSelected = rows.length > 0 && rows.every((row) => selected.has(String(row.instrumentId)));
+  const toggleSelect = (id: string) => setSelected((current) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const toggleSelectAll = () => setSelected((current) => (
+    rows.length > 0 && rows.every((row) => current.has(String(row.instrumentId)))
+      ? new Set()
+      : new Set(rows.map((row) => String(row.instrumentId)))
+  ));
+  const runBulkToggle = (enabled: boolean) => {
+    if (!selected.size || bulkToggle.isPending) return;
+    bulkToggle.mutate({ desk: "treasuryInstrument", ids: Array.from(selected), enabled });
+  };
+
   return (
     <div className="arb-page portal-page">
       <div className="portal-page-top">
@@ -338,9 +367,23 @@ export function AdminTreasuryInstruments() {
 
       <div className="admin-table-card">
         <div className="eyebrow">Published instruments ({rows.length})</div>
+        {rows.length > 0 && (
+          <div className="af-bulkbar">
+            <label className="af-bulk-select"><input type="checkbox" checked={allSelected} onChange={toggleSelectAll} /> Select all</label>
+            <div className="af-bulk-actions">
+              <span>{selected.size} selected</span>
+              <button className="secondary-button" type="button" disabled={!selected.size || bulkToggle.isPending} onClick={() => runBulkToggle(true)}>Enable selected</button>
+              <button className="secondary-button" type="button" disabled={!selected.size || bulkToggle.isPending} onClick={() => runBulkToggle(false)}>Disable selected</button>
+              {selected.size > 0 && <button className="secondary-button" type="button" onClick={() => setSelected(new Set())}>Clear</button>}
+            </div>
+          </div>
+        )}
         {rows.length === 0 && <div className="empty-records" role="status">No administrator instruments yet. Publish one above to add it to the customer desk.</div>}
         {rows.map((row) => (
           <div className="customer-table-row" key={row.instrumentId}>
+            <label className="af-bulk-check" aria-label={`Select ${row.name}`}>
+              <input type="checkbox" checked={selected.has(String(row.instrumentId))} onChange={() => toggleSelect(String(row.instrumentId))} />
+            </label>
             <span>
               <strong>{row.flag} {row.name}</strong>
               <small>{row.country} · {row.issuer} · {row.category} · {row.tenorLabel} · {Number(row.couponRatePct).toFixed(3)}% · min {money(row.minInvestmentMinor, "USD")}</small>

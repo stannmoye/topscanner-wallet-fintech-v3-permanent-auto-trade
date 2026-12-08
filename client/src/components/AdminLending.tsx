@@ -135,6 +135,8 @@ export function AdminLending() {
   const [editingReserveId, setEditingReserveId] = useState<string | null>(null);
 
   const [selectedLoanId, setSelectedLoanId] = useState<string>("");
+  const [selectedLoan, setSelectedLoan] = useState<Set<string>>(new Set());
+  const [selectedReserve, setSelectedReserve] = useState<Set<string>>(new Set());
   const [settlementOutcome, setSettlementOutcome] = useState<Record<string, string>>({});
   const [settlementReason, setSettlementReason] = useState<Record<string, string>>({});
 
@@ -150,6 +152,15 @@ export function AdminLending() {
   const createLoan = trpc.adminOperations.createLendingLoan.useMutation({ onSuccess: (row: any) => { resetLoanForm(); invalidate(); report("success", `Published loan ${row.loanId} “${row.title}”.`); }, onError });
   const updateLoan = trpc.adminOperations.updateLendingLoan.useMutation({ onSuccess: (row: any) => { resetLoanForm(); invalidate(); report("success", `Updated loan ${row.loanId}.`); }, onError });
   const toggleLoan = trpc.adminOperations.setLendingLoanEnabled.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `${row.title} is now ${row.enabled ? "enabled on" : "disabled from"} the customer desk.`); }, onError });
+  const bulkLoanToggle = trpc.adminOperations.catalogueBulkSetEnabled.useMutation({
+    onSuccess: (result) => {
+      setSelectedLoan(new Set());
+      invalidate();
+      if (result.failedCount === 0) report("success", `${result.updatedCount} loan${result.updatedCount === 1 ? "" : "s"} ${result.enabled ? "enabled" : "disabled"}.`);
+      else report("error", `${result.updatedCount} updated, ${result.failedCount} failed: ${result.failed[0]?.message ?? ""}`);
+    },
+    onError,
+  });
   const setStage = trpc.adminOperations.setLendingLoanStage.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `${row.title} stage set to ${lendingStageLabel(row.stage)}.`); }, onError });
   const setSchedule = trpc.adminOperations.setLendingLoanSchedule.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `Auction schedule saved for ${row.loanId} (${lendingStageLabel(row.stage)}).`); }, onError });
   const saveConditions = trpc.adminOperations.setLendingConditions.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `Disbursement conditions saved for ${row.loanId}.`); }, onError });
@@ -159,6 +170,15 @@ export function AdminLending() {
   const createReserve = trpc.adminOperations.createLenderReserve.useMutation({ onSuccess: (row: any) => { resetReserveForm(); invalidate(); report("success", `Posted lender reserve ${row.reserveId} for ${row.lender}.`); }, onError });
   const updateReserve = trpc.adminOperations.updateLenderReserve.useMutation({ onSuccess: (row: any) => { resetReserveForm(); invalidate(); report("success", `Updated lender reserve ${row.reserveId}.`); }, onError });
   const toggleReserve = trpc.adminOperations.setLenderReserveEnabled.useMutation({ onSuccess: (row: any) => { invalidate(); report("success", `${row.lender} reserve is now ${row.enabled ? "enabled" : "disabled"}.`); }, onError });
+  const bulkReserveToggle = trpc.adminOperations.catalogueBulkSetEnabled.useMutation({
+    onSuccess: (result) => {
+      setSelectedReserve(new Set());
+      invalidate();
+      if (result.failedCount === 0) report("success", `${result.updatedCount} reserve${result.updatedCount === 1 ? "" : "s"} ${result.enabled ? "enabled" : "disabled"}.`);
+      else report("error", `${result.updatedCount} updated, ${result.failedCount} failed: ${result.failed[0]?.message ?? ""}`);
+    },
+    onError,
+  });
   const deleteReserve = trpc.adminOperations.deleteLenderReserve.useMutation({ onSuccess: (result: any) => { invalidate(); report("success", `Deleted ${result.reserveId}.`); }, onError });
 
   // Publish the ready-made example auctions and lender reserves. Idempotent, so it
@@ -186,6 +206,16 @@ export function AdminLending() {
   const reserves = useMemo(() => (reservesQuery.data || []) as any[], [reservesQuery.data]);
   const settlement = useMemo(() => (settlementQuery.data || []) as any[], [settlementQuery.data]);
   const reserveOptions = useMemo(() => reserves.filter((row) => row.enabled), [reserves]);
+
+  const allLoanSelected = loans.length > 0 && loans.every((row) => selectedLoan.has(String(row.loanId)));
+  const toggleSelectLoan = (id: string) => setSelectedLoan((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  const toggleSelectAllLoans = () => setSelectedLoan((current) => (loans.length > 0 && loans.every((row) => current.has(String(row.loanId))) ? new Set() : new Set(loans.map((row) => String(row.loanId)))));
+  const runBulkLoanToggle = (enabled: boolean) => { if (!selectedLoan.size || bulkLoanToggle.isPending) return; bulkLoanToggle.mutate({ desk: "lendingLoan", ids: Array.from(selectedLoan), enabled }); };
+
+  const allReserveSelected = reserves.length > 0 && reserves.every((row) => selectedReserve.has(String(row.reserveId)));
+  const toggleSelectReserve = (id: string) => setSelectedReserve((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  const toggleSelectAllReserves = () => setSelectedReserve((current) => (reserves.length > 0 && reserves.every((row) => current.has(String(row.reserveId))) ? new Set() : new Set(reserves.map((row) => String(row.reserveId)))));
+  const runBulkReserveToggle = (enabled: boolean) => { if (!selectedReserve.size || bulkReserveToggle.isPending) return; bulkReserveToggle.mutate({ desk: "lenderReserve", ids: Array.from(selectedReserve), enabled }); };
 
   function resetLoanForm() {
     setEditingLoanId(null);
@@ -448,10 +478,20 @@ export function AdminLending() {
             </button>
           </div>
         </div>
+        {loans.length > 0 && <div className="af-bulkbar">
+          <label className="af-bulk-select"><input type="checkbox" checked={allLoanSelected} onChange={toggleSelectAllLoans} /> Select all</label>
+          <div className="af-bulk-actions">
+            <span>{selectedLoan.size} selected</span>
+            <button className="secondary-button" type="button" disabled={!selectedLoan.size || bulkLoanToggle.isPending} onClick={() => runBulkLoanToggle(true)}>Enable selected</button>
+            <button className="secondary-button" type="button" disabled={!selectedLoan.size || bulkLoanToggle.isPending} onClick={() => runBulkLoanToggle(false)}>Disable selected</button>
+            {selectedLoan.size > 0 && <button className="secondary-button" type="button" onClick={() => setSelectedLoan(new Set())}>Clear</button>}
+          </div>
+        </div>}
         <div className="lend-table">
           <div className="lend-table-head"><span>Loan</span><span>Stage</span><span>Amount</span><span>Starting</span><span>Actions</span></div>
           {loans.length === 0 && <div className="lend-empty"><strong>No loans yet</strong><span>Publish the first loan above.</span></div>}
           {loans.map((row) => <div className="lend-table-row" key={row.loanId}>
+            <label className="af-bulk-check" aria-label={`Select ${row.title}`}><input type="checkbox" checked={selectedLoan.has(String(row.loanId))} onChange={() => toggleSelectLoan(String(row.loanId))} /></label>
             <div>
               <strong>{row.flag} {row.title}</strong>
               <div className="lend-loan-sub">{loanTypeLabel(row.loanType)} · {row.borrower}</div>
@@ -517,10 +557,20 @@ export function AdminLending() {
 
       <section className="lend-panel lend-admin-reserves">
         <div className="lend-panel-head"><h2>Lender reserves</h2><span>{reserves.length} posted</span></div>
+        {reserves.length > 0 && <div className="af-bulkbar">
+          <label className="af-bulk-select"><input type="checkbox" checked={allReserveSelected} onChange={toggleSelectAllReserves} /> Select all</label>
+          <div className="af-bulk-actions">
+            <span>{selectedReserve.size} selected</span>
+            <button className="secondary-button" type="button" disabled={!selectedReserve.size || bulkReserveToggle.isPending} onClick={() => runBulkReserveToggle(true)}>Enable selected</button>
+            <button className="secondary-button" type="button" disabled={!selectedReserve.size || bulkReserveToggle.isPending} onClick={() => runBulkReserveToggle(false)}>Disable selected</button>
+            {selectedReserve.size > 0 && <button className="secondary-button" type="button" onClick={() => setSelectedReserve(new Set())}>Clear</button>}
+          </div>
+        </div>}
         <div className="lend-table">
           <div className="lend-table-head"><span>Lender</span><span>Capacity</span><span>Available</span><span>Starting</span><span>Actions</span></div>
           {reserves.length === 0 && <div className="lend-empty"><strong>No reserves yet</strong><span>Post a lender’s capacity above.</span></div>}
           {reserves.map((row) => <div className="lend-table-row" key={row.reserveId}>
+            <label className="af-bulk-check" aria-label={`Select ${row.lender}`}><input type="checkbox" checked={selectedReserve.has(String(row.reserveId))} onChange={() => toggleSelectReserve(String(row.reserveId))} /></label>
             <div>
               <strong>{row.flag} {row.lender}</strong>
               <div className="lend-loan-sub">{row.territory || row.country} · {Array.isArray(row.loanTypes) && row.loanTypes.length ? `${row.loanTypes.length} loan types` : "All loan types"}</div>

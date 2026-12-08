@@ -3826,14 +3826,214 @@ export async function applyAccountClosureDecision(adminId: number, input: { tick
 }
 
 /**
- * Direct administrative deletion is intentionally disabled. Customer account
- * closure must pass through the audited approve/reject workflow, which checks
- * financial obligations, revokes access and preserves required ledgers/audit rows.
+ * Tables that store rows owned directly by a customer account, with the column
+ * that carries the owning customer id. A hard delete removes every row keyed by
+ * that column. Tables that are administrator-scoped (for example
+ * admin_permissions) or that merely reference the customer as an auditor actor
+ * in a global record are handled separately below.
  */
-export async function deleteAdminCustomer(_userId: number): Promise<never> {
-  throw new AccountClosureDecisionError(
-    "Direct customer deletion is disabled. Use the customer's account-closure request and the explicit administrator decision workflow.",
-  );
+const CUSTOMER_OWNED_TABLE_COLUMNS: ReadonlyArray<{ table: string; column: string }> = [
+  { table: "customer_controls", column: "userId" },
+  { table: "kyc_profiles", column: "userId" },
+  { table: "payout_requests", column: "userId" },
+  { table: "customer_totp_authenticators", column: "userId" },
+  { table: "customer_sessions", column: "userId" },
+  { table: "risk_reports", column: "userId" },
+  { table: "customer_notifications", column: "userId" },
+  { table: "notification_campaign_deliveries", column: "userId" },
+  { table: "opportunity_delivery_events", column: "userId" },
+  { table: "opportunity_delivery_idempotency", column: "userId" },
+  { table: "opportunity_popup_events", column: "userId" },
+  { table: "opportunity_popup_daily", column: "userId" },
+  { table: "site_analytics_events", column: "userId" },
+  { table: "customer_balances", column: "userId" },
+  { table: "balance_ledger", column: "userId" },
+  { table: "opportunity_generation_assignments", column: "userId" },
+  { table: "opportunity_delivery_history", column: "userId" },
+  { table: "missed_opportunities", column: "userId" },
+  { table: "trade_settlement_recovery_cases", column: "userId" },
+  { table: "trade_positions", column: "userId" },
+  { table: "trade_lifecycle_events", column: "userId" },
+  { table: "trade_reward_reservations", column: "userId" },
+  { table: "customer_package_subscriptions", column: "userId" },
+  { table: "v5_purchases", column: "userId" },
+  { table: "v5_successful_purchase_keys", column: "userId" },
+  { table: "v5_wallets", column: "userId" },
+  { table: "v5_idempotency_keys", column: "userId" },
+  { table: "v5_funding_plans", column: "userId" },
+  { table: "v5_conversions", column: "userId" },
+  { table: "v5_investments", column: "userId" },
+  { table: "v5_reports", column: "userId" },
+  { table: "v5_email_jobs", column: "userId" },
+  { table: "customer_timezone_history", column: "userId" },
+  { table: "customer_email_preferences", column: "userId" },
+  { table: "auth_email_tokens", column: "userId" },
+  { table: "customer_wallet_preferences", column: "userId" },
+  { table: "customer_personal_details", column: "userId" },
+  { table: "customer_social_identities", column: "userId" },
+  { table: "customer_opportunity_rules", column: "userId" },
+  { table: "stake_positions", column: "userId" },
+  { table: "stake_transactions", column: "userId" },
+  { table: "stake_rewards", column: "userId" },
+  { table: "stake_events", column: "userId" },
+  { table: "transaction_console_events", column: "userId" },
+  { table: "privacy_requests", column: "userId" },
+  { table: "trading_tier_qualification_jobs", column: "userId" },
+  { table: "trusted_devices", column: "userId" },
+  { table: "device_access_events", column: "userId" },
+  { table: "api_keys", column: "userId" },
+  { table: "api_webhook_endpoints", column: "userId" },
+  { table: "customer_api_settings", column: "userId" },
+  { table: "tender_bids", column: "userId" },
+  { table: "tender_bid_documents", column: "userId" },
+  { table: "bonus_redemptions", column: "userId" },
+  { table: "crypto_deposit_addresses", column: "userId" },
+  { table: "crypto_deposits", column: "userId" },
+  { table: "crypto_deposit_audit_events", column: "userId" },
+  { table: "customer_external_wallets", column: "userId" },
+  { table: "external_wallet_audit_events", column: "userId" },
+  // Owning columns that are not literally named "userId".
+  { table: "support_tickets", column: "customerId" },
+  { table: "local_scheduled_jobs", column: "ownerUserId" },
+  { table: "opportunity_offers", column: "assignedUserId" },
+  { table: "notification_campaigns", column: "targetUserId" },
+  // Global audit rows the customer authored are also cleared so the purge is
+  // complete; the deletion's own audit row is written afterwards with the
+  // administrator as actor and therefore survives.
+  { table: "v5_audit_events", column: "actorUserId" },
+  { table: "privacy_audit_events", column: "actorUserId" },
+  { table: "content_audit_events", column: "actorUserId" },
+];
+
+/**
+ * Child tables that carry no owning customer column of their own and must be
+ * deleted through their parent. These run before the owning tables so no row is
+ * left orphaned and so the single `users` foreign key (kyc_profiles) clears.
+ */
+const CUSTOMER_CHILD_DELETE_STEPS: ReadonlyArray<{ table: string; where: string }> = [
+  { table: "support_attachments", where: "`ticketId` IN (SELECT `id` FROM `support_tickets` WHERE `customerId` = :uid)" },
+  { table: "support_messages", where: "`ticketId` IN (SELECT `id` FROM `support_tickets` WHERE `customerId` = :uid)" },
+  { table: "support_ticket_notes", where: "`ticketId` IN (SELECT `id` FROM `support_tickets` WHERE `customerId` = :uid)" },
+  { table: "v5_wallet_ledger", where: "`walletId` IN (SELECT `id` FROM `v5_wallets` WHERE `userId` = :uid)" },
+  { table: "v5_settlements", where: "`investmentId` IN (SELECT `id` FROM `v5_investments` WHERE `userId` = :uid)" },
+  { table: "privacy_request_events", where: "`requestId` IN (SELECT `id` FROM `privacy_requests` WHERE `userId` = :uid)" },
+  { table: "api_webhook_deliveries", where: "`endpointId` IN (SELECT `id` FROM `api_webhook_endpoints` WHERE `userId` = :uid)" },
+  { table: "api_idempotency_keys", where: "`apiKeyId` IN (SELECT `id` FROM `api_keys` WHERE `userId` = :uid)" },
+  { table: "api_request_log", where: "`apiKeyId` IN (SELECT `id` FROM `api_keys` WHERE `userId` = :uid)" },
+  { table: "tender_bid_events", where: "`bidId` IN (SELECT `id` FROM `tender_bids` WHERE `userId` = :uid)" },
+  { table: "settlement_evidence_audit_events", where: "`tradeId` IN (SELECT `id` FROM `trade_positions` WHERE `userId` = :uid)" },
+  { table: "settlement_evidence_records", where: "`tradeId` IN (SELECT `id` FROM `trade_positions` WHERE `userId` = :uid)" },
+  { table: "trade_settlement_reference_claims", where: "`tradeId` IN (SELECT `id` FROM `trade_positions` WHERE `userId` = :uid)" },
+  { table: "kyc_document_extractions", where: "`documentId` IN (SELECT `id` FROM `kyc_documents` WHERE `profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid))" },
+  { table: "kyc_consistency_results", where: "`documentId` IN (SELECT `id` FROM `kyc_documents` WHERE `profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid))" },
+  { table: "kyc_documents", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_audit_logs", where: "`customerId` = :uid OR `profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_stage_states", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_verification_sessions", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_attempts", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_email_verifications", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_phone_verifications", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_address_verifications", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_liveness_checks", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_face_verifications", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_risk_scores", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_manual_reviews", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_admin_overrides", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_consents", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_screening_results", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+  { table: "kyc_provider_attempts", where: "`profileId` IN (SELECT `id` FROM `kyc_profiles` WHERE `userId` = :uid)" },
+];
+
+/**
+ * Permanently delete one customer account and every row that belongs to it —
+ * identity, session, KYC, wallet, ledger, trade, support, tender, API and audit
+ * data — then the `users` row itself. Runs in one transaction under a row lock
+ * so a half-deleted customer can never be observed. Administrators are never
+ * deleted through this path.
+ */
+async function purgeCustomerAccount(adminId: number, userId: number): Promise<{ userId: number; name: string | null; email: string | null; removedRows: number }> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  if (!Number.isSafeInteger(userId) || userId <= 0) throw new AccountClosureDecisionError("A valid customer account id is required.");
+  if (userId === adminId) throw new AccountClosureDecisionError("You cannot delete the administrator account you are signed in with.");
+
+  return db.transaction(async (tx) => {
+    const target = (await tx.select({ id: users.id, name: users.name, email: users.email, role: users.role })
+      .from(users).where(eq(users.id, userId)).limit(1).for("update"))[0];
+    if (!target) throw new AccountClosureDecisionError("That customer account no longer exists.");
+    if (target.role !== "user") throw new AccountClosureDecisionError("Only customer accounts can be deleted from this console.");
+
+    const [tableRows] = await tx.execute(sql`SELECT table_name AS tableName FROM information_schema.tables WHERE table_schema = DATABASE()`) as unknown as [Array<Record<string, unknown>>, unknown];
+    const existingTables = new Set<string>((tableRows ?? []).map((row) => String(row.tableName ?? row.TABLE_NAME ?? "")));
+
+    let removedRows = 0;
+    const runDelete = async (table: string, where: string) => {
+      if (!existingTables.has(table)) return;
+      const [result] = await tx.execute(sql.raw(`DELETE FROM \`${table}\` WHERE ${where}`)) as unknown as [Record<string, unknown>, unknown];
+      removedRows += Number((result as { affectedRows?: number })?.affectedRows ?? 0);
+    };
+
+    for (const step of CUSTOMER_CHILD_DELETE_STEPS) {
+      await runDelete(step.table, step.where.replace(":uid", String(userId)));
+    }
+    for (const entry of CUSTOMER_OWNED_TABLE_COLUMNS) {
+      await runDelete(entry.table, `\`${entry.column}\` = ${userId}`);
+    }
+    // The customer's queued email payloads reference the address directly.
+    if (target.email) {
+      await runDelete("email_outbox", `\`recipient\` = ${sql.raw(sqlValue(target.email))}`);
+    }
+
+    const deleted = await tx.delete(users).where(and(eq(users.id, userId), eq(users.role, "user")));
+    removedRows += Number((deleted as unknown as [Record<string, unknown>])[0]?.affectedRows ?? 1);
+
+    await tx.insert(v5AuditEvents).values({
+      actorUserId: adminId,
+      action: "admin_customer_deleted",
+      entityType: "customer_account",
+      entityId: String(userId),
+      reason: "Customer account and all associated records permanently deleted from the administrator console",
+      reference: `customer-delete:${userId}`,
+      metadataJson: JSON.stringify({ removedRows, name: target.name, email: target.email }),
+    });
+
+    return { userId, name: target.name ?? null, email: target.email ?? null, removedRows };
+  });
+}
+
+/** Quote a string literal for a raw DELETE predicate. */
+function sqlValue(value: string): string {
+  return "'" + String(value).replace(/\\/g, "\\\\").replace(/'/g, "''") + "'";
+}
+
+/**
+ * Permanently delete a single customer account and all of its data.
+ * See `purgeCustomerAccount` for exactly what is removed.
+ */
+export async function deleteAdminCustomer(adminId: number, userId: number) {
+  const result = await purgeCustomerAccount(adminId, userId);
+  return { success: true, ...result };
+}
+
+/**
+ * Permanently delete several customer accounts. Each account is purged in its
+ * own transaction, so one refusal (for example a protected administrator row)
+ * never rolls back the accounts that were deleted successfully.
+ */
+export async function deleteAdminCustomers(adminId: number, userIds: number[]) {
+  const unique = Array.from(new Set((Array.isArray(userIds) ? userIds : []).filter((id) => Number.isSafeInteger(id) && id > 0)));
+  if (!unique.length) throw new AccountClosureDecisionError("Select at least one customer to delete.");
+  const deleted: number[] = [];
+  const failed: { userId: number; message: string }[] = [];
+  for (const userId of unique) {
+    try {
+      await purgeCustomerAccount(adminId, userId);
+      deleted.push(userId);
+    } catch (error) {
+      failed.push({ userId, message: error instanceof Error ? error.message : "Deletion failed." });
+    }
+  }
+  return { success: failed.length === 0, deleted, failed, deletedCount: deleted.length, failedCount: failed.length };
 }
 export async function adjustCustomerBalance(adminId:number,input:{
   userId:number;currency:string;amountMinor:number;mode:"credit"|"debit";

@@ -16,7 +16,7 @@ import { customerEmailSettingsInput, getAdminCustomerEmailSettings, saveAdminCus
 import { getAdminPromotionalBannerState, getCustomerPromotionalBanners, promotionalBannerInput, promotionalBannerSettingsInput, removeAdminPromotionalBanner, saveAdminPromotionalBanner, saveAdminPromotionalBannerSettings } from "./promotionalBanners";
 import { bonusBulkInput, bonusCampaignInput, bonusRedeemInput, bonusSettingsInput, generateAdminBulkBonuses, getAdminBonusState, getCustomerBonuses, previewAdminBonusCode, redeemCustomerBonus, removeAdminBonusCampaign, saveAdminBonusCampaign, saveAdminBonusSettings } from "./bonuses";
 import { TRPCError } from "@trpc/server";
-import { ACCOUNT_CLOSURE_TICKET_SUBJECT, AccountClosureDecisionError, applyAccountClosureDecision, assignSupportTicket, createAccountClosureTicket, listSupportAssignees, addTicketAttachment, addTicketMessage, adjustCustomerBalance, createAdminTradingPackage, broadcastCustomerNotification, listAdminNotificationCampaigns, retryNotificationCampaign, withdrawNotificationCampaign, createAdminCustomer, createAdminAccount, listAdminAccounts, removeAdminAccount, updateAdminPermissions, resolveAdminPermissionSnapshot, createNotification, createRiskReport, createTicket, deleteAdminCustomer, getCustomerTicket, getSupportTicketById, getAppSetting, getTradeSettlementPolicy, TradeTimingPolicyVersionConflictError, getTradeFeePolicy, getTradeAllocationControls, setTradeAllocationControls, listAdminTradingPackages, updateAdminTradingPackage, TradingPackageTermsVersionConflictError, getCustomerTradingEligibility, previewNextCustomerCompanySpotlight, getCustomerBalanceSummary, getCustomerFxRates, listCustomerWalletLedger, getCustomerWalletPreferences, getCustomerPayoutEligibility, getCustomerAuthenticatorStatus, startCustomerAuthenticatorEnrollment, confirmCustomerAuthenticatorEnrollment, generateCustomerAuthenticatorRecoveryCodes, startCustomerAuthenticatorRecoveryReplacement, startCustomerAuthenticatorReplacement, confirmCustomerAuthenticatorReplacement, createCustomerPayoutRequest, listCustomerPayoutRequests, cancelCustomerPayoutRequest, listAdminPayoutRequests, resolveCustomerPayoutRequest, getCustomerWithdrawalPinStatus, getCustomerWithdrawalPin, setCustomerWithdrawalPin, listCustomerWithdrawalPins, clearCustomerWithdrawalPin, manuallySettleTrade, listPendingSettlements, listTradeSettlementIntegrityIssues, listWalletLedgerReconciliation, markCustomerNotificationsRead, updateCustomerWalletPreferences, getCustomerPersonalDetails, updateCustomerPersonalDetails, getTicketUploadPolicy, setTradeSettlementPolicy, getNotificationCategoryVisibility, getCustomerNotificationUnreadCount, listCustomerNotificationPage, setNotificationCategoryVisibility, getUserById, getUserForSessionRevocation, listAdminCustomers, listAdminAuditEvents, listAdminRecentLedgerActivity, listAllTickets, listBalances, listCurrencies, listCustomerOpportunities, listCustomerSessions, listCustomerTickets, listCustomerNotifications, listNotifications, listNotificationEventCursor, listOpenOffers, listOpportunityPackagePolicies, listPersistedOpportunityPackagePolicies, listRiskReports, listTicketAttachments, listTicketMessages, listTrades, setTicketStarred, listTicketNotes, addTicketNote, rateSupportTicket, listCannedResponses, saveCannedResponse, deleteCannedResponse, provisionSignupCredit, revokeCustomerSession, reopenSupportTicket, setAppSetting, updateCompanyCatalogueAdminState, updateAdminCustomer, updateCustomerControls, updateOpportunityPackagePolicies, upsertCustomerSession, upsertCurrency, listSettlementEvidence, submitSettlementEvidence, reviewSettlementEvidence } from "./db";
+import { ACCOUNT_CLOSURE_TICKET_SUBJECT, AccountClosureDecisionError, applyAccountClosureDecision, assignSupportTicket, createAccountClosureTicket, listSupportAssignees, addTicketAttachment, addTicketMessage, adjustCustomerBalance, createAdminTradingPackage, broadcastCustomerNotification, listAdminNotificationCampaigns, retryNotificationCampaign, withdrawNotificationCampaign, createAdminCustomer, createAdminAccount, listAdminAccounts, removeAdminAccount, updateAdminPermissions, resolveAdminPermissionSnapshot, createNotification, createRiskReport, createTicket, deleteAdminCustomer, deleteAdminCustomers, getCustomerTicket, getSupportTicketById, getAppSetting, getTradeSettlementPolicy, TradeTimingPolicyVersionConflictError, getTradeFeePolicy, getTradeAllocationControls, setTradeAllocationControls, listAdminTradingPackages, updateAdminTradingPackage, TradingPackageTermsVersionConflictError, getCustomerTradingEligibility, previewNextCustomerCompanySpotlight, getCustomerBalanceSummary, getCustomerFxRates, listCustomerWalletLedger, getCustomerWalletPreferences, getCustomerPayoutEligibility, getCustomerAuthenticatorStatus, startCustomerAuthenticatorEnrollment, confirmCustomerAuthenticatorEnrollment, generateCustomerAuthenticatorRecoveryCodes, startCustomerAuthenticatorRecoveryReplacement, startCustomerAuthenticatorReplacement, confirmCustomerAuthenticatorReplacement, createCustomerPayoutRequest, listCustomerPayoutRequests, cancelCustomerPayoutRequest, listAdminPayoutRequests, resolveCustomerPayoutRequest, getCustomerWithdrawalPinStatus, getCustomerWithdrawalPin, setCustomerWithdrawalPin, listCustomerWithdrawalPins, clearCustomerWithdrawalPin, manuallySettleTrade, listPendingSettlements, listTradeSettlementIntegrityIssues, listWalletLedgerReconciliation, markCustomerNotificationsRead, updateCustomerWalletPreferences, getCustomerPersonalDetails, updateCustomerPersonalDetails, getTicketUploadPolicy, setTradeSettlementPolicy, getNotificationCategoryVisibility, getCustomerNotificationUnreadCount, listCustomerNotificationPage, setNotificationCategoryVisibility, getUserById, getUserForSessionRevocation, listAdminCustomers, listAdminAuditEvents, listAdminRecentLedgerActivity, listAllTickets, listBalances, listCurrencies, listCustomerOpportunities, listCustomerSessions, listCustomerTickets, listCustomerNotifications, listNotifications, listNotificationEventCursor, listOpenOffers, listOpportunityPackagePolicies, listPersistedOpportunityPackagePolicies, listRiskReports, listTicketAttachments, listTicketMessages, listTrades, setTicketStarred, listTicketNotes, addTicketNote, rateSupportTicket, listCannedResponses, saveCannedResponse, deleteCannedResponse, provisionSignupCredit, revokeCustomerSession, reopenSupportTicket, setAppSetting, updateCompanyCatalogueAdminState, updateAdminCustomer, updateCustomerControls, updateOpportunityPackagePolicies, upsertCustomerSession, upsertCurrency, listSettlementEvidence, submitSettlementEvidence, reviewSettlementEvidence } from "./db";
 import { allocateStake, cancelStake, createStakeGoal, deleteStakeGoal, getStakeDashboard, joinStakeWaitlist, leaveStakeWaitlist, projectStake, setPositionMaturityAction, topUpStake } from "./stakeEarn";
 import { createAdminStakeProduct, deleteAdminStakeProduct, getAdminStakeOverview, getStakeEarnSettings, listAdminStakeAudit, listAdminStakePositions, listAdminStakeProducts, listAdminStakeReferrals, listAdminStakeWaitlist, setAdminStakeProductStatus, updateAdminStakeProduct, updateStakeEarnSettings, STAKE_CATEGORIES, STAKE_FREQUENCIES, STAKE_RISK_LEVELS } from "./stakeEarnAdmin";
 import { getTreasuryBondDashboard, purchaseTreasuryBond, quoteTreasuryBondPurchase } from "./treasuryBonds";
@@ -39,9 +39,10 @@ import { createAdminCarbonDossier, deleteAdminCarbonDossier, listAdminCarbonDoss
 import { getGreenEnergyInvestmentDashboard, listGreenEnergyOpenInstruments, purchaseGreenEnergyOpportunity, quoteGreenEnergyPurchase, recordGreenEnergyDistribution, settleGreenEnergyInstrument } from "./greenEnergy";
 import { createAdminGreenEnergyDossier, deleteAdminGreenEnergyDossier, listAdminGreenEnergyDossiers, reachAdminGreenEnergyMilestone, setAdminGreenEnergyDossierEnabled, setAdminGreenEnergyDossierStatus, updateAdminGreenEnergyDossier } from "./greenEnergyDossiers";
 import { disburseLendingLoan, fundLendingLoan, getLendingDesk, getLendingLoanView, listLendingLoanBids, listLendingLoansForSettlement, placeLendingBid, quoteLendingFunding, raiseLendingBid, settleLendingLoan, withdrawLendingBid } from "./lending";
+import { CATALOGUE_BULK_DESKS, setAdminCatalogueEnabledBulk, type CatalogueBulkDesk } from "./catalogueBulk";
 import { getCustomerTender, getTenderDeskCoverage, getTenderDeskHead, getTenderDeskOverview, getTenderDeskPage, getTenderDeskSnapshot, TENDER_DESK_MAX_ROWS, TENDER_DESK_PAGE_ROWS } from "./modules/tender/customerDesk";
 import { applyTenderBidCharge, declineTenderBid, getTenderBidContext, listTenderBidsForAdmin, placeTenderBid, recordTenderBidOutcome } from "./modules/tender/bidding";
-import { correctTenderField, getTenderForAdmin, listTenderCorrectionFields, listTenderSourcesForAdmin, listTendersForAdmin, listTendersForAdminHead, revertTenderField, runTenderIngestNow, setTenderSourceEnabled } from "./modules/tender/admin";
+import { correctTenderField, getTenderForAdmin, listTenderCorrectionFields, listTenderSourcesForAdmin, listTendersForAdmin, listTendersForAdminHead, revertTenderField, runTenderIngestNow, setTenderSourceEnabled, setTenderSourcesEnabledBulk } from "./modules/tender/admin";
 import { clearTenderApiCredential, listTenderApiCredentialsForAdmin, saveTenderApiCredential, testTenderApiCredential } from "./modules/tender/credentials";
 import { getTenderWizardReport, runTenderWizard, updateTenderWizardSettings } from "./modules/tender/autoWizard";
 import { TENDER_BID_DOCUMENT_CATALOGUE, TENDER_BID_DOCUMENT_TYPES, addTenderBidDocument, listTenderBidDocumentsForCustomer } from "./modules/tender/bidDocuments";
@@ -2069,6 +2070,11 @@ export const appRouter = router({
         enabled: z.boolean(),
         reason: z.string().trim().min(3).max(500),
       })).mutation(({ ctx, input }) => setTenderSourceEnabled(ctx.user.id, input)),
+      setEnabledBulk: adminProcedure.input(z.object({
+        sourceIds: z.array(z.number().int().positive()).min(1).max(500),
+        enabled: z.boolean(),
+        reason: z.string().trim().min(3).max(500),
+      })).mutation(({ ctx, input }) => setTenderSourcesEnabledBulk(ctx.user.id, input)),
       fetchNow: adminProcedure.input(z.object({
         reason: z.string().trim().min(3).max(500),
       })).mutation(({ ctx, input }) => runTenderIngestNow(ctx.user.id, input)),
@@ -2497,6 +2503,15 @@ export const appRouter = router({
     }),
     setTreasuryInstrumentEnabled: adminProcedure.input(z.object({ instrumentId: z.string().trim().min(2).max(80), enabled: z.boolean() })).mutation(({ ctx, input }) => setAdminTreasuryBondInstrumentEnabled(ctx.user!.id, input.instrumentId, input.enabled)),
     deleteTreasuryInstrument: adminProcedure.input(z.object({ instrumentId: z.string().trim().min(2).max(80) })).mutation(({ ctx, input }) => deleteAdminTreasuryBondInstrument(ctx.user!.id, input.instrumentId)),
+    // One audited action to enable/disable many catalogue items (treasury
+    // instruments, litigation dossiers/bundles, IP royalties, green energy, music,
+    // carbon, agro, cooperate-department companies and lending loans/reserves).
+    // Each item is toggled through its own validated, audited single-item setter.
+    catalogueBulkSetEnabled: adminProcedure.input(z.object({
+      desk: z.enum(Object.keys(CATALOGUE_BULK_DESKS) as [CatalogueBulkDesk, ...CatalogueBulkDesk[]]),
+      ids: z.array(z.string().trim().min(1).max(80)).min(1).max(500),
+      enabled: z.boolean(),
+    })).mutation(({ ctx, input }) => setAdminCatalogueEnabledBulk(ctx.user!.id, input)),
     cooperateDeptCompanies: adminProcedure.query(() => listAdminCooperateDeptCompanies()),
     createCooperateDeptCompany: adminProcedure.input(createCooperateDeptCompanySchema).mutation(({ ctx, input }) => createAdminCooperateDeptCompany(ctx.user!.id, input)),
     updateCooperateDeptCompany: adminProcedure.input(updateCooperateDeptCompanySchema).mutation(({ ctx, input }) => {
@@ -2806,9 +2821,19 @@ export const appRouter = router({
     })).mutation(({ ctx, input }) => settleLendingLoan(ctx.user!.id, input)),
     createCustomer: adminProcedure.input(z.object({ name: z.string().min(2).max(160), email: z.string().email(), password: z.string().min(10).max(200) })).mutation(({ input }) => createAdminCustomer(input)),
     updateCustomer: adminProcedure.input(z.object({ id: z.number().int().positive(), name: z.string().min(2).max(160), email: z.string().email() })).mutation(({ input }) => updateAdminCustomer(input)),
-    deleteCustomer: adminProcedure.input(z.object({ userId: z.number().int().positive() })).mutation(async ({ input }) => {
+    deleteCustomer: adminProcedure.input(z.object({ userId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
       try {
-        return await deleteAdminCustomer(input.userId);
+        return await deleteAdminCustomer(ctx.user.id, input.userId);
+      } catch (error) {
+        if (error instanceof AccountClosureDecisionError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: error.message });
+        throw error;
+      }
+    }),
+    // Bulk variant: every account is purged in its own transaction so one
+    // refusal never rolls back the accounts that were deleted successfully.
+    deleteCustomers: adminProcedure.input(z.object({ userIds: z.array(z.number().int().positive()).min(1).max(500) })).mutation(async ({ ctx, input }) => {
+      try {
+        return await deleteAdminCustomers(ctx.user.id, input.userIds);
       } catch (error) {
         if (error instanceof AccountClosureDecisionError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: error.message });
         throw error;
