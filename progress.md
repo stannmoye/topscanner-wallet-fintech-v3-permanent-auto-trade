@@ -1,3 +1,16 @@
+## 2026-12-09 (main) — Fix: first-login Terms & Conditions gate not showing the agree button on some viewports
+
+- **Ask** — on the customer portal login, the first-login Terms & Conditions screen is "not responsive enough to show the agree terms button" when viewed in mobile-desktop view; fix it across views and push to `main`.
+- **Root cause** — `client/src/customer-auth.css`: `.terms-gate-scroll` (the agreement region) carried a hard `min-height:min(38vh,340px)` floor while its frame is `max-height:min(94dvh,940px);overflow:hidden`. On a short viewport (mobile "desktop site", mobile landscape, split-screen or a small window) the header + the forced-minimum scroll region + the yes/no options + the accept actions together exceeded the frame height, so the consent block — including the **agree button** — was pushed past the bottom and clipped by `overflow:hidden`.
+- **Fix** — reworked the gate into a shrink-safe flex layout:
+  - `.terms-gate` is now a flex column (`align-items:flex-start;justify-content:center;overflow-y:auto`) and `.terms-gate-frame` uses `margin:auto;min-height:0`, the scroll-safe centering pattern: the frame centres when there is room and aligns to the top (page scrolls) when there is not, so nothing is ever clipped off the top or bottom.
+  - `.terms-gate-panel` keeps `min-height:0`; `.terms-gate-head` and `.terms-gate-consent` are `flex:0 0 auto` (fixed) and `.terms-gate-scroll` is `flex:1 1 auto;min-height:0;max-height:none` — the agreement region now **shrinks** to always leave room for the yes/no options and the agree actions, so the button is visible on every viewport height.
+  - `@media(max-width:960px)` — single column, frame `min-height:100dvh` and the scroll region fills the panel, so the agree button sits at the bottom of the screen on phones/tablets.
+  - New `@media(max-height:640px)` — releases the frame cap so the whole gate scrolls on short viewports (mobile landscape / small windows), with a readable `min(58vh,440px)` agreement region; the agree actions are always reachable.
+  - Loading card centred with `margin:auto`; `.terms-gate--loading` centring preserved.
+- **Test** — `client/src/customer-terms.contract.test.ts` "styled for multiple devices" now also pins `@media(max-height:640px)`.
+- **Verification** — `pnpm check` clean; `vite build` succeeds; `customer-terms.contract.test.ts` **18 passed**.
+
 ## 2026-12-09 (main) — Fix: restore every admin menu after the permissions work; full customer delete + bulk operations
 
 - **Ask** — after the permissions work landed, **every** admin-side feature appeared broken: some menus failed with a permission error, others just "could not be loaded". Everything worked before. The owner also asked for a real **customer delete** (purge every stored record, not suspend/deactivate), **bulk customer delete**, **bulk enable/disable of tender sources**, and bulk operations on the other admin menus, then a push to `main`.

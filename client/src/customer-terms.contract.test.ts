@@ -122,6 +122,7 @@ describe("First-login gate", () => {
     expect(css).toContain(".terms-gate-options");
     expect(css).toContain("@media(max-width:960px)");
     expect(css).toContain("@media(max-width:560px)");
+    expect(css).toContain("@media(max-height:640px)");
     expect(css).toContain('[dir="rtl"] .terms-gate-brand');
   });
 });

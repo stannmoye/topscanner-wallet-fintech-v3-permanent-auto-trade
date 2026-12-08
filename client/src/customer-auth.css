@@ -107,14 +107,14 @@
  * customer portal opens. One column on phones, a brand aside + document panel
  * on wider screens, with the agreement itself in its own scroll region.
  * ------------------------------------------------------------------------- */
-.terms-gate{position:relative;z-index:5;display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:clamp(12px,3vw,40px);background:
+.terms-gate{position:relative;z-index:5;display:flex;align-items:flex-start;justify-content:center;min-height:100vh;min-height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding:clamp(12px,3vw,40px);background:
   radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--arb-color-accent,#57d9b8) 14%,transparent),transparent 58%),
   radial-gradient(120% 90% at 0% 100%,color-mix(in srgb,var(--arb-color-decorative,#6f8dff) 16%,transparent),transparent 60%),
   var(--arb-color-canvas,#0a1424)}
-.terms-gate-frame{position:relative;z-index:1;width:min(1240px,100%);max-height:min(94dvh,940px);display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);border:1px solid var(--arb-color-border,rgba(255,255,255,.14));border-radius:26px;overflow:hidden;background:var(--arb-color-surface,#0f1e33);box-shadow:0 42px 94px rgba(0,0,0,.46);animation:termsGateRise .34s ease both}
+.terms-gate-frame{position:relative;z-index:1;width:min(1240px,100%);max-height:min(94dvh,940px);min-height:0;margin:auto;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);border:1px solid var(--arb-color-border,rgba(255,255,255,.14));border-radius:26px;overflow:hidden;background:var(--arb-color-surface,#0f1e33);box-shadow:0 42px 94px rgba(0,0,0,.46);animation:termsGateRise .34s ease both}
 @keyframes termsGateRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.terms-gate--loading{place-items:center}
-.terms-gate-loading-card{display:grid;justify-items:center;gap:10px;max-width:360px;padding:34px;text-align:center;border:1px solid var(--arb-color-border,rgba(255,255,255,.14));border-radius:22px;background:var(--arb-color-surface,#0f1e33);box-shadow:0 30px 70px rgba(0,0,0,.42)}
+.terms-gate--loading{align-items:center;justify-content:center}
+.terms-gate-loading-card{display:grid;justify-items:center;gap:10px;max-width:360px;margin:auto;padding:34px;text-align:center;border:1px solid var(--arb-color-border,rgba(255,255,255,.14));border-radius:22px;background:var(--arb-color-surface,#0f1e33);box-shadow:0 30px 70px rgba(0,0,0,.42)}
 .terms-gate-loading-card h1{margin:0;font-size:19px;letter-spacing:-.03em;color:var(--arb-color-text,#eef5fb)}
 .terms-gate-loading-card p{margin:0;font-size:12.5px;line-height:1.6;color:var(--arb-color-text-soft,#b6c6d6)}
 .terms-gate-loading-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;color:var(--arb-color-accent,#57d9b8);background:color-mix(in srgb,var(--arb-color-accent,#57d9b8) 14%,transparent);border:1px solid color-mix(in srgb,var(--arb-color-accent,#57d9b8) 30%,transparent)}
@@ -137,8 +137,8 @@
 .terms-gate-trust{position:relative;display:flex;flex-wrap:wrap;gap:8px}
 .terms-gate-trust span{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;color:var(--arb-color-text-soft,#b6c6d6);border:1px solid var(--arb-color-border,rgba(255,255,255,.14));background:color-mix(in srgb,var(--arb-color-surface,#0f1e33) 60%,transparent);border-radius:999px;padding:6px 10px}
 .terms-gate-trust svg{color:var(--arb-color-accent,#57d9b8)}
-.terms-gate-panel{display:flex;flex-direction:column;min-height:0;padding:clamp(20px,2.6vw,38px);background:var(--arb-color-surface,#0f1e33)}
-.terms-gate-head{display:grid;gap:8px;padding-bottom:16px}
+.terms-gate-panel{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:clamp(20px,2.6vw,38px);background:var(--arb-color-surface,#0f1e33)}
+.terms-gate-head{display:grid;gap:8px;flex:0 0 auto;padding-bottom:16px}
 .terms-gate-eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--arb-color-accent,#57d9b8)}
 .terms-gate-head h1{margin:0;font-size:clamp(24px,3vw,34px);line-height:1.08;letter-spacing:-.05em;color:var(--arb-color-text,#eef5fb)}
 .terms-gate-subtitle{margin:0;font-size:13px;line-height:1.6;color:var(--arb-color-text-soft,#b6c6d6);max-width:60ch}
@@ -146,7 +146,7 @@
 .terms-gate-meta>span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--arb-color-border,rgba(255,255,255,.14));border-radius:999px;padding:5px 10px;font-size:10.5px;font-weight:700;color:var(--arb-color-text-muted,#7e93a8)}
 .terms-gate-version{border-color:color-mix(in srgb,var(--arb-color-accent,#57d9b8) 42%,transparent)!important;color:var(--arb-color-accent,#57d9b8)!important;background:color-mix(in srgb,var(--arb-color-accent,#57d9b8) 10%,transparent)}
 .terms-gate-review.is-done{border-color:color-mix(in srgb,var(--arb-color-accent,#57d9b8) 42%,transparent)!important;color:var(--arb-color-accent,#57d9b8)!important}
-.terms-gate-scroll{flex:1;min-height:min(38vh,340px);max-height:52vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--arb-color-accent,#57d9b8) 45%,transparent) transparent;padding:clamp(14px,2vw,22px);border:1px solid var(--arb-color-border,rgba(255,255,255,.12));border-radius:16px;background:var(--arb-color-canvas,#0a1424);outline:none}
+.terms-gate-scroll{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--arb-color-accent,#57d9b8) 45%,transparent) transparent;padding:clamp(14px,2vw,22px);border:1px solid var(--arb-color-border,rgba(255,255,255,.12));border-radius:16px;background:var(--arb-color-canvas,#0a1424);outline:none}
 .terms-gate-scroll:focus-visible{border-color:var(--arb-color-accent,#57d9b8);box-shadow:0 0 0 4px color-mix(in srgb,var(--arb-color-accent,#57d9b8) 16%,transparent)}
 .terms-gate-scroll::-webkit-scrollbar{width:9px}
 .terms-gate-scroll::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--arb-color-accent,#57d9b8) 42%,transparent);border-radius:999px}
@@ -156,7 +156,7 @@
 .terms-gate-section h2{margin:0 0 8px;font-size:14.5px;letter-spacing:-.02em;color:var(--arb-color-text,#eef5fb)}
 .terms-gate-section p{margin:0 0 10px;font-size:12.5px;line-height:1.78;color:var(--arb-color-text-muted,#7e93a8)}
 .terms-gate-section p:last-child{margin-bottom:0}
-.terms-gate-consent{display:grid;gap:12px;padding-top:16px}
+.terms-gate-consent{display:grid;gap:12px;flex:0 0 auto;padding-top:16px}
 .terms-gate-question{margin:0;font-size:14px;font-weight:700;color:var(--arb-color-text,#eef5fb)}
 .terms-gate-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .terms-gate-option{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 15px;border-radius:15px;border:1.5px solid var(--arb-color-border,rgba(255,255,255,.16));background:color-mix(in srgb,var(--arb-color-surface-raised,#13253c) 70%,transparent);color:var(--arb-color-text-soft,#b6c6d6);cursor:pointer;transition:border-color .18s ease,background .18s ease,transform .18s ease,box-shadow .18s ease}
@@ -189,18 +189,25 @@
 .terms-gate-footnote{display:flex;align-items:flex-start;gap:7px;margin:0;font-size:10.5px;line-height:1.6;color:var(--arb-color-text-muted,#7e93a8)}
 .terms-gate-footnote svg{flex:0 0 auto;margin-top:1px;color:var(--arb-color-accent,#57d9b8)}
 @media(max-width:960px){
-  .terms-gate-frame{grid-template-columns:1fr;max-height:none}
+  .terms-gate-frame{grid-template-columns:1fr;max-height:none;min-height:100dvh}
   .terms-gate-brand{display:none}
   .terms-gate-panel{padding:clamp(18px,4vw,30px)}
-  .terms-gate-scroll{max-height:46vh;min-height:34vh}
+  .terms-gate-scroll{max-height:none;min-height:0}
 }
 @media(max-width:560px){
   .terms-gate{padding:0}
   .terms-gate-frame{border-radius:0;border-left:0;border-right:0;min-height:100dvh}
   .terms-gate-options{grid-template-columns:1fr}
   .terms-gate-head h1{font-size:24px}
-  .terms-gate-scroll{max-height:40vh;border-radius:12px}
+  .terms-gate-scroll{max-height:none;border-radius:12px}
   .terms-gate-signout{justify-self:stretch}
+}
+/* Short viewports (mobile landscape, split screens, small windows): release the
+ * frame cap so the whole gate scrolls and the agree actions are never clipped. */
+@media(max-height:640px){
+  .terms-gate-frame{max-height:none;min-height:0}
+  .terms-gate-panel{padding:clamp(16px,2.6vh,28px)}
+  .terms-gate-scroll{max-height:min(58vh,440px)}
 }
 [dir="rtl"] .terms-gate-brand{border-right:0;border-left:1px solid var(--arb-color-border,rgba(255,255,255,.14))}
 
