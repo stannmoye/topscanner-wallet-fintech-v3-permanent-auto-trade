@@ -57,7 +57,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 
 ## Current pointer
 
-> **Start here:** Stage **S11** (admin charting/analytics layer). S0–S10 are `DONE`.
+> **Start here:** Stage **S12** (admin RBAC permissions matrix + audit timeline). S0–S11 are `DONE`.
 
 ## Stage plan
 
@@ -74,7 +74,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 | **S8** | 9 | Admin: real-time operations command centre | DONE |
 | **S9** | 10 | Admin: fraud/risk console | DONE |
 | **S10** | 11, 12 | Admin: crypto-deposit desk + payout queue upgrade | DONE |
-| **S11** | 13 | Admin: charting/analytics layer | QUEUED |
+| **S11** | 13 | Admin: charting/analytics layer | DONE |
 | **S12** | 14 | Admin: RBAC permissions matrix + audit timeline | QUEUED |
 | **S13** | 15 | Admin: campaign composer + A/B test | QUEUED |
 | **S14** | 16 | Admin: saved views + bulk table actions | QUEUED |
@@ -312,6 +312,37 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
   `CustomerSlideMenu.tsx`, `CUSTOMER_SECTIONS` and `server/**` untouched.
   `pnpm check` clean; full `pnpm test`: **2597 passing (+9)**, only the 4
   pre-existing failures.
+- **S11** — item 13, admin charting/analytics layer. New
+  `client/src/components/AdminAnalyticsCharts.tsx` (exporting
+  `export function AdminAnalyticsCharts()`, with
+  `client/src/components/admin-analytics-charts.css`, class prefix `.aac`): one
+  **shared chart component set** (`AnalyticsTrendChart` — a `recharts` multi-series
+  daily line; `AnalyticsFunnel` — a horizontal lifecycle funnel; `AnalyticsCohortGrid`
+  — a cohort table with inline active-rate bars). **Real data only:** every figure
+  is derived from EXISTING administrator tRPC queries
+  (`trpc.adminOperations.customers` / `visitorAnalytics` / `bankDeposits` /
+  `cryptoDeposits` / `payoutRequests` / `tradingHistory`) — no new endpoint, no
+  schema change, no fabricated numbers. The trend shows daily deposits /
+  payout requests / confirmed trades over 30 UTC days; the funnel shows stored
+  lifecycle counts (signed up → email verified → funded → withdrew → traded);
+  the cohort grid groups accounts by the UTC week they were created and shows the
+  share still in the active account state (explicitly labelled a stored
+  account-control measure, not measured return visits). Each panel names the query
+  it reads from and renders an explicit **"Unavailable"** state when a source
+  errors (or analytics `sourceAvailable === false`); money-labelling rules are
+  honoured (operational counts — never market-earned profit or a configured
+  return). Polls every 30s via `visibilityAwareRefetchInterval` and is wrapped in
+  the shared `Reveal` (no `as` prop). Added **one new PRIMARY group** `analytics`
+  (`id` not starting with `trade-`, NOT in `adminSecondaryNavigationGroupIds`)
+  owning the single item `analytics-charts` (target `analyticsCharts`, label
+  "Analytics & Trends") in `client/src/admin-navigation.ts`; lazy-loaded and
+  mounted **inside the existing admin `PortalRenderBoundary`** in
+  `client/src/App.tsx` (no `ADMIN_SECTIONS`, `CUSTOMER_SECTIONS` or customer
+  drawer change). New `client/src/admin-analytics-charts.contract.test.ts`
+  (registered in `vitest.config.ts`, 9 tests). No new runtime dependency
+  (`recharts` already present); `server/**`, `CUSTOMER_SECTIONS` and
+  `CustomerSlideMenu.tsx` untouched. `pnpm check` clean; targeted suite
+  (new test + nav tests): **49 passing**.
 
 ## The 20 items (detail + integration points)
 

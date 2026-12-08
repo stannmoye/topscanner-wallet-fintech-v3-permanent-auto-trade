@@ -1,5 +1,6 @@
 import {
   Activity,
+  BarChart3,
   BookMarked,
   BookOpen,
   Building2,
@@ -85,6 +86,9 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
   ]},
   { id: "operations-command", label: "Live Command Centre", detail: "Real-time operational KPIs and an actionable alert rail, polled live and paused while the tab is hidden", items: [
     { id: "operations-command-centre", target: "operationsCommand", label: "Live Command Centre", detail: "Live KPI grid and alert rail read from existing operations queries", icon: Activity },
+  ]},
+  { id: "analytics", label: "Analytics", detail: "Read-only charts over stored records — activity trend, lifecycle funnel and sign-up cohort retention", items: [
+    { id: "analytics-charts", target: "analyticsCharts", label: "Analytics & Trends", detail: "Deposits/withdrawals/trades trend, stored lifecycle funnel and sign-up cohort retention from existing queries", icon: BarChart3 },
   ]},
   { id: "customers", label: "Customers", detail: "Accounts, access and customer controls", items: [
     { id: "customer-directory", target: "customers", label: "Customer Directory", detail: "Search, create and manage customer accounts", icon: Users, children: [

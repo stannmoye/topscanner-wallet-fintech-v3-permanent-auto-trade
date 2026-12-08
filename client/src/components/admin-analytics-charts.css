@@ -1,0 +1,45 @@
+/* Item 13 — admin charting / analytics layer. Token-driven for every theme. */
+.aac{display:flex;flex-direction:column;gap:var(--arb-space-4,16px)}
+.aac-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--arb-space-4,16px);flex-wrap:wrap}
+.aac-head h1{margin:0 0 var(--arb-space-1,4px);font-size:1.3rem;color:var(--arb-color-text,#e9f0f7)}
+.aac-head p{margin:0 0 var(--arb-space-2,8px);max-width:84ch;font-size:.82rem;color:var(--arb-color-text-muted,#8295aa);line-height:1.5}
+.aac-live{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;color:var(--arb-color-accent,#7ce7c2)}
+.aac-live i{width:8px;height:8px;border-radius:50%;background:var(--arb-color-accent,#7ce7c2);animation:aac-pulse 1.6s ease-in-out infinite}
+@keyframes aac-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.aac-head-stats{display:flex;gap:var(--arb-space-3,12px);flex-wrap:wrap}
+.aac-head-stat{display:flex;flex-direction:column;gap:4px;min-width:150px;padding:var(--arb-space-3,12px) var(--arb-space-4,16px);border:1px solid var(--arb-color-border,#22344a);border-radius:var(--arb-radius-lg,14px);background:var(--arb-color-surface,#101d2d)}
+.aac-head-stat span{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--arb-color-text-muted,#8295aa)}
+.aac-head-stat strong{font-size:1.5rem;font-weight:800;color:var(--arb-color-text,#e9f0f7)}
+.aac-head-stat small{font-size:.66rem;color:var(--arb-color-text-muted,#8295aa)}
+.aac-panel{display:flex;flex-direction:column;gap:var(--arb-space-3,12px);padding:var(--arb-space-4,16px);border:1px solid var(--arb-color-border,#22344a);border-radius:var(--arb-radius-lg,14px);background:var(--arb-color-surface,#101d2d);box-shadow:var(--arb-shadow-card,0 13px 36px rgb(0 0 0 / 11%))}
+.aac-panel-head{display:flex;align-items:flex-start;gap:var(--arb-space-3,12px)}
+.aac-panel-head h2{margin:0;font-size:1rem;color:var(--arb-color-text,#e9f0f7)}
+.aac-panel-head p{margin:2px 0 0;font-size:.74rem;color:var(--arb-color-text-muted,#8295aa);line-height:1.5}
+.aac-source{font-size:.66rem;color:var(--arb-color-text-muted,#8295aa)}
+.aac-two-col{display:grid;grid-template-columns:1fr 1fr;gap:var(--arb-space-4,16px)}
+.aac-chart{margin:0;padding:var(--arb-space-3,12px) 0 0}
+.aac-chart .recharts-text{fill:var(--arb-color-text-muted,#8295aa)}
+.aac-unavailable,.aac-empty{padding:var(--arb-space-3,12px);border:1px dashed var(--arb-color-border,#22344a);border-radius:var(--arb-radius-md,10px);font-size:.8rem;color:var(--arb-color-warning,#f5c56b)}
+.aac-empty{color:var(--arb-color-text-muted,#8295aa)}
+/* Funnel */
+.aac-funnel{display:flex;flex-direction:column;gap:var(--arb-space-3,12px)}
+.aac-funnel-row{display:flex;flex-direction:column;gap:5px}
+.aac-funnel-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--arb-color-text,#e9f0f7)}
+.aac-funnel-head span{font-weight:700;font-variant-numeric:tabular-nums}
+.aac-funnel-pct{font-style:normal;color:var(--arb-color-text-muted,#8295aa);font-weight:600}
+.aac-funnel-track{height:9px;border-radius:999px;background:var(--arb-color-canvas,#0b1422);overflow:hidden;border:1px solid var(--arb-color-border,#22344a)}
+.aac-funnel-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--arb-color-accent,#7ce7c2),var(--arb-color-accent-strong,#3bbf9c));transition:width .35s ease}
+.aac-funnel-detail{font-size:.68rem;color:var(--arb-color-text-muted,#8295aa)}
+/* Cohort grid */
+.aac-cohort-wrap{overflow-x:auto}
+.aac-cohort{width:100%;border-collapse:collapse;font-size:.78rem}
+.aac-cohort th{text-align:left;padding:var(--arb-space-2,8px);border-bottom:1px solid var(--arb-color-border,#22344a);color:var(--arb-color-text-muted,#8295aa);font-weight:600}
+.aac-cohort td{padding:var(--arb-space-2,8px);border-bottom:1px solid var(--arb-color-border,#22344a);color:var(--arb-color-text,#e9f0f7);font-variant-numeric:tabular-nums}
+.aac-cohort-bar{display:inline-block;width:70px;height:8px;margin-right:8px;border-radius:999px;background:var(--arb-color-canvas,#0b1422);border:1px solid var(--arb-color-border,#22344a);overflow:hidden;vertical-align:middle}
+.aac-cohort-bar-fill{display:block;height:100%;background:var(--arb-color-accent,#7ce7c2)}
+.aac-note-panel{border-style:dashed}
+@media (max-width:900px){.aac-two-col{grid-template-columns:1fr}}
+@media (prefers-reduced-motion: reduce){
+  .aac-live i{animation:none}
+  .aac-funnel-fill{transition:none}
+}
