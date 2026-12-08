@@ -1,0 +1,88 @@
+# Google & Microsoft Customer Sign-in — Resumable Roadmap
+
+> **Start here:** Stage **O2** — OIDC engine + customer routes. **O1** is `DONE`.
+
+This is a **new** programme (the previous 20-item UI roadmap in
+`docs/PORTAL_ENHANCEMENT_ROADMAP.md` is complete). It adds Google and Microsoft
+OpenID Connect sign-in / sign-up for **customers**, configurable from the admin
+portal, with a mandatory first-name + last-name confirmation before the main
+customer portal opens.
+
+## Owner-confirmed decisions
+
+1. **Implementation** — reuse the existing **`jose`** dependency for ID-token /
+   JWKS verification, hand-rolled OIDC Authorization Code flow with **PKCE** and a
+   **signed `state`**. **No new runtime dependency.**
+2. **Account linking** — when the provider asserts a **verified** email that
+   matches an existing email/password account, **auto-link** and sign them in;
+   record the link in the administrator audit log.
+3. **Name gate** — after a social sign-up the customer must confirm **first +
+   last name**; the provider's given/family name is **prefilled** and the customer
+   confirms or edits before the portal opens.
+
+## Guardrails (this programme)
+
+- **Fail closed.** If a provider is disabled/unconfigured, or a token/state is
+  invalid, refuse and record an unavailable/blocked state — never fall back.
+- **No fabricated values.** Only provider-asserted facts are stored; never invent
+  an email, name or verification status.
+- **Secrets never leave the server.** The admin read API returns only
+  `…Configured: boolean` and a masked hint; the raw client secret is write-only.
+- **Verified email required to link.** Auto-link only when the provider marks the
+  email verified; otherwise treat as a distinct account or refuse.
+- **Email-enumeration safe.** Public endpoints keep neutral, identical responses.
+- **Money/ledger paths untouched.** This feature never touches balances, ledger
+  rows or settlement. `server/**` changes are limited to auth + settings.
+- **One stage = one commit + push to `main`.** Update this file's pointer, the
+  stage table and `progress.md` at every stage.
+
+## Stages
+
+| Stage | Scope | Status |
+| --- | --- | --- |
+| **O1** | Admin: Google/Microsoft provider configuration (shared registry + `app_settings`-backed server module + admin console + nav + contract test) | DONE |
+| **O2** | Server: OIDC engine (PKCE, signed state, JWKS via `jose`) + customer `/api/customer/oauth/:provider/start` & `/callback` routes + account create/link + audit + rate limits | QUEUED |
+| **O3** | Customer UI: "Continue with Google / Microsoft" buttons on the auth screen + OAuth error surfacing | QUEUED |
+| **O4** | First/last name confirmation gate: `customer_controls.profileNameConfirmed` migration + `auth.me` flag + `POST /api/customer/complete-profile` + profile-gate screen (prefilled) | QUEUED |
+| **O5** | Hardening + full `pnpm check`/`pnpm test` verification + docs + final tracker update | QUEUED |
+
+## Stage detail
+
+### O1 — Admin OAuth provider configuration
+- `shared/oauth-providers.ts` — canonical provider registry (id, label, issuer,
+  authorize/token/userinfo endpoints, JWKS URI, scopes, Microsoft tenant default),
+  `OAuthProviderConfig`, storage key, normalisation + validation, secret masking.
+- `server/oauth/settings.ts` — read/write the config JSON in `app_settings`
+  (`getAppSetting`/`setAppSetting`), resolve "enabled & usable", mask secrets.
+- `server/routers.ts` — `adminOperations.oauthSettings` (query, masked) +
+  `adminOperations.updateOauthSettings` (mutation, validated + audited).
+- Admin console `client/src/components/AdminOAuthSettings.tsx` (+ CSS), new admin
+  navigation group, mounted in the admin render boundary.
+- Contract test registered in `vitest.config.ts`.
+
+### O2 — OIDC engine + customer routes
+- `server/oauth/oidc.ts` — discovery/JWKS (cached), PKCE (S256), signed `state`,
+  authorize-URL build, token exchange, ID-token verification via `jose`
+  (issuer/audience/exp/nonce) with userinfo fallback.
+- `server/oauth/customerLink.ts` — find-or-create/link by `openId = <provider>:<sub>`
+  or verified email; write provider given/family name; provision controls + signup
+  credit; audit create/link.
+- `server/_core/index.ts` — `GET /api/customer/oauth/providers`,
+  `GET|POST|GET /api/customer/oauth/:provider/start`, `…/callback`; reuse the
+  existing `setLocalSession`, device step, sign-in activity and analytics helpers;
+  redirect to `/customer` on success and `/customer?oauth_error=…` on failure.
+
+### O3 — Customer UI buttons
+- Fetch enabled providers; render provider buttons that navigate to the start
+  route; surface `?oauth_error=…`.
+
+### O4 — Name confirmation gate
+- Migration `0149_…` adds `customer_controls.profileNameConfirmed` (default 1);
+  OAuth-created accounts write 0 and prefill `customer_personal_details` names.
+- `auth.me` gains `profileComplete`; `POST /api/customer/complete-profile` writes
+  the names and flips the flag; `CustomerProfileGate` screen shows before the
+  workspace.
+
+### O5 — Hardening + verification
+- Rate limits, audit entries, fail-closed review, email-enumeration review, full
+  `pnpm check` + `pnpm test` (only the 4 known pre-existing failures), docs.

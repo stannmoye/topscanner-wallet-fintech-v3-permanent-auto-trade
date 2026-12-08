@@ -9,6 +9,7 @@ import { listAdminTradeAuditHistory, listAdminTradingHistory, resetTradeOpportun
 import { countCompanyReferences, findCompanyReferencesBySymbol, getCompanyReferenceById, getCompanyReferenceSummary, getRandomCompanyReference, searchCompanyReferences } from "./modules/company-catalogue-reference";
 import { z } from "zod";
 import { communicationSettingsInput, getAdminCommunicationSettings, getCustomerCommunicationOptions, saveAdminCommunicationSettings, validateCommunicationSettingsInput } from "./communicationSettings";
+import { getAdminOAuthProviderSettings, oauthProviderSettingsInput, saveAdminOAuthProviderSettings, validateOAuthProviderSettingsInput } from "./oauth/settings";
 import { customerEmailSettingsInput, getAdminCustomerEmailSettings, saveAdminCustomerEmailSettings } from "./customerEmails";
 import { getAdminPromotionalBannerState, getCustomerPromotionalBanners, promotionalBannerInput, promotionalBannerSettingsInput, removeAdminPromotionalBanner, saveAdminPromotionalBanner, saveAdminPromotionalBannerSettings } from "./promotionalBanners";
 import { bonusBulkInput, bonusCampaignInput, bonusRedeemInput, bonusSettingsInput, generateAdminBulkBonuses, getAdminBonusState, getCustomerBonuses, previewAdminBonusCode, redeemCustomerBonus, removeAdminBonusCampaign, saveAdminBonusCampaign, saveAdminBonusSettings } from "./bonuses";
@@ -1908,6 +1909,16 @@ export const appRouter = router({
       const errors = validateCommunicationSettingsInput(input);
       if (errors.length) throw new TRPCError({ code: "BAD_REQUEST", message: errors.join(" ") });
       return saveAdminCommunicationSettings(ctx.user.id, input);
+    }),
+    oauthProviderSettings: adminProcedure.query(() => getAdminOAuthProviderSettings()),
+    updateOAuthProviderSettings: adminProcedure.input(oauthProviderSettingsInput).mutation(async ({ ctx, input }) => {
+      const errors = validateOAuthProviderSettingsInput(input);
+      if (errors.length) throw new TRPCError({ code: "BAD_REQUEST", message: errors.join(" ") });
+      try {
+        return await saveAdminOAuthProviderSettings(ctx.user.id, input);
+      } catch (error) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: error instanceof Error ? error.message : "Sign-in provider settings could not be saved." });
+      }
     }),
     customerEmailTemplates: adminProcedure.query(() => getAdminCustomerEmailSettings()),
     updateCustomerEmailTemplates: adminProcedure.input(customerEmailSettingsInput).mutation(async ({ ctx, input }) => {

@@ -38,6 +38,7 @@ export default defineConfig({
       "client/src/admin-permissions-matrix.contract.test.ts",
       "client/src/admin-campaign-composer.contract.test.ts",
       "client/src/admin-saved-views.contract.test.ts",
+      "client/src/admin-oauth-settings.contract.test.ts",
       "client/src/customer-navigation-consolidation.contract.test.ts",
       "client/src/edit-content.contract.test.ts",
       "client/src/theme-colors.contract.test.ts",

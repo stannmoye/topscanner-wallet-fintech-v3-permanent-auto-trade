@@ -401,6 +401,7 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
   ]},
   { id: "integrations", label: "Integrations", detail: "Providers and operational readiness", items: [
     { id: "customer-api-access", target: "apiAccess", label: "Customer API", detail: "Create, update and revoke customer API keys, set each customer's access policy and review the request and delivery audit", icon: PlugZap },
+    { id: "oauth-providers", target: "oauthProviders", label: "Google & Microsoft Sign-in", detail: "Save the Google and Microsoft OAuth client credentials customers sign in and sign up with, and require a first and last name before the customer portal opens", icon: KeyRound },
   ]},
   { id: "governance-reports", label: "Governance & Reports", detail: "Audit records and operational exports", items: [
     { id: "reports-exports", target: "reportsExports", label: "Reports & Exports", detail: "Customer, finance, KYC and admin records", icon: FileText },
