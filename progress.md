@@ -1,3 +1,12 @@
+## 2026-12-09 (main) — Fix: customer delete failed on `kyc_audit_logs` (`:uid` only replaced once)
+
+- **Symptom** — deleting a customer from the admin console failed with
+  `Failed query: DELETE FROM \`kyc_audit_logs\` WHERE \`customerId\` = 4 OR \`profileId\` IN (SELECT \`id\` FROM \`kyc_profiles\` WHERE \`userId\` = :uid)` and `params:` empty; nothing was deleted.
+- **Root cause** — `server/db.ts` `purgeCustomerAccount` built each child-delete predicate from `CUSTOMER_CHILD_DELETE_STEPS` and substituted the id with `step.where.replace(":uid", String(userId))`. `String.replace` with a **string** pattern replaces only the **first** match, and the `kyc_audit_logs` predicate matches on the customer id **twice** (`customerId` and the KYC profile's `userId`). The second `:uid` survived into the raw SQL, so MySQL rejected it as a bound placeholder that was never supplied — the whole purge transaction rolled back.
+- **Fix** — substitute globally with `step.where.replace(/:uid/g, String(userId))`; all 32 `:uid` occurrences across the 31 predicates now resolve (verified: zero non-`:uid` placeholders). Also wrapped each table delete so a future failure reports the offending table (`` Failed to clear `table` … ``) instead of an opaque query error.
+- **Test** — `server/manual-payout-requests.contract.test.ts` now pins the global `replace(/:uid/g, …)`.
+- **Verification** — `pnpm check` clean; `manual-payout-requests.contract.test.ts` **10 passed**.
+
 ## 2026-12-09 (main) — Fix: first-login Terms & Conditions gate not showing the agree button on some viewports
 
 - **Ask** — on the customer portal login, the first-login Terms & Conditions screen is "not responsive enough to show the agree terms button" when viewed in mobile-desktop view; fix it across views and push to `main`.

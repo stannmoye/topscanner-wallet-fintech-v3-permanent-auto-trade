@@ -3969,12 +3969,20 @@ async function purgeCustomerAccount(adminId: number, userId: number): Promise<{ 
     let removedRows = 0;
     const runDelete = async (table: string, where: string) => {
       if (!existingTables.has(table)) return;
-      const [result] = await tx.execute(sql.raw(`DELETE FROM \`${table}\` WHERE ${where}`)) as unknown as [Record<string, unknown>, unknown];
-      removedRows += Number((result as { affectedRows?: number })?.affectedRows ?? 0);
+      try {
+        const [result] = await tx.execute(sql.raw(`DELETE FROM \`${table}\` WHERE ${where}`)) as unknown as [Record<string, unknown>, unknown];
+        removedRows += Number((result as { affectedRows?: number })?.affectedRows ?? 0);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(`Failed to clear \`${table}\` while deleting this customer: ${message}`);
+      }
     };
 
     for (const step of CUSTOMER_CHILD_DELETE_STEPS) {
-      await runDelete(step.table, step.where.replace(":uid", String(userId)));
+      // Replace every `:uid` occurrence — several predicates reference the
+      // customer id more than once (e.g. kyc_audit_logs matches on both
+      // `customerId` and the KYC profile's `userId`).
+      await runDelete(step.table, step.where.replace(/:uid/g, String(userId)));
     }
     for (const entry of CUSTOMER_OWNED_TABLE_COLUMNS) {
       await runDelete(entry.table, `\`${entry.column}\` = ${userId}`);

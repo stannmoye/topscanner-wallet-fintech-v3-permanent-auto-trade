@@ -107,6 +107,9 @@ describe("manual payout request lifecycle contract", () => {
     expect(deleteService).toContain("purgeCustomerAccount");
     expect(deleteService).toContain("success: true");
     expect(db).toContain("admin_customer_deleted");
+    // Every `:uid` in a child-delete predicate must be substituted, not just the
+    // first (kyc_audit_logs references the customer id twice).
+    expect(db).toContain("replace(/:uid/g, String(userId))");
     expect(db).toContain("export async function deleteAdminCustomers");
     expect(router).toContain('code: "PRECONDITION_FAILED"');
     expect(router).toContain("deleteAdminCustomer(ctx.user.id, input.userId)");
