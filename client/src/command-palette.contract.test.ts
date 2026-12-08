@@ -6,11 +6,12 @@ const css = readFileSync(new URL("./components/command-palette.css", import.meta
 const appSource = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
 
 describe("global command palette (Stage 2)", () => {
-  it("is mounted for both the administrator and customer portals", () => {
+  it("is mounted inside the administrator portal header only", () => {
     expect(appSource).toContain('import { CommandPalette } from "@/components/CommandPalette";');
-    expect(appSource).toContain("return <><AdminRoute /><CommandPalette /></>;");
-    expect(appSource).toContain("return <><CustomerPortal /><CommandPalette /></>;");
-    // The marketing gateway must not mount the palette.
+    expect(appSource).toContain('<PortalHeader mode="admin" onNavigate={navigateAdmin}><CommandPalette /></PortalHeader>');
+    // The customer portal, login/registration and the marketing gateway never mount the palette.
+    expect(appSource).not.toContain("<CustomerPortal /><CommandPalette />");
+    expect(appSource).not.toContain("<AdminRoute /><CommandPalette />");
     expect(appSource).toContain('if (pathname === "/") return <PortalGateway />;');
   });
 

@@ -1,8 +1,9 @@
 // Global command palette (roadmap item 19, Stage 2).
 //
-// A keyboard-first (⌘K / Ctrl+K) search that works identically on the
-// administrator console and the customer workspace. It is mounted once at the
-// application root and resolves results from two sources:
+// A keyboard-first (⌘K / Ctrl+K) search, mounted inside the administrator
+// portal header so it is only reachable by authenticated administrators — it is
+// never rendered on the customer workspace, registration or login screens. It
+// resolves results from two sources:
 //
 //   1. Destinations — every administrator navigation item, or a curated set of
 //      customer destinations. These never touch the network.
@@ -18,6 +19,7 @@
 // navigation registries.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowRight,
   CircleDollarSign,
@@ -276,7 +278,7 @@ export function CommandPalette() {
         <kbd aria-hidden="true">⌘K</kbd>
       </button>
 
-      {open && (
+      {open && createPortal(
         <div
           className="command-palette-layer"
           role="presentation"
@@ -347,7 +349,8 @@ export function CommandPalette() {
               </span>
             </footer>
           </section>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

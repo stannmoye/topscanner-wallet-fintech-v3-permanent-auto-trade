@@ -6,30 +6,30 @@
  * prefers-reduced-motion.
  */
 
+/* Inline in the administrator portal header (mounted as a PortalHeader child),
+   so the search sits in the top bar rather than floating over the page. */
 .command-palette-trigger {
-  position: fixed;
-  right: var(--arb-space-4, 16px);
-  bottom: var(--arb-space-4, 16px);
-  z-index: 60;
   display: inline-flex;
   align-items: center;
   gap: var(--arb-space-2, 8px);
-  padding: var(--arb-space-2, 8px) var(--arb-space-3, 12px);
+  margin-left: 16px;
+  height: 34px;
+  padding: 0 13px;
   border: 1px solid var(--arb-color-border);
-  border-radius: 999px;
+  border-radius: 9px;
   background: var(--arb-color-surface-raised);
   color: var(--arb-color-text-soft);
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
   cursor: pointer;
-  box-shadow: var(--arb-shadow-card);
-  transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .command-palette-trigger:hover {
   color: var(--arb-color-text);
   border-color: var(--arb-color-accent);
-  transform: translateY(-1px);
 }
 
 .command-palette-trigger kbd,
@@ -190,6 +190,11 @@
 
 .command-palette-footer span { display: inline-flex; align-items: center; gap: 4px; }
 .command-palette-footer-kind { margin-left: auto; }
+
+@media (max-width: 1080px) {
+  .command-palette-trigger span { display: none; }
+  .command-palette-trigger { padding: 0 10px; }
+}
 
 @media (max-width: 600px) {
   .command-palette-trigger span { display: none; }
