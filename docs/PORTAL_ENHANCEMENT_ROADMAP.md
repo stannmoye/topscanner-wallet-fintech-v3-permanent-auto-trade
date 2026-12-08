@@ -57,7 +57,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 
 ## Current pointer
 
-> **Start here:** Stage **S13** (admin campaign composer + A/B test). S0–S12 are `DONE`.
+> **Start here:** Stage **S14** (admin saved views + bulk table actions). S0–S13 are `DONE`.
 
 ## Stage plan
 
@@ -76,7 +76,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 | **S10** | 11, 12 | Admin: crypto-deposit desk + payout queue upgrade | DONE |
 | **S11** | 13 | Admin: charting/analytics layer | DONE |
 | **S12** | 14 | Admin: RBAC permissions matrix + audit timeline | DONE |
-| **S13** | 15 | Admin: campaign composer + A/B test | QUEUED |
+| **S13** | 15 | Admin: campaign composer + A/B test | DONE |
 | **S14** | 16 | Admin: saved views + bulk table actions | QUEUED |
 
 ## Completed stages log
@@ -372,6 +372,32 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
   `vitest.config.ts`, 9 tests). No new runtime dependency; `server/**`,
   `CUSTOMER_SECTIONS` and `CustomerSlideMenu.tsx` untouched. `pnpm check` clean;
   targeted suite (new test + nav tests): **40 passing**.
+- **S13** — item 15, admin campaign composer + A/B test. Extended the existing
+  `client/src/components/AdminEmailCenter.tsx` with a **campaign composer + A/B
+  variant** card (new `client/src/components/admin-campaign-composer.css`, class
+  prefix `.email-ab`): two editable variants (A/B) each with a subject + body,
+  a **split slider**, an "event template" loader that seeds a variant's subject/body
+  from the canonical `CUSTOMER_EMAIL_EVENTS` defaults, a **Copy A → B** action, a
+  per-variant live preview rendered through `renderCustomerEmailTemplate`, and a
+  **Send A/B test** button that sends each variant to a *selected* test customer
+  through the EXISTING `trpc.adminOperations.sendCustomerBroadcast` mutation
+  (`audience: "selected"`). Length limits reuse `CUSTOMER_EMAIL_SUBJECT_MAX` /
+  `CUSTOMER_EMAIL_BODY_MAX`. An honest note states plainly that open and click
+  statistics are **not recorded** for email, so the results tiles are labelled
+  **not engagement metrics** (no fabricated rates). The original single-recipient
+  composer ("One customer" / "All customers in the database" / "Send email" via
+  `RichTextComposer`) is fully preserved. Extended
+  `client/src/components/AdminCommunicationSettings.tsx` with a
+  **Duplicate as B variant** action (`duplicateAsVariantB`, cloning the selected
+  library template into a new `createReusableTemplateId()` entry named
+  `"… (B variant)"`) plus a note that the library **stores copy only** — it never
+  sends. No new endpoint, no schema change, no open/click tracking invented; **no
+  new runtime dependency**. New
+  `client/src/admin-campaign-composer.contract.test.ts` (registered in
+  `vitest.config.ts`, 9 tests). `server/**` untouched; `CUSTOMER_SECTIONS` and
+  `CustomerSlideMenu.tsx` untouched; no nav/App change (all three targets already
+  in `ADMIN_SECTIONS`). `pnpm check` clean; targeted suite (new test + nav tests):
+  **29 passing**.
 
 ## The 20 items (detail + integration points)
 

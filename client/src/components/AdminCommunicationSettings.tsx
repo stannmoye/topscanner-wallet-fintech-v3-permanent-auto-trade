@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, BookMarked, Check, ExternalLink, MessageSquare, Plus, RefreshCw, Save, ShieldCheck, Trash2, WalletCards } from "lucide-react";
+import { AlertCircle, BookMarked, Check, Copy, ExternalLink, MessageSquare, Plus, RefreshCw, Save, ShieldCheck, Trash2, WalletCards } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { RichTextComposer } from "./RichTextComposer";
 import {
@@ -97,6 +97,23 @@ export function AdminCommunicationSettings() {
     }));
     if (selectedLibraryId === id) setSelectedLibraryId(null);
   };
+  // A/B pairing: clone the selected template into a second library entry so an
+  // administrator can edit two variants of the same campaign. This library stores
+  // copy only — it never sends. Variants are sent from Email sending & status.
+  const duplicateAsVariantB = (template: ReusableTemplate) => {
+    const id = createReusableTemplateId();
+    patchDraft(current => ({
+      ...current,
+      templateLibrary: [...current.templateLibrary, {
+        id,
+        name: `${template.name || "Untitled template"} (B variant)`,
+        channel: template.channel,
+        subject: template.subject,
+        body: template.body,
+      }],
+    }));
+    setSelectedLibraryId(id);
+  };
 
   const validationErrors = validateCommunicationSettings(draft);
   const selectedDefinition = COMMUNICATION_TEMPLATE_DEFINITIONS.find(item => item.key === selectedTemplate) || COMMUNICATION_TEMPLATE_DEFINITIONS[0];
@@ -128,7 +145,7 @@ export function AdminCommunicationSettings() {
       <section className="settings-card communication-config-card" aria-labelledby="communication-library-heading">
         <div className="communication-card-heading">
           <span className="communication-card-icon"><BookMarked size={19} /></span>
-          <div><div className="eyebrow">Reusable template library</div><h2 id="communication-library-heading">Saved templates</h2><p>Write a template once and reuse it in Email sending or the WhatsApp sender. Choose the channel each template belongs to, then load it in the matching composer.</p></div>
+          <div><div className="eyebrow">Reusable template library</div><h2 id="communication-library-heading">Saved templates</h2><p>Write a template once and reuse it in Email sending or the WhatsApp sender. Choose the channel each template belongs to, then load it in the matching composer. To prepare an A/B test, duplicate a template as a B variant and edit the copy.</p></div>
           <button type="button" className="secondary-button" onClick={addLibraryTemplate}><Plus size={14} /> New template</button>
         </div>
         {library.length === 0 ? (
@@ -154,8 +171,12 @@ export function AdminCommunicationSettings() {
                 <>
                   <div className="communication-template-editor-head">
                     <div><span className="eyebrow">Template editor</span><h3>{selectedLibrary.name || "Untitled template"}</h3></div>
-                    <button type="button" className="secondary-button" onClick={() => removeLibraryTemplate(selectedLibrary.id)}><Trash2 size={14} /> Remove</button>
+                    <div className="communication-template-editor-actions">
+                      <button type="button" className="secondary-button" onClick={() => duplicateAsVariantB(selectedLibrary)}><Copy size={14} /> Duplicate as B variant</button>
+                      <button type="button" className="secondary-button" onClick={() => removeLibraryTemplate(selectedLibrary.id)}><Trash2 size={14} /> Remove</button>
+                    </div>
                   </div>
+                  <p className="settings-copy"><Copy size={13} aria-hidden="true" /> “Duplicate as B variant” copies this template into a second saved template so you can edit two versions of the same campaign. The library stores copy only — it never sends. Send Variant A and Variant B to different recipients from Email &amp; SMTP → Email Sending &amp; Status.</p>
                   <label className="communication-field">Template name
                     <input value={selectedLibrary.name} maxLength={120} onChange={event => patchLibrary(selectedLibrary.id, { name: event.target.value })} placeholder="e.g. Monthly account update" />
                   </label>
