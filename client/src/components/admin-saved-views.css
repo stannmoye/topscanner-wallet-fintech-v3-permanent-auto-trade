@@ -1,0 +1,343 @@
+/* Saved Views & Bulk Actions (roadmap item 16) — admin data workspace.
+   Token-driven so it follows the active admin theme. All classes are prefixed
+   `.sv` and every change is additive. */
+
+.sv {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sv-toolbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--arb-color-border);
+  border-radius: var(--arb-radius-md);
+  background: var(--arb-color-surface);
+}
+
+.sv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--arb-color-text-muted);
+}
+
+.sv-field > span {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.sv-field input,
+.sv-field select,
+.sv-view-save input,
+.sv-bulk-tag {
+  padding: 8px 10px;
+  border: 1px solid var(--arb-color-border);
+  border-radius: var(--arb-radius-sm);
+  background: var(--arb-color-surface-raised);
+  color: var(--arb-color-text);
+  font-size: 13px;
+}
+
+.sv-field input:focus-visible,
+.sv-field select:focus-visible,
+.sv-view-save input:focus-visible,
+.sv-bulk-tag:focus-visible,
+.sv button:focus-visible {
+  outline: 2px solid var(--arb-focus-ring);
+  outline-offset: 1px;
+}
+
+.sv-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sv-view-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sv-view-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--arb-color-border);
+  border-radius: 999px;
+  background: var(--arb-color-surface);
+  padding: 2px 4px 2px 10px;
+}
+
+.sv-view-chip.is-active {
+  border-color: var(--arb-color-accent);
+  background: color-mix(in srgb, var(--arb-color-accent) 14%, var(--arb-color-surface));
+}
+
+.sv-view-apply {
+  border: 0;
+  background: transparent;
+  color: var(--arb-color-text);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 4px 2px;
+}
+
+.sv-view-delete {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--arb-color-text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 999px;
+}
+
+.sv-view-delete:hover {
+  color: var(--arb-color-text);
+}
+
+.sv-view-save {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sv-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--arb-color-border);
+  border-radius: var(--arb-radius-md);
+  background: var(--arb-color-surface);
+}
+
+.sv-columns-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--arb-color-text-soft);
+}
+
+.sv-column-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--arb-color-text-soft);
+}
+
+.sv-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--arb-color-accent);
+  border-radius: var(--arb-radius-md);
+  background: color-mix(in srgb, var(--arb-color-accent) 10%, var(--arb-color-surface));
+}
+
+.sv-bulk-count {
+  display: inline-flex;
+  gap: 4px;
+  font-weight: 700;
+  color: var(--arb-color-text);
+}
+
+.sv-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.sv-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--arb-color-border);
+  border-radius: var(--arb-radius-md);
+  background: var(--arb-color-surface);
+}
+
+.sv-stat span {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--arb-color-text-muted);
+}
+
+.sv-stat strong {
+  font-size: 20px;
+  color: var(--arb-color-text);
+}
+
+.sv-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--arb-color-border);
+  border-radius: var(--arb-radius-md);
+  background: var(--arb-color-surface);
+}
+
+.sv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.sv-table th,
+.sv-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--arb-color-border);
+  white-space: nowrap;
+  color: var(--arb-color-text);
+}
+
+.sv-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--arb-color-surface-raised);
+  color: var(--arb-color-text-soft);
+  font-weight: 600;
+  z-index: 1;
+}
+
+.sv-table tbody tr:hover {
+  background: var(--arb-color-surface-raised);
+}
+
+.sv-table tr.is-selected {
+  background: color-mix(in srgb, var(--arb-color-accent) 12%, transparent);
+}
+
+.sv-check {
+  width: 36px;
+  text-align: center;
+}
+
+.sv-placeholder {
+  text-align: center;
+  color: var(--arb-color-text-muted);
+  padding: 22px;
+}
+
+.sv-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sv-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--arb-color-accent) 18%, transparent);
+  color: var(--arb-color-text);
+  font-size: 12px;
+}
+
+.sv-tag button {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sv-empty {
+  color: var(--arb-color-text-muted);
+  font-size: 12px;
+}
+
+.sv-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sv-page-size {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+}
+
+.sv-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sv-page-status {
+  color: var(--arb-color-text-soft);
+  font-size: 13px;
+}
+
+.sv-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--arb-color-accent);
+  border-radius: var(--arb-radius-sm);
+  background: var(--arb-color-surface);
+  color: var(--arb-color-text-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.sv-unavailable {
+  padding: 12px 14px;
+  border: 1px solid var(--arb-color-border);
+  border-radius: var(--arb-radius-md);
+  background: var(--arb-color-surface);
+  color: var(--arb-color-text-soft);
+  font-size: 13px;
+}
+
+.sv-message {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--arb-radius-md);
+  background: color-mix(in srgb, var(--arb-color-accent) 14%, var(--arb-color-surface));
+  color: var(--arb-color-text);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sv * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .sv-views,
+  .sv-pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sv-table th,
+  .sv-table td {
+    white-space: normal;
+  }
+}

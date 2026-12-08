@@ -57,7 +57,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 
 ## Current pointer
 
-> **Start here:** Stage **S14** (admin saved views + bulk table actions). S0–S13 are `DONE`.
+> **Programme complete:** all 20 roadmap items are `DONE` (stages S0–S14). No queued stages remain. Any future work should start a new roadmap.
 
 ## Stage plan
 
@@ -77,7 +77,7 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
 | **S11** | 13 | Admin: charting/analytics layer | DONE |
 | **S12** | 14 | Admin: RBAC permissions matrix + audit timeline | DONE |
 | **S13** | 15 | Admin: campaign composer + A/B test | DONE |
-| **S14** | 16 | Admin: saved views + bulk table actions | QUEUED |
+| **S14** | 16 | Admin: saved views + bulk table actions | DONE |
 
 ## Completed stages log
 
@@ -398,6 +398,33 @@ or `QUEUED`, and continue. Every completed stage is committed and pushed to
   `CustomerSlideMenu.tsx` untouched; no nav/App change (all three targets already
   in `ADMIN_SECTIONS`). `pnpm check` clean; targeted suite (new test + nav tests):
   **29 passing**.
+- **S14** — item 16, admin saved views + bulk table actions. New shared,
+  dependency-free helper `client/src/admin-data-table.ts` (browser-local saved
+  view presets via `loadSavedViews`/`persistSavedViews`/`createSavedViewId`, client
+  `paginate`, `toCsv`/`csvCell`/`downloadCsv`, `toggleInList`, `SAVED_VIEWS_MAX`=12,
+  `SAVED_VIEW_PAGE_SIZES`) plus the new screen
+  `client/src/components/AdminSavedViews.tsx` (exporting
+  `export function AdminSavedViews()`; stylesheet
+  `client/src/components/admin-saved-views.css`, class prefix `.sv`). The screen
+  offers **named saved views** (filter + sort + column + page-size presets stored
+  in `localStorage`), **column show/hide**, **client-side paging** and **bulk
+  actions** (tag selected, export-selected CSV, clear selection) over the EXISTING
+  `trpc.adminOperations.customers` directory query — no new endpoint, no schema
+  change. It states plainly that views/tags live in **this browser only**, that a
+  tag is a **local annotation** that **does not change the customer record**, and
+  that paging/filtering are **client-side** with **no server pagination endpoint**;
+  no value is fabricated. Wrapped in the shared `Reveal` (no `as` prop) with
+  `AnimatedNumber`. Added **one new PRIMARY group** `data-views` ("Saved Views";
+  `id` not starting with `trade-`, NOT in `adminSecondaryNavigationGroupIds`)
+  owning the single item `saved-views` (target `savedViews`) in
+  `client/src/admin-navigation.ts`; lazy-loaded and mounted **inside the existing
+  admin `PortalRenderBoundary`** in `client/src/App.tsx` (no `ADMIN_SECTIONS`
+  explicit entry needed — auto-included via `allAdminNavigationItems`). New
+  `client/src/admin-saved-views.contract.test.ts` (registered in
+  `vitest.config.ts`, 11 tests incl. real helper unit checks). No new runtime
+  dependency; `server/**`, `CUSTOMER_SECTIONS` and `CustomerSlideMenu.tsx`
+  untouched. `pnpm check` clean; targeted suite (new test + nav tests +
+  campaign-composer): **40 passing**. **This completes all 20 roadmap items.**
 
 ## The 20 items (detail + integration points)
 

@@ -93,6 +93,9 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
   { id: "access-control", label: "Access Control", detail: "The role gate behind every admin surface plus a read-only timeline of stored audit events", items: [
     { id: "permissions-matrix", target: "permissionsMatrix", label: "Permissions & Audit", detail: "Per-surface role matrix read from the navigation registry, plus the stored administrator audit timeline", icon: KeyRound },
   ]},
+  { id: "data-views", label: "Saved Views", detail: "Reusable filter presets, column control, client paging and bulk export/tagging over the customer directory", items: [
+    { id: "saved-views", target: "savedViews", label: "Saved Views & Bulk Actions", detail: "Save named filter/sort/column presets in this browser, show or hide columns, page the directory and bulk-export or tag selected customers", icon: Layers3 },
+  ]},
   { id: "customers", label: "Customers", detail: "Accounts, access and customer controls", items: [
     { id: "customer-directory", target: "customers", label: "Customer Directory", detail: "Search, create and manage customer accounts", icon: Users, children: [
       { label: "Add Customer", detail: "Create a database-backed account" },
