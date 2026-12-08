@@ -215,7 +215,7 @@ Tasks:
 - Improve swap source/destination amounts, rate, fees, estimates and confirmed results where supported.
 - Improve processing, completion, cancellation and failure states.
 - Ensure debits and credits reflect actual ledger events.
-- Never present estimates or simulated results as verified real-world profit or withdrawable funds.
+- Never present estimates as verified real-world profit or withdrawable funds. Trade is an internal-ledger automatic workflow: automatic pop-up trades debit the required capital at allocation and credit the reserved principal plus the configured/contractual return at settlement, so only the recorded internal-ledger settlement is evidence of a result — not an estimate, countdown, animation or pop-up.
 - Apply all themes and responsive layouts.
 - Preserve forward-only migration history; retire obsolete Trading behavior through reviewed forward migrations rather than deleting historical migrations.
 
@@ -263,7 +263,7 @@ Proposed event catalogue, subject to the actual supported backend events:
 - Deposit initiated, confirmed, failed and wallet credited.
 - Withdrawal requested, processing, approved, rejected and completed.
 - Wallet credit and debit.
-- Trade opened, debit recorded, credit recorded, completed, profit recorded, loss recorded, cancelled and failed.
+- Trade opened, debit recorded, credit recorded, configured/contractual return credited, completed, cancelled and failed.
 - Mining purchase, reward credited, cycle completed, delayed and failed.
 - Swap initiated, completed, cancelled and failed.
 - Optional login acknowledgement, security events, support replies, announcements, session warnings and background-operation notices.
@@ -728,4 +728,4 @@ When continuing this project:
 
 ## 2026-10-29 — Canonical Trading pop-up and package editor requirements
 
-For all Trade/Trading implementation, the current detailed requirements are in [Trading System Specification](TRADING_SYSTEM_SPECIFICATION.md) and [Trading Pop-up & Admin Configuration Manual](TRADING_POPUP_ADMIN_CONFIGURATION_MANUAL.md). These take precedence over older roadmap wording where they differ. Admin-editable package settings include package name and badge, threshold/duration, cumulative quota, capital rules, configured profit percentage bounds, expanded pop-up display duration, schedule, company rotation, limits, retries and audit/version history. Customer behaviour must consume saved server settings rather than hardcoded values. The 1,811-record local company catalogue must rotate by stable Logo ID with persisted state and correct logo/name/country metadata. Worker state must survive restart and remain idempotent. No generated/random financial result may be shown or credited as realized profit; configured ranges are estimates/policy bounds until a supported auditable result exists.
+For all Trade/Trading implementation, the current detailed requirements are in [Trading System Specification](TRADING_SYSTEM_SPECIFICATION.md) and [Trading Pop-up & Admin Configuration Manual](TRADING_POPUP_ADMIN_CONFIGURATION_MANUAL.md). These take precedence over older roadmap wording where they differ. Admin-editable package settings include package name and badge, threshold/duration, cumulative quota, capital rules, configured profit percentage bounds, expanded pop-up display duration, schedule, company rotation, limits, retries and audit/version history. Customer behaviour must consume saved server settings rather than hardcoded values. The 1,811-record local company catalogue must rotate by stable Logo ID with persisted state and correct logo/name/country metadata. Worker state must survive restart and remain idempotent. No generated/random financial result may be shown or credited as realized profit; configured ranges are estimates/policy bounds. For automatic pop-up trades the auditable result is the recorded internal-ledger settlement — the allocation-time capital debit and the settlement-time credit of the reserved principal plus the configured/contractual return (minus the platform fee) derived from the saved allocation snapshot — not a market or random figure and not external market execution.

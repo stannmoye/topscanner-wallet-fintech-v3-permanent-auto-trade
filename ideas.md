@@ -22,7 +22,7 @@ Ink navy and graphite create a quiet base. Warm ivory panels make dense data fee
 A fixed left rail, wide primary canvas, top utility bar, and asymmetric grid of balance, opportunity, allocation, and activity cards. Mobile collapses into a bottom navigation and stacked cards.
 
 ## Signature elements
-A compact compass-mark logo, opportunity cards with a live freshness bar, pill-shaped status tags, thin ruled separators, and a small “simulation mode” ribbon that never looks like production money.
+A compact compass-mark logo, opportunity cards with a live freshness bar, pill-shaped status tags, thin ruled separators, and a small persistent ledger/status chip that distinguishes an estimated display value from a posted internal-ledger result.
 
 ## Interaction philosophy
 Actions are explicit and reversible when possible. Sensitive actions wait for confirmation. Admin controls are visible but gated. Popups are concise, dismissible, and explain assumptions.
@@ -37,7 +37,7 @@ Use a modern sans serif for interface text and a slightly condensed display trea
 Quiet confidence for complex markets.
 
 ## Brand voice
-Clear, precise, and honest. Say “estimated,” “simulated,” and “available capacity,” never “guaranteed.”
+Clear, precise, and honest. Say “estimated,” “recorded result,” and “available capacity,” never “guaranteed.”
 
 ## Wordmark/logo
 Arbitrade wordmark beside a simple compass/route mark: two offset chevrons meeting around a central point, suggesting price convergence and a controlled route.

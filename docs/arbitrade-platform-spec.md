@@ -1,4 +1,6 @@
-> **Trading requirements precedence notice (2026-10-24):** For all trading-specific behaviour, `docs/TRADING_SYSTEM_SPECIFICATION.md` is the sole canonical product contract and takes precedence over any conflicting trading details in this older platform specification. Read the canonical trading specification before changing trading code. This file remains useful for non-trading platform architecture and historical context; do not treat conflicting older trading guidance here as current requirements. Update this notice if the canonical document is renamed.
+> **Trading requirements precedence notice (2026-10-24, revised):** For all trading-specific behaviour, `docs/TRADING_SYSTEM_SPECIFICATION.md` (§0, owner-approved revision 2) and `AGENTS.md` are the sole canonical product contract and take precedence over any conflicting trading details in this older platform specification. Read the canonical trading specification before changing trading code. This file remains useful for non-trading platform architecture and historical context; do not treat conflicting older trading guidance here as current requirements. Update this notice if the canonical document is renamed.
+>
+> **Implemented trading behaviour (authoritative for trade):** Trade is an **internal-ledger automatic trading** model. The opportunity engine generates a customer pop-up from the admin-configured package policy; when it appears the server determines the required capital, places an all-or-none **hold** across the customer's wallets (USD first, then the admin-configured priority order), then **debits** the internal ledger and **auto-trades with no customer action**; at the configured settlement time the server **credits the reserved principal plus the configured/contractual return minus the platform fee**, derived from the saved allocation snapshot. Credit and debit are **internal ledger movements**, not external market execution and not a simulation. A separate administrator-confirmed settlement path (`confirmed_awaiting_credit` → settlement-credit-posting worker) remains for manual/legacy trades. Where this older specification describes customer-approved/assisted execution, external provider orders, partial fills, or a mandatory per-trade confirmation step, that wording is **historical and superseded**. Tenders and mining are unchanged and work exactly as currently implemented.
 
 # Arbitrade: Hosted Crypto-Arbitrage Platform Specification
 
@@ -12,7 +14,7 @@ Arbitrade should be built as a **hosted, jurisdiction-aware crypto-market opport
 
 It should **not** promise fixed returns, display fabricated “profit” figures, pool customer money into an unlicensed wallet, or imply that every opportunity is risk-free. The phrase “likely make” should mean an estimate based on an identified route, current quotes, fees, slippage assumptions, liquidity, and an expiry timestamp. The interface must display the assumptions and the possibility of partial fill or loss next to the estimate.
 
-There are three product modes:
+Historically the specification proposed three product modes (**superseded for trade** — the implemented platform runs the internal-ledger automatic trading model described in the notice above):
 
 1. **Analytics mode:** show live market data and hypothetical net arbitrage opportunities. No customer funds are accepted.
 2. **Assisted-execution mode:** a verified customer approves each transaction; regulated exchange, broker, payment, and custody partners execute it. The platform records the instruction but does not silently trade.
@@ -134,7 +136,7 @@ The portal should expose only features allowed by the customer’s country, acco
 
 41. Opportunity reservation or intent flow.
 42. Customer confirmation showing full cost and downside scenarios.
-43. Manual approval for every assisted-execution trade.
+43. Manual approval for every assisted-execution trade. *(Historical — the implemented internal-ledger automatic model trades with no customer action; see the notice above.)*
 44. Portfolio allocation view.
 45. Cost basis and realized/unrealized P&L.
 46. Exposure by asset, chain, venue, and currency.
@@ -176,7 +178,7 @@ Every balance card should show asset, network, valuation source, timestamp, and 
 
 ### 4.2 Trading and funds controls
 
-Customers need separate flows for **deposit, reserve, invest, trade, swap, settle, release, and withdraw**. A customer should be able to view the reason and expected release condition for every locked amount.
+Customers need separate flows for **deposit, reserve, invest, trade, swap, settle, release, and withdraw**. A customer should be able to view the reason and expected release condition for every locked amount. *(For trade, the implemented internal-ledger automatic model performs the hold, debit, auto-trade and settlement server-side from the saved allocation snapshot; the customer does not approve, reject, cancel or release a pop-up trade. The bullets below describe the historical assisted-execution model and are superseded for trade.)*
 
 - Reserve funds for a displayed opportunity without treating reservation as execution.
 - Approve, reject, cancel, or let an opportunity expire before execution.
@@ -241,9 +243,11 @@ The engine should show a base case, conservative case, and stress case. It must 
 
 ### Opportunity state machine
 
+*(The following external-market state machine is historical and superseded for trade. The implemented internal-ledger automatic model resolves each opportunity as: generated → shown (pop-up) → funds check → either **Missed — insufficient balance** (no hold/debit) or **held → debited → auto-trading → settled** with a settlement-time credit of principal plus configured/contractual return minus fee. There is no customer-approval or partial-fill state.)*
+
 `DETECTED → VALIDATING → ELIGIBLE → PUBLISHED → RESERVED → CUSTOMER_APPROVAL → EXECUTING → PARTIALLY_FILLED → SETTLING → COMPLETED`
 
-Failure states are `EXPIRED`, `STALE_DATA`, `LIQUIDITY_INSUFFICIENT`, `RISK_BLOCKED`, `PROVIDER_ERROR`, `CUSTOMER_DECLINED`, `COMPLIANCE_HOLD`, and `CANCELLED`.
+Failure states are `EXPIRED`, `STALE_DATA`, `LIQUIDITY_INSUFFICIENT`, `RISK_BLOCKED`, `PROVIDER_ERROR`, `CUSTOMER_DECLINED`, `COMPLIANCE_HOLD`, `MISSED_INSUFFICIENT_BALANCE`, and `CANCELLED`.
 
 Every published opportunity needs an immutable calculation snapshot. If a quote changes, publish a new version rather than silently changing the customer’s expected result.
 
@@ -263,7 +267,7 @@ Use a market-data ingestion layer, normalized event model, and event bus. Publis
   "expires_at": "2026-09-30T11:15:20Z",
   "risk_tier": "high",
   "data_quality": "good",
-  "requires_customer_approval": true
+  "requires_customer_approval": false
 }
 ```
 
@@ -464,7 +468,7 @@ Every restriction needs a reason code, scope, start time, review date, creator, 
 5. **Ledger service:** append-only double-entry records; never calculate balances from browser state.
 6. **Market-data service:** ingestion, normalization, timestamping, quality checks.
 7. **Opportunity service:** route construction, fee modeling, stress cases, publishing.
-8. **Execution service:** explicit customer approvals and provider orders.
+8. **Execution service:** for the implemented model, internal-ledger hold/debit/credit and the server-side automatic-trade and settlement steps; explicit customer approvals and provider orders apply only to the historical assisted-execution model.
 9. **Wallet/custody service:** addresses, policies, approvals, transaction status.
 10. **Notification service:** in-app, email, SMS, push, sound permission.
 11. **Admin and policy service:** RBAC, feature flags, provider switches, content approvals.
@@ -562,10 +566,10 @@ The popup should include:
 - source venues and quote timestamps;
 - expiry countdown;
 - liquidity and risk indicators;
-- “Review details” and “Dismiss” actions;
-- a mandatory confirmation step;
-- no preselected investment amount;
-- no auto-execution unless separately authorized and legally supported.
+- “Review details” and “Dismiss” actions; *(historical — the implemented automatic model shows the pop-up and then executes server-side; dismissal, minimizing or maximizing does not change timing, hold, debit or settlement)*
+- a mandatory confirmation step; *(historical — superseded for trade; there is no customer confirmation step)*
+- no preselected investment amount; *(historical — superseded; the required capital is determined by the server from the admin-configured policy)*
+- no auto-execution unless separately authorized and legally supported. *(historical — superseded; automatic pop-up trades ARE the implemented behaviour and execute with no customer action)*
 
 Animations should use 150–250 ms transitions, respect `prefers-reduced-motion`, and never hide a risk warning behind animation. Sound should be a short, optional neutral chime; customers must be able to disable it.
 
@@ -799,7 +803,7 @@ Add provider-hosted card checkout, bank-transfer deposits, crypto deposit addres
 
 ### Phase 4: assisted execution
 
-Add explicit customer approval, provider adapters, order and fill states, partial-fill handling, settlement tracking, kill switches, and complete audit replay. Begin with a small allowlist of assets and venues.
+*(Historical — not the implemented trading model. The platform already runs the internal-ledger automatic trading model, in which the server holds, debits, auto-trades and settles from the saved allocation snapshot with no customer approval. The steps below describe a possible future assist/execution layer and are not current requirements.)* Add explicit customer approval, provider adapters, order and fill states, partial-fill handling, settlement tracking, kill switches, and complete audit replay. Begin with a small allowlist of assets and venues.
 
 ### Phase 5: scale and governance
 
@@ -893,7 +897,7 @@ The safest and fastest credible MVP is:
 - read-only opportunity analytics;
 - no pooled funds;
 - no guaranteed returns;
-- customer-confirmed execution only in a later controlled release;
+- customer-confirmed execution only in a later controlled release; *(historical — superseded; the implemented internal-ledger automatic model trades without customer confirmation)*
 - one fiat currency and a small allowlist of cryptoassets and networks;
 - full ledger, audit trail, disclosures, and support from day one.
 
