@@ -1,5 +1,13 @@
 import { ARBITRADE_THEMES, type ArbitradeTheme } from "../components/appearance-policy";
 
+/**
+ * The brand's built-in palette. An account that has never explicitly chosen a
+ * theme keeps this dark theme: the workspace must only switch theme when it is
+ * set to switch, so the administrator's published default never repaints an
+ * unchosen (dark) workspace on its own mid-session.
+ */
+export const BRAND_DEFAULT_THEME: ArbitradeTheme = "original";
+
 /** Resolve an untrusted stored preference against the currently published customer policy. */
 export function resolveCustomerTheme(input: {
   storedTheme: unknown;
@@ -8,13 +16,27 @@ export function resolveCustomerTheme(input: {
   customerCanSelect: boolean;
 }): ArbitradeTheme {
   const { storedTheme, policyDefault, enabledThemes, customerCanSelect } = input;
+  const isKnownStoredTheme =
+    typeof storedTheme === "string" &&
+    (ARBITRADE_THEMES as readonly string[]).includes(storedTheme);
+  // Honour an explicit choice that is still permitted by the active policy.
   if (
     customerCanSelect &&
-    typeof storedTheme === "string" &&
-    (ARBITRADE_THEMES as readonly string[]).includes(storedTheme) &&
+    isKnownStoredTheme &&
     enabledThemes.includes(storedTheme as ArbitradeTheme)
   ) {
     return storedTheme as ArbitradeTheme;
+  }
+  // No usable saved choice at all: keep the brand dark default rather than the
+  // published default, so the portal never switches theme on its own. A theme
+  // the customer once chose but that was later withdrawn from the allow-list
+  // still defers to the published default.
+  if (
+    !isKnownStoredTheme &&
+    customerCanSelect &&
+    enabledThemes.includes(BRAND_DEFAULT_THEME)
+  ) {
+    return BRAND_DEFAULT_THEME;
   }
   return policyDefault;
 }

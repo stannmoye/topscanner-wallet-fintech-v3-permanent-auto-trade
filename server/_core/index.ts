@@ -50,6 +50,7 @@ import { warmCustomerDeskCatalogues } from "../deskCatalogueWarmup";
 import { ensureCustomerApiSchema } from "../customer-api/schema";
 import { ensureSupportTicketSchema } from "../support-tickets/schema";
 import { ensureCustomerAuthenticatorSchema } from "../customer-auth/schema";
+import { ensureCustomerTermsSchema } from "../customer-terms/schema";
 import { registerCustomerApiRoutes } from "../customer-api/gateway";
 import { purgeExpiredRevokedApiKeys } from "../customer-api/keys";
 import { purgeCustomerDataRetention } from "../customerDataRetention";
@@ -746,6 +747,11 @@ async function startServer() {
     // withdrawal page work on hosts that run only the guarded main migrations
     // (the additive portal migration that creates it is not on that path).
     await ensureCustomerAuthenticatorSchema();
+    // Guarantee the additive Terms & Conditions acceptance columns exist before
+    // serving, so the first-login gate can always read the recorded acceptance
+    // and therefore always enforce it on hosts that run only the guarded main
+    // migrations (the additive portal migration is not on that path).
+    await ensureCustomerTermsSchema();
     // Guarantee the additive Customer API tables exist before serving, so the
     // customer/admin key-management surface works on hosts that run only the
     // guarded main migrations (the additive portal migration is not on that path).

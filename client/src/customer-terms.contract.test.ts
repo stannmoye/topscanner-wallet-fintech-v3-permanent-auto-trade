@@ -108,6 +108,16 @@ describe("First-login gate", () => {
     expect(app).toContain("<CustomerTermsGate><CustomerWorkspace");
   });
 
+  it("fails closed and never opens the portal when the agreement cannot be verified", () => {
+    // A transient error must show the locked retry screen — not the workspace.
+    expect(gate).not.toContain("Fail closed but not locked out");
+    expect(gate).toContain("function TermsUnavailable");
+    expect(gate).toContain("if (status.isError || !status.data)");
+    expect(gate).toContain("<TermsUnavailable");
+    // The portal (children) is rendered from exactly one branch: accepted.
+    expect((gate.match(/return <>\{children\}<\/>;/g) ?? []).length).toBe(1);
+  });
+
   it("offers a yes or no choice, with accept and decline actions", () => {
     expect(gate).toContain('role="radiogroup"');
     expect(gate).toContain('role="radio"');

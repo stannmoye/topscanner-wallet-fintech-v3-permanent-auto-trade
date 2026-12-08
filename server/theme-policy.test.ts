@@ -29,6 +29,15 @@ describe("customer theme policy", () => {
     })).toBe("aurora-modern");
   });
 
+  it("keeps the brand dark theme when no preference is saved, ignoring a light published default", () => {
+    expect(resolveCustomerTheme({
+      storedTheme: null,
+      policyDefault: "clean-light",
+      enabledThemes,
+      customerCanSelect: true,
+    })).toBe("original");
+  });
+
   it.each([null, undefined, "", "not-a-theme", 5, { theme: "clean-light" }])(
     "rejects malformed saved preferences: %j",
     storedTheme => {

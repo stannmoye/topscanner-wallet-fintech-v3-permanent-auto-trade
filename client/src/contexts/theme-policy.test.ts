@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveAppliedTheme, resolveCustomerTheme, canCustomerSelectTheme } from "./theme-policy";
+import { BRAND_DEFAULT_THEME, resolveAppliedTheme, resolveCustomerTheme, canCustomerSelectTheme } from "./theme-policy";
 import type { ArbitradeTheme } from "../components/appearance-policy";
 
 const enabledThemes: ArbitradeTheme[] = ["clean-light", "aurora-modern"];
@@ -123,6 +123,32 @@ describe("applied theme resolution", () => {
       policyDefault: "clean-light",
       enabledThemes,
       customerCanSelect: false,
+    })).toBe("clean-light");
+  });
+});
+
+describe("brand theme is kept unless the customer chooses", () => {
+  const allThemes: ArbitradeTheme[] = ["original", "clean-light", "aurora-modern"];
+
+  it("keeps the brand dark theme for an account with no saved choice", () => {
+    // Even though a light published default is configured, an unchosen account
+    // must not switch theme on its own.
+    for (const storedTheme of [null, undefined, "", "not-a-theme"]) {
+      expect(resolveCustomerTheme({
+        storedTheme,
+        policyDefault: "clean-light",
+        enabledThemes: allThemes,
+        customerCanSelect: true,
+      })).toBe(BRAND_DEFAULT_THEME);
+    }
+  });
+
+  it("still honours an explicit, permitted customer choice", () => {
+    expect(resolveCustomerTheme({
+      storedTheme: "clean-light",
+      policyDefault: "clean-light",
+      enabledThemes: allThemes,
+      customerCanSelect: true,
     })).toBe("clean-light");
   });
 });

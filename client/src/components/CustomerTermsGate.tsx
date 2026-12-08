@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { BadgeCheck, Check, CircleHelp, FileText, Loader2, Lock, ScrollText, ShieldCheck, X } from "lucide-react";
+import { BadgeCheck, Check, CircleHelp, FileText, Loader2, Lock, LogOut, RefreshCw, ScrollText, ShieldCheck, X } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import type { CustomerTermsContent } from "@shared/customer-terms";
 
@@ -200,15 +200,54 @@ function TermsDocument({ content }: { content: CustomerTermsContent }) {
   );
 }
 
+function TermsUnavailable({ retrying, onRetry, onSignOut, signingOut }: {
+  retrying: boolean;
+  onRetry: () => void;
+  onSignOut: () => void;
+  signingOut: boolean;
+}) {
+  return (
+    <div className="terms-gate terms-gate--loading" role="alert" aria-live="assertive">
+      <div className="terms-gate-loading-card">
+        <span className="terms-gate-loading-icon"><Lock size={26} /></span>
+        <h1>We could not confirm your agreement</h1>
+        <p>
+          For your security your portal stays locked until we can verify whether you have accepted the current
+          Terms &amp; Conditions. Please retry, or sign out and try again shortly.
+        </p>
+        <div className="terms-gate-actions">
+          <button type="button" className="terms-gate-accept" disabled={retrying} aria-busy={retrying} onClick={onRetry}>
+            {retrying ? <><Loader2 size={16} className="terms-spin" /> Checking…</> : <><RefreshCw size={16} /> Retry</>}
+          </button>
+          <button type="button" className="terms-gate-signout" disabled={signingOut} onClick={onSignOut}>
+            {signingOut ? "Signing out…" : <><LogOut size={13} /> Sign out instead</>}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function CustomerTermsGate({ children }: { children: ReactNode }) {
   const status = trpc.customerTerms.status.useQuery(undefined, { retry: false, refetchOnWindowFocus: false });
+  const logout = trpc.auth.logout.useMutation({
+    onSuccess: () => window.location.replace("/customer"),
+    onError: () => window.location.replace("/customer"),
+  });
 
   if (status.isLoading) return <TermsLoading />;
+  // Fail CLOSED: the portal must never open before the recorded acceptance can
+  // be verified. An unreadable gate shows a locked retry screen instead of the
+  // workspace, so a transient error can no longer flash or grant the portal.
   if (status.isError || !status.data) {
-    // Fail closed but not locked out: if the gate cannot be read, show the portal
-    // rather than trapping the customer behind a broken check, and rely on the
-    // next load to surface the agreement.
-    return <>{children}</>;
+    return (
+      <TermsUnavailable
+        retrying={status.isFetching}
+        signingOut={logout.isPending}
+        onRetry={() => void status.refetch()}
+        onSignOut={() => logout.mutate()}
+      />
+    );
   }
   if (status.data.accepted) return <>{children}</>;
 

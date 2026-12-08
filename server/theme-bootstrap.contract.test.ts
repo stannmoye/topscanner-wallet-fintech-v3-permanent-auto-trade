@@ -44,7 +44,7 @@ describe("theme first-paint seeding", () => {
   });
 
   it("falls back to a role or account scoped preference when no last-applied hint exists", () => {
-    stubLocalStorage({ "arbitrade-theme:user:42": "gold-luxe" });
+    stubLocalStorage({ "arbitrade-theme-v2:user:42": "gold-luxe" });
     expect(readLastKnownTheme()).toBe("gold-luxe");
   });
 

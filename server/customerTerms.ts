@@ -93,6 +93,20 @@ export type CustomerTermsStatus = {
   content: CustomerTermsContent;
 };
 
+/**
+ * Best-effort repair of the additive acceptance columns before reading them, so
+ * a host that never ran the portal migration cannot make the gate 500 (which
+ * used to fail open and open the portal before the customer had accepted).
+ */
+async function repairAcceptanceSchema(): Promise<void> {
+  try {
+    const { ensureCustomerTermsSchema } = await import("./customer-terms/schema");
+    await ensureCustomerTermsSchema();
+  } catch (error) {
+    console.error("[CustomerTerms] Lazy schema repair did not apply.", error instanceof Error ? error.name : "UnknownError");
+  }
+}
+
 /** The gate decision plus the document to render, for the signed-in customer. */
 export async function getCustomerTermsStatus(userId: number): Promise<CustomerTermsStatus> {
   const content = await getCustomerTermsContent();
@@ -100,6 +114,7 @@ export async function getCustomerTermsStatus(userId: number): Promise<CustomerTe
   let acceptedVersion = "";
   let acceptedAt: string | null = null;
   if (db) {
+    await repairAcceptanceSchema();
     const row = (
       await db
         .select({
@@ -133,6 +148,7 @@ export async function recordCustomerTermsDecision(
 ): Promise<{ accepted: boolean; version: string }> {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
+  await repairAcceptanceSchema();
   const content = await getCustomerTermsContent();
   const submittedVersion = String(input.version || "").trim();
 

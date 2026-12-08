@@ -1,6 +1,14 @@
 import { ARBITRADE_THEMES, type ArbitradeTheme } from "../components/appearance-policy";
 
-export const CUSTOMER_THEME_STORAGE_KEY = "arbitrade-theme";
+/**
+ * Customer theme choice (v2). The previous key held the value that the old
+ * resolver auto-applied — the published default — even for accounts that never
+ * chose a theme, which switched dark workspaces to the light default on its
+ * own. Moving to a fresh key drops those legacy auto-written values so an
+ * unchosen account returns to the brand "original" (dark) theme while an
+ * explicit choice made from now on is persisted under the new key.
+ */
+export const CUSTOMER_THEME_STORAGE_KEY = "arbitrade-theme-v2";
 export const ADMIN_THEME_PREVIEW_STORAGE_KEY = "arbitrade-admin-theme-preview";
 /**
  * Non-scoped hint recording the last theme actually applied. It exists only to
@@ -8,7 +16,7 @@ export const ADMIN_THEME_PREVIEW_STORAGE_KEY = "arbitrade-admin-theme-preview";
  * while the published policy and session are still resolving. The provider
  * revalidates it against policy before trusting it.
  */
-export const LAST_APPLIED_THEME_STORAGE_KEY = "arbitrade-theme-last";
+export const LAST_APPLIED_THEME_STORAGE_KEY = "arbitrade-theme-last-v2";
 
 /**
  * Scope saved themes to the signed-in user when an account ID is available.
