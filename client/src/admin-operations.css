@@ -124,7 +124,7 @@
   .admin-ops-metric, .admin-ops-panel, .admin-ops-export-card,
   .am-engine-readout, .am-engine-visual
 ) {
-  box-shadow: 0 5px 16px rgba(20, 45, 32, .10);
+  box-shadow: 0 5px 16px rgba(20, 36, 61, .10);
 }
 
 
