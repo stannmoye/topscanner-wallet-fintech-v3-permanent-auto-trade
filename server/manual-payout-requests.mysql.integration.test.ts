@@ -14,6 +14,7 @@ import {
   startCustomerAuthenticatorReplacement,
   confirmCustomerAuthenticatorReplacement,
   deleteAdminCustomer,
+  deleteAdminCustomers,
   getDb,
   listCustomerPayoutRequests,
   resolveCustomerPayoutRequest,
@@ -394,6 +395,28 @@ integrationDescribe("manual payout lifecycle against disposable MySQL/MariaDB", 
   it("permanently deletes a customer and every record stored against them", async () => {
     const userId = await createAccount();
     const request = await createCustomerPayoutRequest(userId, requestInput(1000, unique("payout-delete-purge")));
+
+    // Seed the sidelines that previously broke the purge: a queued email keyed by
+    // the customer's address, and KYC rows reached through the profile (the
+    // kyc_audit_logs predicate references the customer id twice).
+    const [emailRows] = await pool!.execute<any[]>("SELECT email FROM users WHERE id=? LIMIT 1", [userId]);
+    const email = String(emailRows[0].email);
+    await pool!.execute(
+      "INSERT INTO email_outbox (recipient,templateKey,encryptedPayload,idempotencyKey) VALUES (?,?,?,?)",
+      [email, "payout-approved", "ciphertext", unique("outbox-delete")],
+    );
+    const [profileInsert] = await pool!.execute<any>("INSERT INTO kyc_profiles (userId) VALUES (?)", [userId]);
+    const profileId = Number(profileInsert.insertId);
+    await pool!.execute(
+      "INSERT INTO kyc_audit_logs (event,profileId,customerId,actorType,recordHash) VALUES ('TEST',?,?,'system','hash-a')",
+      [profileId, userId],
+    );
+    // A row matched only through the profile subquery (customerId stays NULL).
+    await pool!.execute(
+      "INSERT INTO kyc_audit_logs (event,profileId,customerId,actorType,recordHash) VALUES ('TEST',?,NULL,'system','hash-b')",
+      [profileId],
+    );
+
     const result = await deleteAdminCustomer(adminId, userId);
     expect(result.success).toBe(true);
     expect(result.userId).toBe(userId);
@@ -402,10 +425,19 @@ integrationDescribe("manual payout lifecycle against disposable MySQL/MariaDB", 
     const [payoutRows] = await pool!.execute<any[]>("SELECT id FROM payout_requests WHERE userId=? LIMIT 1", [userId]);
     const [balanceRows] = await pool!.execute<any[]>("SELECT id FROM customer_balances WHERE userId=? LIMIT 1", [userId]);
     const [controlRows] = await pool!.execute<any[]>("SELECT id FROM customer_controls WHERE userId=? LIMIT 1", [userId]);
+    const [outboxRows] = await pool!.execute<any[]>("SELECT id FROM email_outbox WHERE recipient=? LIMIT 1", [email]);
+    const [profileRows] = await pool!.execute<any[]>("SELECT id FROM kyc_profiles WHERE userId=? LIMIT 1", [userId]);
+    const [kycAuditRows] = await pool!.execute<any[]>(
+      "SELECT id FROM kyc_audit_logs WHERE customerId=? OR profileId=? LIMIT 1",
+      [userId, profileId],
+    );
     expect(userRows).toHaveLength(0);
     expect(payoutRows).toHaveLength(0);
     expect(balanceRows).toHaveLength(0);
     expect(controlRows).toHaveLength(0);
+    expect(outboxRows).toHaveLength(0);
+    expect(profileRows).toHaveLength(0);
+    expect(kycAuditRows).toHaveLength(0);
 
     // The audit trail keeps the deletion event but is no longer owned by the removed customer.
     const [auditRows] = await pool!.execute<any[]>(
@@ -414,6 +446,22 @@ integrationDescribe("manual payout lifecycle against disposable MySQL/MariaDB", 
     );
     expect(auditRows[0]?.action).toBe("admin_customer_deleted");
     void request;
+  });
+
+  it("deletes several customers in one bulk request and reports the misses", async () => {
+    const first = await createAccount();
+    const second = await createAccount();
+    const missing = 2_000_000_000;
+    // A duplicate id is de-duplicated; a non-existent id is reported, not fatal.
+    const result = await deleteAdminCustomers(adminId, [first, second, missing, first]);
+    expect(result.success).toBe(false);
+    expect(result.deleted).toEqual([first, second]);
+    expect(result.deletedCount).toBe(2);
+    expect(result.failedCount).toBe(1);
+    expect(result.failed[0].userId).toBe(missing);
+
+    const [rows] = await pool!.execute<any[]>("SELECT id FROM users WHERE id IN (?,?)", [first, second]);
+    expect(rows).toHaveLength(0);
   });
 
   it("refuses to delete the administrator account through the customer-deletion path", async () => {

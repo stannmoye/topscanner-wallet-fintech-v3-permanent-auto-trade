@@ -3989,7 +3989,7 @@ async function purgeCustomerAccount(adminId: number, userId: number): Promise<{ 
     }
     // The customer's queued email payloads reference the address directly.
     if (target.email) {
-      await runDelete("email_outbox", `\`recipient\` = ${sql.raw(sqlValue(target.email))}`);
+      await runDelete("email_outbox", `\`recipient\` = ${sqlValue(target.email)}`);
     }
 
     const deleted = await tx.delete(users).where(and(eq(users.id, userId), eq(users.role, "user")));

@@ -1,11 +1,19 @@
-## 2026-12-09 (main) — Fix: customer delete failed on `kyc_audit_logs` (`:uid` only replaced once)
+## 2026-12-09 (main) — Fix: customer delete failed on `kyc_audit_logs` (`:uid` only replaced once) and `email_outbox` (`[object Object]`)
 
-- **Symptom** — deleting a customer from the admin console failed with
-  `Failed query: DELETE FROM \`kyc_audit_logs\` WHERE \`customerId\` = 4 OR \`profileId\` IN (SELECT \`id\` FROM \`kyc_profiles\` WHERE \`userId\` = :uid)` and `params:` empty; nothing was deleted.
-- **Root cause** — `server/db.ts` `purgeCustomerAccount` built each child-delete predicate from `CUSTOMER_CHILD_DELETE_STEPS` and substituted the id with `step.where.replace(":uid", String(userId))`. `String.replace` with a **string** pattern replaces only the **first** match, and the `kyc_audit_logs` predicate matches on the customer id **twice** (`customerId` and the KYC profile's `userId`). The second `:uid` survived into the raw SQL, so MySQL rejected it as a bound placeholder that was never supplied — the whole purge transaction rolled back.
-- **Fix** — substitute globally with `step.where.replace(/:uid/g, String(userId))`; all 32 `:uid` occurrences across the 31 predicates now resolve (verified: zero non-`:uid` placeholders). Also wrapped each table delete so a future failure reports the offending table (`` Failed to clear `table` … ``) instead of an opaque query error.
-- **Test** — `server/manual-payout-requests.contract.test.ts` now pins the global `replace(/:uid/g, …)`.
-- **Verification** — `pnpm check` clean; `manual-payout-requests.contract.test.ts` **10 passed**.
+- **Symptom** — deleting a customer from the admin console failed twice in a row:
+  1. `Failed query: DELETE FROM \`kyc_audit_logs\` WHERE \`customerId\` = 4 OR \`profileId\` IN (SELECT \`id\` FROM \`kyc_profiles\` WHERE \`userId\` = :uid)` with empty `params:`
+  2. after that was fixed, `Failed to clear \`email_outbox\` … DELETE FROM \`email_outbox\` WHERE \`recipient\` = [object Object]`
+  Nothing was deleted either time (the purge runs in one transaction).
+- **Root causes** — both in `server/db.ts` `purgeCustomerAccount`, which composes raw child-delete predicates:
+  - the id was substituted with `step.where.replace(":uid", String(userId))`; `String.replace` with a **string** pattern swaps only the **first** match, and the `kyc_audit_logs` predicate references the customer id **twice** (`customerId` and the KYC profile's `userId`), so the second `:uid` reached the raw SQL;
+  - the queued-email delete interpolated a Drizzle chunk object into a template string — `` `\`recipient\` = ${sql.raw(sqlValue(target.email))}` `` — which stringifies to `[object Object]`; `sqlValue()` already returns a quoted literal, so the `sql.raw(...)` wrapper was both wrong and unnecessary.
+- **Fix** —
+  - substitute globally: `step.where.replace(/:uid/g, String(userId))` (all 32 `:uid` occurrences across the 31 predicates now resolve; zero non-`:uid` placeholders);
+  - use `\`recipient\` = ${sqlValue(target.email)}` directly;
+  - wrap each table delete so a future failure names the offending table (`` Failed to clear `table` … ``) instead of an opaque query error.
+- **Live verification** — installed MariaDB 10.11 in the sandbox, ran the full main migration chain + portal reconciliations, and ran the payout integration suite against it: **11/11 passed**, including the extended `permanently deletes a customer …` case (now seeding an `email_outbox` row keyed by the customer's address and `kyc_audit_logs` rows matched both by `customerId` and through the profile) and a new `deletes several customers in one bulk request and reports the misses` case.
+- **Tests** — `server/manual-payout-requests.contract.test.ts` pins the global `replace(/:uid/g, …)`; `server/manual-payout-requests.mysql.integration.test.ts` seeds and asserts the `email_outbox` + KYC paths and bulk delete.
+- **Verification** — `pnpm check` clean; contract **10 passed**; live integration **11 passed**.
 
 ## 2026-12-09 (main) — Fix: first-login Terms & Conditions gate not showing the agree button on some viewports
 
