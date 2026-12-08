@@ -223,7 +223,7 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
     { id: "trade-audit-policy-history", target: "audit", label: "Audit & Policy History", detail: "Review who changed Trading settings, why they changed and the saved versions", icon: FileText },
     { id: "trade-admin-guide", target: "tradeAdminGuide", label: "Trade Settings Guide", detail: "Read the menu guide and explanations for each Trading control", icon: BookOpen },
   ]},
-  { id: "diagnostics-health", label: "Diagnostics & Health", detail: "Crash causes, memory and disk usage, improvement tiers and API health", items: [
+  { id: "diagnostics-health", label: "Health", detail: "Crash causes, memory and disk usage, improvement tiers and API health", items: [
     { id: "crash-diagnostics", target: "crashDiagnostics", label: "Crash & Incident Diagnostics", detail: "Why the application crashed, pinned to the exact error and kept across restarts", icon: ShieldAlert, children: [
       { label: "Crashes & Boots", detail: "Every recorded incident grouped by restart session, newest first" },
       { label: "Uncaught Errors & Rejections", detail: "Uncaught exceptions and unhandled promise rejections" },
@@ -246,7 +246,7 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
       { label: "Test Now", detail: "Run one on-demand probe that measures latency and payload size" },
     ]},
   ]},
-  { id: "worker-health", label: "Worker Health & Recovery", detail: "Dedicated operations console for background worker heartbeats, delayed work, dead-lettered jobs and audited recovery", items: [
+  { id: "worker-health", label: "Workers", detail: "Dedicated operations console for background worker heartbeats, delayed work, dead-lettered jobs and audited recovery", items: [
     { id: "trade-worker-health", target: "tradeWorkerHealth", label: "Worker Health & Recovery", detail: "Check background worker heartbeats, delayed work and recovery queues", icon: Activity, children: [
       { label: "Worker Status", detail: "Current-instance and historical worker heartbeats with status classification" },
       { label: "Queue & Latency", detail: "Qualification queue depth, job age and dead-lettered job review" },

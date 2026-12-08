@@ -195,7 +195,7 @@ describe("diagnostics tRPC surface", () => {
 
 describe("diagnostics admin console", () => {
   it("registers the Diagnostics & Health menu with its three sub-pages", () => {
-    expect(nav).toContain('id: "diagnostics-health", label: "Diagnostics & Health"');
+    expect(nav).toContain('id: "diagnostics-health", label: "Health"');
     expect(nav).toContain('target: "crashDiagnostics"');
     expect(nav).toContain('target: "resourceHealth"');
     expect(nav).toContain('target: "apiHealth"');

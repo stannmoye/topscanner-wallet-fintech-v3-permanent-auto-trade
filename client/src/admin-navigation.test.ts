@@ -38,7 +38,7 @@ describe("Trading administrator navigation", () => {
 
   it("gives Worker Health & Recovery its own dedicated main menu, separate from Trade Settings", () => {
     const workerGroup = group("worker-health");
-    expect(workerGroup?.label).toBe("Worker Health & Recovery");
+    expect(workerGroup?.label).toBe("Workers");
     expect(workerGroup?.items.map((item) => item.id)).toEqual(["trade-worker-health"]);
     expect(workerGroup?.items[0]?.target).toBe("tradeWorkerHealth");
     const tradeItems = adminNavigationGroups.find((item) => item.id === "trade-settings")?.items ?? [];
