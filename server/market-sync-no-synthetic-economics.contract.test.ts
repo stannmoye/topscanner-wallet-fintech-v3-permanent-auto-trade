@@ -74,7 +74,7 @@ describe("trading opportunity economics integrity", () => {
     const popup = adminApp.slice(popupStart, popupEnd);
     expect(popup).not.toContain("LIVE ARBITRAGE ALERT");
     expect(popup).not.toContain("const sellPrice=hasEntryPrice");
-    expect(popup).toContain("No external order is placed");
+    expect(popup).toContain("Funds are credited only after server-confirmed settlement.");
     expect(popup).toContain("Configured return estimate");
   });
 

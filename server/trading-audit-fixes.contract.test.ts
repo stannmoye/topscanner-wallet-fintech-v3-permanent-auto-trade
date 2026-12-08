@@ -20,7 +20,7 @@ describe("Trading audit regressions", () => {
 
   it("labels home-card returns as configured payouts and missed returns as not allocated", () => {
     expect(customerHomeSource).toContain("configured return");
-    expect(customerHomeSource).toContain("Not allocated · no ledger credit");
+    expect(customerHomeSource).toContain("Not allocated · no trading credit");
     expect(customerHomeSource).not.toContain("estimated reward`)");
     expect(customerHomeSource).not.toContain("Potential reward</em>");
   });

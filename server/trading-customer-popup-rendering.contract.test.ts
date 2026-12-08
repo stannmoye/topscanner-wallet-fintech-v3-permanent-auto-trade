@@ -309,11 +309,11 @@ describe("customer opportunity popup retry and visibility gates", () => {
     })).toBe(false);
   });
 
-  it("does not poll trade history from the alert and labels internal-ledger allocation accurately", () => {
+  it("does not poll trade history from the alert and labels the automatic allocation accurately", () => {
     expect(component).not.toContain("trpc.customer.trades.useQuery");
     expect(component).toContain("popup.automaticTrade||popup.tradeId");
     expect(component).toContain("Trade executing.");
-    expect(component).toContain("Internal-ledger processing");
-    expect(component).toContain("No external order is placed");
+    expect(component).toContain("Funds are credited only after server-confirmed settlement.");
+    expect(component).toContain("It does not execute a trade, allocate capital, or change a wallet balance.");
   });
 });
