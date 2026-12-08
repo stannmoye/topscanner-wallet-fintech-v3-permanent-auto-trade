@@ -89,25 +89,18 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       output: {
-        // Keep large optional libraries in separate cacheable files rather than
-        // shipping every vendor dependency in the initial application bundle.
+        // Emit every third-party module into a single cacheable `vendor` chunk.
+        //
+        // Splitting React into its own chunk, apart from the libraries that
+        // consume it (recharts -> d3 / victory-vendor), produced a circular
+        // chunk dependency: the React chunk needed an interop helper that Rollup
+        // emitted into the charts chunk, while the charts chunk needed React.
+        // At runtime this threw "ReferenceError: Cannot access 'S' before
+        // initialization" during the first chunk evaluation, so React never
+        // mounted and every route rendered a blank page. One vendor chunk makes
+        // cross-chunk cycles impossible.
         manualChunks(id) {
-          if (!id.includes("/node_modules/")) return undefined;
-          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {
-            return "vendor-react";
-          }
-          if (/[\\/]node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor)[\\/]/.test(id)) {
-            return "vendor-charts";
-          }
-          if (/[\\/]node_modules[\\/](framer-motion|motion-[^\\/]+)[\\/]/.test(id)) {
-            return "vendor-motion";
-          }
-          if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) {
-            return "vendor-icons";
-          }
-          if (/[\\/]node_modules[\\/](@tanstack|@trpc|superjson)[\\/]/.test(id)) {
-            return "vendor-api";
-          }
+          if (id.includes("/node_modules/")) return "vendor";
           return undefined;
         },
       },
