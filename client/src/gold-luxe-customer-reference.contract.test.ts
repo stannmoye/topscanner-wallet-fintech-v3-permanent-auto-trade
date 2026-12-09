@@ -211,6 +211,20 @@ describe("Gold Luxe customer reference paint layer", () => {
     expect(contrastRatio("#ff9b95", "#071827")).toBeGreaterThanOrEqual(7);
   });
 
+  it("keeps the Gold customer stylesheet parseable and the workspace strip responsive", () => {
+    expect(customerOverrides).not.toContain("GOLD LUXE — SECOND-PASS CUSTOMER CONTRAST AUDIT\\n\\n/*");
+    const workspaceIndex = customerOverrides.indexOf("GOLD LUXE — CUSTOMER WORKSPACE RESPONSIVE COMPOSITION PASS");
+    const workspaceLayer = workspaceIndex >= 0 ? customerOverrides.slice(workspaceIndex) : "";
+    expect(workspaceLayer).not.toBe("");
+    expect(workspaceLayer).toContain("grid-template-columns: repeat(4,minmax(0,1fr))");
+    expect(workspaceLayer).toContain("@media (max-width: 900px)");
+    expect(workspaceLayer).toContain("grid-template-columns: repeat(3,minmax(0,1fr))");
+    expect(workspaceLayer).toContain("@media (max-width: 620px)");
+    expect(workspaceLayer).toContain("grid-template-columns: repeat(2,minmax(0,1fr))");
+    expect(workspaceLayer).toContain("prefers-reduced-motion");
+    expect(workspaceLayer).not.toMatch(/admin-portal|admin-mining|admin-rail/);
+  });
+
   it("meets strong contrast ratios for Gold customer action and surface pairings", () => {
     expect(contrastRatio("#171006", "#ffc329")).toBeGreaterThanOrEqual(7);
     expect(contrastRatio("#171006", "#ffe17b")).toBeGreaterThanOrEqual(7);
