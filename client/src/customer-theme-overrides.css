@@ -2807,3 +2807,91 @@
   color: #171006 !important;
   -webkit-text-fill-color: #171006 !important;
 }
+
+/* ==========================================================================
+   GOLD LUXE — SECOND-PASS CUSTOMER CONTRAST AUDIT
+
+/* ==========================================================================
+   GOLD LUXE — SECOND-PASS CUSTOMER CONTRAST AUDIT
+   Extend explicit foreground pairing to nested badge/action/table content,
+   form labels and validation copy. All rules remain under customer-portal.
+   ========================================================================== */
+
+/* Gold-filled warning/hot chips: nested text and icons must use dark ink. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .badge-hot,.hot-badge,.badge-warning
+) :is(span,strong,b,small,label,em,svg) {
+  color: #171006 !important;
+  -webkit-text-fill-color: #171006 !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .badge,.status-badge,.customer-status-pill
+) :is(span,strong,b,small,label,em) {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+/* Gold action controls: force dark ink through nested labels and icon glyphs. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .portal-action.primary,.customer-primary-action,.primary-button,
+  .customer-quick-actions button.primary,.customer-balance-actions button.primary,
+  .customer-quick-tile .primary,button.primary,
+  .kyc-primary-action,.kyc-success-banner button,
+  .cm-dashboard-frame .cm-primary-button,.cm-dashboard-frame .cm-engine-action
+) :is(span,strong,b,small,label,em,svg) {
+  color: #171006 !important;
+  -webkit-text-fill-color: #171006 !important;
+  text-shadow: none !important;
+}
+
+/* Completed KYC step markers and other gold numbered indicators. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .kyc-current-step-number,.kyc-journey-step.complete .kyc-step-number,
+  .kyc-challenge-steps b,.kyc-stepper-step.complete .kyc-stepper-dot
+) :is(span,strong,b,small,svg) {
+  color: #171006 !important;
+  -webkit-text-fill-color: #171006 !important;
+}
+
+/* Table headers use pale gold over navy; nested headings must not retain a
+   component-level white/low-opacity override from the default theme. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(thead th,th) :is(
+  span,strong,b,small,svg
+) {
+  color: #ffe17b !important;
+  -webkit-text-fill-color: #ffe17b !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(td,tbody th) :is(
+  span,strong,b,small
+) {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+/* Labels, helper text and validation feedback remain legible on dark forms. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  label,.field-label,.form-label,.input-hint,.form-hint,
+  .field-description,.form-description,.customer-form-card p
+) {
+  color: #dce6f2 !important;
+  -webkit-text-fill-color: #dce6f2 !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .field-error,.form-error,.input-error,[aria-invalid="true"] + small
+) {
+  color: #ff9b95 !important;
+  -webkit-text-fill-color: #ff9b95 !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal select option {
+  color: #f5f8ff !important;
+  background: #071827 !important;
+}
+
+/* Keep semantic positive/negative values distinct inside inherited table,
+   card and badge text rules. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .positive,.text-positive,.is-positive,.trade-positive,.up
+) { color: #20d889 !important; -webkit-text-fill-color: #20d889 !important; }
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .negative,.text-negative,.is-negative,.trade-negative,.down
+) { color: #ff8a83 !important; -webkit-text-fill-color: #ff8a83 !important; }
