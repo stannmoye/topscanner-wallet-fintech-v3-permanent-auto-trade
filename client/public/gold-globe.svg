@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <defs>
+    <radialGradient id="ocean" cx="36%" cy="27%" r="78%">
+      <stop offset="0" stop-color="#fff4bd"/>
+      <stop offset=".18" stop-color="#eec45a"/>
+      <stop offset=".48" stop-color="#9e650c"/>
+      <stop offset=".78" stop-color="#3d2608"/>
+      <stop offset="1" stop-color="#090d12"/>
+    </radialGradient>
+    <linearGradient id="land" x1="90" y1="120" x2="530" y2="500" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff5c7"/>
+      <stop offset=".24" stop-color="#ffe17a"/>
+      <stop offset=".58" stop-color="#d99916"/>
+      <stop offset="1" stop-color="#6d4106"/>
+    </linearGradient>
+    <linearGradient id="grid" x1="90" y1="120" x2="550" y2="530" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff0a1" stop-opacity=".78"/>
+      <stop offset=".5" stop-color="#ffc329" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#8a570b" stop-opacity=".2"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="28%" cy="18%" r="72%">
+      <stop stop-color="#fff8d9" stop-opacity=".68"/>
+      <stop offset=".28" stop-color="#ffe28a" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#ffc329" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="1 0 0 0 .35  0 1 0 0 .19  0 0 1 0 .02  0 0 0 .72 0" result="goldGlow"/>
+      <feMerge><feMergeNode in="goldGlow"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="sphere"><circle cx="320" cy="320" r="244"/></clipPath>
+  </defs>
+
+  <circle cx="320" cy="320" r="260" fill="#ffbd24" opacity=".08" filter="url(#glow)"/>
+  <circle cx="320" cy="320" r="246" fill="url(#ocean)" stroke="#ffd65c" stroke-width="3" stroke-opacity=".9"/>
+  <g clip-path="url(#sphere)">
+    <circle cx="320" cy="320" r="246" fill="url(#shine)"/>
+
+    <!-- Stylised continents, embossed in polished gold. -->
+    <g fill="url(#land)" stroke="#fff0a0" stroke-opacity=".48" stroke-width="2.2" filter="url(#glow)">
+      <!-- North and Central America -->
+      <path d="M104 178 126 148 157 139 178 119 215 126 231 145 258 148 278 169 268 190 245 194 231 214 211 219 197 243 176 246 165 268 144 261 132 237 111 225 96 201Z"/>
+      <path d="m214 242 23 5 15 18-5 22-17 13-18-13-8-22Z"/>
+      <!-- South America -->
+      <path d="m238 286 28 4 21 20-2 31-14 26-2 31-17 37-13 35-15-15-7-38-16-32 4-37-10-26 15-24Z"/>
+      <!-- Europe -->
+      <path d="m300 171 20-16 28 5 15-10 22 11 7 19-17 12-21-3-10 17-22-4-10-17-18 2Z"/>
+      <!-- Africa -->
+      <path d="m326 221 34-12 34 13 22 32-9 35-20 30-9 42-23 42-18 20-16-29-6-37-21-30 4-38-15-34Z"/>
+      <!-- Asia -->
+      <path d="m365 153 35-20 45 9 35-5 34 22 43 7 30 27-12 24-34 7-20 22-36-5-19 20-28-10-18 15-29-10-19-26-31-6-13-27-24-8Z"/>
+      <path d="m447 255 28-7 23 16 4 25-18 20-25-8-16-22Z"/>
+      <!-- Japan and island chains -->
+      <path d="m526 271 9 10-5 20-10-8Z"/>
+      <path d="m484 345 14 6 8 16-12 10-14-12Z"/>
+      <!-- Australia -->
+      <path d="m472 410 30-16 35 8 20 26-10 27-30 15-32-7-20-21Z"/>
+      <!-- Greenland -->
+      <path d="m220 91 28-19 34 10 8 28-20 24-31-4-21-17Z"/>
+    </g>
+
+    <!-- Longitude and latitude arcs give the sphere a clear three-dimensional globe texture. -->
+    <g stroke="url(#grid)" stroke-width="2.2" opacity=".72">
+      <ellipse cx="320" cy="320" rx="220" ry="72"/>
+      <ellipse cx="320" cy="320" rx="239" ry="142"/>
+      <ellipse cx="320" cy="320" rx="239" ry="204"/>
+      <path d="M320 75 C420 140 470 225 470 320S420 500 320 565"/>
+      <path d="M320 75 C220 140 170 225 170 320s50 180 150 245"/>
+      <path d="M320 75 C365 150 389 235 389 320s-24 170-69 245"/>
+      <path d="M320 75 C275 150 251 235 251 320s24 170 69 245"/>
+    </g>
+    <circle cx="320" cy="320" r="246" fill="url(#shine)" opacity=".7"/>
+  </g>
+  <circle cx="320" cy="320" r="246" stroke="#ffe68b" stroke-width="2.4" stroke-opacity=".9"/>
+  <circle cx="320" cy="320" r="254" stroke="#e3a526" stroke-width="1.2" stroke-opacity=".5"/>
+  <path d="M154 157A236 236 0 0 1 391 87" stroke="#fff3b3" stroke-width="4" stroke-linecap="round" opacity=".44"/>
+</svg>
