@@ -263,7 +263,7 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
           <div className="cust-auth-market" aria-hidden="true">
             <div className="cust-auth-market-head">
               <Activity size={13} />
-              <span>Illustrative market feed</span>
+              <span>Indicative market feed</span>
               <em>simulated</em>
             </div>
             <ul className="cust-auth-market-list">

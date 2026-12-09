@@ -824,7 +824,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
 
     {tab === "performance" && <section className="mr-section" aria-label="Your portfolio performance">
       <div className="mr-section-head">
-        <div><span className="mr-eyebrow mr-eyebrow--gold">Portfolio performance</span><h2>How your music book is doing</h2><p>Computed only from your own positions on this desk: capital deployed, what is still held, distributions credited, realised settlement payouts and what was written off — with the spread of the book across type and genre. Nothing is forecast or inferred beyond these records.</p></div>
+        <div><span className="mr-eyebrow mr-eyebrow--gold">Portfolio performance</span><h2>How your music book is doing</h2><p>Computed only from your own positions on this desk: capital deployed, what is still held, distributions credited, realised settlement payouts and what was written off — with the spread of the book across type and genre. Nothing is extrapolated beyond these records.</p></div>
         <div className="mr-toolbar-actions">
           <button type="button" className="mr-btn mr-btn--ghost mr-btn--sm" onClick={exportStatement} disabled={!positions.length}><Download size={13}/> Download statement</button>
         </div>
@@ -992,7 +992,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
           {amount > 0 && projection.length > 0 && <div className="mr-projector" aria-label="Royalty income calculator">
             <div className="mr-projector-head">
               <span className="mr-eyebrow">Royalty income calculator</span>
-              <small>Payout at {fmtMinor(amount)} — arithmetic on the published multiples, not a forecast.</small>
+              <small>Payout at {fmtMinor(amount)} — arithmetic on the published multiples, not a promise of a result.</small>
             </div>
             <table className="mr-table mr-projector-table">
               <thead><tr><th>Outcome</th><th>Probability</th><th>Multiple</th><th>Payout</th><th>Profit</th></tr></thead>

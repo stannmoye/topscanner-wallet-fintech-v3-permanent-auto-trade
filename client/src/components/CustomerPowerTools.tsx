@@ -335,7 +335,7 @@ function RetirementTool() {
   const result = projectRetirement(state);
   const series = result.schedule.map((point) => ({ label: `Age ${state.currentAge + point.year}`, value: point.balance }));
 
-  return <ToolPanel icon={PiggyBank} kicker="Plan" title="Retirement planner" description="Project how your savings grow to retirement, and whether the pot can fund an inflation-adjusted income for life.">
+  return <ToolPanel icon={PiggyBank} kicker="Plan" title="Retirement planner" description="See how your savings grow to retirement, and whether the pot can fund an inflation-adjusted income for life.">
     <div className="pt-split">
       <div className="pt-form-grid">
         <NumberField label="Current age" value={state.currentAge} onChange={(v) => set("currentAge", v)} min={16} max={90} suffix="yrs" />
@@ -686,7 +686,7 @@ export function CustomerPowerTools({ push }: { push: Push }) {
 
     <div className="pt-content">{renderTool()}</div>
 
-    <div className="pt-footnote"><ShieldCheck size={14} /><span>Planning estimates only. Power tools never debit, credit or hold a wallet, and are not financial advice. Live figures depend on the platform's provider feeds being configured.</span></div>
+    <div className="pt-footnote"><ShieldCheck size={14} /><span>Indicative planning figures only. Power tools never debit, credit or hold a wallet, and are not financial advice. Live figures depend on the platform's provider feeds being configured.</span></div>
   </div>;
 }
 
