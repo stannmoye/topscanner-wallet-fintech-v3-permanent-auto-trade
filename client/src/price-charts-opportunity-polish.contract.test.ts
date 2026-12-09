@@ -53,8 +53,8 @@ describe("customer interactive price charts (item 2)", () => {
 });
 
 describe("opportunity/earning UX polish (item 8)", () => {
-  it("labels mining figures as administrator-configured estimates, never market-earned profit", () => {
-    expect(mining).toContain("administrator-configured estimate");
+  it("labels mining figures as administrator-configured targets, never market-earned profit", () => {
+    expect(mining).toContain("administrator-configured target");
     expect(mining).toContain("configured return");
     expect(mining).toContain("market-earned profit");
   });

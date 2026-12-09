@@ -351,7 +351,7 @@ export function CustomerMining({ push }: { push: (message: string) => void }) {
           </article>
           <article className={`cm-glass cm-boost-card is-${boostPhase}`}>
             <div className="cm-boost-machine" role="img" aria-label="Package hash-power boost engine"><span className="cm-engine-aura"/><span className="cm-engine-pipe cm-engine-pipe-left"/><span className="cm-engine-pipe cm-engine-pipe-right"/><div className="cm-engine-shell"><span className="cm-engine-topcap"/><span className="cm-engine-front-glass"/><span className="cm-engine-rotor"><i/><i/><b/></span><span className="cm-engine-vents"/><span className="cm-engine-mark"/><span className="cm-engine-leds"><i/><i/><i/></span><span className="cm-engine-base"/></div></div>
-            <div className="cm-boost-copy"><div className="cm-boost-topline"><b>HASH POWER ENGINE</b><span className="cm-boost-readout"><small>{boostStatusLabel}</small><strong>{boostCountdown}</strong></span></div><div className="cm-boost-bottomline"><small className="cm-boost-reward-note">+{fmt(boost?.boostRewardCkiPerDay, 6)} CKI / 24h while active</small><small className="cm-boost-estimate-note">Administrator-configured estimate · not a market result</small><span className="cm-boost-charge" role="progressbar" aria-label={isBoostActive ? "Boost active time remaining" : isCoolingDown ? "Boost cooldown progress" : "Boost readiness"} aria-valuenow={boostCycleCharge} aria-valuemin={0} aria-valuemax={100} title={boost?.reason || (isBoostActive ? "The blue tube empties while the boost is active." : isCoolingDown ? "The blue tube refills until the boost is ready again." : "Boost is ready to activate.")}><i style={{width:`${boostCycleCharge}%`}}/></span></div></div>
+            <div className="cm-boost-copy"><div className="cm-boost-topline"><b>HASH POWER ENGINE</b><span className="cm-boost-readout"><small>{boostStatusLabel}</small><strong>{boostCountdown}</strong></span></div><div className="cm-boost-bottomline"><small className="cm-boost-reward-note">+{fmt(boost?.boostRewardCkiPerDay, 6)} CKI / 24h while active</small><small className="cm-boost-estimate-note">Administrator-configured target · not a market result</small><span className="cm-boost-charge" role="progressbar" aria-label={isBoostActive ? "Boost active time remaining" : isCoolingDown ? "Boost cooldown progress" : "Boost readiness"} aria-valuenow={boostCycleCharge} aria-valuemin={0} aria-valuemax={100} title={boost?.reason || (isBoostActive ? "The blue tube empties while the boost is active." : isCoolingDown ? "The blue tube refills until the boost is ready again." : "Boost is ready to activate.")}><i style={{width:`${boostCycleCharge}%`}}/></span></div></div>
             <button type="button" className="cm-glow-button" title={boost?.reason || "Activate Hash Power Boost"} aria-label="Activate Hash Power Boost" disabled={boostMutation.isPending || !boost?.ready} onClick={activateBoost}><ArrowDownUp size={15}/>{boostMutation.isPending?"Activating…":"Activate Boost"}</button>
           </article>
         </div>
@@ -370,25 +370,25 @@ export function CustomerMining({ push }: { push: (message: string) => void }) {
 	        nextRewardAt={data?.nextRewardAt}
       />
 
-      <section className="cm-analytics" aria-label="Mining performance analytics and forecast">
+      <section className="cm-analytics" aria-label="Mining performance analytics and targets">
         <div className="cm-analytics-head">
           <div className="cm-analytics-heading">
             <span className="cm-eyebrow"><BarChart3 size={13}/> MINING ANALYTICS</span>
-            <h2>Performance &amp; forecast</h2>
-            <p>Package-estimate performance derived from your CKI balance. Values are configured estimates, not pool-verified output or a guaranteed return.</p>
-            <p className="cm-analytics-disclosure">Reward, projected and boost figures are an administrator-configured estimate and show configured returns — never market-earned profit.</p>
+            <h2>Performance &amp; targets</h2>
+            <p>Package-target performance derived from your CKI balance. Values are configured targets, not pool-verified output or a guaranteed return.</p>
+            <p className="cm-analytics-disclosure">Reward, target-return and boost figures are administrator-configured targets and show configured returns — never market-earned profit.</p>
           </div>
           <span className="cm-analytics-pill"><TrendingUp size={13}/>{active.length?`${active.length} active package${active.length>1?"s":""}`:"No active package"}</span>
         </div>
         <div className="cm-analytics-kpis">
           <div className="cm-analytics-kpi kpi-today"><span className="cm-analytics-kpi-icon"><Zap size={15}/></span><small>MINED TODAY</small><strong>{fmt(data?.todayTokens,6)} <em>{tokenSymbol||"CKI"}</em></strong><span className="cm-analytics-kpi-note">Since 00:00 UTC</span></div>
           <div className="cm-analytics-kpi kpi-week"><span className="cm-analytics-kpi-icon"><BarChart3 size={15}/></span><small>MINED · 7 DAYS</small><strong>{fmt(mined7d,6)} <em>{tokenSymbol||"CKI"}</em></strong><span className="cm-analytics-kpi-note">Posted mining rewards</span></div>
-          <div className="cm-analytics-kpi kpi-daily"><span className="cm-analytics-kpi-icon"><Activity size={15}/></span><small>PROJECTED DAILY</small><strong>{projectedDailyTotal>0?fmt(projectedDailyTotal,6):"—"} <em>{tokenSymbol||"CKI"}</em></strong><span className="cm-analytics-kpi-note">{projectedDailyTotal>0?`≈ $${fmt(projectedDailyTotal*usdPerTokenValue,2)} / day`:"Configure a package rate"}</span></div>
-          <div className="cm-analytics-kpi kpi-forecast"><span className="cm-analytics-kpi-icon"><Target size={15}/></span><small>REMAINING FORECAST</small><strong>{fmt(projectedRemainingTotal,4)} <em>{tokenSymbol||"CKI"}</em></strong><span className="cm-analytics-kpi-note">{projectedRemainingTotal>0?`≈ $${fmt(projectedRemainingUsd,2)} to end of active terms`:"No active term"}</span></div>
+          <div className="cm-analytics-kpi kpi-daily"><span className="cm-analytics-kpi-icon"><Activity size={15}/></span><small>TARGET DAILY</small><strong>{projectedDailyTotal>0?fmt(projectedDailyTotal,6):"—"} <em>{tokenSymbol||"CKI"}</em></strong><span className="cm-analytics-kpi-note">{projectedDailyTotal>0?`≈ $${fmt(projectedDailyTotal*usdPerTokenValue,2)} / day`:"Configure a package rate"}</span></div>
+          <div className="cm-analytics-kpi kpi-forecast"><span className="cm-analytics-kpi-icon"><Target size={15}/></span><small>REMAINING TARGET</small><strong>{fmt(projectedRemainingTotal,4)} <em>{tokenSymbol||"CKI"}</em></strong><span className="cm-analytics-kpi-note">{projectedRemainingTotal>0?`≈ $${fmt(projectedRemainingUsd,2)} to end of active terms`:"No active term"}</span></div>
         </div>
         <div className="cm-analytics-body">
           <article className="cm-analytics-chart" aria-label="Rewards earned over the last seven days">
-            <div className="cm-analytics-chart-head"><div><h3>Rewards · last 7 days</h3>{projectedTermTotal>0&&<small className="cm-analytics-chart-term">Term projection ≈ {fmt(projectedTermTotal,4)} {tokenSymbol||"CKI"}</small>}</div><span className="cm-analytics-chart-total">{fmt(mined7d,6)} {tokenSymbol||"CKI"}</span></div>
+            <div className="cm-analytics-chart-head"><div><h3>Rewards · last 7 days</h3>{projectedTermTotal>0&&<small className="cm-analytics-chart-term">Term target ≈ {fmt(projectedTermTotal,4)} {tokenSymbol||"CKI"}</small>}</div><span className="cm-analytics-chart-total">{fmt(mined7d,6)} {tokenSymbol||"CKI"}</span></div>
             <div className="cm-analytics-bars" role="img" aria-label={`Rewards over the last seven days; tallest day ${fmt(dayMax,6)} ${tokenSymbol||"CKI"}`}>
               {dayBuckets.map(bucket => <div className="cm-analytics-bar-col" key={bucket.key} title={`${bucket.label}: ${fmt(bucket.value,6)} ${tokenSymbol||"CKI"}`}><span className="cm-analytics-bar-track"><i style={{height:`${Math.max(bucket.value>0?6:3,Math.round((bucket.value/dayMax)*100))}%`}}/></span><small>{bucket.label}</small></div>)}
             </div>
@@ -428,7 +428,7 @@ export function CustomerMining({ push }: { push: (message: string) => void }) {
               <div className="cm-package-art"><div className="cm-cube"><i/><i/><b><CoinMark iconUrl={tokenIconUrl}/></b></div><span className="cm-package-glow"/></div>
               <div className="cm-package-label"><h3>{item.name}</h3><span>{statusLabel}</span></div><small className="cm-package-theme-name">{theme.label} theme</small>
               <div className="cm-package-price"><strong>{fmt(item.priceAmount,assetScaleFor(item.priceAsset,mainWallet.data?.currencies))}</strong><small>{item.priceAsset}</small></div>
-              <div className="cm-package-facts"><b>{fmt(item.baseThs,3)} <small>TH/s</small></b><span>Boost +{fmt(item.boostBonusThs,3)} TH/s</span><span>Term {item.durationMonths==null?(item.termDays?`≈ ${fmt(item.termDays,0)} days`:"not set"):`${item.durationMonths} months`}</span><span>{item.effectiveDailyRewardCki==null?"Daily CKI rate not configured":`≈ ${fmt(item.effectiveDailyRewardCki,8)} CKI/day${Number(item.miningSpeedMultiplier||1)!==1?` · ${fmt(item.miningSpeedMultiplier,4)}× speed`:""}`}</span><span className="cm-package-projection">{item.projectedTermTokens?`Projected term ≈ ${fmt(item.projectedTermTokens,4)} ${tokenSymbol||"CKI"}${item.projectedTermUsd?` · ≈ $${fmt(item.projectedTermUsd,2)}`:""}`:"Term projection unavailable until a duration is set"}</span>{item.remainingPurchases!=null&&<span className="cm-package-limit">Purchases remaining: {item.remainingPurchases}{Number(item.maxPerCustomer)>0?` of ${item.maxPerCustomer}`:""}</span>}</div>
+              <div className="cm-package-facts"><b>{fmt(item.baseThs,3)} <small>TH/s</small></b><span>Boost +{fmt(item.boostBonusThs,3)} TH/s</span><span>Term {item.durationMonths==null?(item.termDays?`≈ ${fmt(item.termDays,0)} days`:"not set"):`${item.durationMonths} months`}</span><span>{item.effectiveDailyRewardCki==null?"Daily CKI rate not configured":`≈ ${fmt(item.effectiveDailyRewardCki,8)} CKI/day${Number(item.miningSpeedMultiplier||1)!==1?` · ${fmt(item.miningSpeedMultiplier,4)}× speed`:""}`}</span><span className="cm-package-projection">{item.projectedTermTokens?`Target term ≈ ${fmt(item.projectedTermTokens,4)} ${tokenSymbol||"CKI"}${item.projectedTermUsd?` · ≈ $${fmt(item.projectedTermUsd,2)}`:""}`:"Target term unavailable until a duration is set"}</span>{item.remainingPurchases!=null&&<span className="cm-package-limit">Purchases remaining: {item.remainingPurchases}{Number(item.maxPerCustomer)>0?` of ${item.maxPerCustomer}`:""}</span>}</div>
               {item.termsText&&<details className="cm-package-terms"><summary>Review package terms</summary><p>{item.termsText}</p></details>}
               <div className="cm-package-actions">
                 <button type="button" className={`cm-compare-toggle${compareIds.includes(item.versionId)?" is-selected":""}`} aria-pressed={compareIds.includes(item.versionId)} onClick={()=>toggleCompare(item.versionId)} title={compareIds.includes(item.versionId)?"Remove this package from the comparison panel":"Add this package to the comparison panel (up to 3)"}><Scale size={13}/>{compareIds.includes(item.versionId)?"Added":"Compare"}</button>
@@ -475,7 +475,7 @@ export function CustomerMining({ push }: { push: (message: string) => void }) {
         </>}
       </section>
 
-      <footer className="cm-disclaimer"><ShieldCheck size={15}/><span>Configured package rewards are live estimates, prorated by eligible contract time and recorded in your CKI balance. They are not verified pool output, withdrawable funds, or a cash payout. CKI swaps credit the selected main wallet; no external transfer is initiated here.</span><b>Economics v{data?.economicsVersion||"—"}</b></footer>
+      <footer className="cm-disclaimer"><ShieldCheck size={15}/><span>Configured package rewards are live targets, prorated by eligible contract time and recorded in your CKI balance. They are not verified pool output, withdrawable funds, or a cash payout. CKI swaps credit the selected main wallet; no external transfer is initiated here.</span><b>Economics v{data?.economicsVersion||"—"}</b></footer>
     </main>
 
     {compareIds.length>0 && <div className="cm-compare-bar" role="region" aria-label="Package comparison selection">
@@ -503,7 +503,7 @@ export function CustomerMining({ push }: { push: (message: string) => void }) {
           <div className="cm-buy-body">
             <div className="cm-buy-summary">
               <div className="cm-buy-summary-price"><span>Package price</span><strong>{fmt(buyPackage.priceAmount,assetScaleFor(buyPackage.priceAsset,mainWallet.data?.currencies))} <small>{buyPackage.priceAsset}</small></strong></div>
-              <div className="cm-buy-facts"><span><b>{fmt(buyPackage.baseThs,3)}</b> TH/s hash rate</span><span>Boost +{fmt(buyPackage.boostBonusThs,3)} TH/s</span><span>Term {buyPackage.durationMonths==null?(buyPackage.termDays?`≈ ${fmt(buyPackage.termDays,0)} days`:"not set"):`${buyPackage.durationMonths} months`}</span><span>{buyPackage.effectiveDailyRewardCki==null?"Daily CKI rate not configured":`≈ ${fmt(buyPackage.effectiveDailyRewardCki,8)} CKI/day`}</span>{buyPackage.projectedTermTokens&&<span>Projected ≈ {fmt(buyPackage.projectedTermTokens,4)} {tokenSymbol||"CKI"}</span>}</div>
+              <div className="cm-buy-facts"><span><b>{fmt(buyPackage.baseThs,3)}</b> TH/s hash rate</span><span>Boost +{fmt(buyPackage.boostBonusThs,3)} TH/s</span><span>Term {buyPackage.durationMonths==null?(buyPackage.termDays?`≈ ${fmt(buyPackage.termDays,0)} days`:"not set"):`${buyPackage.durationMonths} months`}</span><span>{buyPackage.effectiveDailyRewardCki==null?"Daily CKI rate not configured":`≈ ${fmt(buyPackage.effectiveDailyRewardCki,8)} CKI/day`}</span>{buyPackage.projectedTermTokens&&<span>Target ≈ {fmt(buyPackage.projectedTermTokens,4)} {tokenSymbol||"CKI"}</span>}</div>
             </div>
             <div className="cm-buy-section">
               <h4>Pay from wallet</h4>
@@ -554,13 +554,13 @@ export function CustomerMining({ push }: { push: (message: string) => void }) {
               <tr><th scope="row">Total hash power</th>{compareRows.map((item:any)=><td key={item.versionId}>{fmt(Number(item.baseThs||0)+Number(item.boostBonusThs||0),3)} TH/s</td>)}</tr>
               <tr><th scope="row">Daily {tokenSymbol||"CKI"}</th>{compareRows.map((item:any)=><td key={item.versionId}>{item.effectiveDailyRewardCki==null?"Not configured":`≈ ${fmt(item.effectiveDailyRewardCki,8)}`}</td>)}</tr>
               <tr><th scope="row">Term</th>{compareRows.map((item:any)=><td key={item.versionId}>{item.durationMonths==null?(item.termDays?`≈ ${fmt(item.termDays,0)} days`:"Not set"):`${item.durationMonths} months`}</td>)}</tr>
-              <tr><th scope="row">Projected term {tokenSymbol||"CKI"}</th>{compareRows.map((item:any)=><td key={item.versionId}>{item.projectedTermTokens?fmt(item.projectedTermTokens,4):"—"}</td>)}</tr>
-              <tr><th scope="row">Projected term value</th>{compareRows.map((item:any)=><td key={item.versionId}>{item.projectedTermUsd?`≈ $${fmt(item.projectedTermUsd,2)}`:"—"}</td>)}</tr>
+              <tr><th scope="row">Target term {tokenSymbol||"CKI"}</th>{compareRows.map((item:any)=><td key={item.versionId}>{item.projectedTermTokens?fmt(item.projectedTermTokens,4):"—"}</td>)}</tr>
+              <tr><th scope="row">Target term value</th>{compareRows.map((item:any)=><td key={item.versionId}>{item.projectedTermUsd?`≈ $${fmt(item.projectedTermUsd,2)}`:"—"}</td>)}</tr>
               <tr><th scope="row">Entry cost / TH/s</th>{compareRows.map((item:any)=>{const perThs=comparePricePerThs(item);return <td key={item.versionId}>{compareSameAsset&&perThs!=null?`${fmt(perThs,assetScaleFor(item.priceAsset,mainWallet.data?.currencies))} ${item.priceAsset}`:"—"}</td>;})}</tr>
             </tbody>
           </table>
         </div>
-        <footer className="cm-compare-foot"><small>Values are admin-configured package terms and live projections, not guaranteed returns. Inactive or paused packages cannot be purchased.</small></footer>
+        <footer className="cm-compare-foot"><small>Values are admin-configured package terms and live targets, not guaranteed returns. Inactive or paused packages cannot be purchased.</small></footer>
       </div>
     </div>}
 
