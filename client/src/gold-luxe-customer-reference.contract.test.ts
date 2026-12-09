@@ -144,4 +144,29 @@ describe("Gold Luxe customer reference paint layer", () => {
     expect(finalLayer).toContain(":focus-visible");
     expect(finalLayer).toContain("prefers-reduced-motion: reduce");
   });
+
+  it("keeps inherited Gold customer KYC and mining controls readable", () => {
+    const contrastMarker = "GOLD LUXE — CROSS-DESK CONTRAST SAFETY";
+    const contrastIndex = finalLayer.indexOf(contrastMarker);
+    const contrastLayer = contrastIndex >= 0 ? finalLayer.slice(contrastIndex) : "";
+    expect(contrastLayer).not.toBe("");
+    for (const selector of [
+      ".kyc-primary-action",
+      ".kyc-current-step-number",
+      ".kyc-journey-step.complete .kyc-step-number",
+      ".kyc-challenge-steps b",
+      ".kyc-stepper-step.complete .kyc-stepper-dot",
+      ".cm-dashboard-frame",
+      ".cm-primary-button",
+      ".cm-engine-action",
+      ".cm-swap-all-button",
+      ".cm-package-card .cm-secondary-button",
+    ]) {
+      expect(contrastLayer, "missing Gold contrast override for " + selector).toContain(selector);
+    }
+    expect(contrastLayer).toContain("color: #171006 !important");
+    expect(contrastLayer).toContain("color: #f2fff8 !important");
+    expect(contrastLayer).not.toMatch(/admin-portal|admin-mining|admin-rail/);
+  });
+
 });
