@@ -1277,3 +1277,125 @@
     left:auto!important;right:2%!important;width:min(64%,258px)!important;opacity:1!important;
   }
 }
+
+
+/* ==========================================================================
+   GOLD REFERENCE MATCH — FINAL CUSTOMER-ONLY CASCADE AUTHORITY
+   --------------------------------------------------------------------------
+   Loaded after customer-reference.css and all shared theme styles. This final
+   customer stylesheet block intentionally wins the cascade on every customer
+   route. Colour/presentation only: no layout, sizing, spacing, DOM or behaviour.
+   ========================================================================== */
+:root[data-arb-theme="gold-luxe"] {
+  --gl-gold:#ffd12e;
+  --gl-gold-light:#ffe47a;
+  --gl-gold-pale:#fff1ad;
+  --gl-gold-deep:#d99a08;
+  --gl-gold-dark:#956000;
+  --gl-ink:#100b02;
+  --gl-navy:#020306;
+  --gl-surface:#071321;
+  --gl-surface-2:#0b1b2b;
+  --gl-line:rgba(255,195,35,.72);
+  --gl-line-soft:rgba(255,195,35,.42);
+  --gl-text:#fffdf5;
+  --gl-muted:#c0c8d2;
+  --gl-wash:linear-gradient(145deg,rgba(255,194,28,.10),rgba(255,194,28,.025) 42%,rgba(0,0,0,0) 78%);
+  --gl-fill:linear-gradient(145deg,#102238 0%,#081522 60%,#050b12 100%);
+  --arb-color-canvas:#020306;
+  --arb-color-surface:#071321;
+  --arb-color-surface-raised:#0b1b2b;
+  --arb-color-surface-sunken:#030912;
+  --arb-color-border:rgba(255,195,35,.42);
+  --arb-color-border-strong:rgba(255,207,55,.82);
+  --arb-color-text:#fffdf5;
+  --arb-color-text-soft:#e5e8ed;
+  --arb-color-text-muted:#aeb9c7;
+  --arb-color-accent:#ffd12e;
+  --arb-color-accent-soft:rgba(255,195,35,.17);
+  --arb-color-gold:#ffd12e;
+  --arb-focus-ring:#fff0a6;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal,
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(.portal-body,.portal-main,.portal-content,.portal-page,.portal-workspace) {
+  background-color:#020306!important;
+  color:#fffdf5!important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .portal-main {
+  background-image:radial-gradient(ellipse at 86% 0%,rgba(255,190,30,.12),transparent 34%),radial-gradient(ellipse at 10% 100%,rgba(166,104,0,.08),transparent 38%)!important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(.portal-header,.portal-rail,.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) {
+  background:linear-gradient(180deg,#101a26 0%,#050a11 100%)!important;
+  color:#fffdf5!important;
+  border-color:rgba(255,195,35,.72)!important;
+  box-shadow:0 0 18px rgba(255,177,0,.12),inset 0 1px rgba(255,232,155,.12)!important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+ .customer-panel,.customer-workspace-card,.customer-ledger-panel,.customer-investment-card,
+ .customer-package-card,.customer-opportunity,.rich-opportunity,.customer-table-wrap,
+ .customer-table-card,.customer-activity-panel,.customer-form-card,.customer-settings-card,
+ .customer-balance-ribbon,.customer-balance-card,.customer-quick-feature,.customer-quick-tile,
+ .customer-metric-grid>div,.customer-live-banner,.customer-top-workspace-menu,
+ .customer-workspace-menu,.customer-resource-card,.customer-resource-hero,
+ .customer-welcome-panel,.customer-hero-panel,.customer-console-panel,
+ [class*="customer-"][class*="-card"],[class*="customer-"][class*="-panel"],
+ [class*="customer-"][class*="-tile"],[class*="customer-"][class*="-hero"],
+ [class*="customer-"][class*="-workspace"]
+) {
+  background:var(--gl-wash),var(--gl-fill)!important;
+  color:#fffdf5!important;
+  border-color:rgba(255,195,35,.68)!important;
+  box-shadow:0 0 0 1px rgba(255,195,35,.13),0 10px 28px rgba(0,0,0,.62),
+    0 0 18px rgba(255,177,0,.13),inset 0 1px rgba(255,232,155,.12)!important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(h1,h2,h3,h4,h5,h6,strong,b,th) {color:#fffdf5!important}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(p,small,label,figcaption,.muted,.text-muted,.help-text,.form-hint,.description,.subtitle) {color:#c0c8d2!important}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(.eyebrow,.customer-rail-group-label,.portal-rail-label,.customer-workspace-heading .eyebrow) {color:#ffe47a!important;text-shadow:0 0 10px rgba(255,190,25,.24)!important}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(.portal-action.primary,.customer-primary-action,.customer-quick-actions button.primary,.customer-balance-actions button.primary,.customer-quick-tile .primary) {
+  background:linear-gradient(180deg,#fff0a0 0%,#ffdc58 23%,#ffc21c 62%,#d98d00 100%)!important;
+  color:#171006!important;border-color:#fff0a0!important;
+  box-shadow:0 0 18px rgba(255,190,30,.34),inset 0 1px rgba(255,255,255,.82),inset 0 -2px rgba(126,74,0,.34)!important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(button,a,.customer-top-workspace-menu button,.customer-workspace-menu button,.customer-quick-actions button,.customer-balance-trigger,.customer-header-profile,.customer-header-bell,.customer-console-launch) {border-color:rgba(255,195,35,.56)!important}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(.customer-primary-rail nav button.active,.customer-rail-group button.active,.customer-slide-menu nav button.active,.customer-workspace-categories>button.active,[aria-current="page"]) {
+  background:linear-gradient(100deg,rgba(255,194,28,.30),rgba(217,137,0,.20))!important;
+  border-color:#ffd12e!important;color:#fff4c2!important;
+  box-shadow:inset 3px 0 #ffd12e,0 0 14px rgba(255,185,0,.16)!important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(input,select,textarea,[role="combobox"],.form-control) {
+  background:linear-gradient(145deg,#0d1b2a,#050c14)!important;
+  color:#fffdf5!important;border-color:rgba(255,195,35,.56)!important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(input,select,textarea)::placeholder {color:#9eabb9!important}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(th,thead th) {background:linear-gradient(180deg,rgba(255,195,35,.18),rgba(255,195,35,.06))!important;color:#ffe47a!important;border-color:rgba(255,195,35,.55)!important}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(table,thead,tbody,tr,td) {border-color:rgba(255,195,35,.25)!important}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero {
+  background:linear-gradient(100deg,rgba(2,9,22,.90) 0%,rgba(2,9,22,.52) 38%,rgba(2,9,22,0) 66%),linear-gradient(150deg,rgba(255,195,41,.06),rgba(255,195,41,0) 58%)!important;
+  border-color:rgba(255,204,58,.82)!important;
+  box-shadow:0 0 0 1px rgba(255,195,35,.18),0 0 26px rgba(255,177,0,.18),inset 0 1px rgba(255,240,180,.16)!important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::before {
+  left:auto!important;right:7%!important;top:-22%!important;width:min(38%,400px)!important;aspect-ratio:1!important;
+  border-color:rgba(255,195,41,.34)!important;
+  background:radial-gradient(circle at 42% 40%,rgba(255,195,41,.20),transparent 58%),repeating-radial-gradient(circle at 50% 50%,transparent 0 15px,rgba(255,195,41,.12) 16px 17px)!important;
+  box-shadow:inset -14px -8px 30px rgba(120,80,0,.26),0 0 34px rgba(255,195,41,.18)!important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
+  content:""!important;left:auto!important;right:2%!important;top:0!important;bottom:0!important;height:auto!important;
+  width:min(52%,440px)!important;opacity:1!important;
+  background:url(/gold-bull.png) right center / contain no-repeat!important;
+  -webkit-clip-path:none!important;clip-path:none!important;
+  filter:drop-shadow(0 12px 30px rgba(255,195,41,.38))!important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-hero-copy {background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;text-shadow:0 2px 12px rgba(2,9,22,.78),0 1px 2px rgba(2,9,22,.7)!important}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-hero-copy h1 {background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:#f7faff!important;color:#f7faff!important}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-hero-copy p {color:#d7e3f2!important;-webkit-text-fill-color:#d7e3f2!important}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-hero-opportunity {background:linear-gradient(150deg,#0a2038,#051423)!important;border-color:rgba(255,195,35,.72)!important;box-shadow:0 10px 26px rgba(2,9,22,.55)!important}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(.customer-market-status,.customer-hero-lightning) {border-color:rgba(255,195,35,.62)!important;background-color:rgba(255,195,35,.13)!important;color:#ffe47a!important}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .trade-progress-track {background:#101e2c!important;border-color:rgba(255,195,35,.62)!important}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .trade-progress-track>i {background:linear-gradient(90deg,#b97808,#ffd12e 58%,#fff0a0)!important;box-shadow:0 0 16px rgba(255,195,35,.55)!important}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(.customer-quick-icon,.customer-quick-tile-icon,.metric-icon,.feature-medal) {background:rgba(255,195,41,.16)!important;color:#ffd12e!important;border-color:rgba(255,195,35,.48)!important}
+@media(max-width:760px) {
+ :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::before {left:auto!important;right:-6%!important;width:min(54%,250px)!important}
+ :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {left:auto!important;right:2%!important;width:min(64%,258px)!important;opacity:1!important}
+}
