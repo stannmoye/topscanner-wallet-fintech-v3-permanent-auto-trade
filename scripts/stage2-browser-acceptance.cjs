@@ -2468,14 +2468,14 @@ async function runCustomerOpportunityPopupInteractionCheck(browser) {
     record("active-open-offer-is-not-misclassified-as-insufficient-balance", !incorrectlyMissed);
     record("popup-makes-no-financial-execution-claim", informationalOnly);
     record("opportunity-popup-renders-server-synchronised-expiry-countdown", expiryCountdownVisible);
-    const countdownBefore = await popup.locator(".opportunity-expiry-ring span").innerText();
-    // The component updates on a one-second interval. Poll across a complete
-    // interval instead of sleeping 1.1s from an arbitrary point in that cycle.
+    const countdownBefore = await popup.locator(".opportunity-expiry-sr").innerText();
+    // The countdown re-aims at each whole second of the saved expiry. Poll across
+    // a complete interval instead of sleeping 1.1s from an arbitrary point.
     const countdownDeadline = Date.now() + 3000;
     let countdownAfter = countdownBefore;
     while (countdownAfter === countdownBefore && Date.now() < countdownDeadline) {
       await page.waitForTimeout(100);
-      countdownAfter = await popup.locator(".opportunity-expiry-ring span").innerText();
+      countdownAfter = await popup.locator(".opportunity-expiry-sr").innerText();
     }
     record("opportunity-expiry-countdown-updates-in-real-time", countdownBefore !== countdownAfter, {
       countdownBefore, countdownAfter,

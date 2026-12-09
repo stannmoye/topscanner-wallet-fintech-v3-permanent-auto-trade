@@ -1526,10 +1526,24 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
     setClockNow(readServerNow());
   },[opportunityData?.serverTime]);
   useEffect(()=>{
-    setClockNow(readServerNow());
     if(!popup)return;
-    const interval=window.setInterval(()=>setClockNow(readServerNow()),1000);
-    return()=>window.clearInterval(interval);
+    let cancelled=false;
+    let timeoutId=0;
+    // The countdown tick re-aims itself at the next whole second of the saved
+    // expiry instead of running on a fixed 1s interval. A fixed interval drifts
+    // against the deadline and makes the seconds skip or repeat (visible
+    // flutter); re-aiming keeps the pop-up in lock-step with the saved settings
+    // while still deriving "now" from the server-anchored monotonic clock.
+    const tick=()=>{
+      if(cancelled)return;
+      const now=readServerNow();
+      setClockNow(now);
+      const remaining=remainingOpportunityMilliseconds(popup.closesAt,now,0);
+      const delay=remaining===null||remaining<=0?1000:Math.min(1000,Math.max(50,(remaining%1000)+25));
+      timeoutId=window.setTimeout(tick,delay);
+    };
+    tick();
+    return()=>{cancelled=true;window.clearTimeout(timeoutId);};
   },[popup?.id]);
 
   const isOfferOpen=(offer:any)=>{
@@ -1782,9 +1796,6 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
   const closesLabel=Number.isFinite(closesAtMs)?closesAt.toLocaleString():"Unavailable";
   const remainingMs=remainingOpportunityMilliseconds(popup.closesAt,clockNow,0);
   const remainingSeconds=remainingMs===null?null:Math.ceil(remainingMs/1000);
-  const opensAtMs=Date.parse(String(popup.opensAt||""));
-  const expiryDurationMs=closesAtMs-opensAtMs;
-  const expiryProgress=Number.isFinite(expiryDurationMs)&&expiryDurationMs>0&&remainingSeconds!==null?Math.max(0,Math.min(100,(remainingSeconds*1000/expiryDurationMs)*100)):0;
   const expiryConfirmed=String(popup.expiryStatus||"").toLowerCase()==="expired";
   const expiryLabel=expiryConfirmed?"Trade expired":remainingSeconds===0?"Expiry time reached · confirming status":"Trade expires in";
   const formatExpiry=(seconds:number|null)=>{if(seconds===null)return "Unavailable";const hours=Math.floor(seconds/3600),minutes=Math.floor((seconds%3600)/60),remainder=seconds%60;return hours>0?`${String(hours).padStart(2,"0")}:${String(minutes).padStart(2,"0")}:${String(remainder).padStart(2,"0")}`:`${String(minutes).padStart(2,"0")}:${String(remainder).padStart(2,"0")}`;};
@@ -1838,7 +1849,7 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
     <div className="reference-popup-trade-id"><span>Trade ID</span><TradeIdCopyButton tradeId={displayedTradeId}/></div>
     <div className="reference-popup-route"><div className="reference-popup-provider-card"><span className="reference-popup-provider-flag" aria-label={`${exchangeCountry} reference`}><span className="reference-popup-provider-flag__emoji" aria-hidden="true">{exchangeProviderFlag}</span>{exchangeFlagUrl&&<img className="reference-popup-provider-flag__img" src={exchangeFlagUrl} alt="" aria-hidden="true" loading="lazy" decoding="async" onError={(event)=>{event.currentTarget.style.display="none";}}/>}</span><Building2 size={28}/><div><span>Company Headquarters</span><strong>{exchangeCountry}</strong></div></div><div><Globe2 size={26}/><div><span>Settlement Means</span><strong>Settled through connected market venues.</strong></div></div></div>
     <div className="reference-popup-steps" aria-hidden="true">{settlementSteps.map((step)=><div className={"reference-popup-step is-"+step.state} key={step.label}><span className="reference-popup-step__node"/><span className="reference-popup-step__label">{step.label}</span></div>)}</div>
-    <div className="opportunity-expiry-panel" role="status" aria-live="polite"><div className={"opportunity-expiry-ring"+(expiryUrgent?" is-urgent":"")} aria-hidden="true"><svg viewBox="0 0 72 72"><circle className="opportunity-expiry-ring__track" cx="36" cy="36" r="31"/><circle className="opportunity-expiry-ring__value" cx="36" cy="36" r="31" style={{strokeDashoffset:194.78*(1-expiryProgress/100)}}/></svg><span>{expiryProgress}%</span></div><div className="opportunity-expiry-copy"><span>{expiryLabel}</span><strong className="opportunity-expiry-sr">{expiryCountdown}</strong>{expiryDigits.length>0&&<div className={"opportunity-expiry-digits"+(expiryUrgent?" is-urgent":"")} aria-hidden="true">{expiryDigits.map((digit,index)=>digit.k==="separator"?<span className="opportunity-expiry-colon" key={"separator-"+index}>:</span>:<span className="opportunity-expiry-digit" key={digit.k+"-"+index}>{digit.v}</span>)}</div>}<small>Countdown follows the market expiry time. Settlement is paid only upon successful trade completion.</small></div></div>
+    <div className="opportunity-expiry-panel" role="status" aria-live="polite"><div className="opportunity-expiry-copy"><span>{expiryLabel}</span><strong className="opportunity-expiry-sr">{expiryCountdown}</strong>{expiryDigits.length>0&&<div className={"opportunity-expiry-digits"+(expiryUrgent?" is-urgent":"")} aria-hidden="true">{expiryDigits.map((digit,index)=>digit.k==="separator"?<span className="opportunity-expiry-colon" key={"separator-"+index}>:</span>:<span className="opportunity-expiry-digit" key={digit.k+"-"+index}>{digit.v}</span>)}</div>}<small>Countdown follows the market expiry time. Settlement is paid only upon successful trade completion.</small></div></div>
     <div className="reference-popup-wallet"><div><WalletCards size={22}/><span>Available Funds</span><strong>{availableMoney}</strong></div><div><Lock size={22}/><span>Entry Capital</span><strong>{requiredMoney}</strong></div><div><CircleDollarSign size={22}/><span>Total Settlement</span><strong>{formatMinor(estimatedTotal)}</strong></div></div>
     {balanceStatus==="unknown"?<div className="reference-popup-warning"><ShieldAlert size={15}/><span><strong>Rate unavailable, try again.</strong> A current live exchange rate could not be confirmed for this opportunity, so no funds were moved. Sufficiency is not assumed, and the opportunity is retried automatically.</span></div>:insufficientBalance?<div className="reference-popup-warning"><ShieldAlert size={15}/><span><strong>Missed — insufficient balance.</strong> Entry Capital: {requiredMoney}. Available balance: {availableMoney}. Shortfall: {shortfallMoney}.</span><button type="button" className="reference-popup-topup" onClick={()=>{window.dispatchEvent(new CustomEvent("arbitrade:customer-navigate",{detail:"deposit"}));stop();}}>Top up balance</button></div>:<div className="reference-popup-auto-status"><ShieldCheck size={15}/><span><strong>{hasTrade?"Trade executing.":"Balance qualifies; allocation is being checked."}</strong> Funds move only through one complete market allocation. Profit Return is credited only after recorded settlement.</span></div>}
     <section className="opportunity-popup-details">

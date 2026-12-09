@@ -214,7 +214,11 @@ describe("customer opportunity popup retry and visibility gates", () => {
     expect(stylesheet).toContain("@keyframes opportunityPopupEnter");
     expect(stylesheet).toContain("@keyframes opportunityPopupShimmer");
     expect(stylesheet).toContain("@media (prefers-reduced-motion: reduce)");
-    expect(stylesheet).toContain(".customer-portal .opportunity-expiry-ring__value");
+    // The duplicate circular countdown ring was removed; the single flip-clock
+    // digit countdown remains the only countdown shown in the pop-up.
+    expect(component).not.toContain("opportunity-expiry-ring");
+    expect(stylesheet).toContain(".customer-portal .opportunity-expiry-colon");
+    expect(stylesheet).not.toContain(".customer-portal .opportunity-expiry-ring__value");
   });
 
   it("holds the browser tab lock until the opportunity alert is dismissed or withdrawn", () => {

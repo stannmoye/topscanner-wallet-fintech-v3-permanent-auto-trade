@@ -670,30 +670,6 @@
   border-radius: 16px;
   background: linear-gradient(110deg, color-mix(in srgb, var(--trade-info) 10%, var(--trade-surface)), color-mix(in srgb, var(--trade-accent) 6%, var(--trade-raised)));
 }
-.customer-portal .opportunity-expiry-ring {
-  position: relative;
-  display: grid;
-  width: 76px;
-  height: 76px;
-  flex: 0 0 76px;
-  place-items: center;
-}
-.customer-portal .opportunity-expiry-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
-.customer-portal .opportunity-expiry-ring circle { fill: none; stroke-width: 5; }
-.customer-portal .opportunity-expiry-ring__track { stroke: color-mix(in srgb, var(--trade-border) 88%, transparent); }
-.customer-portal .opportunity-expiry-ring__value {
-  stroke: var(--trade-accent);
-  stroke-linecap: round;
-  stroke-dasharray: 194.78;
-  transition: stroke-dashoffset .8s linear;
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--trade-accent) 42%, transparent));
-}
-.customer-portal .opportunity-expiry-ring > span {
-  color: var(--arb-color-text, #f3f8fb);
-  font-size: 10px;
-  font-weight: 850;
-  font-variant-numeric: tabular-nums;
-}
 .customer-portal .opportunity-expiry-copy { display: grid; min-width: 0; gap: 3px; }
 .customer-portal .opportunity-expiry-copy > span { color: var(--trade-info); font-size: 10px; font-weight: 800; letter-spacing: .04em; }
 .customer-portal .opportunity-expiry-copy > strong { color: var(--arb-color-text, #f3f8fb); font-size: clamp(21px, 4vw, 29px); font-weight: 850; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
@@ -813,7 +789,6 @@
 @media (max-width: 560px) {
   .customer-portal .center-opportunity-toast { padding: 15px; }
   .customer-portal .opportunity-expiry-panel { align-items: flex-start; gap: 11px; padding: 11px; }
-  .customer-portal .opportunity-expiry-ring { width: 68px; height: 68px; flex-basis: 68px; }
   .customer-portal .opportunity-popup-header { align-items: flex-start; }
   .customer-portal .center-opportunity-toast .toast-live { flex-wrap: wrap; }
   .customer-portal .center-opportunity-toast .opportunity-balance-values { grid-template-columns: minmax(0, 1fr); }
@@ -2156,16 +2131,12 @@
 .customer-portal .reference-popup-net > strong { animation:referenceValueGlow 3.4s ease-in-out infinite; }
 
 /* Expiry: flip-clock digit tiles, hidden accessible value, urgent state. */
-@keyframes referenceUrgent { 0%,100% { filter:none; } 50% { filter:drop-shadow(0 0 8px rgba(251,113,133,.55)); } }
 @keyframes referenceDigitPulse { 0%,100% { transform:none; } 50% { transform:translateY(-1px); } }
 .customer-portal .opportunity-expiry-panel .opportunity-expiry-sr { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; border:0; }
 .customer-portal .opportunity-expiry-digits { display:flex; align-items:center; gap:4px; margin-top:4px; }
 .customer-portal .opportunity-expiry-digit { display:grid; place-items:center; min-width:clamp(28px,7.4vw,34px); height:clamp(38px,10vw,46px); padding:0 5px; border:1px solid color-mix(in srgb,var(--trade-info) 30%,var(--trade-border)); border-radius:10px; color:#F3F8FB; background:linear-gradient(180deg,color-mix(in srgb,var(--trade-raised) 90%,#000),color-mix(in srgb,var(--trade-surface) 86%,#000)); box-shadow:inset 0 1px rgba(255,255,255,.08),0 8px 16px rgba(0,0,0,.32); font:800 clamp(19px,5.4vw,26px)/1 'JetBrains Mono',ui-monospace,monospace; font-variant-numeric:tabular-nums; }
 .customer-portal .opportunity-expiry-colon { color:var(--trade-info); font:800 clamp(16px,4.2vw,22px)/1 'JetBrains Mono',ui-monospace,monospace; }
 .customer-portal .opportunity-expiry-digits.is-urgent .opportunity-expiry-digit { border-color:color-mix(in srgb,var(--trade-danger) 62%,var(--trade-border)); color:#FB7185; animation:referenceDigitPulse .95s ease-in-out infinite; }
-.customer-portal .opportunity-expiry-ring > span { font-size:clamp(11px,3vw,13px); letter-spacing:-.02em; }
-.customer-portal .opportunity-expiry-ring.is-urgent .opportunity-expiry-ring__value { stroke:var(--trade-danger); filter:drop-shadow(0 0 6px color-mix(in srgb,var(--trade-danger) 60%,transparent)); }
-.customer-portal .opportunity-expiry-ring.is-urgent { animation:referenceUrgent 1.05s ease-in-out infinite; }
 
 /* Mobile rhythm for the new elements. */
 @media (max-width:560px) {
@@ -2177,7 +2148,6 @@
   .customer-portal .reference-popup-coverage__track { height:6px; margin-top:5px; }
   .customer-portal .reference-popup-steps { display:none; }
   .customer-portal .opportunity-expiry-panel { gap:9px; margin:8px 9px; padding:8px 10px; }
-  .customer-portal .opportunity-expiry-ring { width:58px; height:58px; flex:0 0 58px; }
   .customer-portal .opportunity-expiry-digits { gap:3px; margin-top:2px; }
   .customer-portal .opportunity-expiry-digit { min-width:24px; height:32px; font-size:17px; border-radius:8px; }
   .customer-portal .opportunity-expiry-colon { font-size:15px; }
@@ -2684,14 +2654,11 @@
 :root[data-arb-theme="clean-light"] .customer-portal .reference-popup-ticker .up { color: #2563eb !important; }
 :root[data-arb-theme="clean-light"] .customer-portal .reference-popup-ticker .down { color: #dc2626 !important; }
 
-/* Expiry ring */
+/* Expiry panel */
 :root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-panel {
   border: 1px solid #a9d6bd !important;
   background: linear-gradient(110deg, #eaf4ee, #f7fbf9) !important;
 }
-:root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-ring__track { stroke: #dbe6df !important; }
-:root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-ring__value { stroke: #2563eb !important; filter: none !important; }
-:root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-ring > span { color: #14243d !important; }
 :root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-copy > span { color: #2563eb !important; }
 :root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-copy > strong { color: #14243d !important; }
 :root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-copy > small { color: #64748b !important; }
@@ -2773,4 +2740,3 @@
 }
 :root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-colon { color: #2563eb !important; }
 :root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-digits.is-urgent .opportunity-expiry-digit { border-color: #dc2626 !important; color: #dc2626 !important; }
-:root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-ring.is-urgent .opportunity-expiry-ring__value { stroke: #dc2626 !important; }

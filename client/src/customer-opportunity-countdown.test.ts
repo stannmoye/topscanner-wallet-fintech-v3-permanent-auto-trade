@@ -76,7 +76,11 @@ describe("server-anchored opportunity clock (item 36)", () => {
     expect(app).toContain("createServerClockAnchor(opportunityData?.serverTime");
     expect(app).toContain("serverNowMilliseconds(serverClockAnchorRef.current");
     expect(app).toContain("setClockNow(readServerNow())");
-    expect(app).toContain("window.setInterval(()=>setClockNow(readServerNow()),1000)");
+    // The countdown re-aims each tick at the next whole second of the saved
+    // expiry (no fixed drifting interval, so the seconds never skip/repeat).
+    expect(app).toContain("const delay=remaining===null||remaining<=0?1000:Math.min(1000,Math.max(50,(remaining%1000)+25))");
+    expect(app).toContain("timeoutId=window.setTimeout(tick,delay)");
+    expect(app).not.toContain("window.setInterval(()=>setClockNow(readServerNow()),1000)");
     expect(app).toContain("isFreshCustomerPopupCandidate(offer,readServerNow())");
   });
 });
