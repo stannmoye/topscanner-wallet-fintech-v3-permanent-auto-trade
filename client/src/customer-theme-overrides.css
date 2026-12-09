@@ -1329,6 +1329,13 @@
   --trade-accent: var(--gl-gold);
   --trade-accent-strong: var(--gl-gold-light);
   --trade-border: var(--gl-line-soft);
+  --arb-color-info: #83b8ff;
+  --arb-color-warning: #ffd45c;
+  --arb-color-danger: #ff9292;
+  --arb-color-decorative: #65bdff;
+  --ref-mint: var(--gl-gold);
+  --ref-blue: #83b8ff;
+  --ref-line: var(--gl-line-soft);
 
   background:
     radial-gradient(ellipse at 82% 0%, rgba(255, 183, 24, .095), transparent 36%),
@@ -1666,15 +1673,10 @@
   box-shadow: 0 14px 34px rgba(0, 0, 0, .56), 0 0 18px rgba(255, 177, 0, .12) !important;
 }
 
-/* Icons and small decorative indicators use metallic gold, not stray teal. */
+/* Keep the reference's varied icon palette (gold, blue, cyan, purple and amber).
+   Only explicitly decorative gold accents are forced to metallic gold. */
 :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal :is(
-  .customer-panel svg, .customer-workspace-card svg, .customer-rail-group svg,
-  .customer-quick-actions svg, .customer-workspace-categories svg,
-  .customer-resource-card svg, .customer-console-launch svg
-) { color: var(--gl-gold-light); }
-:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal :is(
-  .customer-resource-bulb, .trading-threshold-unit, .customer-opportunity svg,
-  .rich-opportunity svg
+  .customer-resource-bulb, .trading-threshold-unit
 ) {
   color: var(--gl-gold) !important;
   border-color: var(--gl-line-soft) !important;
