@@ -84,6 +84,7 @@ import * as publishingService from "./publishing";
 import * as customerUiOverridesService from "./customerUiOverrides";
 import * as customerUiStringsService from "./customerUiStrings";
 import * as themeColorsService from "./themeColors";
+import { getMarketTickerSnapshot } from "./marketTicker";
 import * as themeColorHistoryService from "./themeColorHistory";
 import * as customerDataService from "./customerData";
 import * as editContentHistoryService from "./editContentHistory";
@@ -782,6 +783,10 @@ export const appRouter = router({
   // customer portal applies them at runtime; colours are not sensitive, so this is
   // public and works before the visitor signs in.
   themeColors: publicProcedure.query(() => themeColorsService.listPublishedThemeColorOverrides()),
+  // Live market ticker for the public sign-in / registration screen. Third-party
+  // market APIs are unreachable from the browser (CSP `connect-src 'self'`), so
+  // the server proxies them same-origin. Values are real provider output only.
+  marketTicker: publicProcedure.query(() => getMarketTickerSnapshot()),
 
   companyCatalogueReference: router({
     // The complete source catalogue and its status controls are administrator-only.
