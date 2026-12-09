@@ -32,6 +32,11 @@ describe("Gold Luxe customer reference paint layer", () => {
       "#ffc329",
       "#ffd45c",
       "#ffe88a",
+      "#102b49",
+      "#8f681e",
+      "#00c7f2",
+      "#20d889",
+      "#ff5968",
       "rgba(255, 195, 41",
     ]) {
       expect(finalLayer).toContain(value);
@@ -39,6 +44,9 @@ describe("Gold Luxe customer reference paint layer", () => {
     expect(finalLayer).toContain("background:");
     expect(finalLayer).toContain("box-shadow:");
     expect(finalLayer).toContain("border-color:");
+    expect(finalLayer).toContain("--arb-bg: #020916");
+    expect(finalLayer).toContain("--arb-surface-2: #0b203a");
+    expect(finalLayer).toContain("--arb-danger: #ff5968");
   });
 
   it("retains the supplied bull artwork in the customer welcome hero", () => {
@@ -88,6 +96,8 @@ describe("Gold Luxe customer reference paint layer", () => {
     expect(finalLayer).toContain(".text-warning");
     expect(finalLayer).toContain(".text-info");
     expect(finalLayer).toContain("#83b8ff");
+    expect(finalLayer).toContain(":active");
+    expect(finalLayer).toContain("data-variant=\"danger\"");
   });
 
   it("keeps visible keyboard focus and respects reduced-motion preferences", () => {
