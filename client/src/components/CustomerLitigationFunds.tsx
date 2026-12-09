@@ -383,7 +383,7 @@ export function CustomerLitigationFunds({ push }: { push: (message: string) => v
       item.estimatedDamagesMinor ?? "", item.capitalAtRiskMinor ?? "", item.expectedMultipleBps ?? "", item.expectedDurationMonths ?? "",
       item.fundingAskMinor ?? "", item.committedMinor, item.fundedBps, item.remainingDays ?? "",
       item.listedParties.map((party) => `${party.role}:${party.listedName}${party.ticker ? ` (${party.ticker}${party.exchange ? `, ${party.exchange}` : ""})` : ""}`).join(" "),
-      item.fundable ? (item.scenarios.map((scenario) => `${scenario.outcome}:${fmtPercent(scenario.probabilityBps)}`).join(" ")) : "Not modelled",
+      item.fundable ? (item.scenarios.map((scenario) => `${scenario.outcome}:${fmtPercent(scenario.probabilityBps)}`).join(" ")) : "Not structured",
       item.sourceUrl ?? "", item.asOf,
     ]),
   );
@@ -421,7 +421,7 @@ export function CustomerLitigationFunds({ push }: { push: (message: string) => v
         </div>
       </div>
       <h1 className="lf-hero-title">Fund real, cited legal claims — at risk, against milestones.</h1>
-      <p className="lf-hero-sub">Every case on the desk is a real public court filing or enforcement notice, cited to its source — and every one of them is open to fund. No administrator approval is needed: your commitment is drawn straight from your wallet, or from all of your wallets combined through live FX. Administrators independently publish the reviewed economics — merit, damages, capital at risk and the modelled settle / win / lose outcomes — which set the configured funder multiple. Your money is held in escrow and released as the case passes each stage; a favourable outcome repays principal plus the configured multiple and a loss writes the capital off.</p>
+      <p className="lf-hero-sub">Every case on the desk is a real public court filing or enforcement notice, cited to its source — and every one of them is open to fund. No administrator approval is needed: your commitment is drawn straight from your wallet, or from all of your wallets combined through live FX. Administrators independently publish the reviewed economics — merit, damages, capital at risk and the structured settle / win / lose outcomes — which set the configured funder multiple. Your money is held in escrow and released as the case passes each stage; a favourable outcome repays principal plus the configured multiple and a loss writes the capital off.</p>
       <div className="lf-hero-stats">
         <div className="lf-stat"><span>Cases listed</span><strong>{cases.length}</strong></div>
         <div className="lf-stat"><span>Reviewed economics</span><strong>{modelledCases.length}</strong></div>
@@ -457,7 +457,7 @@ export function CustomerLitigationFunds({ push }: { push: (message: string) => v
       <button type="button" className={`lf-tab${tab === "analytics" ? " is-active" : ""}`} onClick={() => setTab("analytics")}>Litigation analytics</button>
     </nav>
 
-    {tab === "cases" && <section className="lf-section" aria-label="Case catalogue">
+    {tab === "cases" && <section className="lf-section" aria-label="Case register">
       <div className="lf-toolbar">
         <div className="lf-filters">
           <div className="lf-filter"><label>Search</label><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Case, party, court or claim" /></div>
@@ -551,7 +551,7 @@ export function CustomerLitigationFunds({ push }: { push: (message: string) => v
 
             <div className="lf-econ">
               <span>You can invest from <b>{fmtMinor(Math.max(item.fundingAskMinor || 0, MIN_INVESTMENT_MINOR))}</b></span>
-              <span>Projected profit <b className="lf-profit">{fmtProfit(Math.max(item.fundingAskMinor || 0, MIN_INVESTMENT_MINOR), item.expectedMultipleBps)}</b></span>
+              <span>Target profit <b className="lf-profit">{fmtProfit(Math.max(item.fundingAskMinor || 0, MIN_INVESTMENT_MINOR), item.expectedMultipleBps)}</b></span>
             </div>
             {view && <div className="lf-card-econ">
               <div className="lf-card-econ-head"><Sparkles size={12}/> Investment offer</div>
@@ -618,7 +618,7 @@ export function CustomerLitigationFunds({ push }: { push: (message: string) => v
             </div>
             <div className="lf-econ">
               <span>You can invest from <b>{fmtMinor(Math.max(bundle.unitPriceMinor, MIN_INVESTMENT_MINOR))}</b></span>
-              <span>Projected profit <b className="lf-profit">{fmtProfit(Math.max(bundle.unitPriceMinor, MIN_INVESTMENT_MINOR), bundle.expectedMultipleBps)}</b></span>
+              <span>Target profit <b className="lf-profit">{fmtProfit(Math.max(bundle.unitPriceMinor, MIN_INVESTMENT_MINOR), bundle.expectedMultipleBps)}</b></span>
             </div>
             <div className="lf-card-actions" style={{ justifyContent: "space-between" }}>
               <span className="lf-card-meta"><Scale size={11}/> {bundle.asOf} · {bundle.source}</span>
@@ -644,7 +644,7 @@ export function CustomerLitigationFunds({ push }: { push: (message: string) => v
         <div className="lf-stat"><strong>{summary.writtenOffPositions}</strong><span>Written off</span></div>
         <div className="lf-stat"><strong>{fmtMinor(summary.realisedMinor)}</strong><span>Realised payouts</span></div>
       </div>
-      {!positions.length && <div className="lf-empty"><Wallet size={16}/> No commitments yet. Fund a modelled case or bundle to open a position — the administrator follows up on due diligence.</div>}
+      {!positions.length && <div className="lf-empty"><Wallet size={16}/> No commitments yet. Fund a structured case or bundle to open a position — the administrator follows up on due diligence.</div>}
       {positions.length > 0 && <div style={{ overflowX: "auto" }}>
         <table className="lf-table">
           <thead><tr><th>Position</th><th>Instrument</th><th>Type</th><th>Amount</th><th>Funding</th><th>Expected</th><th>Outcome</th><th>Realised</th><th>Opened</th><th>Status</th></tr></thead>
@@ -668,7 +668,7 @@ export function CustomerLitigationFunds({ push }: { push: (message: string) => v
 
     {tab === "timeline" && <section className="lf-section" aria-label="Case timeline">
       <div className="lf-section-head"><div><span className="eyebrow">Case timeline</span><h2>Milestone calendar</h2><p>Escrow is released against milestones as a case progresses: Filed → Discovery → Mediation → Trial → Judgment → Enforcement → Distribution. A reached milestone is never un-done.</p></div></div>
-      {!timeline.length && <div className="lf-empty"><CalendarClock size={16}/> No modelled cases with milestones are published yet.</div>}
+      {!timeline.length && <div className="lf-empty"><CalendarClock size={16}/> No structured cases with milestones are published yet.</div>}
       <div className="lf-admin-list">
         {timeline.map((item) => {
           const reached = item.milestones.filter((milestone) => milestone.status === "REACHED").length;
@@ -768,7 +768,7 @@ export function CustomerLitigationFunds({ push }: { push: (message: string) => v
     <div id="lf-education" className="lf-notice">
       <ShieldCheck size={16}/>
       <div>
-        <strong>How the Litigation Funds desk works.</strong> Every card is a real, cited public court filing or enforcement notice, and <em>every case on the desk is open for funding</em> — no administrator approval is required. The <em>discovery</em> layer is that cited record. The <em>dossier</em> layer is an administrator’s reviewed economics for the case — merit, damages, capital at risk and the modelled settle / win / lose scenarios — each figure traceable to a source URL and an as-of date; when published it fixes the configured funder multiple and the full loss scenario is always shown. Cases without reviewed economics can still be funded, but their repayment multiple is not yet fixed, so a reader sees that plainly. Your commitment settles in {settlement}, is drawn from any wallet you hold or from all wallets combined at the live rate, is held in escrow and released against milestones, and is paid or written off when the case resolves. Nothing here is a prediction, and no external transfer occurs on this desk.
+        <strong>How the Litigation Funds desk works.</strong> Every card is a real, cited public court filing or enforcement notice, and <em>every case on the desk is open for funding</em> — no administrator approval is required. The <em>discovery</em> layer is that cited record. The <em>dossier</em> layer is an administrator’s reviewed economics for the case — merit, damages, capital at risk and the structured settle / win / lose scenarios — each figure traceable to a source URL and an as-of date; when published it fixes the configured funder multiple and the full loss scenario is always shown. Cases without reviewed economics can still be funded, but their repayment multiple is not yet fixed, so a reader sees that plainly. Your commitment settles in {settlement}, is drawn from any wallet you hold or from all wallets combined at the live rate, is held in escrow and released against milestones, and is paid or written off when the case resolves. Nothing here is a prediction, and no external transfer occurs on this desk.
       </div>
     </div>
 
@@ -793,14 +793,14 @@ export function CustomerLitigationFunds({ push }: { push: (message: string) => v
               <tr><td>Merit</td>{compareCases.map((item) => <td key={item.id}>{item.meritGrade || "—"}</td>)}</tr>
               <tr><td>Stage</td>{compareCases.map((item) => <td key={item.id}>{stageLabel(item.stage)}</td>)}</tr>
               <tr><td>Status</td>{compareCases.map((item) => <td key={item.id}>{STATUS_LABELS[item.status] || item.status}</td>)}</tr>
-              <tr><td>Est. damages</td>{compareCases.map((item) => <td key={item.id}>{item.estimatedDamagesMinor ? fmtMinor(item.estimatedDamagesMinor) : "—"}</td>)}</tr>
+              <tr><td>Expected damages</td>{compareCases.map((item) => <td key={item.id}>{item.estimatedDamagesMinor ? fmtMinor(item.estimatedDamagesMinor) : "—"}</td>)}</tr>
               <tr><td>Capital at risk</td>{compareCases.map((item) => <td key={item.id}>{item.capitalAtRiskMinor ? fmtMinor(item.capitalAtRiskMinor) : "—"}</td>)}</tr>
               <tr><td>Expected multiple</td>{compareCases.map((item) => <td key={item.id}>{fmtMultiple(item.expectedMultipleBps)}</td>)}</tr>
               <tr><td>Expected duration</td>{compareCases.map((item) => <td key={item.id}>{item.expectedDurationMonths ? `${item.expectedDurationMonths} months` : "—"}</td>)}</tr>
               <tr><td>Funding target</td>{compareCases.map((item) => <td key={item.id}>{item.fundingAskMinor ? fmtMinor(item.fundingAskMinor) : "—"}</td>)}</tr>
               <tr><td>Funded</td>{compareCases.map((item) => <td key={item.id}>{fmtPercent(item.fundedBps)}</td>)}</tr>
               <tr><td>Deadline</td>{compareCases.map((item) => <td key={item.id}>{item.fundingDeadline ? `${formatDate(item.fundingDeadline)} (${daysLabel(item.remainingDays)})` : "—"}</td>)}</tr>
-              <tr><td>Expected value</td>{compareCases.map((item) => <td key={item.id}>{item.expectedValueMinor !== null ? fmtMinor(item.expectedValueMinor) : "Not modelled"}</td>)}</tr>
+              <tr><td>Expected value</td>{compareCases.map((item) => <td key={item.id}>{item.expectedValueMinor !== null ? fmtMinor(item.expectedValueMinor) : "Not structured"}</td>)}</tr>
               <tr><td>Investable</td>{compareCases.map((item) => <td key={item.id}>{item.fundable ? "Yes — economics published" : "Yes — economics pending"}</td>)}</tr>
             </tbody>
           </table>

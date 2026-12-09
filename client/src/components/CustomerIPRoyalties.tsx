@@ -455,7 +455,7 @@ export function CustomerIPRoyalties({ push }: { push: (message: string) => void 
       item.expectedAnnualDistributionMinor ?? "", item.expectedMultipleBps ?? "", item.expectedDurationMonths ?? "",
       item.fundingAskMinor ?? "", item.committedMinor, item.fundedBps, item.fundingDeadline ?? "", item.remainingDays ?? "",
       statusLabel(item.status),
-      item.fundable ? item.scenarios.map((scenario) => `${scenario.label}:${fmtPercent(scenario.probabilityBps)}/${fmtMultiple(scenario.funderMultipleBps)}`).join(" ") : "Not modelled",
+      item.fundable ? item.scenarios.map((scenario) => `${scenario.label}:${fmtPercent(scenario.probabilityBps)}/${fmtMultiple(scenario.funderMultipleBps)}`).join(" ") : "Not structured",
       item.source, item.sourceUrl ?? "", item.asOf,
     ]),
   );
@@ -483,7 +483,7 @@ export function CustomerIPRoyalties({ push }: { push: (message: string) => void 
         <div className="ipr-masthead-lead">
           <span className="eyebrow">IP Royalties · Licensing capital</span>
           <h1 className="ipr-title">Fund licensed intellectual property — paid as royalties are collected.</h1>
-          <p className="ipr-lede">Every entry below is an IP right (or a portfolio of rights) cited from a public register, and every one of them is open for funding. Public registers publish ownership but never royalty rates, so nothing here is invented: an administrator-reviewed dossier may enrich a right with sourced economics — the licensor, the royalty basis and rate, the collection cadence, the term and the modelled distribution scenarios — but a right is fundable whether or not that dossier has been published yet. Commitments settle in {settlement}, draw from any wallet you hold or from all wallets combined at the live rate, and the principal is held while royalties are collected.</p>
+          <p className="ipr-lede">Every entry below is an IP right (or a portfolio of rights) cited from a public register, and every one of them is open for funding. Public registers publish ownership but never royalty rates, so nothing here is invented: an administrator-reviewed dossier may enrich a right with sourced economics — the licensor, the royalty basis and rate, the collection cadence, the term and the structured distribution scenarios — but a right is fundable whether or not that dossier has been published yet. Commitments settle in {settlement}, draw from any wallet you hold or from all wallets combined at the live rate, and the principal is held while royalties are collected.</p>
         </div>
         <div className="ipr-masthead-side">
           <div className="ipr-sources">
@@ -550,7 +550,7 @@ export function CustomerIPRoyalties({ push }: { push: (message: string) => void 
           </div>
 
           <div className="ipr-rail-foot">
-            <label className="ipr-checkbox"><input type="checkbox" checked={fundableOnly} onChange={(e) => setFundableOnly(e.target.checked)} /> Modelled economics only</label>
+            <label className="ipr-checkbox"><input type="checkbox" checked={fundableOnly} onChange={(e) => setFundableOnly(e.target.checked)} /> Structured economics only</label>
             <label className="ipr-checkbox"><input type="checkbox" checked={watchlistOnly} onChange={(e) => setWatchlistOnly(e.target.checked)} /> Watchlist ({watchlist.length})</label>
             {compareIds.length > 0 && <button type="button" className="ipr-btn ipr-btn-sm" onClick={() => setCompareOpen(true)}><Layers size={13}/> Compare {compareIds.length}</button>}
             <button type="button" className="ipr-btn ipr-btn-sm" onClick={exportCatalogue} disabled={!filtered.length}><Download size={13}/> Export CSV</button>
@@ -560,12 +560,12 @@ export function CustomerIPRoyalties({ push }: { push: (message: string) => void 
       </aside>
 
       <div className="ipr-main">
-    {tab === "rights" && <section className="ipr-section" aria-label="IP rights catalogue">
+    {tab === "rights" && <section className="ipr-section" aria-label="IP rights register">
       <div className="ipr-section-head">
         <div>
           <span className="eyebrow">{filtered.length} of {rights.length} rights · page {currentPage} of {pageCount}</span>
           <h2>Licensing schedule</h2>
-          <p>Each row is one published right — expand a row for its sourced royalty terms, modelled scenarios and register citation. Pick a sector below, then refine on the left.</p>
+          <p>Each row is one published right — expand a row for its sourced royalty terms, structured scenarios and register citation. Pick a sector below, then refine on the left.</p>
         </div>
       </div>
 
@@ -625,7 +625,7 @@ export function CustomerIPRoyalties({ push }: { push: (message: string) => void 
                   : <span>Target <b>not published</b></span>}
               </div>
 
-              {!item.fundable && <div className="ipr-unfundable"><AlertTriangle size={13}/> Economics not yet published — you can still fund this right. It is a real, cited record on the desk; only the sourced royalty basis, cadence and modelled scenarios are pending. A right becomes fundable only once an administrator publishes its sourced royalty terms, so until then the repayment multiple is not yet fixed. Your commitment is held while royalties are collected.</div>}
+              {!item.fundable && <div className="ipr-unfundable"><AlertTriangle size={13}/> Economics not yet published — you can still fund this right. It is a real, cited record on the desk; only the sourced royalty basis, cadence and structured scenarios are pending. A right becomes fundable only once an administrator publishes its sourced royalty terms, so until then the repayment multiple is not yet fixed. Your commitment is held while royalties are collected.</div>}
 
               {open && <div className="ipr-dossier">
                 <div className="ipr-dossier-grid">
@@ -702,7 +702,7 @@ export function CustomerIPRoyalties({ push }: { push: (message: string) => void 
               </div>
               <div className="ipr-econ">
                 <span>You can invest from <b>{fmtEcon(view.ticketMinMinor, view.currency, view.scale)}</b></span>
-                <span>Projected profit <b className="ipr-profit">{view.profitBps !== null ? `+${fmtPercent(view.profitBps)}` : "—"}</b>{view.profitBps !== null ? ` · ${fmtEcon(Math.round((view.ticketMinMinor * view.profitBps) / 10_000), view.currency, view.scale)} on the minimum` : ""}</span>
+                <span>Target profit <b className="ipr-profit">{view.profitBps !== null ? `+${fmtPercent(view.profitBps)}` : "—"}</b>{view.profitBps !== null ? ` · ${fmtEcon(Math.round((view.ticketMinMinor * view.profitBps) / 10_000), view.currency, view.scale)} on the minimum` : ""}</span>
                 <span>Realises <b>{view.realiseDate ? formatDate(view.realiseDate) : "—"}</b>{view.platformFeeBps !== null ? ` · platform fee ${fmtPercent(view.platformFeeBps)}` : ""}{view.settlementDelayDays !== null ? ` · +${view.settlementDelayDays}d payout delay` : ""}</span>
               </div>
               <button className="ipr-btn primary" onClick={() => openPurchase({ type: "RIGHT", id: item.id, name: item.rightName, expectedMultipleBps: item.expectedMultipleBps, economics: view.econ }, usdSeed(view.ticketMinMinor, view.currency))}>Fund this right <ChevronRight size={14}/></button>
@@ -761,7 +761,7 @@ export function CustomerIPRoyalties({ push }: { push: (message: string) => void 
             <div className="ipr-entry-aside">
               <div className="ipr-econ">
                 <span>You can invest from <b>{fmtMinor(Math.max(portfolio.unitPriceMinor, MIN_INVESTMENT_MINOR))}</b></span>
-                <span>Projected profit <b className="ipr-profit">{fmtProfit(Math.max(portfolio.unitPriceMinor, MIN_INVESTMENT_MINOR), portfolio.expectedMultipleBps)}</b></span>
+                <span>Target profit <b className="ipr-profit">{fmtProfit(Math.max(portfolio.unitPriceMinor, MIN_INVESTMENT_MINOR), portfolio.expectedMultipleBps)}</b></span>
               </div>
               <button className="ipr-btn primary" onClick={() => openPurchase({ type: "PORTFOLIO", id: portfolio.id, name: portfolio.name, expectedMultipleBps: portfolio.expectedMultipleBps }, Math.max(portfolio.unitPriceMinor, 100_000))}>Fund this portfolio <ChevronRight size={14}/></button>
             </div>
@@ -876,7 +876,7 @@ export function CustomerIPRoyalties({ push }: { push: (message: string) => void 
     <div id="ipr-education" className="ipr-notice">
       <ShieldCheck size={16}/>
       <div>
-        <strong>How the IP Royalties desk works.</strong> This desk spans three sectors — {sectorLabel("REGISTERED_IP")} (patents, trademarks and registered designs), {sectorLabel("CREATIVE_MEDIA")} (copyrights, film &amp; TV, characters and image rights) and {sectorLabel("BUSINESS_TECH")} (software, franchise and trade secrets). Music royalties, NFTs, agro investment, green energy and carbon credits have their own menus and are excluded here. Public registers (Crossref, Open Library, the Art Institute of Chicago, the iTunes catalogue, GitHub and — when keyed — PatentsView) publish ownership and catalogue identity but <em>never</em> the royalty rate or collection economics — so the <em>discovery</em> layer is cited, not synthesised, and every cited right is open for funding. An administrator-reviewed <em>dossier</em> may enrich a right with sourced economics — licensor, royalty basis and rate, cadence, term, payment-history indicators and the modelled distribution scenarios — each figure traceable to a source URL and an as-of date; where none has been published yet the right is still fundable, but the repayment multiple is not yet fixed. Your commitment settles in {settlement}, is drawn from any wallet you hold or from all wallets combined at the live rate, and the principal is held while royalties are collected. Recorded distributions are credited pro-rata to your wallet as balance changes; at completion the principal is returned against the administrator-configured multiple, or written off. Nothing here is a prediction, and no external transfer occurs on this desk.
+        <strong>How the IP Royalties desk works.</strong> This desk spans three sectors — {sectorLabel("REGISTERED_IP")} (patents, trademarks and registered designs), {sectorLabel("CREATIVE_MEDIA")} (copyrights, film &amp; TV, characters and image rights) and {sectorLabel("BUSINESS_TECH")} (software, franchise and trade secrets). Music royalties, NFTs, agro investment, green energy and carbon credits have their own menus and are excluded here. Public registers (Crossref, Open Library, the Art Institute of Chicago, iTunes, GitHub and — when keyed — PatentsView) publish ownership and listed identity but <em>never</em> the royalty rate or collection economics — so the <em>discovery</em> layer is cited, not synthesised, and every cited right is open for funding. An administrator-reviewed <em>dossier</em> may enrich a right with sourced economics — licensor, royalty basis and rate, cadence, term, payment-history indicators and the structured distribution scenarios — each figure traceable to a source URL and an as-of date; where none has been published yet the right is still fundable, but the repayment multiple is not yet fixed. Your commitment settles in {settlement}, is drawn from any wallet you hold or from all wallets combined at the live rate, and the principal is held while royalties are collected. Recorded distributions are credited pro-rata to your wallet as balance changes; at completion the principal is returned against the administrator-configured multiple, or written off. Nothing here is a prediction, and no external transfer occurs on this desk.
       </div>
     </div>
 
