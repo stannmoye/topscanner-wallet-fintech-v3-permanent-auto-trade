@@ -213,7 +213,7 @@ describe("Gold Luxe customer reference paint layer", () => {
 
   it("keeps the Gold customer stylesheet parseable and the workspace strip responsive", () => {
     expect(customerOverrides).not.toMatch(/GOLD LUXE — SECOND-PASS CUSTOMER CONTRAST AUDIT\s*\/\*/);
-    expect(customerOverrides.match(/\\/\\*/g)?.length ?? 0).toBe(customerOverrides.match(/\\*\\//g)?.length ?? 0);
+    expect(customerOverrides.match(/\/\*/g)?.length ?? 0).toBe(customerOverrides.match(/\*\//g)?.length ?? 0);
     const workspaceIndex = customerOverrides.indexOf("GOLD LUXE — CUSTOMER WORKSPACE RESPONSIVE COMPOSITION PASS");
     const workspaceLayer = workspaceIndex >= 0 ? customerOverrides.slice(workspaceIndex) : "";
     expect(workspaceLayer).not.toBe("");
