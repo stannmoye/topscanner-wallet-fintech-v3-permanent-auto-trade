@@ -149,6 +149,7 @@ describe("Gold Luxe customer reference paint layer", () => {
     expect(finalLayer).toContain(".customer-market-hero::before");
     expect(finalLayer).toContain("background: url(/gold-bull.png) right center / contain no-repeat");
     expect(finalLayer).toContain("transform: none !important");
+    expect(customerOverrides).not.toContain("transform: scaleX(-1)");
   });
 
   it("preserves distinct positive, negative, warning and informational status colours", () => {
