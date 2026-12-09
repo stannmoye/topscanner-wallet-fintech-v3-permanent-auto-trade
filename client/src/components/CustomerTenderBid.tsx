@@ -553,7 +553,7 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
       <span className="admin-live-chip"><span className="pulse"/> Live tender feeds</span>
     </div>
 
-    <section className="tb-summary" aria-label="Tender catalogue ranges" role="group">
+    <section className="tb-summary" aria-label="Tender register ranges" role="group">
       {segments.map((segment) => {
         const Icon = segment.icon;
         const selected = summaryFilter === segment.key;
@@ -584,7 +584,7 @@ export function CustomerTenderBid({ push }: { push: (message: string) => void })
 
     {catalogueError && !tenders.length && <div className="tb-state" role="status">Tenders could not be loaded right now. Use Refresh to try again.</div>}
     {catalogueLoading && !tenders.length && <div className="tb-state" role="status">Loading live tenders…</div>}
-    {loadingFullInBackground && <div className="tb-state tb-loading-more" role="status"><span className="tb-spinner" aria-hidden="true"/>Showing tenders as they arrive while the rest of the catalogue loads…</div>}
+    {loadingFullInBackground && <div className="tb-state tb-loading-more" role="status"><span className="tb-spinner" aria-hidden="true"/>Showing tenders as they arrive while the rest of the register loads…</div>}
 
     {catalogueComplete && !tenders.length && <div className="tb-state tb-empty">
       <ShieldCheck size={20}/>
