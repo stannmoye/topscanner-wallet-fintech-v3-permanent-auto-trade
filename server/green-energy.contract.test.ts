@@ -100,7 +100,7 @@ describe("Green Energy desk", () => {
     expect(catalogue).not.toContain("node:");
     // Every listed opportunity — including a cited reference — is investable, so the
     // invest button is always live; the reference still states its economics are unset.
-    expect(customerUi).toContain("Cited catalogue reference — the administrator has not yet published");
+    expect(customerUi).toContain("Cited deal reference — the administrator has not yet published");
     expect(customerUi).toContain("<Coins size={14}/> Invest now");
     expect(customerUi).not.toContain('"Invest now" : "Not open"');
   });
@@ -121,13 +121,13 @@ describe("Green Energy desk", () => {
     expect(customerUi).toContain('className="ge-pin-card-econ"');
     // The card states the amount that can be invested and the profit it realises.
     expect(customerUi).toContain("You can invest from");
-    expect(customerUi).toContain("Projected profit on");
+    expect(customerUi).toContain("Target profit on");
     // The dossier stats repeat both figures for the selected project.
     expect(customerUi).toContain("<span>You can invest from</span>");
-    expect(customerUi).toContain("<span>Projected profit at minimum</span>");
+    expect(customerUi).toContain("<span>Target profit at minimum</span>");
     // The purchase modal shows the projected return and profit for the chosen amount.
     expect(customerUi).toContain('className="ge-invest-figures"');
-    expect(customerUi).toContain("Projected profit you will realise");
+    expect(customerUi).toContain("Target profit you will realise");
     expect(styles).toContain(".ge-pin-card-invest");
     expect(styles).toContain(".ge-profit");
   });

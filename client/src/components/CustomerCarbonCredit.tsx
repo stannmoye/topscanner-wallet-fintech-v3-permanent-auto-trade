@@ -390,7 +390,7 @@ export function CustomerCarbonCredit({ push }: { push: (message: string) => void
 
   const exportCatalogue = () => downloadCsv(
     `carbon-credit-${new Date().toISOString().slice(0, 10)}.csv`,
-    ["Title", "Operator", "Type", "Sector", "Standard", "Verification", "Region", "Territory", "Territory band", "Country code", "Deal type", "Stage", "Status", "Risk grade", "Credit volume (tCO2e)", "Price per tonne (minor)", "Revenue share (bps)", "Expected multiple (bps)", "Expected duration (months)", "Projected revenue (minor)", "Capital at risk (minor)", "Funding target (minor)", "Committed (minor)", "Funded bps", "Minimum investment (minor)", "Unit price (minor)", "Validation date", "Funding deadline", "Remaining days", "Fundable", "Source", "Source URL", "As of"],
+    ["Title", "Operator", "Type", "Sector", "Standard", "Verification", "Region", "Territory", "Territory band", "Country code", "Deal type", "Stage", "Status", "Risk grade", "Credit volume (tCO2e)", "Price per tonne (minor)", "Revenue share (bps)", "Expected multiple (bps)", "Expected duration (months)", "Target revenue (minor)", "Capital at risk (minor)", "Funding target (minor)", "Committed (minor)", "Funded bps", "Minimum investment (minor)", "Unit price (minor)", "Validation date", "Funding deadline", "Remaining days", "Fundable", "Source", "Source URL", "As of"],
     filtered.map((item) => [
       item.title, item.operator, carbonTypeLabel(item.creditType), carbonSectorLabel(item.sector), item.standard ? carbonStandardLabel(item.standard) : "Not yet verified",
       item.verificationStatus, carbonRegionLabel(item.region), item.territory, item.territoryBand, item.countryCode, item.dealType ?? "",
@@ -442,7 +442,7 @@ export function CustomerCarbonCredit({ push }: { push: (message: string) => void
       </div>
       <div className="cc-pin-card-econ">
         <span>You can invest from <b>{fmtMinor(minimum)}</b></span>
-        <span>Projected profit on {fmtMinor(minimum)} <b className="cc-profit">{fmtProfit(minimum, item.expectedMultipleBps)}</b></span>
+        <span>Target profit on {fmtMinor(minimum)} <b className="cc-profit">{fmtProfit(minimum, item.expectedMultipleBps)}</b></span>
       </div>
       <div className="cc-econ-panel" aria-label="Economic profile">
         <div className="cc-econ-row">
@@ -499,7 +499,7 @@ export function CustomerCarbonCredit({ push }: { push: (message: string) => void
         <div className="cc-dossier-stat"><span>Price per tonne</span><b>{item.pricePerTonneMinor ? fmtMinor(item.pricePerTonneMinor) : "—"}</b></div>
         <div className="cc-dossier-stat"><span>Expected multiple</span><b>{fmtMultiple(item.expectedMultipleBps)}</b></div>
         <div className="cc-dossier-stat"><span>You can invest from</span><b>{fmtMinor(investableFloor(item))}</b></div>
-        <div className="cc-dossier-stat"><span>Projected profit at minimum</span><b className="cc-profit">{fmtProfit(investableFloor(item), item.expectedMultipleBps)}</b></div>
+        <div className="cc-dossier-stat"><span>Target profit at minimum</span><b className="cc-profit">{fmtProfit(investableFloor(item), item.expectedMultipleBps)}</b></div>
         <div className="cc-dossier-stat"><span>Stage</span><b>{carbonStageLabel(item.stage)}</b></div>
       </div>
       <div className="cc-econ-panel" aria-label="Economic profile">
@@ -526,7 +526,7 @@ export function CustomerCarbonCredit({ push }: { push: (message: string) => void
             <div className="cc-progress-bar"><i style={{ width: `${Math.max(0, Math.min(100, Math.round(item.fundedBps / 100)))}%` }} /></div>
             <div className="cc-card-meta"><span><CalendarClock size={11}/> {daysLabel(item.remainingDays)}{item.fundingDeadline ? ` · closes ${formatDate(item.fundingDeadline)}` : ""}</span></div>
           </div>
-        : <div className="cc-reference-note"><AlertTriangle size={13}/> Cited catalogue reference — the administrator has not yet published its funding economics, so it carries no funding target. You can still invest now; the position settles on the administrator-configured multiple.</div>}
+        : <div className="cc-reference-note"><AlertTriangle size={13}/> Cited deal reference — the administrator has not yet published its funding economics, so it carries no funding target. You can still invest now; the position settles on the administrator-configured multiple.</div>}
 
       <div className="cc-dossier-block"><h4>Opportunity</h4><p>{item.description}</p></div>
       <div className="cc-dossier-block"><h4>Method</h4><p>{carbonTypeBlurb(item.creditType)}</p></div>
@@ -560,7 +560,7 @@ export function CustomerCarbonCredit({ push }: { push: (message: string) => void
         </div>
         <div className="cc-masthead-side">
           <div className="cc-sources">
-            <span className={`cc-source-chip${degraded ? " is-degraded" : " is-ok"}`}>{degraded ? "Some catalogue sources degraded" : "Live administrator economics"}</span>
+            <span className={`cc-source-chip${degraded ? " is-degraded" : " is-ok"}`}>{degraded ? "Some register sources degraded" : "Live administrator economics"}</span>
             {sources.map((source) => <span className={`cc-source-chip is-${source.status}`} key={source.name} title={source.detail || source.url}>
               {source.status === "ok" ? <Check size={11}/> : <AlertTriangle size={11}/>} {source.name}
             </span>)}
@@ -655,7 +655,7 @@ export function CustomerCarbonCredit({ push }: { push: (message: string) => void
 
         {selected ? renderDossier(selected) : <aside className="cc-dossier-drawer" aria-label="Project dossier placeholder">
           <div className="cc-dossier-head"><div><div className="cc-eyebrow">Project dossier</div><h3>Select a pin</h3></div></div>
-          <p className="cc-dossier-sub">Click a pin on the atlas — or a card below — to open the project's verified dossier: method, standard, expected issuance, modelled outcomes, milestones and its cited source. Nothing is shown for a project until its record is loaded.</p>
+          <p className="cc-dossier-sub">Click a pin on the atlas — or a card below — to open the project's verified dossier: method, standard, expected issuance, structured outcomes, milestones and its cited source. Nothing is shown for a project until its record is loaded.</p>
           <div className="cc-dossier-block"><h4>How to invest</h4><p>Every project is investable. Press <strong>Invest now</strong> on any card below — or inside a project's dossier — enter the amount you want to place, and confirm to debit your wallet. Each card states the amount you can invest from and the profit you would realise at the project's expected multiple.</p></div>
           <div className="cc-dossier-block"><h4>How to read the atlas</h4><p>Pins are coloured by verification status. A green pin is an administrator-published instrument with sourced economics; a gold pin is a cited public reference that can still be invested in but carries no funding target.</p></div>
         </aside>}
@@ -802,8 +802,8 @@ export function CustomerCarbonCredit({ push }: { push: (message: string) => void
 
           {target.expectedMultipleBps !== null && amount > 0 && <div className="cc-invest-figures">
             <div className="cc-invest-figure"><span>You invest</span><b>{fmtMinor(amount)}</b></div>
-            <div className="cc-invest-figure"><span>Projected return at {fmtMultiple(target.expectedMultipleBps)}</span><b>{fmtMinor(returnMinor(amount, target.expectedMultipleBps))}</b></div>
-            <div className="cc-invest-figure cc-invest-figure--profit"><span>Projected profit you will realise</span><b className="cc-profit">{fmtProfit(amount, target.expectedMultipleBps)}</b></div>
+            <div className="cc-invest-figure"><span>Target return at {fmtMultiple(target.expectedMultipleBps)}</span><b>{fmtMinor(returnMinor(amount, target.expectedMultipleBps))}</b></div>
+            <div className="cc-invest-figure cc-invest-figure--profit"><span>Target profit you will realise</span><b className="cc-profit">{fmtProfit(amount, target.expectedMultipleBps)}</b></div>
           </div>}
 
           <div>
