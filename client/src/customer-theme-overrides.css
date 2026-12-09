@@ -2722,3 +2722,59 @@
   }
 }
 
+/* ==========================================================================
+   GOLD LUXE — CROSS-DESK CONTRAST SAFETY (CUSTOMER PORTAL ONLY)
+   Correct inherited accent-button rules that pair white text with metallic
+   gold fills in the KYC and mining workspaces. No admin selectors are used.
+   ========================================================================== */
+
+/* KYC: bright gold surfaces always use deep ink foregrounds. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .kyc-primary-action,.kyc-success-banner button
+) {
+  color: #171006 !important;
+  -webkit-text-fill-color: #171006 !important;
+  background: linear-gradient(180deg,#fff1aa 0%,#ffdf68 30%,#ffc329 70%,#d98d00 100%) !important;
+  border: 1px solid #fff0a5 !important;
+  text-shadow: 0 1px rgba(255,255,255,.32) !important;
+  box-shadow: 0 7px 20px rgba(0,0,0,.32),0 0 18px rgba(255,195,41,.22),inset 0 1px rgba(255,255,255,.74) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .kyc-current-step-number,
+  .kyc-journey-step.complete .kyc-step-number,
+  .kyc-challenge-steps b,
+  .kyc-stepper-step.complete .kyc-stepper-dot
+) {
+  color: #171006 !important;
+  -webkit-text-fill-color: #171006 !important;
+  background: linear-gradient(145deg,#fff0a5,#ffc329 68%,#dfa00c) !important;
+  border-color: #fff0a5 !important;
+  box-shadow: 0 0 12px rgba(255,195,41,.18),inset 0 1px rgba(255,255,255,.7) !important;
+}
+
+/* Mining: primary engine actions use dark ink on gold; swap-all remains
+   green with white copy, and secondary package actions remain navy. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal .cm-dashboard-frame :is(
+  .cm-primary-button,.cm-engine-action,.cm-package-card .cm-primary-button
+) {
+  color: #171006 !important;
+  -webkit-text-fill-color: #171006 !important;
+  background: linear-gradient(180deg,#fff1aa 0%,#ffdf68 30%,#ffc329 70%,#d98d00 100%) !important;
+  border: 1px solid #fff0a5 !important;
+  text-shadow: 0 1px rgba(255,255,255,.3) !important;
+  box-shadow: 0 7px 18px rgba(0,0,0,.32),0 0 17px rgba(255,195,41,.18),inset 0 1px rgba(255,255,255,.72) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .cm-dashboard-frame .cm-package-card .cm-secondary-button {
+  color: #edf4fc !important;
+  -webkit-text-fill-color: #edf4fc !important;
+  background: linear-gradient(145deg,#102841,#061425) !important;
+  border: 1px solid rgba(255,195,41,.58) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.06),0 5px 14px rgba(0,0,0,.28) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .cm-dashboard-frame .cm-swap-all-button {
+  color: #f2fff8 !important;
+  -webkit-text-fill-color: #f2fff8 !important;
+  background: linear-gradient(135deg,#0c6248,#14875e 58%,#0b573f) !important;
+  border: 1px solid rgba(73,230,165,.62) !important;
+  box-shadow: 0 7px 18px rgba(0,0,0,.3),0 0 16px rgba(32,216,137,.16) !important;
+}
