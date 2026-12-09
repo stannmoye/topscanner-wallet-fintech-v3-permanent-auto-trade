@@ -189,6 +189,28 @@ describe("Gold Luxe customer reference paint layer", () => {
   });
 
 
+  it("audits nested text across Gold badges, actions, tables and customer forms", () => {
+    const secondPassIndex = customerOverrides.indexOf("GOLD LUXE — SECOND-PASS CUSTOMER CONTRAST AUDIT");
+    const secondPass = secondPassIndex >= 0 ? customerOverrides.slice(secondPassIndex) : "";
+    expect(secondPass).not.toBe("");
+    for (const selector of [
+      ".badge-hot,.hot-badge,.badge-warning",
+      ".kyc-primary-action,.kyc-success-banner button",
+      ".cm-dashboard-frame .cm-primary-button",
+      "thead th,th",
+      ".field-error,.form-error,.input-error",
+      "select option",
+      ".positive,.text-positive,.is-positive,.trade-positive,.up",
+      ".negative,.text-negative,.is-negative,.trade-negative,.down",
+    ]) {
+      expect(secondPass, "missing nested contrast audit selector " + selector).toContain(selector);
+    }
+    expect(secondPass).not.toMatch(/admin-portal|admin-mining|admin-rail/);
+    expect(contrastRatio("#171006", "#ffc329")).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio("#ffe17b", "#071827")).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio("#ff9b95", "#071827")).toBeGreaterThanOrEqual(7);
+  });
+
   it("meets strong contrast ratios for Gold customer action and surface pairings", () => {
     expect(contrastRatio("#171006", "#ffc329")).toBeGreaterThanOrEqual(7);
     expect(contrastRatio("#171006", "#ffe17b")).toBeGreaterThanOrEqual(7);
