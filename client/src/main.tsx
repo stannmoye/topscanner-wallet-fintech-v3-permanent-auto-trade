@@ -18,6 +18,7 @@ import "./theme-system.css";
 import "./portal-design-pass4.css";
 import "./portal-render-recovery.css";
 import "./clean-light-theme.css";
+import "./gold-luxe-theme.css";
 import "./rtl.css";
 
 // Explicit cache policy instead of the library defaults. Live screens already

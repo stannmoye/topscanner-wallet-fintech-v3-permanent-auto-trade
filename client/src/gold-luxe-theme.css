@@ -1,0 +1,315 @@
+/*
+ * ARBITRADE — GOLD LUXE component presentation.
+ * -----------------------------------------------------------------------------
+ * Premium metallic-gold identity over the deep midnight-navy canvas that the
+ * customer sign-in / registration front door already uses: a #050b16/#06152b
+ * navy page, navy surfaces with fine gold borders (rgba(255,195,41,…)), polished
+ * metallic-gold primary actions with dark ink text (#171006), bright white
+ * headings and a restrained gold accent glow. The golden bull is used as the
+ * welcome-hero visual only — never as a full-page background.
+ *
+ * This is a visual theme transfer only. Structure, layout, content, routes and
+ * behaviour are untouched; only surface colours, borders, radii, shadows,
+ * gradients and accent treatment change. Everything is scoped to
+ * `:root[data-arb-theme="gold-luxe"]`, so no other theme is affected.
+ *
+ * Imported after `clean-light-theme.css` in main.tsx. `body`-qualified selectors
+ * are used so the rules also win over the customer-lazy stylesheets
+ * (customer-reference.css / customer-theme-overrides.css) that load afterwards.
+ */
+
+/* ---------------------------------------------------------------------------
+   Palette + token bridge. Pins the `--trade-*` values so token-driven surfaces
+   (the opportunity pop-up, the daily-limit dialog, trade banners) inherit the
+   gold theme automatically, and carries the gold helpers used below.
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="gold-luxe"] {
+  --gl-gold: #ffc329;
+  --gl-gold-light: #ffd45c;
+  --gl-gold-pale: #ffe88a;
+  --gl-gold-deep: #d99408;
+  --gl-gold-dark: #b97808;
+  --gl-ink: #171006;
+  --gl-navy: #020916;
+  --gl-surface: #06152b;
+  --gl-surface-2: #0b203a;
+  --gl-line: rgba(255, 195, 41, .42);
+  --gl-line-soft: rgba(255, 195, 41, .24);
+  --gl-text: #f5f8ff;
+  --gl-muted: #a9b8cc;
+  --gl-focus: #ffd45c;
+
+  --trade-surface: #06152b;
+  --trade-raised: #0b203a;
+  --trade-canvas: #020916;
+  --trade-accent: #ffc329;
+  --trade-accent-strong: #ffd45c;
+  --trade-warning: #ffc329;
+  --trade-border: rgba(255, 195, 41, .28);
+  --trade-shadow: 0 18px 42px rgba(2, 9, 22, .5), inset 0 1px rgba(255, 255, 255, .06);
+
+  /* portal-design-pass4.css derives legacy card borders/shadows from these. */
+  --arb-border-card: rgba(255, 195, 41, .42);
+  --arb-shadow-elevated: 0 14px 34px rgba(2, 9, 22, .5);
+}
+
+/* ---------------------------------------------------------------------------
+   Document roots — midnight-navy canvas, bright-white type.
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="gold-luxe"],
+:root[data-arb-theme="gold-luxe"] body {
+  background: var(--gl-navy) !important;
+  color: var(--gl-text);
+}
+
+/* ---------------------------------------------------------------------------
+   Header — navy glass with a fine gold hairline at its foot.
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) .portal-header {
+  background: linear-gradient(180deg, #0b2036, #061527) !important;
+  border-bottom: 1px solid var(--gl-line) !important;
+  box-shadow: 0 8px 26px rgba(2, 9, 22, .5) !important;
+  color: var(--gl-text) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .portal-header .brand-lockup strong { color: var(--gl-text) !important; }
+:root[data-arb-theme="gold-luxe"] body .portal-header .brand-lockup span,
+:root[data-arb-theme="gold-luxe"] body .portal-header-context { color: var(--gl-muted) !important; }
+:root[data-arb-theme="gold-luxe"] body .portal-header .brand-lockup img {
+  box-shadow: 0 6px 18px rgba(255, 195, 41, .3), 0 0 0 1px var(--gl-line-soft);
+}
+:root[data-arb-theme="gold-luxe"] body .portal-context-rule {
+  background: linear-gradient(90deg, rgba(255, 195, 41, 0), var(--gl-gold), rgba(255, 195, 41, 0)) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Sidebar / rail navigation — gold active state and gold section labels.
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) :is(.portal-rail, .customer-primary-rail, .admin-rail, .customer-slide-menu) {
+  background: #061527 !important;
+  border-color: var(--gl-line-soft) !important;
+  color: var(--gl-text) !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-primary-rail, .admin-rail, .customer-slide-menu) :is(.customer-rail-group-label, .portal-rail-label, .admin-nav-group-heading, .eyebrow) {
+  color: var(--gl-gold-light) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-primary-rail nav button.active,
+:root[data-arb-theme="gold-luxe"] body .customer-slide-menu nav button.active,
+:root[data-arb-theme="gold-luxe"] body .customer-workspace-categories > button.active,
+:root[data-arb-theme="gold-luxe"] body .admin-rail .admin-nav-item-wrap > button.active,
+:root[data-arb-theme="gold-luxe"] body [aria-current="page"].cloud-rail-group,
+:root[data-arb-theme="gold-luxe"] body .customer-rail-group button.active {
+  background: linear-gradient(95deg, rgba(255, 195, 41, .24), rgba(217, 148, 8, .34)) !important;
+  border-color: rgba(255, 195, 41, .5) !important;
+  box-shadow: inset 3px 0 var(--gl-gold) !important;
+  color: #ffffff !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-primary-rail nav button.active svg,
+:root[data-arb-theme="gold-luxe"] body .customer-slide-menu nav button.active svg { color: var(--gl-gold-light) !important; }
+:root[data-arb-theme="gold-luxe"] body .customer-primary-rail nav button:hover,
+:root[data-arb-theme="gold-luxe"] body .customer-rail-logout:hover {
+  background: rgba(255, 195, 41, .1) !important;
+  border-color: var(--gl-line-soft) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Primary actions — the pack's polished metallic-gold gradient, dark ink text,
+   pill radius and a soft gold glow. Secondary actions stay navy with a gold rim.
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="gold-luxe"] body .customer-portal .portal-action,
+:root[data-arb-theme="gold-luxe"] body .customer-portal .portal-action.primary,
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-primary-action,
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-quick-actions button.primary,
+:root[data-arb-theme="gold-luxe"] body .customer-daily-limit-alert .portal-action,
+:root[data-arb-theme="gold-luxe"] body .admin-portal .portal-action,
+:root[data-arb-theme="gold-luxe"] body .admin-portal .portal-action.primary {
+  color: var(--gl-ink) !important;
+  background: linear-gradient(180deg, #ffe88a 0%, #ffd34d 25%, #ffc329 62%, #d99408 100%) !important;
+  border: 1px solid #ffe58a !important;
+  font-weight: 750;
+  box-shadow: 0 6px 16px rgba(2, 9, 22, .34), 0 0 18px rgba(255, 190, 35, .24),
+    inset 0 1px 0 rgba(255, 255, 255, .72), inset 0 -2px 0 rgba(129, 78, 0, .25) !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) :is(.portal-action, .customer-primary-action):hover {
+  filter: brightness(1.07) saturate(1.06);
+  box-shadow: 0 10px 24px rgba(2, 9, 22, .38), 0 0 24px rgba(255, 195, 41, .36) !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) :is(.secondary-button, .portal-action.ghost) {
+  color: var(--gl-text) !important;
+  background: rgba(6, 21, 39, .72) !important;
+  border: 1px solid var(--gl-line) !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) :is(.secondary-button, .portal-action.ghost):hover {
+  border-color: var(--gl-gold) !important;
+  color: var(--gl-gold-light) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Cards / panels — elegant navy surfaces with a fine gold border.
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-panel, .customer-workspace-card, .customer-ledger-panel, .customer-investment-card,
+  .customer-package-card, .customer-quick-actions button, .customer-workspace-featured button
+) {
+  border: 1px solid var(--gl-line) !important;
+  background: linear-gradient(145deg, rgba(11, 32, 58, .96), rgba(4, 17, 34, .98)) !important;
+  box-shadow: 0 14px 34px rgba(2, 9, 22, .4), inset 0 1px 0 rgba(255, 255, 255, .045) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-ledger-panel .customer-metric-grid > div {
+  border: 1px solid var(--gl-line-soft) !important;
+  background: linear-gradient(135deg, #0b203a, #071527) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Section / eyebrow labels and accents — gold, with bright-white headings.
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="gold-luxe"] body .customer-portal .eyebrow,
+:root[data-arb-theme="gold-luxe"] body .admin-portal .eyebrow {
+  color: var(--gl-gold-light) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-hero-copy .eyebrow { color: var(--gl-gold-light) !important; }
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-heading h2,
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-panel-head h2,
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-ledger-heading h2 { color: var(--gl-text) !important; }
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-status {
+  border-color: var(--gl-line) !important;
+  background: rgba(255, 195, 41, .12) !important;
+  color: var(--gl-gold-light) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-status i { background: var(--gl-gold) !important; box-shadow: 0 0 12px rgba(255, 195, 41, .9) !important; }
+
+/* ---------------------------------------------------------------------------
+   Form controls — navy field with a gold rim and a gold focus ring.
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) :is(input, select, textarea, .form-control) {
+  color: var(--gl-text) !important;
+  background: #07182c !important;
+  border: 1px solid rgba(255, 195, 41, .34) !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) :is(input, select, textarea)::placeholder { color: #8295ad !important; }
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--gl-focus) !important;
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   Progress / trade track — gold fill.
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="gold-luxe"] body .customer-portal .trade-progress-track {
+  background: #142b43 !important;
+  border: 1px solid rgba(255, 195, 41, .35) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .trade-progress-track > i {
+  background: linear-gradient(90deg, var(--gl-gold-dark), var(--gl-gold) 55%, var(--gl-gold-pale)) !important;
+  box-shadow: 0 0 12px rgba(255, 195, 41, .34) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Welcome hero — gold-bordered navy stage with the golden bull artwork on the
+   right, behind a left-to-right navy overlay that keeps the copy readable.
+   This is the only place the bull appears.
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero {
+  border-color: rgba(255, 195, 41, .5) !important;
+  background:
+    radial-gradient(ellipse at 80% 118%, rgba(255, 195, 41, .22), transparent 46%),
+    radial-gradient(ellipse at 92% 8%, rgba(255, 195, 41, .13), transparent 40%),
+    linear-gradient(112deg, #061527 4%, #0a2136 60%, #071a2c 100%) !important;
+  box-shadow: 0 18px 44px rgba(2, 9, 22, .5), inset 0 1px rgba(255, 255, 255, .05), 0 0 0 1px rgba(255, 195, 41, .14) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::before {
+  border-color: rgba(255, 195, 41, .38) !important;
+  background:
+    radial-gradient(circle at 33% 29%, rgba(255, 195, 41, .22), transparent 40%),
+    radial-gradient(circle at 70% 66%, rgba(217, 148, 8, .22), transparent 58%),
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 13px, rgba(255, 195, 41, .1) 14px 15px),
+    linear-gradient(135deg, rgba(120, 80, 0, .26), rgba(4, 17, 34, .4)) !important;
+  box-shadow: inset -14px -8px 30px rgba(120, 80, 0, .4), 0 0 28px rgba(255, 195, 41, .22) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
+  content: "" !important;
+  right: 2%;
+  top: 0;
+  bottom: 0;
+  width: min(50%, 430px);
+  height: auto;
+  opacity: .92;
+  clip-path: none !important;
+  background: url(/gold-bull.png) right center / contain no-repeat !important;
+  filter: drop-shadow(0 14px 34px rgba(255, 195, 41, .3));
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-hero-copy h1 { color: var(--gl-text) !important; }
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-hero-copy p { color: var(--gl-muted) !important; }
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-hero-opportunity {
+  border-color: var(--gl-line) !important;
+  background: rgba(6, 21, 39, .92) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-hero-lightning {
+  background: rgba(255, 195, 41, .18) !important;
+  color: var(--gl-gold) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Slide menus / drawers — navy surface with a gold rim.
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="gold-luxe"] body :is(.customer-slide-drawer, .admin-slide-drawer) {
+  background: #061527 !important;
+  border-color: var(--gl-line) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Tables — gold header rule on navy rows.
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(th, thead th) {
+  background: rgba(255, 195, 41, .08) !important;
+  color: var(--gl-gold-light) !important;
+  border-color: var(--gl-line-soft) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(td, tr, table, thead, tbody) { border-color: var(--gl-line-soft) !important; }
+
+/* ---------------------------------------------------------------------------
+   Restrained gold shimmer, reserved for selected gold accents.
+   --------------------------------------------------------------------------- */
+@keyframes arb-gold-shimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+:root[data-arb-theme="gold-luxe"] .gold-accent-shimmer {
+  background-size: 200% 100%;
+  animation: arb-gold-shimmer 5s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------------------
+   Responsive safety: keep the bull from crowding the copy and preserve the
+   existing layout at every viewport.
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero { overflow: hidden !important; }
+@media (max-width: 760px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
+    right: -6%;
+    width: min(64%, 300px);
+    opacity: .5;
+  }
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-panel,
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-ledger-panel { border-radius: 12px !important; }
+}
+@media (max-width: 420px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
+    right: -10%;
+    width: min(78%, 250px);
+    opacity: .34;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Reduced motion — disable the shimmer and any gold glow transitions.
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-arb-theme="gold-luxe"] *,
+  :root[data-arb-theme="gold-luxe"] *::before,
+  :root[data-arb-theme="gold-luxe"] *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}

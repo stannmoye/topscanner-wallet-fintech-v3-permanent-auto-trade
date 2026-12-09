@@ -106,13 +106,13 @@
 :root[data-arb-theme="clean-light"] .customer-portal :is(th,thead th){background:#f1f5f9!important;color:#334155!important}
 :root[data-arb-theme="clean-light"] .customer-portal tbody tr:nth-child(even){background:#f8fafc!important}
 :root[data-arb-theme="clean-light"] .customer-portal td{color:#334155!important}
-:root[data-arb-theme="gold-luxe"] .customer-portal{background:radial-gradient(ellipse at 88% 0%,rgba(244,196,83,.14),transparent 40%),#050b16!important;color:#eef5ff!important}
-:root[data-arb-theme="gold-luxe"] .customer-portal :is(.customer-panel,.customer-ledger-panel,.customer-investment-card,.customer-package-card,.customer-opportunity,.rich-opportunity,.customer-table-wrap,.customer-table-card,.customer-activity-panel,.customer-form-card,.customer-settings-card,[class*="customer-"][class*="-card"],[class*="customer-"][class*="-panel"],[class*="customer-"][class*="-tile"],[class*="customer-"][class*="-hero"]){background:linear-gradient(145deg,#102338,#0a1728)!important;color:#eef5ff!important;border-color:rgba(244,196,83,.26)!important;box-shadow:0 10px 28px rgba(0,0,0,.34),inset 0 1px rgba(238,245,255,.05)!important}
+:root[data-arb-theme="gold-luxe"] .customer-portal{background:radial-gradient(ellipse at 88% 0%,rgba(255,195,41,.14),transparent 40%),#050b16!important;color:#eef5ff!important}
+:root[data-arb-theme="gold-luxe"] .customer-portal :is(.customer-panel,.customer-ledger-panel,.customer-investment-card,.customer-package-card,.customer-opportunity,.rich-opportunity,.customer-table-wrap,.customer-table-card,.customer-activity-panel,.customer-form-card,.customer-settings-card,[class*="customer-"][class*="-card"],[class*="customer-"][class*="-panel"],[class*="customer-"][class*="-tile"],[class*="customer-"][class*="-hero"]){background:linear-gradient(145deg,#102338,#0a1728)!important;color:#eef5ff!important;border-color:rgba(255,195,41,.26)!important;box-shadow:0 10px 28px rgba(0,0,0,.34),inset 0 1px rgba(238,245,255,.05)!important}
 :root[data-arb-theme="gold-luxe"] .customer-portal :is(.customer-panel h1,.customer-panel h2,.customer-panel h3,[class*="customer-"][class*="-title"],[class*="customer-"][class*="-heading"],[class*="customer-"][class*="-value"],.customer-metric-grid strong,.customer-metric-grid b){color:#eef5ff!important}
 :root[data-arb-theme="gold-luxe"] .customer-portal :is(.customer-panel p,.customer-panel small,[class*="customer-"][class*="-note"],[class*="customer-"][class*="-detail"],[class*="customer-"][class*="-subtitle"]){color:#b6c8dc!important}
 :root[data-arb-theme="gold-luxe"] .customer-portal :is(input,select,textarea,[role="combobox"]){background:#102338!important;color:#eef5ff!important;border-color:#1d3550!important}
 :root[data-arb-theme="gold-luxe"] .customer-portal .portal-header,:root[data-arb-theme="gold-luxe"] .customer-portal :is(.customer-primary-rail,.portal-rail,.customer-slide-menu){background:#0a1728!important;color:#eef5ff!important;border-color:#1d3550!important}
-:root[data-arb-theme="gold-luxe"] .customer-portal :is(.portal-action.primary,.customer-primary-action,.customer-primary-rail nav button.active,.customer-rail-group button.active,.customer-quick-actions button.primary){background:#f4c453!important;color:#050b16!important;border-color:#ffdd8a!important}
+:root[data-arb-theme="gold-luxe"] .customer-portal :is(.portal-action.primary,.customer-primary-action,.customer-primary-rail nav button.active,.customer-rail-group button.active,.customer-quick-actions button.primary){background:#ffc329!important;color:#050b16!important;border-color:#ffd45c!important}
 :root[data-arb-theme] .customer-portal{min-width:0;overflow-x:clip}
 :root[data-arb-theme] .customer-portal :is(.portal-page,.portal-main,.portal-content,.customer-panel,.customer-ledger-panel,.customer-investment-card,.customer-package-card){min-width:0;max-width:100%;overflow-wrap:anywhere}
 :root[data-arb-theme] .customer-portal :is(table,.customer-table-wrap){max-width:100%}
@@ -763,11 +763,11 @@
    stay deep navy on top of it, exactly how the login page sets gold across navy.
    ========================================================================== */
 :root[data-arb-theme="gold-luxe"] .customer-portal .customer-top-wallet-band .customer-balance-ribbon{
-  --fc-fill:linear-gradient(120deg,#ffdd8a,#f4c453 52%,#e0a92e);
+  --fc-fill:linear-gradient(120deg,#ffd45c,#ffc329 52%,#d99408);
   --fc-rim:rgba(5,11,22,.42);
   --fc-rim-soft:rgba(5,11,22,.30);
   --fc-hi:rgba(255,255,255,.62);
-  background:linear-gradient(120deg,#ffdd8a,#f4c453 52%,#e0a92e)!important;
+  background:linear-gradient(120deg,#ffd45c,#ffc329 52%,#d99408)!important;
   box-shadow:inset 0 0 0 1px rgba(5,11,22,.24),inset 0 1px 0 rgba(255,255,255,.55),0 18px 42px rgba(5,11,22,.38)!important;
 }
 /* The currency tiles sit on the gold as deep navy, matching the login front door. */

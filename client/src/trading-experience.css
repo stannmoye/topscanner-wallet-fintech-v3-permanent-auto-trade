@@ -2768,3 +2768,265 @@
 }
 :root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-colon { color: #2563eb !important; }
 :root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-digits.is-urgent .opportunity-expiry-digit { border-color: #dc2626 !important; color: #dc2626 !important; }
+
+/* ===========================================================================
+   GOLD LUXE — opportunity pop-up
+   The reference pop-up ships with a fixed dark-navy + emerald/blue palette that
+   ignores the active theme. This block re-skins the whole pop-up — card, header,
+   asset, metric/detail tiles, net total, route, wallet, actions, collapsed
+   details, expiry ring, trade-id and the minimised dock — to the Gold Luxe
+   palette: midnight-navy surfaces, fine gold borders, bright-white values and a
+   polished metallic-gold primary action. Appended at the end so it wins over the
+   base rules. Visual only: layout, content and behaviour are unchanged.
+   =========================================================================== */
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-reference-popup {
+  border: 1px solid rgba(255, 195, 41, .42) !important;
+  color: #eef5ff !important;
+  background: linear-gradient(155deg, #0b203a, #071527) !important;
+  box-shadow: 0 40px 90px rgba(2, 9, 22, .68), 0 0 0 6px rgba(255, 195, 41, .07) !important;
+}
+
+/* Header */
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-head {
+  background: linear-gradient(180deg, #0e2440, #0a1728) !important;
+  border-bottom: 1px solid rgba(255, 195, 41, .28) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-live { color: #ffd45c !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-live-dot { background: #ffc329 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-head-actions .opportunity-popup-connection { color: #a9b8cc !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-close {
+  border: 1px solid rgba(255, 195, 41, .34) !important;
+  color: #c9d6e6 !important;
+  background: #071527 !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-close:hover { color: #ffd45c !important; border-color: #ffc329 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .center-opportunity-toast .opportunity-popup-minimize {
+  border: 1px solid rgba(255, 195, 41, .34) !important;
+  color: #c9d6e6 !important;
+  background: #071527 !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .center-opportunity-toast .opportunity-popup-minimize:hover { border-color: #ffc329 !important; color: #ffd45c !important; }
+
+/* Asset */
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-asset-icon {
+  background: linear-gradient(135deg, #ffd45c, #d99408) !important;
+  color: #171006 !important;
+  box-shadow: 0 10px 26px -12px rgba(255, 195, 41, .6) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-asset-icon--logo { background: #0b203a !important; box-shadow: 0 6px 18px rgba(2, 9, 22, .5) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-asset-icon--logo .trading-opportunity-symbol { background: linear-gradient(135deg, #ffd45c, #d99408) !important; color: #171006 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-asset-copy > strong { color: #f5f8ff !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-asset-copy > div { color: #a9b8cc !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-symbol {
+  border: 1px solid rgba(255, 195, 41, .34) !important;
+  color: #ffd45c !important;
+  background: rgba(255, 195, 41, .12) !important;
+}
+
+/* Metric / detail tiles */
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-metrics > div,
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-details {
+  border: 1px solid rgba(255, 195, 41, .28) !important;
+  background: #0b203a !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-metrics span,
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-details span,
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-net span,
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-route span,
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-wallet span { color: #a9b8cc !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-metrics strong { color: #f5f8ff !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-metrics strong.positive,
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-metrics .positive { color: #20d889 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-metrics .positive-card { border-color: rgba(255, 195, 41, .42) !important; background: rgba(255, 195, 41, .1) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-details > div { border-bottom: 1px solid rgba(255, 195, 41, .18) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-details strong { color: #f5f8ff !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-details .negative { color: #ff5968 !important; }
+
+/* Net total */
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-net {
+  border: 1px solid rgba(255, 195, 41, .42) !important;
+  background: linear-gradient(135deg, rgba(255, 195, 41, .16), rgba(11, 32, 58, .92)) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-net small { color: #c9d6e6 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-net > strong { color: #ffd45c !important; }
+
+/* Route */
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-route > div {
+  border: 1px solid rgba(255, 195, 41, .28) !important;
+  color: #ffd45c !important;
+  background: #0b203a !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-route strong { color: #f5f8ff !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-provider-card { animation: none !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-provider-flag { border: 1px solid rgba(255, 195, 41, .34) !important; background: #0b203a !important; text-shadow: none !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-provider-code { border-color: rgba(255, 195, 41, .34) !important; color: #ffd45c !important; background: rgba(255, 195, 41, .1) !important; }
+
+/* Wallet */
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-wallet > div {
+  border: 1px solid rgba(255, 195, 41, .28) !important;
+  color: #ffd45c !important;
+  background: #0b203a !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-wallet strong { color: #f5f8ff !important; }
+
+/* Flow / window / drain */
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-flow {
+  border: 1px solid rgba(255, 195, 41, .28) !important;
+  color: #eef5ff !important;
+  background: #0b203a !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-flow > div > span,
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-flow em { color: #a9b8cc !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-window { color: #a9b8cc !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-drain { background: #142b43 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-drain i { background: linear-gradient(90deg, #b97808, #ffc329, #ffe88a) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-arrows { color: #ffc329 !important; }
+
+/* Status / warning banners */
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-auto-status {
+  border: 1px solid rgba(255, 195, 41, .42) !important;
+  color: #c9d6e6 !important;
+  background: linear-gradient(135deg, rgba(255, 195, 41, .14), rgba(11, 32, 58, .9)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-auto-status::before { background: linear-gradient(180deg, #ffd45c, #d99408) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-auto-status__badge {
+  color: #ffd45c !important;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 195, 41, .38), rgba(255, 195, 41, .1)) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 195, 41, .42) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-auto-status__copy > strong { color: #f5f8ff !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-auto-status__lines span { color: #a9b8cc !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-auto-status__lines span::before { background: #ffc329 !important; box-shadow: 0 0 0 2px rgba(255, 195, 41, .18) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-warning {
+  border: 1px solid rgba(255, 195, 41, .55) !important;
+  color: #ffd45c !important;
+  background: rgba(255, 195, 41, .12) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-topup {
+  border: 1px solid rgba(255, 195, 41, .55) !important;
+  color: #ffd45c !important;
+  background: rgba(255, 195, 41, .14) !important;
+}
+
+/* Collapsed opportunity-details */
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-details {
+  border: 1px solid rgba(255, 195, 41, .28) !important;
+  background: #071527 !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-details__toggle { color: #f5f8ff !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-details__toggle:hover { background: rgba(255, 195, 41, .1) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-details__toggle:focus-visible { outline: 2px solid #ffd45c !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-details__grid > div { background: #0b203a !important; box-shadow: inset 0 0 0 1px rgba(255, 195, 41, .24) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-details__grid dt { color: #a9b8cc !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-details__grid dd { color: #f5f8ff !important; }
+
+/* Trade ID */
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-trade-id {
+  border-color: rgba(255, 195, 41, .28) !important;
+  color: #f5f8ff !important;
+  background: #071527 !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-trade-id .trade-id-copy__value { color: #f5f8ff !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-trade-id .trade-id-copy__button {
+  color: #ffd45c !important;
+  border-color: rgba(255, 195, 41, .34) !important;
+  background: #0b203a !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-trade-id .trade-id-copy__button:hover { border-color: #ffc329 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-trade-id .trade-id-copy__status { color: #a9b8cc !important; }
+
+/* Ticker */
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-ticker {
+  color: #c9d6e6 !important;
+  background: #071527 !important;
+  border-bottom: 1px solid rgba(255, 195, 41, .24) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-ticker .up { color: #20d889 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-ticker .down { color: #ff5968 !important; }
+
+/* Expiry panel */
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-expiry-panel {
+  border: 1px solid rgba(255, 195, 41, .34) !important;
+  background: linear-gradient(110deg, rgba(255, 195, 41, .12), rgba(11, 32, 58, .9)) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-expiry-copy > span { color: #ffd45c !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-expiry-copy > strong { color: #f5f8ff !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-expiry-copy > small { color: #a9b8cc !important; }
+
+/* Actions */
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-execute {
+  color: #171006 !important;
+  background: linear-gradient(180deg, #ffe88a 0%, #ffd34d 25%, #ffc329 62%, #d99408 100%) !important;
+  border: 1px solid #ffe58a !important;
+  box-shadow: 0 10px 26px -10px rgba(255, 195, 41, .6) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-execute:hover { filter: brightness(1.07) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-dismiss {
+  border: 1px solid rgba(255, 195, 41, .34) !important;
+  color: #c9d6e6 !important;
+  background: transparent !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-dismiss:hover { border-color: #ffc329 !important; color: #ffd45c !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-disclaimer { color: #8c9ab3 !important; }
+
+/* Connection pill */
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-connection { border-color: rgba(255, 195, 41, .28) !important; color: #a9b8cc !important; }
+
+/* Minimised dock */
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-dock {
+  border: 1px solid rgba(255, 195, 41, .42) !important;
+  color: #f5f8ff !important;
+  background: linear-gradient(145deg, #0b203a, #071527 78%) !important;
+  box-shadow: 0 18px 54px rgba(2, 9, 22, .62) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-dock__content strong { color: #f5f8ff !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-dock__content span { color: #a9b8cc !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-dock__actions button {
+  border: 1px solid rgba(255, 195, 41, .34) !important;
+  color: #c9d6e6 !important;
+  background: #0b203a !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-dock__actions button:hover { border-color: #ffc329 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-dock__actions .opportunity-popup-dock__dismiss { border-color: rgba(255, 89, 104, .5) !important; color: #ff5968 !important; }
+
+/* Gold Luxe — trading-desk enrichment accents (ribbon, chips, coverage,
+   tracker, digit tiles). Visual only; keeps the gold palette consistent. */
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-reference-popup::after {
+  background: linear-gradient(90deg, #b97808, #ffc329, #ffe88a, #ffc329) !important;
+  background-size: 200% 100% !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-ticker span + span::before { background: rgba(255, 195, 41, .4) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-eq i { background: #ffc329 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-trust__chip {
+  border: 1px solid rgba(255, 195, 41, .42) !important;
+  color: #ffd45c !important;
+  background: rgba(255, 195, 41, .1) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-trust__chip svg { color: #ffc329 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-coverage {
+  border: 1px solid rgba(255, 195, 41, .28) !important;
+  background: #0b203a !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-coverage__head { color: #a9b8cc !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-coverage__head strong.positive { color: #20d889 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-coverage__head strong.negative { color: #ff5968 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-coverage__track { background: #142b43 !important; box-shadow: none !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-coverage__track i.is-full { background-image: linear-gradient(90deg, #b97808, #ffc329, #ffe88a) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-coverage__track i.is-short { background-image: linear-gradient(90deg, #f59e0b, #ff5968, #f59e0b) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-step:not(:last-child)::after { background: rgba(255, 195, 41, .24) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-step.is-done:not(:last-child)::after { background: linear-gradient(90deg, #ffc329, #d99408) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-step__node { border: 2px solid rgba(255, 195, 41, .4) !important; background: #0b203a !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-step.is-done .reference-popup-step__node { border-color: #ffc329 !important; background: #ffc329 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-step.is-active .reference-popup-step__node { border-color: #ffd45c !important; background: rgba(255, 195, 41, .16) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-step__label { color: #a9b8cc !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-step.is-done .reference-popup-step__label { color: #c9d6e6 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-step.is-active .reference-popup-step__label { color: #ffd45c !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-expiry-digit {
+  border: 1px solid rgba(255, 195, 41, .4) !important;
+  color: #f5f8ff !important;
+  background: linear-gradient(180deg, #0e2440, #071527) !important;
+  box-shadow: 0 3px 10px -6px rgba(2, 9, 22, .6) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-expiry-colon { color: #ffc329 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-expiry-digits.is-urgent .opportunity-expiry-digit { border-color: #ff5968 !important; color: #ff5968 !important; }

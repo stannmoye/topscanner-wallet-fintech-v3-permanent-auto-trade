@@ -110,12 +110,12 @@
   --arb-color-text: #eef5ff;
   --arb-color-text-soft: #b6c8dc;
   --arb-color-text-muted: #7c92a9;
-  --arb-color-accent: #f4c453;
+  --arb-color-accent: #ffc329;
   --arb-color-info: #6ea8ff;
-  --arb-color-warning: #f4c453;
+  --arb-color-warning: #ffc329;
   --arb-color-danger: #ff8d8d;
   --arb-color-decorative: #37b6ff;
-  --arb-focus-ring: #f4c453;
+  --arb-focus-ring: #ffc329;
 }
 
 /* Bridge the semantic themes to existing portal variables so legacy screens
@@ -179,13 +179,13 @@
 :root[data-arb-theme="gold-luxe"] {
   --ux-ink: #050b16; --ux-ink-2: #08111f; --ux-surface: #0a1728;
   --ux-surface-2: #102338; --ux-surface-3: #16304d;
-  --ux-line: rgba(244, 196, 83, .24); --ux-line-strong: rgba(244, 196, 83, .4);
+  --ux-line: rgba(255, 195, 41, .24); --ux-line-strong: rgba(255, 195, 41, .4);
   --ux-text: #eef5ff; --ux-text-soft: #b6c8dc; --ux-muted: #7c92a9;
-  --ux-accent: #f4c453; --ux-accent-2: #6ea8ff; --ux-warning: #f4c453;
+  --ux-accent: #ffc329; --ux-accent-2: #6ea8ff; --ux-warning: #ffc329;
   --ux-negative: #ff8d8d; --ux-info: #37b6ff;
   --bg: #050b16; --panel: #0a1728; --panel2: #102338; --line: #1d3550;
-  --muted: #7c92a9; --soft: #b6c8dc; --mint: #f4c453; --blue: #6ea8ff;
-  --coral: #ff8d8d; --violet: #37b6ff; --brand-accent: #f4c453;
+  --muted: #7c92a9; --soft: #b6c8dc; --mint: #ffc329; --blue: #6ea8ff;
+  --coral: #ff8d8d; --violet: #37b6ff; --brand-accent: #ffc329;
 }
 
 .arb-theme-selector {
@@ -276,7 +276,7 @@
 .arb-theme-swatch-aurora-modern { background: #0b1025; border-color: #3b4774; }
 .arb-theme-swatch-aurora-modern i:nth-child(1) { background: #67e8f9; }
 .arb-theme-swatch-gold-luxe { background: #050b16; border-color: #1d3550; }
-.arb-theme-swatch-gold-luxe i:nth-child(1) { background: #f4c453; }
+.arb-theme-swatch-gold-luxe i:nth-child(1) { background: #ffc329; }
 .arb-theme-swatch-gold-luxe i:nth-child(2) { background: #6ea8ff; }
 .arb-theme-swatch-gold-luxe i:nth-child(3) { background: #37b6ff; }
 .arb-appearance-field { display: grid; gap: 7px; max-width: 460px; color: var(--arb-color-text-soft); }

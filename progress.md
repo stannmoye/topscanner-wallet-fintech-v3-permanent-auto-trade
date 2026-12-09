@@ -1,3 +1,14 @@
+## 2026-12-10 (main) — Gold Luxe: pack-driven premium gold across every page and the pop-up
+
+- **Ask** — implement the gold theme by following the uploaded `arbitrade-gold-theme-ai-pack.zip` exactly, the same zip-driven way the customer login/registration front door was built; theme colour, background, text colour, font family and the bull icon only — "we are not touching the structures arrangement"; the gold must extend to **all pages and the pop-up**.
+- **Scope** — presentation only. No layout, DOM hierarchy, copy, menu order or economic change (`AGENTS.md` revision 2; pack `IMPLEMENTATION-PROMPT.md`).
+- **New stylesheet** — `client/src/gold-luxe-theme.css`, a dedicated theme-scoped (`:root[data-arb-theme="gold-luxe"]`), last-imported layer modelled on the `clean-light-theme.css` precedent. Carries the pack palette (gold `#ffc329`, light `#ffd45c`, deep `#d99408`; navy ink `#020916`, surface `#06152b`, raised `#0b203a`), the `--trade-*` bridge, and the document-root navy paint. Primary actions use the pack's metallic gradient (`#ffe88a → #ffd34d → #ffc329 → #d99408`) with dark ink text; cards are gold-rimmed navy gradients; nav/eyebrows/forms/progress go gold. Imported in `main.tsx` right after `clean-light-theme.css`.
+- **Bull icon** — the golden charging bull sits in the dashboard welcome hero only, wired as the `.customer-market-hero::after` background (`url(/gold-bull.png)`), so no DOM/structure change. Asset `client/public/gold-bull.png` (transparent, 1084×697).
+- **All pages + pop-up** — a `GOLD LUXE` block appended to `client/src/trading-experience.css` re-skins the full opportunity pop-up (card, header, asset icon, chips, metric tiles, net total, route/wallet/flow, banners, actions, dock, tracker) on gold. Because the pop-up and the daily-limit dialog both build on the `--trade-*` tokens, the whole modal family follows.
+- **Pack gold everywhere** — the old `#f4c453` gold was swapped for the pack's `#ffc329` in `client/src/theme-system.css`, `shared/theme-color-tokens.ts`, `client/src/customer-theme-overrides.css` and `client/src/customer-auth.css`, so the sign-in/registration front door and the workspace use exactly the same gold.
+- **Verified** — `pnpm check` clean; contrast on the gold-luxe tokens all pass the WCAG-AA contract (accent/canvas 12.28, text/canvas 17.96, text-muted 6.14 …); full suite green (**2691 passed / 45 skipped, 304 files**); `pnpm build` succeeds.
+- **Deploy note** — client + one shared module; requires the standard redeploy of `main`.
+
 ## 2026-12-10 (main) — Gold Luxe: the named gold on a real surface on every page
 
 - **Ask** — since the theme is called gold, at least one large container on every page should carry the gold background; not a harsher tone, the same gold as the login button.
