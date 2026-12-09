@@ -666,3 +666,88 @@
   background:#ffffff!important;border:0!important;box-shadow:none!important;color:#101820!important;caret-color:#101820!important;
 }
 :root[data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-stack .customer-rail-bonus-manual input[type="text"]::placeholder{color:#6b7280!important;opacity:1!important}
+
+/* ==========================================================================
+   ADVANCED FINISH — carry the customer auth front door into the workspace.
+   --------------------------------------------------------------------------
+   The sign-in / registration page is a glass-and-glow market hero: translucent
+   panels, gradient text-clip headlines and accent-glow actions. This layer
+   brings those treatments into the portal using only semantic tokens, so every
+   dark theme (original, midnight-premium, emerald-finance, aurora-modern and
+   gold-luxe) inherits the same finish in its own palette. Clean Light is a
+   deliberately flat light identity and is excluded. Presentation only: no
+   layout, copy or economic behaviour is touched.
+   ========================================================================== */
+:root[data-arb-theme]:not([data-arb-theme="clean-light"]) .customer-portal{
+  --af-surface:linear-gradient(158deg,color-mix(in srgb,var(--arb-color-surface-raised) 76%,transparent),color-mix(in srgb,var(--arb-color-surface) 90%,transparent));
+  --af-shadow:0 28px 66px color-mix(in srgb,var(--arb-color-canvas) 62%,#000 38%),0 2px 8px color-mix(in srgb,var(--arb-color-canvas) 46%,#000 54%);
+  --af-hi:inset 0 1px color-mix(in srgb,var(--arb-color-text) 8%,transparent);
+  --af-glow:0 18px 44px color-mix(in srgb,var(--arb-color-accent) 30%,transparent);
+}
+
+/* Glass content surfaces: translucent fill, ambient depth shadow and a top
+   highlight, echoing the auth credential card. */
+:root[data-arb-theme]:not([data-arb-theme="clean-light"]) .customer-portal :is(
+  .customer-panel,.customer-wallet-panel,.customer-investment-card,.customer-package-card,
+  .customer-opportunity,.rich-opportunity,.customer-activity-panel,.customer-resource-card,
+  .customer-intelligence-card,.customer-support-card,.customer-account-card,.customer-form-card,
+  .customer-settings-card,.customer-balance-card,.customer-metric-grid>div,.customer-quick-feature,
+  .customer-quick-tile,.customer-resource-empty,.customer-live-banner
+){
+  background:var(--af-surface)!important;
+  border-color:color-mix(in srgb,var(--arb-color-accent) 20%,var(--arb-color-border))!important;
+  box-shadow:var(--af-shadow),var(--af-hi)!important;
+}
+/* Frosted blur only on the surfaces that are not cut-corner clipped, so the
+   facet shapes and the Android wallet scroller keep their crisp edges. */
+:root[data-arb-theme]:not([data-arb-theme="clean-light"]) .customer-portal :is(
+  .customer-panel,.customer-wallet-panel,.customer-investment-card,.customer-package-card,
+  .customer-opportunity,.rich-opportunity,.customer-activity-panel,.customer-resource-card,
+  .customer-intelligence-card,.customer-support-card,.customer-account-card,.customer-form-card,
+  .customer-settings-card
+){
+  -webkit-backdrop-filter:blur(16px) saturate(140%);
+  backdrop-filter:blur(16px) saturate(140%);
+}
+/* Glassier header: a touch more translucency plus an accent hairline, keeping
+   the existing backdrop blur from the shared header rule. */
+:root[data-arb-theme]:not([data-arb-theme="clean-light"]) .customer-portal .portal-header{
+  background:color-mix(in srgb,var(--arb-color-surface) 82%,transparent)!important;
+  border-bottom-color:color-mix(in srgb,var(--arb-color-accent) 30%,var(--arb-color-border))!important;
+  box-shadow:0 14px 40px color-mix(in srgb,var(--arb-color-canvas) 58%,#000 42%)!important;
+}
+
+/* Gradient text-clip headline accent with a soft accent glow, as on the auth
+   hero. Guarded so browsers without background-clip keep solid readable text. */
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+  :root[data-arb-theme]:not([data-arb-theme="clean-light"]) .customer-portal :is(
+    .portal-page-top h1,.portal-page>h1,.customer-welcome-panel h1,.customer-hero-title,
+    .customer-market-hero h1
+  ){
+    background:linear-gradient(100deg,var(--arb-color-text) 0%,color-mix(in srgb,var(--arb-color-accent) 74%,var(--arb-color-text)) 56%,var(--arb-color-accent) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent!important;
+    filter:drop-shadow(0 10px 30px color-mix(in srgb,var(--arb-color-accent) 30%,transparent));
+  }
+}
+
+/* Layered accent-glow on the primary actions (the auth CTA treatment). */
+:root[data-arb-theme]:not([data-arb-theme="clean-light"]) .customer-portal :is(
+  .portal-action.primary,.customer-primary-action,.customer-quick-actions button.primary,
+  .customer-balance-actions button.primary
+):not(:disabled):not([aria-disabled="true"]){
+  background:linear-gradient(120deg,color-mix(in srgb,var(--arb-color-accent) 66%,#fff),var(--arb-color-accent) 54%,color-mix(in srgb,var(--arb-color-accent) 78%,#000))!important;
+  color:color-mix(in srgb,var(--arb-color-canvas) 90%,#000)!important;
+  border-color:color-mix(in srgb,var(--arb-color-accent) 60%,#fff)!important;
+  box-shadow:var(--af-glow),inset 0 1px color-mix(in srgb,var(--arb-color-text) 46%,transparent)!important;
+}
+
+/* Animated sheen sweep across the hero primary actions, as on the auth hero. */
+:root[data-arb-theme]:not([data-arb-theme="clean-light"]) .customer-portal :is(.portal-action.primary,.customer-primary-action){
+  position:relative;overflow:hidden;
+}
+:root[data-arb-theme]:not([data-arb-theme="clean-light"]) .customer-portal :is(.portal-action.primary,.customer-primary-action)::after{
+  content:"";position:absolute;top:-12%;bottom:-12%;left:-60%;width:42%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--arb-color-text) 52%,transparent),transparent);
+  transform:skewX(-18deg);animation:afSheen 4.8s ease-in-out infinite;
+}
+@keyframes afSheen{0%,56%{left:-60%}78%{left:138%}100%{left:138%}}

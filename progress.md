@@ -1,3 +1,13 @@
+## 2026-12-10 (main) — Customer portal: advanced finish across every dark theme
+
+- **Ask** — after matching Gold Luxe to the login page, layer the login page's *advanced* treatments onto the portal (beyond the flat palette) and re-skin the other themes the same way.
+- **Scope** — presentation only (`client/src/customer-theme-overrides.css`). No layout, copy or economic change (`AGENTS.md` revision 2).
+- **Approach** — one token-driven layer scoped `:root[data-arb-theme]:not([data-arb-theme="clean-light"]) .customer-portal`, so **every dark theme** (original, midnight-premium, emerald-finance, aurora-modern and gold-luxe) inherits the same finish in its own palette. Clean Light keeps its flat light identity.
+- **Treatments** — (1) glass content cards: translucent `color-mix()` gradient fill, ambient layered depth shadow and a top highlight, plus a frosted `backdrop-filter` on the non-clipped panels; (2) a glassier header with an accent hairline; (3) gradient `background-clip:text` headline accents with a soft accent glow (guarded by `@supports`); (4) an accent-glow gradient fill on the primary actions; (5) an animated sheen sweep across the hero primary actions (`afSheen`).
+- **Safety** — the cut-corner facet surfaces (wallet ribbon, workspace menu, market hero, workspace card, ledger panel) and the Android wallet scroller are left untouched (no fill/blur override), so the existing facet shapes stay crisp; reduced-motion is already honoured by the shared portal rule.
+- **Verified** — `pnpm check` clean; focused contract suites green (4 files / 66 tests); full suite green (**2691 passed / 45 skipped, 304 files**); `pnpm build` succeeds.
+- **Deploy note** — client-only; requires the standard redeploy of `main`.
+
 ## 2026-12-09 (main) — Theme: Gold Luxe re-skinned to mirror the customer login / registration front door
 
 - **Ask** — the customer login/registration page is the design benchmark; restyle a theme to follow it exactly, "using the same colors from beginning to end". Start with **Gold Luxe**.
