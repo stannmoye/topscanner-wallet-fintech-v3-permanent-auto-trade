@@ -397,23 +397,28 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
         </header>
 
         <section className="cust-auth-hero-body">
-          <div className="cust-auth-hero-copy">
-            <div className="auth-kicker cust-auth-hero-kicker"><span className="pulse" /> Global markets, one account</div>
-            <h1 className="cust-auth-hero-title">
-              <span className="cust-auth-hero-line">Trade smarter.</span>
-              <span className="cust-auth-hero-line cust-auth-hero-line--accent">Grow bigger.</span>
-            </h1>
-            <p className="cust-auth-hero-lede">
-              Access global markets with confidence. Trade forex, indices, commodities, digital assets and
-              more with real-time data, advanced tools and a workspace built for scale.
-            </p>
-            <div className="cust-auth-hero-cta">
-              <button type="button" className="cust-auth-cta-primary" onClick={() => switchMode("signup")}>
-                Start trading <ArrowRight size={16} />
-              </button>
-              <button type="button" className="cust-auth-cta-ghost" onClick={() => switchMode("signin")}>
-                <span className="cust-auth-cta-play" aria-hidden="true"><ArrowRight size={12} /></span> Watch demo
-              </button>
+          {/* Phones: the proof-point chips drop below the credential card (see the
+           * <=1024px rules) so the sign-in region is reachable without scrolling
+           * past them. On wider screens they stay in the left column under the copy. */}
+          <div className="cust-auth-hero-main">
+            <div className="cust-auth-hero-copy">
+              <div className="auth-kicker cust-auth-hero-kicker"><span className="pulse" /> Global markets, one account</div>
+              <h1 className="cust-auth-hero-title">
+                <span className="cust-auth-hero-line">Trade smarter.</span>
+                <span className="cust-auth-hero-line cust-auth-hero-line--accent">Grow bigger.</span>
+              </h1>
+              <p className="cust-auth-hero-lede">
+                Access global markets with confidence. Trade forex, indices, commodities, digital assets and
+                more with real-time data, advanced tools and a workspace built for scale.
+              </p>
+              <div className="cust-auth-hero-cta">
+                <button type="button" className="cust-auth-cta-primary" onClick={() => switchMode("signup")}>
+                  Start trading <ArrowRight size={16} />
+                </button>
+                <button type="button" className="cust-auth-cta-ghost" onClick={() => switchMode("signin")}>
+                  <span className="cust-auth-cta-play" aria-hidden="true"><ArrowRight size={12} /></span> Watch demo
+                </button>
+              </div>
             </div>
             <ul className="cust-auth-hero-chips">
               <li><ShieldCheck size={16} /><span>Bank-grade security</span></li>
