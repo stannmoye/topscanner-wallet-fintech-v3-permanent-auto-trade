@@ -425,7 +425,7 @@ export function CustomerAgroInvestment({ push }: { push: (message: string) => vo
 
   const exportCatalogue = () => downloadCsv(
     `agro-investment-${new Date().toISOString().slice(0, 10)}.csv`,
-    ["Title", "Operator", "Type", "Sector", "Offtaker", "Territory", "Territory band", "Country code", "Deal type", "Stage", "Status", "Risk grade", "Revenue share (bps)", "Expected multiple (bps)", "Expected duration (months)", "Projected revenue (minor)", "Capital at risk (minor)", "Funding target (minor)", "Committed (minor)", "Funded bps", "Minimum investment (minor)", "Unit price (minor)", "Season date", "Funding deadline", "Remaining days", "Fundable", "Source", "Source URL", "As of"],
+    ["Title", "Operator", "Type", "Sector", "Offtaker", "Territory", "Territory band", "Country code", "Deal type", "Stage", "Status", "Risk grade", "Revenue share (bps)", "Expected multiple (bps)", "Expected duration (months)", "Target revenue (minor)", "Capital at risk (minor)", "Funding target (minor)", "Committed (minor)", "Funded bps", "Minimum investment (minor)", "Unit price (minor)", "Season date", "Funding deadline", "Remaining days", "Fundable", "Source", "Source URL", "As of"],
     filtered.map((item) => [
       item.title, item.operator, agroTypeLabel(item.agroType), sectorLabel(item.sector), item.offtaker ?? "", item.territory, item.territoryBand,
       item.countryCode, item.dealType ?? "", stageLabel(item.stage), statusLabel(item.status), item.riskGrade ? riskGradeLabel(item.riskGrade) : "",
@@ -490,7 +490,7 @@ export function CustomerAgroInvestment({ push }: { push: (message: string) => vo
               <SlotBar bps={item.fundedBps} />
               <div className="ag-countdown"><CalendarClock size={12}/> {daysLabel(item.remainingDays)}{item.fundingDeadline ? ` · closes ${formatDate(item.fundingDeadline)}` : ""}</div>
             </div>
-          : <div className="ag-reference-note"><AlertTriangle size={13}/> Cited catalogue reference — the administrator has not yet published its funding economics, so it carries no funding target or modelled multiple. You can still invest now; the position settles on the administrator-configured multiple.</div>}
+          : <div className="ag-reference-note"><AlertTriangle size={13}/> Cited deal reference — the administrator has not yet published its funding economics, so it carries no funding target or structured multiple. You can still invest now; the position settles on the administrator-configured multiple.</div>}
 
         <div className="ag-econ-panel" aria-label="Economic profile">
           <div className="ag-econ-row">
@@ -515,7 +515,7 @@ export function CustomerAgroInvestment({ push }: { push: (message: string) => vo
           <div className="ag-dossier-grid">
             <div className="ag-dossier-block"><h4>Opportunity</h4><p>{item.description}</p></div>
             <div className="ag-dossier-block"><h4>Participation {item.dealType ? `· ${item.dealType}` : ""}</h4><p>{item.revenueSharesBps !== null && item.revenueSharesBps !== undefined ? `Investor share ${fmtPercent(item.revenueSharesBps)} of gross revenue. ` : ""}{item.expectedMultipleBps !== null ? `Expected ${fmtMultiple(item.expectedMultipleBps)}` : "Repayment multiple not published"}{item.expectedDurationMonths ? ` over ${item.expectedDurationMonths} months` : ""}.</p></div>
-            <div className="ag-dossier-block"><h4>Terms</h4><p>{item.minimumInvestmentMinor ? `Minimum ${fmtMinor(item.minimumInvestmentMinor)}. ` : ""}{item.unitPriceMinor ? `Unit ${fmtMinor(item.unitPriceMinor)}. ` : ""}{item.projectedRevenueMinor ? `Projected revenue ${fmtMinor(item.projectedRevenueMinor)}. ` : ""}{item.capitalAtRiskMinor ? `Capital at risk ${fmtMinor(item.capitalAtRiskMinor)}.` : ""}</p></div>
+            <div className="ag-dossier-block"><h4>Terms</h4><p>{item.minimumInvestmentMinor ? `Minimum ${fmtMinor(item.minimumInvestmentMinor)}. ` : ""}{item.unitPriceMinor ? `Unit ${fmtMinor(item.unitPriceMinor)}. ` : ""}{item.projectedRevenueMinor ? `Target revenue ${fmtMinor(item.projectedRevenueMinor)}. ` : ""}{item.capitalAtRiskMinor ? `Capital at risk ${fmtMinor(item.capitalAtRiskMinor)}.` : ""}</p></div>
             <div className="ag-dossier-block"><h4>Source</h4><p title={item.sourceUrl || item.source}><ShieldCheck size={11}/> {item.asOf} · {item.source}</p></div>
           </div>
           {item.scenarios.length > 0 && <div className="ag-scenarios">
@@ -533,7 +533,7 @@ export function CustomerAgroInvestment({ push }: { push: (message: string) => vo
       </div>
       <div className="ag-econ">
         <span>You can invest from <b>{fmtEcon(view.ticketMinMinor, view.currency, view.scale)}</b></span>
-        <span>Projected profit <b className="ag-profit">{view.profitBps !== null ? `+${fmtPercent(view.profitBps)}` : "—"}</b>{view.profitBps !== null ? ` · ${fmtEcon(Math.round((view.ticketMinMinor * view.profitBps) / 10_000), view.currency, view.scale)} on the minimum` : ""}</span>
+        <span>Target profit <b className="ag-profit">{view.profitBps !== null ? `+${fmtPercent(view.profitBps)}` : "—"}</b>{view.profitBps !== null ? ` · ${fmtEcon(Math.round((view.ticketMinMinor * view.profitBps) / 10_000), view.currency, view.scale)} on the minimum` : ""}</span>
         <span>Realises <b>{view.realiseDate ? formatDate(view.realiseDate) : "—"}</b>{view.platformFeeBps !== null ? ` · platform fee ${fmtPercent(view.platformFeeBps)}` : ""}{view.settlementDelayDays !== null ? ` · +${view.settlementDelayDays}d payout delay` : ""}</span>
       </div>
       <div className="ag-card-foot">
@@ -556,7 +556,7 @@ export function CustomerAgroInvestment({ push }: { push: (message: string) => vo
         </div>
         <div className="ag-masthead-side">
           <div className="ag-sources">
-            <span className={`ag-source-chip${degraded ? " is-degraded" : " is-ok"}`}>{degraded ? "Some catalogue sources degraded" : "Live administrator economics"}</span>
+            <span className={`ag-source-chip${degraded ? " is-degraded" : " is-ok"}`}>{degraded ? "Some register sources degraded" : "Live administrator economics"}</span>
             {sources.map((source) => <span className={`ag-source-chip is-${source.status}`} key={source.name} title={source.detail || source.url}>
               {source.status === "ok" ? <Check size={11}/> : <AlertTriangle size={11}/>} {source.name}
             </span>)}

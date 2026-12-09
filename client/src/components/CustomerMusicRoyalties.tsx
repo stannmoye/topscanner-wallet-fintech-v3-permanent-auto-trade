@@ -502,7 +502,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
 
   const exportCatalogue = () => downloadCsv(
     `music-royalties-${new Date().toISOString().slice(0, 10)}.csv`,
-    ["Title", "Artist", "Type", "Genre", "Label", "Territory", "Territory band", "Country code", "Deal type", "Stage", "Status", "Risk grade", "Revenue share (bps)", "Expected multiple (bps)", "Expected duration (months)", "Projected revenue (minor)", "Capital at risk (minor)", "Funding target (minor)", "Committed (minor)", "Funded bps", "Minimum investment (minor)", "Unit price (minor)", "Event date", "Funding deadline", "Remaining days", "Fundable", "Source", "Source URL", "As of"],
+    ["Title", "Artist", "Type", "Genre", "Label", "Territory", "Territory band", "Country code", "Deal type", "Stage", "Status", "Risk grade", "Revenue share (bps)", "Expected multiple (bps)", "Expected duration (months)", "Target revenue (minor)", "Capital at risk (minor)", "Funding target (minor)", "Committed (minor)", "Funded bps", "Minimum investment (minor)", "Unit price (minor)", "Event date", "Funding deadline", "Remaining days", "Fundable", "Source", "Source URL", "As of"],
     filtered.map((item) => [
       item.title, item.artist, musicTypeLabel(item.musicType), genreLabel(item.genre), item.label ?? "", item.territory, item.territoryBand,
       item.countryCode, item.dealType ?? "", stageLabel(item.stage), statusLabel(item.status), item.riskGrade ? riskGradeLabel(item.riskGrade) : "",
@@ -608,7 +608,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
               <SlotBar bps={item.fundedBps} />
               <div className="mr-countdown"><CalendarClock size={12}/> {daysLabel(item.remainingDays)}{item.fundingDeadline ? ` · closes ${formatDate(item.fundingDeadline)}` : ""}</div>
             </div>
-          : <div className="mr-reference-note"><AlertTriangle size={13}/> Cited catalogue reference — the administrator has not yet published its funding economics, so it carries no funding target or modelled multiple. You can still invest now; the position settles on the administrator-configured multiple.</div>}
+          : <div className="mr-reference-note"><AlertTriangle size={13}/> Cited deal reference — the administrator has not yet published its funding economics, so it carries no funding target or structured multiple. You can still invest now; the position settles on the administrator-configured multiple.</div>}
 
         <div className="mr-econ-panel" aria-label="Economic profile">
           <div className="mr-econ-row">
@@ -633,7 +633,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
           <div className="mr-dossier-grid">
             <div className="mr-dossier-block"><h4>Opportunity</h4><p>{item.description}</p></div>
             <div className="mr-dossier-block"><h4>Participation {item.dealType ? `· ${item.dealType}` : ""}</h4><p>{item.revenueSharesBps !== null && item.revenueSharesBps !== undefined ? `Investor share ${fmtPercent(item.revenueSharesBps)} of gross revenue. ` : ""}{item.expectedMultipleBps !== null ? `Expected ${fmtMultiple(item.expectedMultipleBps)}` : "Repayment multiple not published"}{item.expectedDurationMonths ? ` over ${item.expectedDurationMonths} months` : ""}.</p></div>
-            <div className="mr-dossier-block"><h4>Terms</h4><p>{item.minimumInvestmentMinor ? `Minimum ${fmtMinor(item.minimumInvestmentMinor)}. ` : ""}{item.unitPriceMinor ? `Unit ${fmtMinor(item.unitPriceMinor)}. ` : ""}{item.projectedRevenueMinor ? `Projected revenue ${fmtMinor(item.projectedRevenueMinor)}. ` : ""}{item.capitalAtRiskMinor ? `Capital at risk ${fmtMinor(item.capitalAtRiskMinor)}.` : ""}</p></div>
+            <div className="mr-dossier-block"><h4>Terms</h4><p>{item.minimumInvestmentMinor ? `Minimum ${fmtMinor(item.minimumInvestmentMinor)}. ` : ""}{item.unitPriceMinor ? `Unit ${fmtMinor(item.unitPriceMinor)}. ` : ""}{item.projectedRevenueMinor ? `Target revenue ${fmtMinor(item.projectedRevenueMinor)}. ` : ""}{item.capitalAtRiskMinor ? `Capital at risk ${fmtMinor(item.capitalAtRiskMinor)}.` : ""}</p></div>
             <div className="mr-dossier-block"><h4>Source</h4><p title={item.sourceUrl || item.source}><ShieldCheck size={11}/> {item.asOf} · {item.source}</p></div>
           </div>
           {item.scenarios.length > 0 && <div className="mr-scenarios">
@@ -651,7 +651,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
       </div>
       <div className="mr-econ">
         <span>You can invest from <b>{fmtEcon(view.ticketMinMinor, view.currency, view.scale)}</b></span>
-        <span>Projected profit <b className="mr-profit">{view.profitBps !== null ? `+${fmtPercent(view.profitBps)}` : "—"}</b>{view.profitBps !== null ? ` · ${fmtEcon(Math.round((view.ticketMinMinor * view.profitBps) / 10_000), view.currency, view.scale)} on the minimum` : ""}</span>
+        <span>Target profit <b className="mr-profit">{view.profitBps !== null ? `+${fmtPercent(view.profitBps)}` : "—"}</b>{view.profitBps !== null ? ` · ${fmtEcon(Math.round((view.ticketMinMinor * view.profitBps) / 10_000), view.currency, view.scale)} on the minimum` : ""}</span>
         <span>Realises <b>{view.realiseDate ? formatDate(view.realiseDate) : "—"}</b>{view.platformFeeBps !== null ? ` · platform fee ${fmtPercent(view.platformFeeBps)}` : ""}{view.settlementDelayDays !== null ? ` · +${view.settlementDelayDays}d payout delay` : ""}</span>
       </div>
       <div className="mr-card-foot">
@@ -670,11 +670,11 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
         <div className="mr-masthead-lead">
           <span className="mr-eyebrow mr-eyebrow--gold">Music Royalties · Creative capital</span>
           <h1 className="mr-title">Invest in music — shows, artists, records and rights.</h1>
-          <p className="mr-lede">Every entry below is music-only: a concert or festival, a tour, a new artist or album, an endorsement deal, a brand or record label, a master or publishing right, a sync deal, merchandise, a music video, a catalogue acquisition or a royalty stream — {MUSIC_INVESTMENT_TYPES.length} fundable types. You can invest in upcoming shows and concerts, and an administrator can publish any new music opportunity by selecting its type. Public music catalogues publish titles and artists but never deal economics, so nothing here is invented: every listed opportunity can be invested in, and an administrator-published dossier adds the sourced funding target and settlement multiple. Commitments settle in {settlement}, draw from any wallet you hold or from all wallets combined at the live rate, and the principal is held against the opportunity's published milestones.</p>
+          <p className="mr-lede">Every entry below is music-only: a concert or festival, a tour, a new artist or album, an endorsement deal, a brand or record label, a master or publishing right, a sync deal, merchandise, a music video, a catalogue acquisition or a royalty stream — {MUSIC_INVESTMENT_TYPES.length} fundable types. You can invest in upcoming shows and concerts, and an administrator can publish any new music opportunity by selecting its type. Public music registers publish titles and artists but never deal economics, so nothing here is invented: every listed opportunity can be invested in, and an administrator-published dossier adds the sourced funding target and settlement multiple. Commitments settle in {settlement}, draw from any wallet you hold or from all wallets combined at the live rate, and the principal is held against the opportunity's published milestones.</p>
         </div>
         <div className="mr-masthead-side">
           <div className="mr-sources">
-            <span className={`mr-source-chip${degraded ? " is-degraded" : " is-ok"}`}>{degraded ? "Some catalogue sources degraded" : "Live administrator economics"}</span>
+            <span className={`mr-source-chip${degraded ? " is-degraded" : " is-ok"}`}>{degraded ? "Some register sources degraded" : "Live administrator economics"}</span>
             {sources.map((source) => <span className={`mr-source-chip is-${source.status}`} key={source.name} title={source.detail || source.url}>
               {source.status === "ok" ? <Check size={11}/> : <AlertTriangle size={11}/>} {source.name}
             </span>)}
@@ -946,7 +946,7 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
     <div id="mr-education" className="mr-notice mr-education">
       <ShieldCheck size={16}/>
       <div>
-        <strong>How the Music Royalties desk works.</strong> This desk is music-only across {MUSIC_INVESTMENT_TYPES.length} investment types — {MUSIC_TYPE_GROUPS.map((group) => `${group.label} (${group.types.map((value) => musicTypeLabel(value)).join(", ")})`).join("; ")}. IP royalties, NFTs, agro investment, green energy and carbon credits have their own menus and are excluded here. You can invest in upcoming shows and concerts; an administrator publishes any new music opportunity by selecting its type, and every displayed figure is administrator-supplied and cited. The discovery layer (the keyless iTunes search index) publishes titles and artists but never deal economics; every listed opportunity — including a cited catalogue reference — can be invested in, and an administrator-published dossier adds the sourced funding target and settlement multiple. Your commitment settles in {settlement}, is drawn from any wallet you hold or from all wallets combined at the live rate, the wallet is debited on submit, and the principal is held against the opportunity. Recorded distributions are credited pro-rata to your wallet as balance changes; at settlement the principal is released against the administrator-configured multiple, or written off. Nothing here is a prediction, and no external transfer occurs on this desk.
+        <strong>How the Music Royalties desk works.</strong> This desk is music-only across {MUSIC_INVESTMENT_TYPES.length} investment types — {MUSIC_TYPE_GROUPS.map((group) => `${group.label} (${group.types.map((value) => musicTypeLabel(value)).join(", ")})`).join("; ")}. IP royalties, NFTs, agro investment, green energy and carbon credits have their own menus and are excluded here. You can invest in upcoming shows and concerts; an administrator publishes any new music opportunity by selecting its type, and every displayed figure is administrator-supplied and cited. The discovery layer (the keyless iTunes search index) publishes titles and artists but never deal economics; every listed opportunity — including a cited deal reference — can be invested in, and an administrator-published dossier adds the sourced funding target and settlement multiple. Your commitment settles in {settlement}, is drawn from any wallet you hold or from all wallets combined at the live rate, the wallet is debited on submit, and the principal is held against the opportunity. Recorded distributions are credited pro-rata to your wallet as balance changes; at settlement the principal is released against the administrator-configured multiple, or written off. Nothing here is a prediction, and no external transfer occurs on this desk.
       </div>
     </div>
 
@@ -989,9 +989,9 @@ export function CustomerMusicRoyalties({ push }: { push: (message: string) => vo
             <small>Your wallet will be debited on submit. You can pay from the {settlement} wallet, any single wallet, or all wallets combined.</small>
           </div>
 
-          {amount > 0 && projection.length > 0 && <div className="mr-projector" aria-label="Royalty income projector">
+          {amount > 0 && projection.length > 0 && <div className="mr-projector" aria-label="Royalty income calculator">
             <div className="mr-projector-head">
-              <span className="mr-eyebrow">Royalty income projector</span>
+              <span className="mr-eyebrow">Royalty income calculator</span>
               <small>Payout at {fmtMinor(amount)} — arithmetic on the published multiples, not a forecast.</small>
             </div>
             <table className="mr-table mr-projector-table">

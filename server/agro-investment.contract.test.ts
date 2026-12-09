@@ -112,7 +112,7 @@ describe("Agro Investment desk", () => {
     expect(catalogue).not.toContain("node:");
     // Every listed opportunity — including a cited reference — is investable, so the
     // invest button is always live; the reference still states its economics are unset.
-    expect(customerUi).toContain("Cited catalogue reference — the administrator has not yet published");
+    expect(customerUi).toContain("Cited deal reference — the administrator has not yet published");
     expect(customerUi).toContain("<Coins size={14}/> Invest now");
     expect(customerUi).not.toContain('"Invest now" : "Not open"');
   });

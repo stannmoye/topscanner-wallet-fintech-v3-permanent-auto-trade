@@ -105,7 +105,7 @@ describe("Music Royalties desk", () => {
     expect(catalogue).not.toContain("node:");
     // Every listed opportunity — including a cited reference — is investable, so the
     // invest button is always live; the reference still states its economics are unset.
-    expect(customerUi).toContain("Cited catalogue reference — the administrator has not yet published");
+    expect(customerUi).toContain("Cited deal reference — the administrator has not yet published");
     expect(customerUi).toContain("<Coins size={14}/> Invest now");
     expect(customerUi).not.toContain('"Invest now" : "Not open"');
   });
@@ -374,7 +374,7 @@ describe("Music Royalties desk", () => {
     // outcome, plus the probability-weighted expectation at settlement.
     expect(customerUi).toContain("function payoutRows(");
     expect(customerUi).toContain("mr-projector");
-    expect(customerUi).toContain("Royalty income projector");
+    expect(customerUi).toContain("Royalty income calculator");
     expect(customerUi).toContain("Probability-weighted expected payout");
 
     // Portfolio performance analytics: a dedicated tab computed only from the
