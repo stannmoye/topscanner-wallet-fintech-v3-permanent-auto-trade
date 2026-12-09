@@ -7,6 +7,9 @@ const entry = readFileSync(new URL("./main.tsx", import.meta.url), "utf8");
 const marker = "GOLD LUXE — FINAL CUSTOMER REFERENCE PAINT LAYER (2026-12-09)";
 const markerIndex = customerOverrides.indexOf(marker);
 const finalLayer = markerIndex >= 0 ? customerOverrides.slice(markerIndex) : "";
+const designMarker = "GOLD LUXE DESIGN ENHANCEMENT SUITE — 20 CUSTOMER UI FEATURES";
+const designIndex = finalLayer.indexOf(designMarker);
+const designLayer = designIndex >= 0 ? finalLayer.slice(designIndex) : "";
 
 describe("Gold Luxe customer reference paint layer", () => {
   it("loads the Gold Luxe base and customer-only final styling layer", () => {
@@ -88,10 +91,41 @@ describe("Gold Luxe customer reference paint layer", () => {
     }
   });
 
-  it("does not change layout, geometry, positioning or component structure", () => {
-    const css = finalLayer.replace(/\/\*[\s\S]*?\*\//g, "");
-    const layoutProperty = /(?:^|[;{])\s*(?:display|position|width|height|min-width|min-height|max-width|max-height|margin|padding|gap|row-gap|column-gap|grid(?:-[a-z-]+)?|flex(?:-[a-z-]+)?|transform|inset|top|right|bottom|left|z-index|content|overflow(?:-[a-z]+)?)\s*:/m;
-    expect(css).not.toMatch(layoutProperty);
+  it("implements the 20-feature customer-only design enhancement suite", () => {
+    expect(designLayer).not.toBe("");
+    for (const feature of Array.from({ length: 20 }, (_, index) => String(index + 1).padStart(2, "0"))) {
+      expect(designLayer, "missing design feature " + feature).toContain("/* " + feature + " —");
+    }
+    expect(designLayer).toContain(".customer-portal");
+    expect(designLayer).not.toContain(".admin-portal");
+    expect(designLayer).not.toContain(".admin-mining");
+    expect(designLayer).not.toContain(".admin-rail");
+  });
+
+  it("allows CSS-only layout and motion polish without changing portal logic", () => {
+    expect(designLayer).toContain("grid-template-columns");
+    expect(designLayer).toContain("min-height");
+    expect(designLayer).toContain("translateY");
+    expect(designLayer).toContain("@keyframes gl-section-arrive");
+    expect(designLayer).toContain("prefers-reduced-motion: reduce");
+    expect(designLayer).not.toContain("<script");
+    expect(designLayer).not.toContain("fetch(");
+  });
+
+  it("keeps the trade-record title readable on its metallic-gold pill", () => {
+    expect(finalLayer).toContain(".customer-daily-offer-record__head .eyebrow");
+    expect(finalLayer).toContain("color: #171006 !important");
+    expect(finalLayer).toContain(".customer-daily-offer-record__tile strong");
+    expect(finalLayer).toContain("color: #fffdf5 !important");
+  });
+
+  it("renders actual candle bodies and wicks behind the existing bull artwork", () => {
+    expect(finalLayer).toContain("data:image/svg+xml");
+    expect(finalLayer).toContain("<line");
+    expect(finalLayer).toContain("<rect");
+    expect(finalLayer).toContain(".customer-market-hero::before");
+    expect(finalLayer).toContain("background: url(/gold-bull.png) right center / contain no-repeat");
+    expect(finalLayer).toContain("transform: none !important");
   });
 
   it("preserves distinct positive, negative, warning and informational status colours", () => {
