@@ -106,7 +106,7 @@ function TrendChart({ series, height = 150, currency = "USD", color = "#21e8bd" 
   const line = coords.map((coord, index) => `${index === 0 ? "M" : "L"} ${coord.x.toFixed(1)} ${coord.y.toFixed(1)}`).join(" ");
   const area = `${line} L ${coords[coords.length - 1]?.x.toFixed(1) ?? width} ${padding.top + innerH} L ${coords[0]?.x.toFixed(1) ?? 0} ${padding.top + innerH} Z`;
   const ticks = [0, 0.5, 1].map((ratio) => ({ y: padding.top + innerH * ratio, value: max - span * ratio }));
-  return <div className="pt-chart" role="img" aria-label={`Projection chart ending at ${formatCurrency(series[series.length - 1]?.value ?? 0, currency)}`}>
+  return <div className="pt-chart" role="img" aria-label={`Target chart ending at ${formatCurrency(series[series.length - 1]?.value ?? 0, currency)}`}>
     <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
       <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity="0.42" /><stop offset="100%" stopColor={color} stopOpacity="0" /></linearGradient></defs>
       {ticks.map((tick) => <g key={tick.y}>{<line x1={padding.left} x2={width - padding.right} y1={tick.y} y2={tick.y} stroke="rgba(120,170,205,0.18)" strokeDasharray="3 5" />}<text x={width - padding.right} y={tick.y - 3} textAnchor="end" className="pt-chart-tick">{formatCompactCurrency(tick.value, currency)}</text></g>)}
@@ -227,7 +227,7 @@ function HeatmapTool() {
         </div>;
       })()}
     </>}
-    <div className="pt-note"><Info size={13} /> Intensities are derived from the opportunities delivered to your account. Estimates are informational and are never a promise of a result.</div>
+    <div className="pt-note"><Info size={13} /> Intensities are derived from the opportunities delivered to your account. These figures are indicative and are never a promise of a result.</div>
   </ToolPanel>;
 }
 
@@ -348,7 +348,7 @@ function RetirementTool() {
         <NumberField label="Inflation" value={state.inflationPct} onChange={(v) => set("inflationPct", v)} max={15} step={0.25} suffix="%" />
       </div>
       <div className="pt-results">
-        <Ring value={(result.projectedPot / Math.max(1, result.requiredPot)) * 100} label={formatCompactCurrency(result.projectedPot)} sublabel="Projected pot" tone={result.sustainable ? "mint" : "coral"} />
+        <Ring value={(result.projectedPot / Math.max(1, result.requiredPot)) * 100} label={formatCompactCurrency(result.projectedPot)} sublabel="Target pot" tone={result.sustainable ? "mint" : "coral"} />
         <div className="pt-stat-row">
           <Stat label="Required pot" value={formatCompactCurrency(result.requiredPot)} tone="blue" detail={`${result.yearsInRetirement} yrs income`} />
           <Stat label={result.gap >= 0 ? "Surplus" : "Shortfall"} value={formatCompactCurrency(Math.abs(result.gap))} tone={result.gap >= 0 ? "mint" : "coral"} />
@@ -413,7 +413,7 @@ function GoalsTool({ push }: { push: Push }) {
     acc.target += goal.target; acc.saved += goal.saved; acc.onTrack += projection.onTrack ? 1 : 0; return acc;
   }, { target: 0, saved: 0, onTrack: 0 });
 
-  return <ToolPanel icon={Target} kicker="Plan" title="Goal tracker" description="Track a house, college or FIRE goal — or any custom target. Goals are saved on this device and projected with compound growth.">
+  return <ToolPanel icon={Target} kicker="Plan" title="Goal tracker" description="Track a house, college or FIRE goal — or any custom target. Goals are saved on this device and grown with compounding.">
     <div className="pt-stat-row">
       <Stat label="Total target" value={formatCompactCurrency(totals.target)} tone="blue" />
       <Stat label="Saved so far" value={formatCompactCurrency(totals.saved)} tone="mint" detail={`${totals.target > 0 ? ((totals.saved / totals.target) * 100).toFixed(0) : 0}% of target`} />
@@ -434,7 +434,7 @@ function GoalsTool({ push }: { push: Push }) {
             <NumberField label="Return" value={goal.ratePct} onChange={(v) => updateGoal(goal.id, { ratePct: v })} max={20} step={0.5} suffix="%" />
           </div>
           <label className="pt-field"><span>Target date</span><span className="pt-input pt-input--select"><input type="date" value={goal.targetDate} onChange={(event) => updateGoal(goal.id, { targetDate: event.target.value })} /></span></label>
-          <div className={`pt-goal-status pt-goal-status--${projection.onTrack ? "ok" : "warn"}`}>{projection.onTrack ? <Check size={13} /> : <AlertTriangle size={13} />}<span>{projection.onTrack ? `On track · projected ${formatCompactCurrency(projection.projectedValue)}` : `Need ${formatCurrency(projection.requiredMonthly)}/mo to hit target`}</span></div>
+          <div className={`pt-goal-status pt-goal-status--${projection.onTrack ? "ok" : "warn"}`}>{projection.onTrack ? <Check size={13} /> : <AlertTriangle size={13} />}<span>{projection.onTrack ? `On track · on course for ${formatCompactCurrency(projection.projectedValue)}` : `Need ${formatCurrency(projection.requiredMonthly)}/mo to hit target`}</span></div>
         </article>;
       })}
     </div>
@@ -506,7 +506,7 @@ function LoanTool() {
           <Stat label="Baseline interest" value={formatCurrency(result.baselineInterest)} tone="amber" />
         </div>
         <TrendChart series={series} color="#8eb7ff" />
-        <div className="pt-note"><Info size={13} /> Illustrative amortisation. Real loans may include fees, insurance and variable rates.</div>
+        <div className="pt-note"><Info size={13} /> Indicative amortisation. Real loans may include fees, insurance and variable rates.</div>
       </div>
     </div>
   </ToolPanel>;

@@ -44,7 +44,7 @@ const VIEWS: Array<{ id: ViewId; label: string; blurb: string; icon: LucideIcon 
   { id: "activity", label: "Activity", blurb: "Recent trading activity", icon: RefreshCw },
   { id: "health", label: "Health", blurb: "Diversification score", icon: HeartPulse },
   { id: "risk", label: "Risk radar", blurb: "Desk feed & loss signals", icon: AlertTriangle },
-  { id: "projection", label: "Projection", blurb: "Blended-yield growth", icon: TrendingUp },
+  { id: "projection", label: "Target", blurb: "Blended-yield growth", icon: TrendingUp },
 ];
 
 const num = (value: unknown): number => { const n = Number(value); return Number.isFinite(n) ? n : 0; };
@@ -111,7 +111,7 @@ function AreaChart({ series, color = "#21e8bd", currency = "USD" }: { series: Ar
   const area = `${line} L ${coords[coords.length - 1]?.x.toFixed(1) ?? width} ${pad.top + innerH} L ${coords[0]?.x.toFixed(1) ?? 0} ${pad.top + innerH} Z`;
   const ticks = [0, 0.5, 1].map((ratio) => ({ y: pad.top + innerH * ratio, value: max - span * ratio }));
   return <div className="pi-chart">
-    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label="Projected portfolio value">
+    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label="Target portfolio value">
       <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity="0.4" /><stop offset="100%" stopColor={color} stopOpacity="0" /></linearGradient></defs>
       {ticks.map((tick) => <g key={tick.y}><line x1={pad.left} x2={width - pad.right} y1={tick.y} y2={tick.y} stroke="rgba(120,170,205,0.18)" strokeDasharray="3 5" /><text x={width - pad.right} y={tick.y - 4} textAnchor="end" className="pi-chart-tick">{formatCompactCurrency(tick.value, currency)}</text></g>)}
       {coords.length > 1 && <path d={area} fill={`url(#${gradientId})`} />}
@@ -372,7 +372,7 @@ function Signals({ data }: { data: Portfolio }) {
       <Stat label="Open signals" value={String(offers.length)} tone="mint" detail="Published now" />
       <Stat label="Average reward" value={formatPercent(avgBps / 100, 2)} tone="blue" />
       <Stat label="Captured trades" value={String(trades.length)} tone="violet" detail={`${settled} settled`} />
-      <Stat label="Reward pipeline" value={usd(pipelineMinor / 100)} tone="amber" detail="Recorded estimates" />
+      <Stat label="Reward pipeline" value={usd(pipelineMinor / 100)} tone="amber" detail="Recorded targets" />
     </div>
     <Panel icon={Activity} kicker="Signals" title="Opportunity reward distribution" description="How the live opportunity feed's expected reward is spread across open signals.">
       {offers.length ? <Histogram buckets={buckets} /> : <div className="pi-empty"><Activity size={22} /><strong>No live signals</strong><span>Eligible opportunities appear here as they publish.</span></div>}
@@ -479,14 +479,14 @@ function Projection({ data }: { data: Portfolio }) {
   const end = series[series.length - 1]?.value ?? 0;
   return <div className="pi-grid-stack">
     <div className="pi-stat-row">
-      <Stat label="Assumed blended yield" value={formatPercent(assumed, 2)} tone="mint" detail={blended > 0 ? "From recorded returns" : "Illustrative default"} />
+      <Stat label="Assumed blended yield" value={formatPercent(assumed, 2)} tone="mint" detail={blended > 0 ? "From recorded returns" : "Indicative default"} />
       <Stat label="Value today" value={usd(data.totalPortfolioUsd)} tone="blue" />
-      <Stat label="Projected in 10 years" value={usd(end)} tone="amber" detail="No further contributions" />
+      <Stat label="Target in 10 years" value={usd(end)} tone="amber" detail="No further contributions" />
       <Stat label="Growth" value={usd(end - data.totalPortfolioUsd)} tone="violet" />
     </div>
-    <Panel icon={TrendingUp} kicker="Projection" title="Blended-yield growth" description="Compounding your current portfolio value at the blended yield recorded across your desks.">
+    <Panel icon={TrendingUp} kicker="Target" title="Blended-yield growth" description="Compounding your current portfolio value at the blended yield recorded across your desks.">
       <AreaChart series={series} />
-      <div className="pi-note"><Info size={13} /> A planning illustration that compounds today's value at a flat rate. It is not a forecast, and market conditions will differ.</div>
+      <div className="pi-note"><Info size={13} /> An indicative figure that compounds today's value at a flat rate. It is not a forecast, and market conditions will differ.</div>
     </Panel>
   </div>;
 }
