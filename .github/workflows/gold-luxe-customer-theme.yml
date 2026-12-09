@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: gold-luxe-customer-theme-\${{ github.ref }}
+  group: gold-luxe-customer-theme-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
