@@ -2810,9 +2810,6 @@
 
 /* ==========================================================================
    GOLD LUXE — SECOND-PASS CUSTOMER CONTRAST AUDIT
-
-/* ==========================================================================
-   GOLD LUXE — SECOND-PASS CUSTOMER CONTRAST AUDIT
    Extend explicit foreground pairing to nested badge/action/table content,
    form labels and validation copy. All rules remain under customer-portal.
    ========================================================================== */
@@ -2895,3 +2892,99 @@
 :root[data-arb-theme="gold-luxe"] body .customer-portal :is(
   .negative,.text-negative,.is-negative,.trade-negative,.down
 ) { color: #ff8a83 !important; -webkit-text-fill-color: #ff8a83 !important; }
+
+
+/* ==========================================================================
+   GOLD LUXE — CUSTOMER WORKSPACE RESPONSIVE COMPOSITION PASS
+   The 12-destination workspace strip stays readable and touch-friendly on
+   tablet and phone widths. Existing destinations and click behaviour remain.
+   ========================================================================== */
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-categories {
+  display: grid !important;
+  grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+  align-items: stretch !important;
+  gap: 9px !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-categories button {
+  min-width: 0 !important;
+  min-height: 44px !important;
+  padding: 9px 11px !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  border: 1px solid rgba(255,195,41,.28) !important;
+  border-radius: 11px !important;
+  background: linear-gradient(145deg,rgba(13,34,54,.96),rgba(3,12,22,.98)) !important;
+  color: #eaf1fb !important;
+  text-align: left !important;
+  transition: transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-categories button svg {
+  flex: 0 0 16px !important;
+  color: #ffd45c !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-categories button span {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-categories button.active,
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-categories button[aria-current="page"] {
+  color: #fff1ad !important;
+  -webkit-text-fill-color: #fff1ad !important;
+  border-color: rgba(255,195,41,.86) !important;
+  background: linear-gradient(100deg,rgba(255,195,41,.22),rgba(255,195,41,.07)) !important;
+  box-shadow: inset 3px 0 #ffc329,0 0 15px rgba(255,195,41,.12) !important;
+}
+@media (hover:hover) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-categories button:hover {
+    border-color: rgba(255,195,41,.72) !important;
+    background: linear-gradient(145deg,rgba(28,52,72,.98),rgba(7,20,34,.98)) !important;
+    box-shadow: 0 8px 18px rgba(0,0,0,.28),0 0 12px rgba(255,195,41,.10) !important;
+    transform: translateY(-2px);
+  }
+}
+@media (max-width: 900px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-categories {
+    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+    gap: 8px !important;
+  }
+}
+@media (max-width: 620px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-categories {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 8px !important;
+  }
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-categories button {
+    min-height: 46px !important;
+    padding: 9px 10px !important;
+    font-size: 10px !important;
+  }
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-featured {
+    flex-wrap: wrap !important;
+  }
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-featured button {
+    flex: 1 1 145px !important;
+    min-width: 0 !important;
+  }
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-menu-label {
+    margin-bottom: 9px !important;
+  }
+}
+@media (max-width: 390px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-categories {
+    gap: 6px !important;
+  }
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-categories button {
+    min-height: 44px !important;
+    padding: 8px !important;
+    gap: 7px !important;
+    font-size: 9px !important;
+  }
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-categories button svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+}
