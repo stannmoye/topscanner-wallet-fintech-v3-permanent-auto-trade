@@ -18,7 +18,6 @@ import "./theme-system.css";
 import "./portal-design-pass4.css";
 import "./portal-render-recovery.css";
 import "./clean-light-theme.css";
-import "./gold-luxe-theme.css";
 import "./rtl.css";
 
 // Explicit cache policy instead of the library defaults. Live screens already
@@ -156,10 +155,13 @@ const renderApp = () => createRoot(rootElement).render(
 // blank background with an empty #root. The current styles apply as soon as each
 // CSS chunk is ready; if one fails, the app still renders with the base design.
 if (window.location.pathname.startsWith("/customer")) {
-  void Promise.all([
-    import("./customer-reference.css"),
-    import("./customer-theme-overrides.css"),
-  ]).catch((error) => {
+  void (async () => {
+    // Keep the Gold theme stylesheet off admin and public routes. Load it
+    // before customer-only overrides so the final customer paint layer wins.
+    await import("./gold-luxe-theme.css");
+    await import("./customer-reference.css");
+    await import("./customer-theme-overrides.css");
+  })().catch((error) => {
     console.error("[Customer styles] Unable to load customer theme styles", error);
   });
 }
