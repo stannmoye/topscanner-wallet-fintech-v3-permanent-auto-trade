@@ -15,15 +15,15 @@ const investmentEconomics = readFileSync(new URL("../shared/investment-economics
 const deskEconomics = readFileSync(new URL("./deskEconomics.ts", import.meta.url), "utf8");
 
 describe("Green Energy desk", () => {
-  it("exposes one Finance destination that opens the dedicated green-energy console", () => {
+  it("exposes one Tender Bid destination that opens the dedicated green-energy console", () => {
     expect(navigation).toContain('id: "green-energy", target: "greenEnergyDossiers", label: "Green Energy"');
     expect(navigation.match(/target: "greenEnergyDossiers"/g)).toHaveLength(1);
-    const financeIndex = navigation.indexOf('id: "finance"');
-    const miningIndex = navigation.indexOf('id: "mining"');
+    const tenderBidIndex = navigation.indexOf('id: "tender-bid"');
+    const verificationRiskIndex = navigation.indexOf('id: "verification-risk"');
     const itemIndex = navigation.indexOf('id: "green-energy"');
-    expect(financeIndex).toBeGreaterThanOrEqual(0);
-    expect(itemIndex).toBeGreaterThan(financeIndex);
-    expect(itemIndex).toBeLessThan(miningIndex);
+    expect(tenderBidIndex).toBeGreaterThanOrEqual(0);
+    expect(itemIndex).toBeGreaterThan(tenderBidIndex);
+    expect(itemIndex).toBeLessThan(verificationRiskIndex);
 
     expect(app).toContain('const AdminGreenEnergy = lazy(() => import("@/components/AdminGreenEnergy")');
     expect(app).toContain('section==="greenEnergyDossiers"&&<Suspense');

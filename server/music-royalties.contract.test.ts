@@ -15,15 +15,15 @@ const investmentEconomics = readFileSync(new URL("../shared/investment-economics
 const deskEconomics = readFileSync(new URL("./deskEconomics.ts", import.meta.url), "utf8");
 
 describe("Music Royalties desk", () => {
-  it("exposes one Finance destination that opens the dedicated music console", () => {
+  it("exposes one Tender Bid destination that opens the dedicated music console", () => {
     expect(navigation).toContain('id: "music-royalties", target: "musicRoyaltyDossiers", label: "Music Royalties"');
     expect(navigation.match(/target: "musicRoyaltyDossiers"/g)).toHaveLength(1);
-    const financeIndex = navigation.indexOf('id: "finance"');
-    const miningIndex = navigation.indexOf('id: "mining"');
+    const tenderBidIndex = navigation.indexOf('id: "tender-bid"');
+    const verificationRiskIndex = navigation.indexOf('id: "verification-risk"');
     const itemIndex = navigation.indexOf('id: "music-royalties"');
-    expect(financeIndex).toBeGreaterThanOrEqual(0);
-    expect(itemIndex).toBeGreaterThan(financeIndex);
-    expect(itemIndex).toBeLessThan(miningIndex);
+    expect(tenderBidIndex).toBeGreaterThanOrEqual(0);
+    expect(itemIndex).toBeGreaterThan(tenderBidIndex);
+    expect(itemIndex).toBeLessThan(verificationRiskIndex);
 
     expect(app).toContain('const AdminMusicRoyalties = lazy(() => import("@/components/AdminMusicRoyalties")');
     expect(app).toContain('section==="musicRoyaltyDossiers"&&<Suspense');

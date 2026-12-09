@@ -15,16 +15,16 @@ const deskEconomics = readFileSync(new URL("./deskEconomics.ts", import.meta.url
 const styles = readFileSync(new URL("../client/src/components/treasury-bond.css", import.meta.url), "utf8");
 
 describe("Administrator treasury-instrument publishing", () => {
-  it("exposes one Finance destination that opens the dedicated publishing console", () => {
+  it("exposes one Tender Bid destination that opens the dedicated publishing console", () => {
     expect(navigation).toContain('id: "treasury-instruments", target: "treasuryInstruments", label: "Treasury Instruments"');
     expect(navigation.match(/target: "treasuryInstruments"/g)).toHaveLength(1);
-    // It belongs to the Finance group, not the exactly-asserted Trade Settings group.
-    const financeIndex = navigation.indexOf('id: "finance"');
-    const miningIndex = navigation.indexOf('id: "mining"');
+    // It belongs to the Tender Bid group, not the exactly-asserted Trade Settings group.
+    const tenderBidIndex = navigation.indexOf('id: "tender-bid"');
+    const verificationRiskIndex = navigation.indexOf('id: "verification-risk"');
     const itemIndex = navigation.indexOf('id: "treasury-instruments"');
-    expect(financeIndex).toBeGreaterThanOrEqual(0);
-    expect(itemIndex).toBeGreaterThan(financeIndex);
-    expect(itemIndex).toBeLessThan(miningIndex);
+    expect(tenderBidIndex).toBeGreaterThanOrEqual(0);
+    expect(itemIndex).toBeGreaterThan(tenderBidIndex);
+    expect(itemIndex).toBeLessThan(verificationRiskIndex);
     expect(navigation).not.toContain('id: "trade-treasury-instruments"');
 
     expect(adminApp).toContain('const AdminTreasuryInstruments = lazy(() => import("@/components/AdminTreasuryInstruments")');

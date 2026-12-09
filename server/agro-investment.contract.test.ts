@@ -15,15 +15,15 @@ const investmentEconomics = readFileSync(new URL("../shared/investment-economics
 const deskEconomics = readFileSync(new URL("./deskEconomics.ts", import.meta.url), "utf8");
 
 describe("Agro Investment desk", () => {
-  it("exposes one Finance destination that opens the dedicated agriculture console", () => {
+  it("exposes one Tender Bid destination that opens the dedicated agriculture console", () => {
     expect(navigation).toContain('id: "agro-investment", target: "agroInvestmentDossiers", label: "Agro Investment"');
     expect(navigation.match(/target: "agroInvestmentDossiers"/g)).toHaveLength(1);
-    const financeIndex = navigation.indexOf('id: "finance"');
-    const miningIndex = navigation.indexOf('id: "mining"');
+    const tenderBidIndex = navigation.indexOf('id: "tender-bid"');
+    const verificationRiskIndex = navigation.indexOf('id: "verification-risk"');
     const itemIndex = navigation.indexOf('id: "agro-investment"');
-    expect(financeIndex).toBeGreaterThanOrEqual(0);
-    expect(itemIndex).toBeGreaterThan(financeIndex);
-    expect(itemIndex).toBeLessThan(miningIndex);
+    expect(tenderBidIndex).toBeGreaterThanOrEqual(0);
+    expect(itemIndex).toBeGreaterThan(tenderBidIndex);
+    expect(itemIndex).toBeLessThan(verificationRiskIndex);
 
     expect(app).toContain('const AdminAgroInvestment = lazy(() => import("@/components/AdminAgroInvestment")');
     expect(app).toContain('section==="agroInvestmentDossiers"&&<Suspense');

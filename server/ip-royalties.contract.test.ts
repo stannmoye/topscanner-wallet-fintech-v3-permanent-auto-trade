@@ -15,15 +15,15 @@ const serverRouters = readFileSync(new URL("./routers.ts", import.meta.url), "ut
 const deskEconomics = readFileSync(new URL("./deskEconomics.ts", import.meta.url), "utf8");
 
 describe("IP Royalties licensing-capital desk", () => {
-  it("exposes one Finance destination that opens the dedicated dossier console", () => {
+  it("exposes one Tender Bid destination that opens the dedicated dossier console", () => {
     expect(navigation).toContain('id: "ip-royalties", target: "ipRoyaltyDossiers", label: "IP Royalties"');
     expect(navigation.match(/target: "ipRoyaltyDossiers"/g)).toHaveLength(1);
-    const financeIndex = navigation.indexOf('id: "finance"');
-    const miningIndex = navigation.indexOf('id: "mining"');
+    const tenderBidIndex = navigation.indexOf('id: "tender-bid"');
+    const verificationRiskIndex = navigation.indexOf('id: "verification-risk"');
     const itemIndex = navigation.indexOf('id: "ip-royalties"');
-    expect(financeIndex).toBeGreaterThanOrEqual(0);
-    expect(itemIndex).toBeGreaterThan(financeIndex);
-    expect(itemIndex).toBeLessThan(miningIndex);
+    expect(tenderBidIndex).toBeGreaterThanOrEqual(0);
+    expect(itemIndex).toBeGreaterThan(tenderBidIndex);
+    expect(itemIndex).toBeLessThan(verificationRiskIndex);
 
     expect(app).toContain('const AdminIPRoyalties = lazy(() => import("@/components/AdminIPRoyalties")');
     expect(app).toContain('section==="ipRoyaltyDossiers"&&<Suspense');

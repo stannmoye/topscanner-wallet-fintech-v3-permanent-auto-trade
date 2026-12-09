@@ -16,13 +16,13 @@ const investmentEconomics = readFileSync(new URL("../shared/investment-economics
 const deskEconomicsSources = readFileSync(new URL("./deskEconomicsSources.ts", import.meta.url), "utf8");
 
 describe("Lending desk", () => {
-  it("exposes one Finance destination that opens the dedicated lending console", () => {
+  it("exposes one Tender Bid destination that opens the dedicated lending console", () => {
     expect(navigation).toContain('id: "lending", target: "lendingDossiers", label: "Lending"');
     expect(navigation.match(/target: "lendingDossiers"/g)).toHaveLength(1);
-    const financeIndex = navigation.indexOf('id: "finance"');
+    const tenderBidIndex = navigation.indexOf('id: "tender-bid"');
     const itemIndex = navigation.indexOf('id: "lending"');
-    expect(financeIndex).toBeGreaterThanOrEqual(0);
-    expect(itemIndex).toBeGreaterThan(financeIndex);
+    expect(tenderBidIndex).toBeGreaterThanOrEqual(0);
+    expect(itemIndex).toBeGreaterThan(tenderBidIndex);
 
     expect(app).toContain('const AdminLending = lazy(() => import("@/components/AdminLending")');
     expect(app).toContain('section==="lendingDossiers"&&<Suspense');

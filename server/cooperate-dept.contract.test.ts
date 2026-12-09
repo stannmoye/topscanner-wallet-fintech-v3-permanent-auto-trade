@@ -15,15 +15,15 @@ const investmentEconomics = readFileSync(new URL("../shared/investment-economics
 const styles = readFileSync(new URL("../client/src/components/cooperate-dept.css", import.meta.url), "utf8");
 
 describe("Cooperate Dept distressed-company desk", () => {
-  it("exposes one Finance destination that opens the dedicated publishing console", () => {
+  it("exposes one Tender Bid destination that opens the dedicated publishing console", () => {
     expect(navigation).toContain('id: "cooperate-dept-companies", target: "cooperateDeptCompanies", label: "Cooperate Dept"');
     expect(navigation.match(/target: "cooperateDeptCompanies"/g)).toHaveLength(1);
-    const financeIndex = navigation.indexOf('id: "finance"');
-    const miningIndex = navigation.indexOf('id: "mining"');
+    const tenderBidIndex = navigation.indexOf('id: "tender-bid"');
+    const verificationRiskIndex = navigation.indexOf('id: "verification-risk"');
     const itemIndex = navigation.indexOf('id: "cooperate-dept-companies"');
-    expect(financeIndex).toBeGreaterThanOrEqual(0);
-    expect(itemIndex).toBeGreaterThan(financeIndex);
-    expect(itemIndex).toBeLessThan(miningIndex);
+    expect(tenderBidIndex).toBeGreaterThanOrEqual(0);
+    expect(itemIndex).toBeGreaterThan(tenderBidIndex);
+    expect(itemIndex).toBeLessThan(verificationRiskIndex);
 
     expect(app).toContain('const AdminCooperateDept = lazy(() => import("@/components/AdminCooperateDept")');
     expect(app).toContain('section==="cooperateDeptCompanies"&&<Suspense');

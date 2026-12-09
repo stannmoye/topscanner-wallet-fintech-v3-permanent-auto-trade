@@ -13,15 +13,15 @@ const serverRouters = readFileSync(new URL("./routers.ts", import.meta.url), "ut
 const styles = readFileSync(new URL("../client/src/components/litigation-funds.css", import.meta.url), "utf8");
 
 describe("Litigation Funds case-linked capital desk", () => {
-  it("exposes one Finance destination that opens the dedicated dossier console", () => {
+  it("exposes one Tender Bid destination that opens the dedicated dossier console", () => {
     expect(navigation).toContain('id: "litigation-funds", target: "litigationFundDossiers", label: "Litigation Funds"');
     expect(navigation.match(/target: "litigationFundDossiers"/g)).toHaveLength(1);
-    const financeIndex = navigation.indexOf('id: "finance"');
-    const miningIndex = navigation.indexOf('id: "mining"');
+    const tenderBidIndex = navigation.indexOf('id: "tender-bid"');
+    const verificationRiskIndex = navigation.indexOf('id: "verification-risk"');
     const itemIndex = navigation.indexOf('id: "litigation-funds"');
-    expect(financeIndex).toBeGreaterThanOrEqual(0);
-    expect(itemIndex).toBeGreaterThan(financeIndex);
-    expect(itemIndex).toBeLessThan(miningIndex);
+    expect(tenderBidIndex).toBeGreaterThanOrEqual(0);
+    expect(itemIndex).toBeGreaterThan(tenderBidIndex);
+    expect(itemIndex).toBeLessThan(verificationRiskIndex);
 
     expect(app).toContain('const AdminLitigationFunds = lazy(() => import("@/components/AdminLitigationFunds")');
     expect(app).toContain('section==="litigationFundDossiers"&&<Suspense');

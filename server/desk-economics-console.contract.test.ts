@@ -11,13 +11,13 @@ const routers = readFileSync(new URL("./routers.ts", import.meta.url), "utf8");
 const investmentEconomics = readFileSync(new URL("../shared/investment-economics.ts", import.meta.url), "utf8");
 
 describe("Cross-desk economics bulk editor", () => {
-  it("exposes one Finance destination that opens the shared desk console", () => {
+  it("exposes one Tender Bid destination that opens the shared desk console", () => {
     expect(navigation).toContain('id: "desk-economics", target: "deskEconomics", label: "Desk Economics"');
     expect(navigation.match(/target: "deskEconomics"/g)).toHaveLength(1);
-    const financeIndex = navigation.indexOf('id: "finance"');
+    const tenderBidIndex = navigation.indexOf('id: "tender-bid"');
     const itemIndex = navigation.indexOf('id: "desk-economics"');
-    expect(financeIndex).toBeGreaterThanOrEqual(0);
-    expect(itemIndex).toBeGreaterThan(financeIndex);
+    expect(tenderBidIndex).toBeGreaterThanOrEqual(0);
+    expect(itemIndex).toBeGreaterThan(tenderBidIndex);
 
     expect(app).toContain('const AdminDeskEconomics = lazy(() => import("@/components/AdminDeskEconomics")');
     expect(app).toContain('section==="deskEconomics"&&<Suspense');
