@@ -63,7 +63,7 @@ const percent = (bps: number | null | undefined) => (bps === null || bps === und
 const tenureLabel = (minimum: number | null, maximum: number | null) => {
   if (minimum && maximum && minimum !== maximum) return `${minimum}–${maximum} mo`;
   if (minimum || maximum) return `${minimum || maximum} mo`;
-  return "Not modelled";
+  return "Not structured";
 };
 function clockLabel(seconds: number | null | undefined) {
   if (seconds === null || seconds === undefined) return "—";
