@@ -7,12 +7,14 @@ on:
       - "client/src/customer-theme-overrides.css"
       - "client/src/gold-luxe-theme.css"
       - "client/src/gold-luxe-customer-reference.contract.test.ts"
+      - "vitest.config.ts"
       - ".github/workflows/gold-luxe-customer-theme.yml"
   pull_request:
     paths:
       - "client/src/customer-theme-overrides.css"
       - "client/src/gold-luxe-theme.css"
       - "client/src/gold-luxe-customer-reference.contract.test.ts"
+      - "vitest.config.ts"
       - ".github/workflows/gold-luxe-customer-theme.yml"
   workflow_dispatch:
 
