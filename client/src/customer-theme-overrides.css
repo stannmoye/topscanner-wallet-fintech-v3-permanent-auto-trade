@@ -1784,3 +1784,132 @@
   border-color: #ff929b !important;
   box-shadow: 0 5px 14px rgba(0, 0, 0, .3), 0 0 14px rgba(255, 89, 104, .18) !important;
 }
+
+
+/* GOLD LUXE — screenshot fidelity correction pass (customer portal only).
+   Reference target: high-contrast black/navy, vivid metallic gold, luminous edges.
+   Paint-only overrides: no DOM, geometry, spacing, route, data or behavior changes. */
+:root[data-arb-theme="gold-luxe"] .customer-portal {
+  --gl-gold: #ffd21f;
+  --gl-gold-light: #fff0a3;
+  --gl-gold-pale: #fff7cf;
+  --gl-copy: #fffdf5;
+  --gl-copy-muted: #d1d7df;
+  --gl-surface: #03070d;
+  --gl-surface-raised: #071321;
+  --gl-line: rgba(255, 195, 35, .88);
+  --gl-line-soft: rgba(255, 195, 35, .62);
+  background:
+    radial-gradient(ellipse at 76% 0%, rgba(255, 187, 20, .13), transparent 32%),
+    radial-gradient(ellipse at 8% 38%, rgba(255, 176, 0, .045), transparent 34%),
+    #020408 !important;
+  color: #fffdf5 !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal :is(
+  .portal-main, .portal-content, .portal-workspace, .portal-page,
+  .customer-primary-rail, .portal-rail, .customer-slide-menu
+) {
+  background-color: #020408 !important;
+  color: #fffdf5 !important;
+  border-color: rgba(255, 195, 35, .68) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal :is(
+  .portal-header, .customer-topbar, .customer-header, .customer-market-strip,
+  .customer-balance-ribbon, .customer-top-workspace-menu, .customer-workspace-menu,
+  .customer-rail-group, .customer-quick-feature, .customer-quick-tile,
+  .customer-metric-grid > div, .customer-live-banner, .customer-panel,
+  .customer-ledger-panel, .customer-investment-card, .customer-package-card,
+  .customer-opportunity, .rich-opportunity, .customer-table-wrap,
+  .customer-table-card, .customer-activity-panel, .customer-form-card,
+  .customer-settings-card, .customer-resource-card, .customer-wallet-panel,
+  .customer-balance-card, .customer-support-card,
+  [class*="customer-"][class*="-card"], [class*="customer-"][class*="-panel"],
+  [class*="customer-"][class*="-tile"], [class*="customer-"][class*="-ribbon"],
+  [class*="customer-"][class*="-metric"], [class*="customer-"][class*="-workspace"]
+) {
+  background:
+    linear-gradient(145deg, rgba(14, 24, 34, .98) 0%, rgba(4, 9, 15, .99) 72%, rgba(16, 19, 22, .99) 100%) !important;
+  color: #fffdf5 !important;
+  border-color: rgba(255, 195, 35, .78) !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 195, 35, .16),
+    0 8px 24px rgba(0, 0, 0, .62),
+    0 0 15px rgba(255, 177, 0, .16),
+    inset 0 1px rgba(255, 238, 174, .12) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal :is(
+  .customer-primary-rail nav button, .customer-rail-group button,
+  .customer-top-workspace-menu button, .customer-workspace-menu button,
+  .customer-workspace-categories button, .customer-quick-actions button,
+  .customer-header-profile, .customer-header-bell, .customer-console-launch
+) {
+  color: #fff4c4 !important;
+  background-color: rgba(4, 10, 17, .94) !important;
+  border-color: rgba(255, 195, 35, .78) !important;
+  box-shadow: inset 0 1px rgba(255, 239, 180, .07), 0 0 9px rgba(255, 177, 0, .10) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal :is(
+  .customer-primary-rail nav button.active, .customer-rail-group button.active,
+  .customer-top-workspace-menu button.active, .customer-workspace-menu button.active,
+  .customer-workspace-categories button.active, [aria-current="page"]
+) {
+  color: #fff6ce !important;
+  background: linear-gradient(100deg, rgba(255, 199, 38, .30), rgba(150, 91, 0, .22)) !important;
+  border-color: #ffe16b !important;
+  box-shadow: inset 3px 0 #ffd21f, 0 0 16px rgba(255, 187, 0, .22) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal :is(
+  .portal-action.primary, .customer-primary-action, .primary-button,
+  .customer-quick-actions button.primary, .customer-balance-actions button.primary,
+  .customer-quick-tile .primary, button.primary, [role="button"].primary
+) {
+  color: #1b1200 !important;
+  background: linear-gradient(180deg, #fff6b8 0%, #ffe36b 25%, #ffc21b 66%, #e58d00 100%) !important;
+  border-color: #fff0a0 !important;
+  box-shadow: 0 0 22px rgba(255, 190, 30, .42), inset 0 1px rgba(255,255,255,.92), inset 0 -2px rgba(126,74,0,.38) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal :is(
+  h1,h2,h3,h4,h5,h6,strong,b,th,[class*="-title"],[class*="-heading"],[class*="-value"]
+) { color: #fffdf5 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal :is(
+  p,small,label,.muted,.text-muted,[class*="-description"],[class*="-note"],[class*="-detail"],[class*="-subtitle"]
+) { color: #d1d7df !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea,[role="combobox"]
+) {
+  color: #fffdf5 !important;
+  background: linear-gradient(145deg, #0b1724, #02070d) !important;
+  border-color: rgba(255, 195, 35, .72) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.055), 0 0 8px rgba(255,177,0,.08) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .customer-market-hero {
+  background:
+    radial-gradient(ellipse at 76% 100%, rgba(255, 190, 25, .38), transparent 48%),
+    radial-gradient(ellipse at 98% 8%, rgba(255, 220, 100, .22), transparent 36%),
+    linear-gradient(112deg, #020408 0%, #101a25 54%, #03070c 100%) !important;
+  border-color: #ffd34a !important;
+  box-shadow: 0 0 0 1px rgba(255, 195, 35, .26), 0 0 34px rgba(255, 177, 0, .26), 0 18px 42px rgba(0,0,0,.64), inset 0 1px rgba(255,240,180,.18) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .customer-market-hero::after {
+  background: url(/gold-bull.png) right center / contain no-repeat !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 20px rgba(255,195,35,.62)) drop-shadow(0 12px 30px rgba(0,0,0,.55)) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .customer-market-hero::before {
+  border-color: rgba(255, 211, 74, .78) !important;
+  box-shadow: inset -14px -8px 34px rgba(120,75,0,.56), 0 0 38px rgba(255,195,35,.40) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal :is(
+  .customer-market-status i,.customer-workspace-online i,.pulse,.trading-bot-live-dot
+) {
+  background: #20d889 !important;
+  box-shadow: 0 0 12px rgba(32,216,137,.72) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal :is(
+  .customer-panel,.customer-ledger-panel,.customer-investment-card,.customer-package-card,
+  .customer-opportunity,.rich-opportunity,.customer-quick-actions button,
+  .customer-workspace-categories button,.customer-rail-group
+):hover {
+  border-color: #fff0a3 !important;
+  box-shadow: 0 0 0 1px rgba(255,224,107,.30), 0 0 24px rgba(255,185,0,.24), 0 12px 28px rgba(0,0,0,.68) !important;
+}
