@@ -1309,6 +1309,26 @@
   --gl-copy-muted: #a9b8cc;
   --gl-gold-glow: 0 0 18px rgba(255, 185, 25, .18);
 
+  /* Exact semantic palette from the supplied Arbitrade Gold implementation pack. */
+  --arb-bg: #020916;
+  --arb-surface: #06152b;
+  --arb-surface-2: #0b203a;
+  --arb-surface-3: #102b49;
+  --arb-gold: #ffc329;
+  --arb-gold-light: #ffd45c;
+  --arb-gold-deep: #b97808;
+  --arb-gold-soft: #8f681e;
+  --arb-white: #f5f8ff;
+  --arb-muted: #a9b8cc;
+  --arb-blue: #00c7f2;
+  --arb-green: #20d889;
+  --arb-danger: #ff5968;
+  --arb-radius-sm: 9px;
+  --arb-radius-md: 14px;
+  --arb-radius-lg: 20px;
+  --arb-shadow-panel: 0 12px 32px rgba(0, 0, 0, .34);
+  --arb-glow-gold: 0 0 16px rgba(255, 195, 41, .22);
+
   --arb-color-canvas: var(--gl-canvas);
   --arb-color-surface: var(--gl-surface);
   --arb-color-surface-raised: var(--gl-surface-raised);
@@ -1742,3 +1762,25 @@
 :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal :is(
   .text-info, .status-info, [data-tone="info"]
 ) { color: #83b8ff !important; }
+
+/* Active press feedback: a brief metallic dim/settle without changing layout. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal :is(
+  .portal-action.primary, .customer-primary-action,
+  .customer-quick-actions button.primary
+):active {
+  filter: brightness(.97) saturate(.98) !important;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, .36),
+    inset 0 1px 0 rgba(255, 255, 255, .42) !important;
+}
+
+/* Destructive actions retain a clear danger treatment, never metallic gold. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal :is(
+  .portal-action.danger, .portal-action.is-danger, .customer-primary-action.danger,
+  button[data-variant="danger"], button[data-tone="danger"]
+) {
+  color: #fff !important;
+  background: linear-gradient(180deg, #ff7883 0%, #ff5968 58%, #d93649 100%) !important;
+  border-color: #ff929b !important;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .3), 0 0 14px rgba(255, 89, 104, .18) !important;
+}
