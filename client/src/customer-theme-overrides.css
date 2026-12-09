@@ -2995,3 +2995,34 @@
     transform: none !important;
   }
 }
+
+
+/* ==========================================================================
+   GOLD LUXE — FINAL TRADE-RECORD GOLD-PILL DESCENDANT LOCK
+   Some title-pill descendants can carry their own inherited theme foreground.
+   Force every text-bearing descendant to dark ink on this bright gold surface.
+   Customer portal only; navy metric tiles remain white-on-navy.
+   ========================================================================== */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-menu-label,
+  .trading-journey-eyebrow,
+  .customer-daily-offer-record__head .eyebrow
+),
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-menu-label,
+  .trading-journey-eyebrow,
+  .customer-daily-offer-record__head .eyebrow
+) * {
+  color: #171006 !important;
+  -webkit-text-fill-color: #171006 !important;
+  text-shadow: none !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-menu-label,
+  .trading-journey-eyebrow,
+  .customer-daily-offer-record__head .eyebrow
+) svg {
+  color: #171006 !important;
+  fill: currentColor !important;
+  stroke: currentColor !important;
+}
