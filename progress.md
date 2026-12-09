@@ -1,12 +1,3 @@
-## 2026-12-09 (main) — Customer auth: proof-point chips drop below the card on phones
-
-- **Ask** — on Android/small devices the four proof-point chips sat between the headline and the sign-in card, forcing the customer to scroll past them to reach the login/register region. Move them below the credential card.
-- **Scope** — presentation only (`client/src/components/CustomerAuthScreen.tsx`, `client/src/customer-auth.css`). No copy or behaviour changed (`AGENTS.md` revision 2).
-- **Change** — wrapped the hero copy + chips in a `.cust-auth-hero-main` column so the desktop stack (copy, then chips beneath it) is unchanged. At `≤1024px` — the existing stacking breakpoint — the wrapper becomes `display:contents` and the three hero items are ordered copy → card → chips, so on phones/tablets the credential card is the first thing below the headline.
-- **Test** — pin added to `client/src/customer-oauth-ui.contract.test.ts`.
-- **Verified** — `pnpm check` clean, full suite green (**2692 passed / 45 skipped, 304 files**), `pnpm build` succeeds.
-- **Deploy note** — client-only; requires the standard redeploy of `main`.
-
 ## 2026-12-09 (main) — Trade pop-up: restyle the "balance qualifies / allocation" status banner
 
 - **Ask** — "Style this part much more better": the post-login pop-up line *"Balance qualifies; allocation is being checked. Funds move only through one complete market allocation. Profit Return is credited only after recorded settlement."*

@@ -85,18 +85,4 @@ describe("customer OAuth sign-in UI (Stage O3)", () => {
       expect(css).toContain(selector);
     }
   });
-
-  it("drops the proof-point chips below the card on phones", () => {
-    // Phones stack the hero, so the chips must come AFTER the credential card:
-    // the sign-in region is then the first thing below the headline and the
-    // customer need not scroll past four tiles to reach it. On wider screens the
-    // chips stay in the left column under the copy (the .cust-auth-hero-main
-    // wrapper reproduces that desktop stack).
-    expect(authScreen).toContain('className="cust-auth-hero-main"');
-    expect(authScreen).toContain('className="cust-auth-hero-chips"');
-    expect(css).toContain(".cust-auth-hero-main{display:grid;gap:32px;max-width:660px}");
-    expect(css).toContain(".cust-auth-hero-main{display:contents}");
-    expect(css).toContain(".cust-auth-form-panel{order:2}");
-    expect(css).toContain(".cust-auth-hero-chips{order:3}");
-  });
 });

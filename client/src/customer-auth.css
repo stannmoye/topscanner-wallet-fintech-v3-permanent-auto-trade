@@ -116,7 +116,6 @@
   align-items:center;gap:clamp(26px,4.5vw,72px);
   padding:clamp(30px,5.5vh,76px) 0;
 }
-.cust-auth-hero-main{display:grid;gap:32px;max-width:660px}
 .cust-auth-hero-copy{display:grid;gap:18px;max-width:660px}
 .cust-auth-hero-kicker{color:var(--arb-color-accent,#33e0a3)}
 .cust-auth-hero-title{margin:0;font-size:clamp(36px,5.8vw,68px);line-height:1.01;letter-spacing:-.048em;font-weight:800;color:var(--arb-color-text,#eef5fb)}
@@ -153,7 +152,7 @@
 .cust-auth-cta-ghost:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--arb-color-accent,#33e0a3) 46%,transparent);background:color-mix(in srgb,var(--arb-color-accent,#33e0a3) 9%,transparent)}
 .cust-auth-cta-play{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--arb-color-accent,#33e0a3) 20%,transparent);color:var(--arb-color-accent,#33e0a3)}
 /* Feature strip: the design's four proof points in one horizontal row. */
-.cust-auth-hero-chips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:680px}
+.cust-auth-hero-chips{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:680px}
 .cust-auth-hero-chips li{
   display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:13px 14px;border-radius:14px;
   font-size:11.5px;font-weight:600;line-height:1.35;color:var(--arb-color-text-soft,#b6c8dc);
@@ -364,13 +363,7 @@
 @media(max-width:1024px){
   .cust-auth-hero-body{grid-template-columns:1fr;justify-items:center;text-align:center;gap:clamp(28px,5vh,44px)}
   .cust-auth-nav-links{display:none}
-  /* Flatten the left column so its two parts order independently, then place
-   * the proof-point chips AFTER the credential card: the sign-in region is the
-   * first thing below the headline, so phones need not scroll past the chips. */
-  .cust-auth-hero-main{display:contents}
-  .cust-auth-hero-copy{order:1;justify-items:center;max-width:660px}
-  .cust-auth-form-panel{order:2}
-  .cust-auth-hero-chips{order:3}
+  .cust-auth-hero-copy{justify-items:center;max-width:660px}
   .cust-auth-hero-lede{margin-inline:auto}
   .cust-auth-hero-cta{justify-content:center}
   .cust-auth-hero-chips{width:100%}
