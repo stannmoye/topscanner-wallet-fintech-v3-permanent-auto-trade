@@ -489,7 +489,7 @@ export function CustomerCooperateDept({ push }: { push: (message: string) => voi
 
     {usingFallback && <div className="cd-alert cd-alert-info" role="status">
       <Globe2 size={16}/>
-      <div className="cd-alert-body"><strong>Live companies loaded directly from the public registers.</strong><p>The account service could not reach the data providers, so the catalogue was fetched securely in your browser. Purchases resume automatically when the service reconnects.</p></div>
+      <div className="cd-alert-body"><strong>Live companies loaded directly from the public registers.</strong><p>The account service could not reach the data providers, so the register was fetched securely in your browser. Purchases resume automatically when the service reconnects.</p></div>
       <button type="button" className="secondary-button" onClick={() => market.refetch()}>Reconnect</button>
     </div>}
 
@@ -501,9 +501,9 @@ export function CustomerCooperateDept({ push }: { push: (message: string) => voi
 
     {storeWarning && <div className="cd-alert cd-alert-warn" role="status"><AlertTriangle size={16}/><div className="cd-alert-body"><p>{storeWarning}</p></div></div>}
 
-    <section id="cd-catalogue" className="cd-catalogue" aria-label="Company catalogue">
+    <section id="cd-catalogue" className="cd-catalogue" aria-label="Company register">
       <div className="cd-catalogue-head">
-        <div><span className="eyebrow">Live catalogue</span><h2>Companies seeking investors</h2><p>Filter by country, sector, company type and urgency. Every card shows the distress level, the dated event driving the countdown, the current financial status and what an investor could take. Net worth is explained, never invented.</p></div>
+        <div><span className="eyebrow">Live register</span><h2>Companies seeking investors</h2><p>Filter by country, sector, company type and urgency. Every card shows the distress level, the dated event driving the countdown, the current financial status and what an investor could take. Net worth is explained, never invented.</p></div>
         <button type="button" className="secondary-button" onClick={exportCatalogue} disabled={!filtered.length}><Download size={14}/> Export CSV</button>
       </div>
 
@@ -595,7 +595,7 @@ export function CustomerCooperateDept({ push }: { push: (message: string) => voi
         })}
       </div>
 
-      {filtered.length > 0 && <div className="cd-pagination" aria-label="Catalogue pagination">
+      {filtered.length > 0 && <div className="cd-pagination" aria-label="Register pagination">
         <button type="button" className="secondary-button" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={14}/> Previous</button>
         <span className="cd-page-pill">Page {currentPage} of {pageCount}</span>
         <div className="cd-page-size"><label>Per page</label><select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>{PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></div>

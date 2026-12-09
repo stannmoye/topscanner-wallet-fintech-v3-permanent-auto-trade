@@ -198,7 +198,7 @@ function ProfitCalculator({ ratePct, years, minMinor, currency }: { ratePct: num
     </label>
     <div className="tb-calculator-row"><div><span>Interest rate</span><strong>{fmtPct(ratePct)} <small>p.a.</small></strong></div><div><span>Tenor</span><strong>{years >= 1 ? `${years} yr` : `${Math.round(years * 12)} mo`}</strong></div></div>
     <div className="tb-calculator-row"><div><span>Interest to earn</span><strong className="tb-positive">{fmtMinor(profit, currency)}</strong></div><div><span>Value at maturity</span><strong>{fmtMinor(safeAmount + profit, currency)}</strong></div></div>
-    <small className="tb-calculator-note"><Info size={12}/> Simple-interest illustration based on the published rate held to maturity. Not a guarantee of return.</small>
+    <small className="tb-calculator-note"><Info size={12}/> Simple-interest indicative figure based on the published rate held to maturity. Not a guarantee of return.</small>
   </div>;
 }
 
@@ -223,7 +223,7 @@ function EducationSection() {
     {
       id: "ladder",
       q: "What is a bond ladder?",
-      a: <><p>A ladder spreads your capital across several maturities — for example 1, 2, 5 and 10 years — instead of a single term. As each rung matures you reinvest it at the then-current rate, which smooths the effect of interest-rate cycles and keeps regular liquidity available. The portfolio insights panel on this page shows the maturity profile of your own holdings so you can see the shape of your ladder.</p></>,
+      a: <><p>A ladder spreads your capital across several maturities — typically 1, 2, 5 and 10 years — instead of a single term. As each rung matures you reinvest it at the then-current rate, which smooths the effect of interest-rate cycles and keeps regular liquidity available. The portfolio insights panel on this page shows the maturity profile of your own holdings so you can see the shape of your ladder.</p></>,
     },
     {
       id: "use",
@@ -504,7 +504,7 @@ export function CustomerTreasuryBond({ push }: { push: (message: string) => void
 
     {usingFallback && <div className="tb-alert tb-alert-info" role="status">
       <Globe2 size={16}/>
-      <div className="tb-alert-body"><strong>Live rates loaded directly from the official data sources.</strong><p>The account service could not reach the market data feeds, so the catalogue was fetched securely in your browser (both sources allow it). Positions and purchases resume automatically when the service reconnects.</p></div>
+      <div className="tb-alert-body"><strong>Live rates loaded directly from the official data sources.</strong><p>The account service could not reach the market data feeds, so the register was fetched securely in your browser (both sources allow it). Positions and purchases resume automatically when the service reconnects.</p></div>
       <button type="button" className="secondary-button" onClick={() => market.refetch()}>Reconnect</button>
     </div>}
 
@@ -529,13 +529,13 @@ export function CustomerTreasuryBond({ push }: { push: (message: string) => void
           <div className="tb-trend-value"><strong>{fmtPct(trendInstrument.couponRatePct, 3)}</strong><span>as of {trendInstrument.asOf}</span></div>
           <Sparkline points={trendInstrument.history} tone={trendInstrument.category.toLowerCase()} />
           <small className="tb-trend-source">{trendInstrument.source} · {trendInstrument.history.length} observations</small>
-        </> : <div className="tb-empty-inline">{market.isLoading ? "Loading rate history…" : "Rate history unavailable for the current catalogue."}</div>}
+        </> : <div className="tb-empty-inline">{market.isLoading ? "Loading rate history…" : "Rate history unavailable for the current register."}</div>}
       </div>
     </div>
 
-    <section id="tb-catalogue" className="tb-catalogue" aria-label="Treasury bond catalogue">
+    <section id="tb-catalogue" className="tb-catalogue" aria-label="Treasury bond register">
       <div className="tb-catalogue-head">
-        <div><span className="eyebrow">Live catalogue</span><h2>Available treasury &amp; sovereign bonds</h2><p>Every rate is the latest published figure from its official source, with the amount required, the interest and the projected profit shown for each instrument.</p></div>
+        <div><span className="eyebrow">Live register</span><h2>Available treasury &amp; sovereign bonds</h2><p>Every rate is the latest published figure from its official source, with the amount required, the interest and the target profit shown for each instrument.</p></div>
         <div className="tb-watch-toggle">
           <button type="button" className={onlyWatch ? "is-on" : ""} onClick={() => setOnlyWatch((v) => !v)} aria-pressed={onlyWatch}><Star size={14}/> Watchlist <b>{watchlist.ids.length}</b></button>
         </div>
@@ -621,7 +621,7 @@ export function CustomerTreasuryBond({ push }: { push: (message: string) => void
       <div className="tb-portfolio-head"><div><span className="eyebrow">Your holdings</span><h2>Portfolio &amp; maturity ladder</h2><p>Positions you have purchased on this desk, with the interest locked, the expected profit and the maturity profile.</p></div><span className="tb-portfolio-chip"><PieChart size={14}/> {summary.activePositions} active</span></div>
       <div className="customer-metric-grid">
         <div><span>Invested principal</span><strong>{fmtMinor(summary.investedMinor)}</strong><b>Locked in active trades</b></div>
-        <div><span>Expected profit</span><strong className="tb-positive">{fmtMinor(summary.expectedProfitMinor)}</strong><b>At maturity (illustrative)</b></div>
+        <div><span>Expected profit</span><strong className="tb-positive">{fmtMinor(summary.expectedProfitMinor)}</strong><b>At maturity (indicative)</b></div>
         <div><span>Average rate</span><strong>{summary.averageRatePct ? fmtPct(summary.averageRatePct, 2) : "—"}</strong><b>Weighted by position</b></div>
         <div><span>Countries</span><strong>{summary.countries}</strong><b>Sovereign issuers</b></div>
       </div>
@@ -675,7 +675,7 @@ export function CustomerTreasuryBond({ push }: { push: (message: string) => void
           <div className="tb-compare-cell tb-compare-key">Source</div>
           {compareRows.map((i) => <div className="tb-compare-cell tb-compare-small" key={i.id}>{i.source}</div>)}
         </div>
-        <div className="modal-footnote"><Info size={13}/> Illustrative simple-interest figures based on published rates.</div>
+        <div className="modal-footnote"><Info size={13}/> Indicative simple-interest figures based on published rates.</div>
       </div>
     </div>}
 
