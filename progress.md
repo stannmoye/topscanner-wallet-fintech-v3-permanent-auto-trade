@@ -1,3 +1,15 @@
+## 2026-12-10 (main) — Gold Luxe: transparent welcome hero + gold-washed navy containers
+
+- **Ask** — "The welcome back had a transparent container making the bull show completely … each container used the gold background but not bright gold something like a gold mix with the dark blue … Only the 1 eligible open offer container … had its own background color like dark blue … every container in the entire pages used a dark blue mix with gold."
+- **Scope** — presentation only (`client/src/customer-theme-overrides.css`, the last-loaded stylesheet under `/customer`). No layout, DOM hierarchy, copy, menu order or economic change (`AGENTS.md` revision 2; pack `IMPLEMENTATION-PROMPT.md`).
+- **Hero** — the `.customer-market-hero` is now a **transparent** container: a left→right navy scrim over a faint gold wash so the golden bull shows **completely** behind all the hero copy. The bull `::after` is re-anchored (`left:auto; right:2%`) — `index.css` positions it with `inset:auto -10% -65%`, so an un-reset `left:-10%` had pulled it off the left edge (the "sliver" bug). The copy block is fill-free (transparent, text-shadow only). Fixed the shared gradient text-clip that rendered "Welcome back." invisible on mobile by pinning a solid colour + `-webkit-text-fill-color:currentColor`.
+- **Containers** — one unified surface token pair `--gl-wash` (soft gold) over `--gl-fill` (deep navy) now paints every panel/tile/card/menu button, so each container reads as the concept's **gold mixed with dark blue**, never a bright solid-gold fill. Trade & Earn / Stake & Earn use the same navy-with-gold fill (only the words + HOT badge stay gold).
+- **Offer card** — the "1 eligible open offer" hero card keeps its **own** dark-navy background so it reads as its own card over the bull.
+- **Mobile** — the bull is shrunk and brought fully inside the hero (`right:2%`, `width:min(64%,258px)`) so it is no longer clipped at the right edge.
+- **Verified** — element probe: no container carries a bright-gold fill (only intended accents: gold section pills, progress meters, milestone ring, badges, gold CTA). Hero h1 `color:rgb(247,250,255)` (opaque). Theme/design contract suites **113 passed**; `npx tsc --noEmit` exit 0; `npx vite build` succeeds.
+- **Accepted compromise** — `.trading-milestone-ring` uses an inline `conic-gradient` in `CustomerTradingEligibility.tsx`; the live progress % is not wired to a CSS variable, so the ring reads 0% when overridden. Left as-is (touching the component is a non-presentation change).
+- **Deploy note** — client-only; requires the standard redeploy of `main`.
+
 ## 2026-12-10 (main) — Gold Luxe: concept-fidelity pass against the pack's dashboard concept
 
 - **Ask** — "It does not look exactly like the image … try your best to make it reach 100% identical": close the remaining visual gap between the rendered portal and the pack's gold dashboard concept.

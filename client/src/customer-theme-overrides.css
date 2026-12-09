@@ -813,6 +813,10 @@
   --fc-hi:rgba(255,255,255,.10);
   --fc-glow:radial-gradient(135% 125% at 6% -12%,rgba(255,195,41,.16),transparent 52%);
   --fc-fill:linear-gradient(148deg,#0b2036,#05121f 66%);
+  /* Concept surfaces: a dark-blue container blended with a soft gold wash —
+     the "gold mixed with dark blue" fill of the concept, never bright gold. */
+  --gl-wash:linear-gradient(152deg,rgba(255,195,41,.17),rgba(255,195,41,.05) 58%,rgba(255,195,41,.015) 100%);
+  --gl-fill:linear-gradient(152deg,#0d2540,#061527 62%,#040f1c);
   /* Reference palette → gold (kills the leftover teal/mint/blue accents). */
   --ref-mint:var(--gl-gold);
   --ref-blue:var(--gl-gold-light);
@@ -1164,4 +1168,112 @@
 :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-mobile-left-trigger span{color:#f3f8ff!important}
 :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-mobile-left-trigger:after{
   background:var(--gl-gold)!important;box-shadow:0 0 10px rgba(255,195,41,.8)!important;
+}
+
+/* ==========================================================================
+   Concept pass 2 — land the pack dashboard concept precisely:
+     · the welcome hero is a TRANSPARENT container, so the golden bull shows
+       completely behind the copy that sits on it;
+     · every other container carries the concept's dark-blue surface blended
+       with a soft gold wash — the "gold mixed with dark blue" fill, never a
+       bright, solid gold fill;
+     · the "1 eligible open offer" card inside the hero keeps its own dark-blue
+       background so it reads as its own card.
+   Presentation only — no structure, layout, copy or behaviour change.
+   ========================================================================== */
+
+/* Containers: dark-blue fill + soft gold wash + fine gold rim. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal :is(
+  .customer-panel,.customer-ledger-panel,.customer-workspace-card,.customer-workspace-menu,
+  .trading-packages-panel,.customer-daily-offer-record,.customer-daily-offer-record__tile,
+  .trading-tier-card,.trading-tier-metric,.trading-threshold-panel,.trading-total-allowance,
+  .customer-metric-grid>div,.customer-balance-card,.customer-investment-card,.customer-package-card,
+  .customer-opportunity,.rich-opportunity,.customer-activity-panel,.customer-resource-card,
+  .customer-intelligence-card,.customer-support-card,.customer-account-card,.customer-form-card,
+  .customer-settings-card,.customer-workspace-categories button,.customer-quick-actions button,
+  .customer-quick-feature,.customer-quick-tile
+){
+  background:var(--gl-wash),var(--gl-fill)!important;
+  border-color:var(--gl-line)!important;
+}
+
+/* Trade & Earn / Stake & Earn are navy-with-gold like every other container —
+   not a bright solid-gold fill; only the words and the HOT badge stay gold. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-quick-actions :is(
+  .customer-quick-feature.trade,.customer-quick-feature.stake
+){
+  background:var(--gl-wash),var(--gl-fill)!important;
+  border-color:var(--gl-line)!important;
+  box-shadow:0 8px 20px rgba(2,9,22,.45),inset 0 1px rgba(255,255,255,.05)!important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal :is(
+  .customer-quick-feature.trade .customer-quick-icon,
+  .customer-quick-feature.stake .customer-quick-icon
+){
+  background:rgba(255,195,41,.16)!important;color:var(--gl-gold)!important;
+}
+
+/* The welcome hero is a transparent container: the bull shows completely. A
+   left-to-right navy scrim keeps the copy readable without hiding the bull. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-market-hero{
+  background:
+    linear-gradient(100deg,rgba(2,9,22,.9) 0%,rgba(2,9,22,.52) 38%,rgba(2,9,22,0) 66%),
+    linear-gradient(150deg,rgba(255,195,41,.06),rgba(255,195,41,0) 58%)!important;
+  border:1px solid var(--gl-line)!important;
+  box-shadow:0 18px 44px rgba(2,9,22,.5),inset 0 1px rgba(255,255,255,.05)!important;
+}
+/* Solid headline + body over the bull: the shared gradient text-clip renders
+   transparent when a hero gradient cannot paint, so pin readable solid colours. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-market-hero .customer-hero-copy h1{
+  background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;
+  -webkit-text-fill-color:currentColor!important;color:#f7faff!important;filter:none!important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-market-hero .customer-hero-copy p{
+  color:#d7e3f2!important;-webkit-text-fill-color:currentColor!important;
+}
+/* A soft gold globe behind the bull, exactly like the concept's world map. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-market-hero::before{
+  left:auto!important;right:7%!important;top:-22%!important;width:min(38%,400px)!important;aspect-ratio:1!important;
+  border-color:rgba(255,195,41,.28)!important;
+  background:
+    radial-gradient(circle at 42% 40%,rgba(255,195,41,.20),transparent 58%),
+    repeating-radial-gradient(circle at 50% 50%,transparent 0 15px,rgba(255,195,41,.12) 16px 17px)!important;
+  box-shadow:inset -14px -8px 30px rgba(120,80,0,.26),0 0 34px rgba(255,195,41,.18)!important;
+  opacity:.7!important;
+}
+/* The golden bull shows COMPLETELY on the right of the hero. `left:auto` is
+   required: index.css positions this pseudo with `inset:auto -10% -65%`, and an
+   un-reset `left:-10%` would pull the bull off the left edge of the hero. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-market-hero::after{
+  content:""!important;
+  left:auto!important;right:2%!important;top:0!important;bottom:0!important;height:auto!important;
+  width:min(52%,440px)!important;opacity:1!important;
+  background:url(/gold-bull.png) right center / contain no-repeat!important;
+  -webkit-clip-path:none!important;clip-path:none!important;
+  filter:drop-shadow(0 12px 30px rgba(255,195,41,.26))!important;
+}
+/* The copy is a TRANSPARENT container: no facet fill sits behind the words, so
+   the bull reads behind all the hero text. Only a text-shadow keeps it legible. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-hero-copy{
+  background:transparent!important;background-image:none!important;
+  border-color:transparent!important;box-shadow:none!important;clip-path:none!important;
+  text-shadow:0 2px 12px rgba(2,9,22,.78),0 1px 2px rgba(2,9,22,.7);
+}
+
+/* "1 eligible open offer" — its own dark-blue card, distinct from the hero. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-hero-opportunity{
+  background:linear-gradient(150deg,#0a2038,#051423)!important;
+  border:1px solid var(--gl-line)!important;
+  box-shadow:0 10px 26px rgba(2,9,22,.55)!important;
+}
+
+/* Mobile: keep the golden bull fully visible on the right of the hero, clear of
+   the copy that spans the full width on phones. */
+@media (max-width:760px){
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-market-hero::before{
+    left:auto!important;right:-6%!important;width:min(54%,250px)!important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-market-hero::after{
+    left:auto!important;right:2%!important;width:min(64%,258px)!important;opacity:1!important;
+  }
 }
