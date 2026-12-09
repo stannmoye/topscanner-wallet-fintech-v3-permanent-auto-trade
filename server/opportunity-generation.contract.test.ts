@@ -79,14 +79,14 @@ describe("automatic opportunity generation and package-aware customer delivery",
     expect(popup).toContain('"Company opportunity"');
     expect(popup).not.toContain('LIVE ARBITRAGE ALERT');
     expect(customerPortal).toContain('value!=="Informational"');
-    expect(customerPortal).toContain('"Brand catalogue opportunity"');
+    expect(customerPortal).toContain('"Brand register opportunity"');
   });
 
   it("explains automatic generation in the customer dashboard and displays catalogue company identity", () => {
     expect(customerPortal).toContain("opportunities are generated automatically");
     expect(customerPortal).not.toContain("When an administrator publishes an opportunity");
     expect(customerPortal).toContain("x.companyDisplayName||x.symbol");
-    expect(customerPortal).toContain('"Brand catalogue opportunity"');
+    expect(customerPortal).toContain('"Brand register opportunity"');
   });
 
   it("detects missing popup delivery IDs before filtering or recording delivered opportunities", () => {
