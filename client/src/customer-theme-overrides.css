@@ -2988,3 +2988,10 @@
     height: 14px !important;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-workspace-categories button {
+    transition: none !important;
+    transform: none !important;
+  }
+}
