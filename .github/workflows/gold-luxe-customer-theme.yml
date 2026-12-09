@@ -6,7 +6,8 @@ on:
     paths:
       - "client/src/customer-theme-overrides.css"
       - "client/public/gold-market-candlesticks.svg"
-      - "client/public/gold-market-candlesticks.svg"
+      - "client/public/gold-bull.png"
+      - "client/src/trading-experience.css"
       - "client/src/gold-luxe-theme.css"
       - "client/src/gold-luxe-customer-reference.contract.test.ts"
       - "vitest.config.ts"
@@ -14,6 +15,9 @@ on:
   pull_request:
     paths:
       - "client/src/customer-theme-overrides.css"
+      - "client/src/trading-experience.css"
+      - "client/public/gold-market-candlesticks.svg"
+      - "client/public/gold-bull.png"
       - "client/src/gold-luxe-theme.css"
       - "client/src/gold-luxe-customer-reference.contract.test.ts"
       - "vitest.config.ts"
