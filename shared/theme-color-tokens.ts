@@ -139,12 +139,12 @@ export const THEME_COLOR_DEFAULTS: Record<ArbitradeThemeId, Record<string, strin
     "focus-ring": "#8ff0ff",
   },
   "gold-luxe": {
-    canvas: "#17120a", surface: "#211a0d", "surface-raised": "#302411", "surface-sunken": null,
-    border: "#6d5524", "border-strong": null,
-    text: "#fff8e7", "text-soft": "#eadbb7", "text-muted": "#c0ad7c",
-    accent: "#e7bd52", "accent-soft": null, gold: null,
-    info: "#f4d98b", warning: "#ffd879", danger: "#ff9288", decorative: "#caa65a",
-    "focus-ring": "#f4d98b",
+    canvas: "#050b16", surface: "#0a1728", "surface-raised": "#102338", "surface-sunken": null,
+    border: "#1d3550", "border-strong": null,
+    text: "#eef5ff", "text-soft": "#b6c8dc", "text-muted": "#7c92a9",
+    accent: "#f4c453", "accent-soft": null, gold: null,
+    info: "#6ea8ff", warning: "#f4c453", danger: "#ff8d8d", decorative: "#37b6ff",
+    "focus-ring": "#f4c453",
   },
 };
 

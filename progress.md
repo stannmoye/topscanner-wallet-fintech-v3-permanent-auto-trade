@@ -1,3 +1,13 @@
+## 2026-12-09 (main) — Theme: Gold Luxe re-skinned to mirror the customer login / registration front door
+
+- **Ask** — the customer login/registration page is the design benchmark; restyle a theme to follow it exactly, "using the same colors from beginning to end". Start with **Gold Luxe**.
+- **Scope** — presentation only. Recolours the shipped Gold Luxe palette from its old warm brown/gold to the **deep-navy + gold** palette the auth front door is brand-locked to, so the workspace matches the login page. No behaviour, layout or economic change (`AGENTS.md` revision 2).
+- **New palette** (identical to `.cust-auth`): canvas `#050b16`, surface `#0a1728`, raised `#102338`, border `#1d3550`, text `#eef5ff`, soft `#b6c8dc`, muted `#7c92a9`, accent/focus `#f4c453`, info `#6ea8ff`, warning `#f4c453`, danger `#ff8d8d`, decorative `#37b6ff`.
+- **Files** — `shared/theme-color-tokens.ts` (Gold Luxe defaults, the admin console's restore target), `client/src/theme-system.css` (the `:root[data-arb-theme="gold-luxe"]` semantic block, the legacy `--ux-*`/`--bg` bridge, and the theme-picker swatch), `client/src/customer-theme-overrides.css` (the customer-portal Gold Luxe surfaces — gradient panels, header/rail, inputs, gold primary actions).
+- **Unchanged on purpose** — theme IDs/registry, labels, the pre-paint seed and the admin override pipeline (colours are still never copied into the DB). The mining-canvas decorative filter is left as-is.
+- **Verified** — `pnpm check` clean; theme contract/contrast suites green (95 tests, incl. the WCAG-AA checks that all pass on the new palette); full suite green (**2691 passed / 45 skipped, 304 files**); `pnpm build` succeeds.
+- **Deploy note** — client + one shared module; requires the standard redeploy of `main`.
+
 ## 2026-12-09 (main) — Customer auth: centre the language dropdown on phones
 
 - **Ask** — on Android/small devices the language dropdown opened shifted off the left edge, so the language names were unreadable; centre the panel on the page even though the trigger is not centred.
