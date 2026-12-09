@@ -94,8 +94,10 @@ describe("customer opportunity popup retry and visibility gates", () => {
     expect(component).toContain("balanceAvailableMinor");
     expect(component).toContain("const shortfallMinor=Number(popup.shortfallMinor)");
     expect(component).not.toContain("Math.max(0,requiredMinor-availableMinor)");
-    expect(component).toContain("No funds were moved.");
-    expect(component).toContain("It does not execute a trade, allocate capital, or change a wallet balance.");
+    // The notice ends at the shortfall figure and never restates the removed
+    // "no funds were moved / does not execute a trade" sentence.
+    expect(component).not.toContain("No funds were moved.");
+    expect(component).not.toContain("It does not execute a trade, allocate capital, or change a wallet balance.");
     expect(component).not.toContain("AUTOMATED OPPORTUNITY");
     expect(component).not.toContain("Configured return rate:");
   });
@@ -164,7 +166,7 @@ describe("customer opportunity popup retry and visibility gates", () => {
     expect(component).not.toContain("serverClockOffsetMs");
     expect(component).toContain("popup.expiryStatus");
     expect(component).toContain("Trade expires in");
-    expect(component).toContain("Countdown is synchronised to the server-saved expiry timestamp.");
+    expect(component).toContain("Countdown follows the market expiry time. Settlement is paid only upon successful trade completion.");
     expect(component).toContain("<dt>Trade Expiry</dt>");
     expect(component).toContain("{expiryLabel}");
     expect(component).toContain("{expiryCountdown}");
@@ -201,7 +203,9 @@ describe("customer opportunity popup retry and visibility gates", () => {
     expect(component).toContain("<dl");
     expect(stylesheet).toContain(".opportunity-popup-details__toggle:focus-visible");
     expect(stylesheet).toContain("@media (max-width: 520px)");
-    expect(component).toContain("It does not execute a trade, allocate capital, or change a wallet balance.");
+    // The shortfall notice ends at the shortfall figure; the removed
+    // "does not execute a trade" sentence is no longer rendered anywhere.
+    expect(component).not.toContain("It does not execute a trade, allocate capital, or change a wallet balance.");
   });
 
   it("keeps the expiry countdown informational and respects reduced-motion styling", () => {
@@ -314,6 +318,6 @@ describe("customer opportunity popup retry and visibility gates", () => {
     expect(component).toContain("popup.automaticTrade||popup.tradeId");
     expect(component).toContain("Trade executing.");
     expect(component).toContain("Funds are credited only after server-confirmed settlement.");
-    expect(component).toContain("It does not execute a trade, allocate capital, or change a wallet balance.");
+    expect(component).not.toContain("It does not execute a trade, allocate capital, or change a wallet balance.");
   });
 });

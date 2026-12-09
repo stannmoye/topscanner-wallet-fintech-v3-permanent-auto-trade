@@ -2456,7 +2456,7 @@ async function runCustomerOpportunityPopupInteractionCheck(browser) {
       await popup.locator(".popup-company-reference").isVisible().catch(() => false);
     const incorrectlyMissed = popupText.includes("Missed — insufficient balance");
     const expiryCountdownVisible = popupText.includes("Trade expires in") &&
-      popupText.includes("Countdown is synchronised to the server-saved expiry timestamp.") &&
+      popupText.includes("Countdown follows the market expiry time. Settlement is paid only upon successful trade completion.") &&
       await popup.locator(".opportunity-expiry-panel").isVisible().catch(() => false);
     const informationalOnly = popupText.includes("Informational notice only") &&
       !popupText.includes("AUTOMATED OPPORTUNITY") && !popupText.includes("Configured return rate:");
