@@ -550,3 +550,207 @@
 :root[data-arb-theme="gold-luxe"] body :is(.cm-dashboard-frame,.admin-mining) .cm-mining-core-canvas {
   filter: sepia(.28) hue-rotate(350deg) saturate(.92) brightness(.94);
 }
+
+
+/* ==========================================================================
+   GOLD REFERENCE MATCH — CUSTOMER PORTAL ONLY
+   --------------------------------------------------------------------------
+   Visual-only refinement against the supplied black / metallic-gold dashboard
+   reference. No DOM, layout, sizing, spacing, routing or interaction changes.
+   Admin portal and every non-Gold theme are deliberately outside this scope.
+   ========================================================================== */
+:root[data-arb-theme="gold-luxe"] {
+  --gl-gold: #ffd12e;
+  --gl-gold-light: #ffe47a;
+  --gl-gold-pale: #fff1ad;
+  --gl-gold-deep: #d99a08;
+  --gl-gold-dark: #956000;
+  --gl-ink: #100b02;
+  --gl-navy: #020306;
+  --gl-surface: #071321;
+  --gl-surface-2: #0b1b2b;
+  --gl-line: rgba(255, 195, 35, .72);
+  --gl-line-soft: rgba(255, 195, 35, .42);
+  --gl-text: #fffdf5;
+  --gl-muted: #c0c8d2;
+  --gl-focus: #fff0a6;
+  --arb-color-canvas: #020306;
+  --arb-color-surface: #071321;
+  --arb-color-surface-raised: #0b1b2b;
+  --arb-color-surface-sunken: #030912;
+  --arb-color-border: rgba(255, 195, 35, .42);
+  --arb-color-border-strong: rgba(255, 207, 55, .82);
+  --arb-color-text: #fffdf5;
+  --arb-color-text-soft: #e5e8ed;
+  --arb-color-text-muted: #aeb9c7;
+  --arb-color-accent: #ffd12e;
+  --arb-color-accent-soft: rgba(255, 195, 35, .17);
+  --arb-color-gold: #ffd12e;
+  --arb-focus-ring: #fff0a6;
+  --trade-canvas: #020306;
+  --trade-surface: #071321;
+  --trade-raised: #0b1b2b;
+  --trade-accent: #ffd12e;
+  --trade-accent-strong: #ffe47a;
+  --trade-border: rgba(255, 195, 35, .42);
+}
+
+/* The canvas, header, rail and every customer page inherit the same dark-gold
+   identity. Keep this selector customer-only: the admin portal is untouched. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal,
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(.portal-body,.portal-main,.portal-content,.portal-page,.portal-workspace) {
+  background-color: #020306 !important;
+  color: #fffdf5 !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .portal-main {
+  background-image:
+    radial-gradient(ellipse at 86% 0%, rgba(255,190,30,.12), transparent 34%),
+    radial-gradient(ellipse at 10% 100%, rgba(166,104,0,.08), transparent 38%) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .portal-header,
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(.portal-rail,.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) {
+  background: linear-gradient(180deg,#101a26 0%,#050a11 100%) !important;
+  color: #fffdf5 !important;
+  border-color: rgba(255,195,35,.7) !important;
+  box-shadow: 0 0 18px rgba(255,177,0,.12), inset 0 1px rgba(255,232,155,.12) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-panel,.customer-workspace-card,.customer-ledger-panel,.customer-investment-card,
+  .customer-package-card,.customer-opportunity,.rich-opportunity,.customer-table-wrap,
+  .customer-table-card,.customer-activity-panel,.customer-form-card,.customer-settings-card,
+  .customer-balance-ribbon,.customer-balance-card,.customer-quick-feature,.customer-quick-tile,
+  .customer-metric-grid>div,.customer-live-banner,.customer-top-workspace-menu,
+  .customer-workspace-menu,.customer-resource-card,.customer-resource-hero,
+  .customer-welcome-panel,.customer-hero-panel,.customer-console-panel,
+  [class*="customer-"][class*="-card"],[class*="customer-"][class*="-panel"],
+  [class*="customer-"][class*="-tile"],[class*="customer-"][class*="-hero"],
+  [class*="customer-"][class*="-workspace"]
+) {
+  background: linear-gradient(145deg,rgba(14,31,47,.98) 0%,rgba(4,11,19,.99) 72%,rgba(18,25,31,.98) 100%) !important;
+  color: #fffdf5 !important;
+  border-color: rgba(255,195,35,.62) !important;
+  box-shadow: 0 0 0 1px rgba(255,195,35,.12), 0 10px 28px rgba(0,0,0,.62),
+    0 0 16px rgba(255,177,0,.10), inset 0 1px rgba(255,232,155,.10) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  h1,h2,h3,h4,h5,h6,strong,b,th,.customer-header-name,.customer-workspace-heading,
+  .customer-panel-head,.customer-ledger-heading,[class*="-title"],[class*="-heading"],
+  [class*="-value"],.customer-metric-grid strong,.customer-metric-grid b
+) { color: #fffdf5 !important; }
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  p,small,label,figcaption,.muted,.text-muted,.help-text,.form-hint,.description,
+  .subtitle,[class*="-description"],[class*="-note"],[class*="-detail"],[class*="-subtitle"]
+) { color: #c0c8d2 !important; }
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .eyebrow,.customer-rail-group-label,.portal-rail-label,.customer-workspace-heading .eyebrow,
+  .customer-panel-head .eyebrow,.customer-market-status
+) { color: #ffe47a !important; }
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .portal-action.primary,.customer-primary-action,.customer-quick-actions button.primary,
+  .customer-balance-actions button.primary,.customer-quick-tile .primary
+) {
+  background: linear-gradient(180deg,#fff0a0 0%,#ffdc58 23%,#ffc21c 62%,#d98d00 100%) !important;
+  color: #171006 !important;
+  border-color: #fff0a0 !important;
+  box-shadow: 0 0 18px rgba(255,190,30,.34), inset 0 1px rgba(255,255,255,.82),
+    inset 0 -2px rgba(126,74,0,.34) !important;
+  text-shadow: 0 1px rgba(255,255,255,.25) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  button,a,.customer-top-workspace-menu button,.customer-workspace-menu button,
+  .customer-quick-actions button,.customer-balance-trigger,.customer-header-profile,
+  .customer-header-bell,.customer-console-launch
+) { border-color: rgba(255,195,35,.56) !important; }
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-primary-rail nav button.active,.customer-rail-group button.active,
+  .customer-slide-menu nav button.active,.customer-workspace-categories>button.active,
+  [aria-current="page"]
+) {
+  background: linear-gradient(100deg,rgba(255,194,28,.30),rgba(217,137,0,.20)) !important;
+  border-color: #ffd12e !important;
+  color: #fff4c2 !important;
+  box-shadow: inset 3px 0 #ffd12e, 0 0 14px rgba(255,185,0,.16) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  input,select,textarea,[role="combobox"],.form-control
+) {
+  background: linear-gradient(145deg,#0d1b2a,#050c14) !important;
+  color: #fffdf5 !important;
+  border-color: rgba(255,195,35,.56) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.04) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(input,select,textarea)::placeholder {
+  color: #9eabb9 !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(th,thead th) {
+  background: linear-gradient(180deg,rgba(255,195,35,.18),rgba(255,195,35,.06)) !important;
+  color: #ffe47a !important;
+  border-color: rgba(255,195,35,.55) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(table,thead,tbody,tr,td) {
+  border-color: rgba(255,195,35,.25) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-market-hero,.customer-resource-hero,.customer-welcome-panel,.customer-hero-panel
+) {
+  background:
+    radial-gradient(ellipse at 78% 110%,rgba(255,190,25,.30),transparent 48%),
+    radial-gradient(ellipse at 96% 12%,rgba(255,215,90,.17),transparent 34%),
+    linear-gradient(112deg,#050a11 0%,#101c29 55%,#090e14 100%) !important;
+  border-color: rgba(255,204,58,.82) !important;
+  box-shadow: 0 0 0 1px rgba(255,195,35,.18),0 0 26px rgba(255,177,0,.18),
+    inset 0 1px rgba(255,240,180,.16) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::before {
+  border-color: rgba(255,207,65,.62) !important;
+  background:
+    radial-gradient(circle at 34% 28%,rgba(255,226,120,.35),transparent 37%),
+    radial-gradient(circle at 68% 68%,rgba(215,137,0,.36),transparent 58%),
+    repeating-radial-gradient(circle at 50% 50%,transparent 0 12px,rgba(255,206,65,.16) 13px 14px),
+    linear-gradient(135deg,rgba(123,78,0,.34),rgba(4,11,19,.32)) !important;
+  box-shadow: inset -14px -8px 30px rgba(120,75,0,.48),0 0 34px rgba(255,195,35,.32) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
+  filter: drop-shadow(0 0 16px rgba(255,195,35,.48)) drop-shadow(0 14px 30px rgba(0,0,0,.42)) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-market-status,.customer-hero-opportunity,.customer-hero-lightning
+) {
+  border-color: rgba(255,195,35,.62) !important;
+  background-color: rgba(255,195,35,.13) !important;
+  color: #ffe47a !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .trade-progress-track {
+  background: #101e2c !important;
+  border-color: rgba(255,195,35,.62) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .trade-progress-track>i {
+  background: linear-gradient(90deg,#b97808,#ffd12e 58%,#fff0a0) !important;
+  box-shadow: 0 0 16px rgba(255,195,35,.55) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-rail-group,.customer-workspace-menu,.customer-top-workspace-menu
+) { border-color: rgba(255,195,35,.58) !important; }
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-rail-group-label,.customer-workspace-heading h2,.customer-panel-head .eyebrow
+) { text-shadow: 0 0 10px rgba(255,190,25,.30) !important; }
+
+@media (hover:hover) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+    .customer-panel,.customer-workspace-card,.customer-ledger-panel,
+    .customer-investment-card,.customer-package-card,.customer-quick-actions button
+  ):hover {
+    border-color: #ffe47a !important;
+    box-shadow: 0 0 0 1px rgba(255,212,75,.22),0 12px 30px rgba(0,0,0,.68),
+      0 0 22px rgba(255,185,0,.20),inset 0 1px rgba(255,232,155,.14) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal *,
+  :root[data-arb-theme="gold-luxe"] body .customer-portal *::before,
+  :root[data-arb-theme="gold-luxe"] body .customer-portal *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
