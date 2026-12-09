@@ -2779,3 +2779,31 @@
   border: 1px solid rgba(73,230,165,.62) !important;
   box-shadow: 0 7px 18px rgba(0,0,0,.3),0 0 16px rgba(32,216,137,.16) !important;
 }
+
+
+/* ==========================================================================
+   GOLD LUXE — CUSTOMER TEXT CONTRAST HOTFIX
+   The Today Trade Record gold eyebrow is a bright surface: every text-bearing
+   descendant must inherit dark ink, including nested spans and icon labels.
+   This final, customer-only rule also guards other bright gold action surfaces.
+   ========================================================================== */
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-daily-offer-record__head .eyebrow,
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-daily-offer-record__head .eyebrow :is(span,strong,b,small,label,em),
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-daily-offer-record__head .eyebrow svg {
+  color: #171006 !important;
+  -webkit-text-fill-color: #171006 !important;
+  text-shadow: none !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-daily-offer-record__head .eyebrow {
+  background: linear-gradient(180deg,#fff2b8 0%,#ffdf68 48%,#ffc329 100%) !important;
+  border-color: #fff0a5 !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .portal-action.primary,.customer-primary-action,.primary-button,
+  .customer-quick-actions button.primary,.customer-balance-actions button.primary,
+  .customer-quick-tile .primary,.kyc-primary-action,
+  .cm-dashboard-frame .cm-primary-button,.cm-dashboard-frame .cm-engine-action
+) :is(span,strong,b,small,svg) {
+  color: #171006 !important;
+  -webkit-text-fill-color: #171006 !important;
+}
