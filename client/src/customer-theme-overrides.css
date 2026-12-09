@@ -1332,7 +1332,7 @@
   --arb-color-info: #83b8ff;
   --arb-color-warning: #ffd45c;
   --arb-color-danger: #ff9292;
-  --arb-color-decorative: #65bdff;
+  --arb-color-decorative: #b58cff;
   --ref-mint: var(--gl-gold);
   --ref-blue: #83b8ff;
   --ref-line: var(--gl-line-soft);
@@ -1458,7 +1458,7 @@
 
 /* Titles, values, descriptions and secondary copy remain crisp and readable. */
 :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal :is(
-  h1, h2, h3, h4, h5, h6, strong, b, legend, th,
+  h1, h2, h3, h4, h5, h6, legend, th,
   .customer-header-name, .customer-workspace-heading, .customer-panel-head,
   .customer-ledger-heading, [class*="customer-"][class*="-title"],
   [class*="customer-"][class*="-heading"], [class*="customer-"][class*="-value"]
@@ -1714,3 +1714,31 @@
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Distinct customer desks keep their own meaningful status hues while sharing
+   the same midnight canvas, gold edge treatment and semantic theme tokens. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal :is(
+  .lend-page, .tb-desk, .tb-page, .ag-page, .cc-page, .ge-page,
+  .cd-page, .lf-page, .mr-page, .ipr-page
+) {
+  color: var(--gl-copy) !important;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(255, 190, 30, .10), transparent 38%),
+    linear-gradient(145deg, #071727 0%, #030d19 100%) !important;
+  border-color: var(--gl-line-soft) !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal :is(
+  .positive, .is-positive, .text-positive, .text-success, .status-success,
+  .status-completed, .status-active, .profit, .is-profit, [data-tone="success"]
+) { color: #20d889 !important; }
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal :is(
+  .negative, .is-negative, .text-negative, .text-danger, .status-danger,
+  .status-failed, .loss, .is-loss, [data-tone="danger"]
+) { color: #ff8a83 !important; }
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal :is(
+  .text-warning, .status-warning, .status-pending, [data-tone="warning"]
+) { color: var(--gl-gold-light) !important; }
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal :is(
+  .text-info, .status-info, [data-tone="info"]
+) { color: #83b8ff !important; }
