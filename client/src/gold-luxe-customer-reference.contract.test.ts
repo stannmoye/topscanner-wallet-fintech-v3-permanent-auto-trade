@@ -76,6 +76,16 @@ describe("Gold Luxe customer reference paint layer", () => {
     expect(finalLayer).toContain(".customer-market-hero::after");
   });
 
+  it("keeps the Gold hero bull visible, right-aligned and unflipped on mobile", () => {
+    const responsiveHero = finalLayer.slice(finalLayer.lastIndexOf("GOLD LUXE — RESPONSIVE HERO ART COMPOSITION"));
+    expect(responsiveHero).toContain("@media (max-width: 760px)");
+    expect(responsiveHero).toContain("@media (max-width: 420px)");
+    expect(responsiveHero).toContain("right: 0 !important");
+    expect(responsiveHero).toContain("width: min(58%, 220px) !important");
+    expect(responsiveHero).toContain("transform: none !important");
+    expect(responsiveHero).not.toMatch(/admin-portal|admin-mining|admin-rail/);
+  });
+
   it("covers customer navigation, financial desks, mining, forms, tables and dialogs", () => {
     for (const selector of [
       ".customer-primary-rail",
