@@ -1,3 +1,11 @@
+## 2026-12-09 (main) — Customer auth: centre the language dropdown on phones
+
+- **Ask** — on Android/small devices the language dropdown opened shifted off the left edge, so the language names were unreadable; centre the panel on the page even though the trigger is not centred.
+- **Cause** — in the wrapped auth header the trigger sits well left of the page edge; the menu anchored to it (`right:0`) and its width pushed it past the left of the viewport.
+- **Fix** — presentation only (`client/src/customer-auth.css`). At ≤640px the positioned ancestors (`.cust-auth-lang-bar`, `.lang-globe--auth`) are dropped so the menu centres on the full-width header via `left:50%;transform:translateX(-50%)`; a `langGlobeInCenter` keyframe keeps the centring through the open animation and the reduce-motion reset. Desktop and the portal variant are unchanged.
+- **Tests** — `client/src/customer-terms.contract.test.ts` pins the centred rule and the keyframe.
+- **Verified** — `pnpm check` clean, `client/src/customer-terms.contract.test.ts` green (19 tests).
+
 ## 2026-12-09 (main) — Trade pop-up: restyle the "balance qualifies / allocation" status banner
 
 - **Ask** — "Style this part much more better": the post-login pop-up line *"Balance qualifies; allocation is being checked. Funds move only through one complete market allocation. Profit Return is credited only after recorded settlement."*

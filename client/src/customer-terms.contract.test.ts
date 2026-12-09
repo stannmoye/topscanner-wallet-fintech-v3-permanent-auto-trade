@@ -173,6 +173,10 @@ describe("Global language switcher", () => {
     expect(css).toContain(".cust-auth-lang-bar");
     expect(css).toContain('[dir="rtl"] .lang-globe-menu');
     expect(css).toContain(".lang-globe--portal");
+    // On phones the auth trigger can sit left of the page edge, so the dropdown
+    // is centred on the full-width header instead of anchored to the button.
+    expect(css).toContain(".lang-globe--auth .lang-globe-menu{right:auto;left:50%;transform:translateX(-50%)");
+    expect(css).toContain("@keyframes langGlobeInCenter");
   });
 
   it("shares one language catalogue with the shared i18n module", () => {

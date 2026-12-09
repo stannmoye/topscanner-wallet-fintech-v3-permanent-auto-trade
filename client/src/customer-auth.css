@@ -446,6 +446,21 @@
 /* Portal placement: sits inline in the header session rail. */
 .lang-globe--portal .lang-globe-trigger{padding:7px 11px}
 @media(max-width:640px){.lang-globe--portal .lang-globe-current{display:none}.lang-globe--portal .lang-globe-trigger{padding:8px 10px}}
+/* Phones: in the wrapped auth header the trigger sits left of the page edge, so
+ * anchoring the dropdown to it (right:0) pushed a wide panel off the left of the
+ * screen. On small screens drop the positioned ancestors so the menu centres on
+ * the full-width header instead, wherever the button happens to sit. */
+@media(max-width:640px){
+  .cust-auth-lang-bar{position:static}
+  .lang-globe--auth{position:static}
+  .lang-globe--auth .lang-globe-menu{right:auto;left:50%;transform:translateX(-50%);animation:langGlobeInCenter .17s ease both}
+}
+/* Centred variant of langGlobeIn: the base translateX(-50%) must survive the open
+ * animation (and the reduce-motion reset), so it is baked into every keyframe. */
+@keyframes langGlobeInCenter{
+  from{opacity:0;transform:translateX(-50%) translateY(-6px) scale(.98)}
+  to{opacity:1;transform:translateX(-50%)}
+}
 
 /* ---------------------------------------------------------------------------
  * Brand-locked auth controls. The legacy entry/auth bridge in theme-system.css
