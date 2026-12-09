@@ -23,6 +23,12 @@ describe("Gold Luxe customer reference paint layer", () => {
     expect(finalLayer).not.toContain(".admin-rail");
   });
 
+  it("keeps the Gold Luxe base stylesheet strictly inside the customer portal", () => {
+    expect(goldTheme).not.toMatch(/admin-portal|admin-rail|admin-mining|admin-ops|admin-slide-drawer/);
+    expect(goldTheme).toContain(':root[data-arb-theme="gold-luxe"] .customer-portal');
+    expect(goldTheme).toContain("url(/gold-bull.png)");
+  });
+
   it("matches the black, midnight-blue and metallic-gold reference palette", () => {
     for (const value of [
       "#000914",
