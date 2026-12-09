@@ -2046,3 +2046,24 @@
     opacity: .34 !important;
   }
 }
+
+/* Candle bodies: narrow vertical gold bars of varied heights, kept low-contrast behind the hero art. */
+:root[data-arb-theme="gold-luxe"] .customer-portal .customer-market-hero::before {
+  background-image:
+    linear-gradient(to top, rgba(255,194,48,.78) 0 100%),
+    linear-gradient(to top, rgba(255,194,48,.70) 0 100%),
+    linear-gradient(to top, rgba(255,194,48,.82) 0 100%),
+    linear-gradient(to top, rgba(255,194,48,.68) 0 100%),
+    linear-gradient(to top, rgba(255,194,48,.76) 0 100%),
+    linear-gradient(to top, rgba(255,194,48,.66) 0 100%),
+    linear-gradient(to top, rgba(255,194,48,.82) 0 100%),
+    linear-gradient(to top, rgba(255,194,48,.70) 0 100%),
+    linear-gradient(to top, rgba(255,194,48,.78) 0 100%),
+    linear-gradient(to top, rgba(255,194,48,.68) 0 100%);
+  background-size: 8px 42%, 8px 58%, 8px 34%, 8px 68%, 8px 49%,
+    8px 76%, 8px 38%, 8px 62%, 8px 46%, 8px 72%;
+  background-position: 12% 100%, 17% 100%, 22% 100%, 27% 100%, 32% 100%,
+    37% 100%, 42% 100%, 47% 100%, 52% 100%, 57% 100%;
+  background-repeat: no-repeat;
+  opacity: .52 !important;
+}
