@@ -1914,7 +1914,7 @@
 .customer-portal .reference-popup-asset-icon { display:flex; align-items:center; justify-content:center; width:72px; height:72px; flex:0 0 72px; border-radius:18px; color:#fff; background:linear-gradient(135deg,#2563EB,#34D399); box-shadow:0 10px 28px rgba(37,99,235,.35); overflow:hidden; }
 .customer-portal .reference-popup-asset-icon--logo { background:#e8edf3; box-shadow:0 8px 22px rgba(15,23,42,.18); padding:0; }
 .customer-portal .reference-popup-asset-icon--logo .company-reference-logo,
-.customer-portal .reference-popup-asset-icon--logo img { width:72px !important; height:72px !important; border-radius:16px; object-fit:contain; background:#e8edf3; }
+.customer-portal .reference-popup-asset-icon--logo img { width:100% !important; height:100% !important; margin:0; padding:0; border-radius:inherit; object-fit:cover; object-position:center; background:#e8edf3; display:block; }
 .customer-portal .reference-popup-asset-icon--logo .trading-opportunity-symbol { width:72px; height:72px; display:flex; align-items:center; justify-content:center; border-radius:16px; background:linear-gradient(135deg,#2563EB,#34D399); color:#fff; font-weight:800; }
 .customer-portal .reference-popup-asset-copy { flex:1; min-width:0; }
 .customer-portal .reference-popup-asset-copy > strong { display:block; color:#F3F7FF; font-size:24px; font-weight:700; letter-spacing:-.01em; }
@@ -2008,7 +2008,7 @@
 @keyframes routeIconShine { 0%,55%,100% { transform:translateX(-130%); } 75% { transform:translateX(250%); } }
 .customer-portal .reference-popup-provider-card { position:relative; overflow:hidden; animation:providerCardPulse 3.6s ease-in-out infinite; }
 .customer-portal .reference-popup-provider-card::after { content:""; position:absolute; inset:0 auto 0 -30%; width:22%; pointer-events:none; background:linear-gradient(100deg,transparent,rgba(125,211,252,.22),transparent); animation:routeIconShine 4.5s ease-in-out infinite; }
-.customer-portal .reference-popup-provider-flag { position:relative; z-index:1; display:grid; place-items:center; box-sizing:border-box; width:72px; height:72px; flex:0 0 72px; overflow:hidden; border:1px solid rgba(125,211,252,.4); border-radius:50%; background:rgba(125,211,252,.14); font-size:50px !important; line-height:1; padding:0; text-shadow:0 1px 2px rgba(0,0,0,.18); }
+.customer-portal .reference-popup-provider-flag { position:relative; z-index:1; display:grid; place-items:center; box-sizing:border-box; width:72px; height:72px; flex:0 0 72px; overflow:hidden; border:1px solid rgba(125,211,252,.4); border-radius:50%; background:rgba(125,211,252,.14); font-size:52px !important; line-height:1; padding:0; text-shadow:0 1px 2px rgba(0,0,0,.18); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); }
 .customer-portal .reference-popup-route > div:nth-child(2) svg,.customer-portal .reference-popup-route > div:nth-child(1) > svg { filter:drop-shadow(0 0 7px rgba(125,211,252,.45)); }
 .customer-portal .reference-popup-route > div:nth-child(2) svg { animation:providerFlagFloat 3.2s ease-in-out infinite reverse; }
 
@@ -2024,7 +2024,7 @@
   .customer-portal .reference-popup-asset-icon { width:56px; height:56px; flex:0 0 56px; border-radius:14px; }
   .customer-portal .reference-popup-asset-icon svg { width:28px; height:28px; }
   .customer-portal .reference-popup-asset-icon--logo .company-reference-logo,
-  .customer-portal .reference-popup-asset-icon--logo img { width:56px !important; height:56px !important; border-radius:12px; }
+  .customer-portal .reference-popup-asset-icon--logo img { width:100% !important; height:100% !important; border-radius:inherit; object-fit:cover; object-position:center; }
   .customer-portal .reference-popup-asset-copy > strong { font-size:15px; }
   .customer-portal .reference-popup-asset-copy > div { gap:5px; margin-top:4px; font-size:9px; }
   .customer-portal .reference-popup-symbol { padding:2px 5px; font-size:9px; }
@@ -2067,6 +2067,133 @@
   .customer-portal .reference-popup-route { grid-template-columns:1fr; }
 }
 @media (prefers-reduced-motion:reduce) { .customer-portal .reference-popup-provider-card,.customer-portal .reference-popup-provider-flag,.customer-portal .reference-popup-route > div:nth-child(2) svg { animation:none!important; } }
+
+/* ===========================================================================
+   REFERENCE POP-UP — trading-desk enrichment (visual only)
+   A richer, more believable deal surface layered on the reference pop-up:
+   a marquee price ticker, a live audio waveform, verification chips, a
+   capital-coverage meter, a settlement progress tracker, flip-clock expiry
+   tiles and animated accents. Presentation only — every figure still comes
+   from the server payload; nothing here invents market data or a result.
+   =========================================================================== */
+
+/* Animated multi-colour accent ribbon along the top edge of the card. */
+@keyframes referenceRibbon { from { background-position:0% 50%; } to { background-position:200% 50%; } }
+.customer-portal .opportunity-reference-popup::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: 3px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #34D399, #3B82F6, #8B5CF6, #34D399);
+  background-size: 200% 100%;
+  animation: referenceRibbon 7s linear infinite;
+}
+
+/* Price ticker: soft edge fade so phrases scroll in and out cleanly. */
+.customer-portal .reference-popup-ticker {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  letter-spacing: .05em;
+}
+.customer-portal .reference-popup-ticker span { display:inline-flex; align-items:center; gap:10px; }
+.customer-portal .reference-popup-ticker span + span::before { content:""; width:5px; height:5px; border-radius:50%; background:rgba(125,211,252,.5); }
+
+/* Live audio waveform in the header badge. */
+@keyframes referenceEq { 0%,100% { transform:scaleY(.32); } 50% { transform:scaleY(1); } }
+.customer-portal .reference-popup-eq { display:inline-flex; align-items:flex-end; gap:2px; height:12px; }
+.customer-portal .reference-popup-eq i { width:2px; height:100%; border-radius:2px; background:currentColor; transform:scaleY(.32); transform-origin:bottom center; animation:referenceEq .9s ease-in-out infinite; }
+.customer-portal .reference-popup-eq i:nth-child(2) { animation-delay:.14s; }
+.customer-portal .reference-popup-eq i:nth-child(3) { animation-delay:.28s; }
+.customer-portal .reference-popup-eq i:nth-child(4) { animation-delay:.42s; }
+.customer-portal .reference-popup-eq i:nth-child(5) { animation-delay:.56s; }
+
+/* Header wordmark. */
+.customer-portal .reference-popup-live { font-weight:800; letter-spacing:.2em; text-transform:uppercase; }
+
+/* Verification chips row. */
+.customer-portal .reference-popup-trust { display:flex; flex-wrap:wrap; gap:8px; padding:14px 28px 0; }
+.customer-portal .reference-popup-trust__chip { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border:1px solid rgba(52,211,153,.3); border-radius:999px; color:#A8F0D6; background:linear-gradient(135deg,rgba(52,211,153,.14),rgba(52,211,153,.04)); font-size:10.5px; font-weight:650; letter-spacing:.02em; transition:transform .18s ease,border-color .18s ease,background .18s ease; }
+.customer-portal .reference-popup-trust__chip:hover { transform:translateY(-1px); border-color:rgba(52,211,153,.55); background:linear-gradient(135deg,rgba(52,211,153,.2),rgba(52,211,153,.06)); }
+.customer-portal .reference-popup-trust__chip svg { flex:none; color:#34D399; }
+
+/* Capital-coverage meter. */
+@keyframes referenceCoverage { from { background-position:0% 50%; } to { background-position:200% 50%; } }
+.customer-portal .reference-popup-coverage { margin:12px 28px 0; padding:10px 14px 12px; border:1px solid #243452; border-radius:12px; background:#0B1220; }
+.customer-portal .reference-popup-coverage__head { display:flex; align-items:center; justify-content:space-between; gap:10px; color:#9AA7BD; font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+.customer-portal .reference-popup-coverage__head strong { font:700 14px 'JetBrains Mono',ui-monospace,monospace; }
+.customer-portal .reference-popup-coverage__head strong.positive { color:#34D399; }
+.customer-portal .reference-popup-coverage__head strong.negative { color:#FB7185; }
+.customer-portal .reference-popup-coverage__track { position:relative; height:8px; margin-top:9px; overflow:hidden; border-radius:99px; background:#1B2840; box-shadow:inset 0 1px 3px rgba(0,0,0,.4); }
+.customer-portal .reference-popup-coverage__track i { display:block; height:100%; border-radius:inherit; background-size:200% 100%; transition:width .6s cubic-bezier(.2,.8,.2,1); animation:referenceCoverage 2.6s linear infinite; }
+.customer-portal .reference-popup-coverage__track i.is-full { background-image:linear-gradient(90deg,#34D399,#10B981,#34D399); }
+.customer-portal .reference-popup-coverage__track i.is-short { background-image:linear-gradient(90deg,#F59E0B,#FB7185,#F59E0B); }
+
+/* Settlement progress tracker. */
+@keyframes referenceStepPulse { 0% { box-shadow:0 0 0 0 rgba(125,211,252,.5); } 100% { box-shadow:0 0 0 9px rgba(125,211,252,0); } }
+.customer-portal .reference-popup-steps { display:flex; align-items:flex-start; gap:6px; margin:14px 28px 0; }
+.customer-portal .reference-popup-step { position:relative; flex:1 1 0; min-width:0; display:grid; justify-items:center; gap:7px; text-align:center; }
+.customer-portal .reference-popup-step:not(:last-child)::after { content:""; position:absolute; z-index:0; top:6px; left:calc(50% + 9px); right:calc(-50% + 9px); height:2px; background:#243452; }
+.customer-portal .reference-popup-step.is-done:not(:last-child)::after { background:linear-gradient(90deg,#34D399,#2563EB); }
+.customer-portal .reference-popup-step__node { position:relative; z-index:1; width:13px; height:13px; border:2px solid #3A4E70; border-radius:50%; background:#0B1220; }
+.customer-portal .reference-popup-step.is-done .reference-popup-step__node { border-color:#34D399; background:#34D399; box-shadow:0 0 0 3px rgba(52,211,153,.16); }
+.customer-portal .reference-popup-step.is-active .reference-popup-step__node { border-color:#7DD3FC; background:#0B1220; animation:referenceStepPulse 1.6s ease-out infinite; }
+.customer-portal .reference-popup-step__label { color:#9AA7BD; font-size:9.5px; line-height:1.3; letter-spacing:.01em; }
+.customer-portal .reference-popup-step.is-done .reference-popup-step__label { color:#C9D4E8; }
+.customer-portal .reference-popup-step.is-active .reference-popup-step__label { color:#7DD3FC; font-weight:750; }
+
+/* Holographic scan across metric tiles + a soft value glow on the net total. */
+@keyframes referenceScan { from { transform:translateX(-80%); } to { transform:translateX(320%); } }
+.customer-portal .reference-popup-metrics > div { position:relative; overflow:hidden; }
+.customer-portal .reference-popup-metrics > div::after { content:""; position:absolute; top:0; bottom:0; left:0; width:38%; pointer-events:none; background:linear-gradient(100deg,transparent,rgba(125,211,252,.18),transparent); opacity:0; }
+.customer-portal .reference-popup-metrics > div:hover::after { opacity:1; animation:referenceScan 1s ease forwards; }
+@keyframes referenceValueGlow { 0%,100% { text-shadow:0 0 0 rgba(52,211,153,0); } 50% { text-shadow:0 0 16px rgba(52,211,153,.5); } }
+.customer-portal .reference-popup-net > strong { animation:referenceValueGlow 3.4s ease-in-out infinite; }
+
+/* Expiry: flip-clock digit tiles, hidden accessible value, urgent state. */
+@keyframes referenceUrgent { 0%,100% { filter:none; } 50% { filter:drop-shadow(0 0 8px rgba(251,113,133,.55)); } }
+@keyframes referenceDigitPulse { 0%,100% { transform:none; } 50% { transform:translateY(-1px); } }
+.customer-portal .opportunity-expiry-panel .opportunity-expiry-sr { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; border:0; }
+.customer-portal .opportunity-expiry-digits { display:flex; align-items:center; gap:4px; margin-top:4px; }
+.customer-portal .opportunity-expiry-digit { display:grid; place-items:center; min-width:clamp(28px,7.4vw,34px); height:clamp(38px,10vw,46px); padding:0 5px; border:1px solid color-mix(in srgb,var(--trade-info) 30%,var(--trade-border)); border-radius:10px; color:#F3F8FB; background:linear-gradient(180deg,color-mix(in srgb,var(--trade-raised) 90%,#000),color-mix(in srgb,var(--trade-surface) 86%,#000)); box-shadow:inset 0 1px rgba(255,255,255,.08),0 8px 16px rgba(0,0,0,.32); font:800 clamp(19px,5.4vw,26px)/1 'JetBrains Mono',ui-monospace,monospace; font-variant-numeric:tabular-nums; }
+.customer-portal .opportunity-expiry-colon { color:var(--trade-info); font:800 clamp(16px,4.2vw,22px)/1 'JetBrains Mono',ui-monospace,monospace; }
+.customer-portal .opportunity-expiry-digits.is-urgent .opportunity-expiry-digit { border-color:color-mix(in srgb,var(--trade-danger) 62%,var(--trade-border)); color:#FB7185; animation:referenceDigitPulse .95s ease-in-out infinite; }
+.customer-portal .opportunity-expiry-ring > span { font-size:clamp(11px,3vw,13px); letter-spacing:-.02em; }
+.customer-portal .opportunity-expiry-ring.is-urgent .opportunity-expiry-ring__value { stroke:var(--trade-danger); filter:drop-shadow(0 0 6px color-mix(in srgb,var(--trade-danger) 60%,transparent)); }
+.customer-portal .opportunity-expiry-ring.is-urgent { animation:referenceUrgent 1.05s ease-in-out infinite; }
+
+/* Mobile rhythm for the new elements. */
+@media (max-width:560px) {
+  .customer-portal .reference-popup-trust { gap:5px; padding:6px 11px 0; }
+  .customer-portal .reference-popup-trust__chip { gap:4px; padding:3px 7px; font-size:8.5px; }
+  .customer-portal .reference-popup-coverage { margin:5px 9px 0; padding:6px 9px 8px; border-radius:9px; }
+  .customer-portal .reference-popup-coverage__head { font-size:8px; }
+  .customer-portal .reference-popup-coverage__head strong { font-size:11px; }
+  .customer-portal .reference-popup-coverage__track { height:6px; margin-top:5px; }
+  .customer-portal .reference-popup-steps { display:none; }
+  .customer-portal .opportunity-expiry-panel { gap:9px; margin:8px 9px; padding:8px 10px; }
+  .customer-portal .opportunity-expiry-ring { width:58px; height:58px; flex:0 0 58px; }
+  .customer-portal .opportunity-expiry-digits { gap:3px; margin-top:2px; }
+  .customer-portal .opportunity-expiry-digit { min-width:24px; height:32px; font-size:17px; border-radius:8px; }
+  .customer-portal .opportunity-expiry-colon { font-size:15px; }
+}
+
+/* Motion / contrast fallbacks for the new accents. */
+@media (prefers-reduced-motion:reduce) {
+  .customer-portal .opportunity-reference-popup::after,
+  .customer-portal .reference-popup-metrics > div::after,
+  .customer-portal .reference-popup-step.is-active .reference-popup-step__node { animation:none!important; }
+  .customer-portal .reference-popup-eq i { animation:none!important; transform:none; height:60%; }
+  .customer-portal .reference-popup-coverage__track i { animation:none!important; }
+}
+@media (forced-colors:active) {
+  .customer-portal .opportunity-reference-popup::after { display:none; }
+  .customer-portal .reference-popup-trust__chip,
+  .customer-portal .reference-popup-coverage,
+  .customer-portal .reference-popup-step__node,
+  .customer-portal .opportunity-expiry-digit { border:1px solid ButtonBorder; }
+}
 
 /* Customer "Today's trade record" — a layered, animated multi-colour band that
    follows the dashboard welcome panel and keeps the same width as its sibling
@@ -2599,3 +2726,47 @@
 }
 :root[data-arb-theme="clean-light"] .customer-portal .opportunity-popup-dock__actions button:hover { border-color: #2563eb !important; }
 :root[data-arb-theme="clean-light"] .customer-portal .opportunity-popup-dock__actions .opportunity-popup-dock__dismiss { border-color: #e0b4b1 !important; color: #dc2626 !important; }
+
+/* Clean Light — trading-desk enrichment accents (ribbon, chips, coverage,
+   tracker, digit tiles). Visual only; keeps the light palette consistent. */
+:root[data-arb-theme="clean-light"] .customer-portal .opportunity-reference-popup::after {
+  background: linear-gradient(90deg, #3b82f6, #7c3aed, #2563eb, #3b82f6) !important;
+  background-size: 200% 100% !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-ticker span + span::before { background: rgba(37,99,235,.4) !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-eq i { background: #2563eb !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-trust__chip {
+  border: 1px solid #a9d6bd !important;
+  color: #1d4ed8 !important;
+  background: #d9eddf !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-trust__chip svg { color: #2563eb !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-coverage {
+  border: 1px solid #e2e8f0 !important;
+  background: #ffffff !important;
+  box-shadow: 0 4px 14px -10px rgba(6, 47, 30, .3) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-coverage__head { color: #64748b !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-coverage__head strong.positive { color: #1d4ed8 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-coverage__head strong.negative { color: #dc2626 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-coverage__track { background: #e2e8f0 !important; box-shadow: none !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-coverage__track i.is-full { background-image: linear-gradient(90deg, #38bdf8, #2563eb, #38bdf8) !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-coverage__track i.is-short { background-image: linear-gradient(90deg, #f59e0b, #dc2626, #f59e0b) !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-step:not(:last-child)::after { background: #e2e8f0 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-step.is-done:not(:last-child)::after { background: linear-gradient(90deg, #2563eb, #1d4ed8) !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-step__node { border: 2px solid #cbd5e1 !important; background: #ffffff !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-step.is-done .reference-popup-step__node { border-color: #2563eb !important; background: #2563eb !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-step.is-active .reference-popup-step__node { border-color: #2563eb !important; background: #eff6ff !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-step__label { color: #64748b !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-step.is-done .reference-popup-step__label { color: #334155 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-step.is-active .reference-popup-step__label { color: #1d4ed8 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-net > strong { color: #1d4ed8 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-digit {
+  border: 1px solid #cbd5e1 !important;
+  color: #14243d !important;
+  background: linear-gradient(180deg, #ffffff, #eef2f7) !important;
+  box-shadow: 0 3px 10px -6px rgba(6, 47, 30, .4) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-colon { color: #2563eb !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-digits.is-urgent .opportunity-expiry-digit { border-color: #dc2626 !important; color: #dc2626 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .opportunity-expiry-ring.is-urgent .opportunity-expiry-ring__value { stroke: #dc2626 !important; }

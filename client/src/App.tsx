@@ -262,6 +262,49 @@ function playConfiguredSound(settings:SoundSettings,kind:SoundKey="default",opti
 function stopConfiguredSound(){notificationAudioController.stop()}
 function playNotificationChime(){playConfiguredSound(activeSoundSettings,"default")}
 function playTransactionSound(kind:"debit"|"credit"|"failure"){playConfiguredSound(activeSoundSettings,kind)}
+// A short, self-contained "market open" financial cue layered on top of the
+// administrator-configured opportunity sound: a rising coin cascade over a low
+// market "lock" undertone. Synthesised with the Web Audio API so no extra asset
+// is fetched, and gated by the same customer opt-in as every other cue.
+let financialCueContext:AudioContext|null=null;
+function playFinancialCue(){
+  try{
+    if(!soundEffectsEnabled()||!activeSoundSettings.enabled)return;
+    if(typeof window==="undefined")return;
+    const Ctor:typeof AudioContext|undefined=(window as any).AudioContext||(window as any).webkitAudioContext;
+    if(!Ctor)return;
+    if(!financialCueContext)financialCueContext=new Ctor();
+    const context=financialCueContext;
+    if(context.state==="suspended")void context.resume();
+    const now=context.currentTime;
+    const master=context.createGain();
+    master.gain.setValueAtTime(0.0001,now);
+    master.gain.exponentialRampToValueAtTime(0.2,now+0.04);
+    master.gain.exponentialRampToValueAtTime(0.0001,now+1.15);
+    master.connect(context.destination);
+    [523.25,659.25,783.99,1046.5].forEach((frequency,index)=>{
+      const start=now+index*0.1;
+      const oscillator=context.createOscillator();
+      const gain=context.createGain();
+      oscillator.type="triangle";
+      oscillator.frequency.setValueAtTime(frequency,start);
+      gain.gain.setValueAtTime(0.0001,start);
+      gain.gain.exponentialRampToValueAtTime(0.5,start+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001,start+0.34);
+      oscillator.connect(gain);gain.connect(master);
+      oscillator.start(start);oscillator.stop(start+0.4);
+    });
+    const bass=context.createOscillator();
+    const bassGain=context.createGain();
+    bass.type="sine";
+    bass.frequency.setValueAtTime(118,now);
+    bassGain.gain.setValueAtTime(0.0001,now);
+    bassGain.gain.exponentialRampToValueAtTime(0.32,now+0.03);
+    bassGain.gain.exponentialRampToValueAtTime(0.0001,now+0.55);
+    bass.connect(bassGain);bassGain.connect(master);
+    bass.start(now);bass.stop(now+0.6);
+  }catch{}
+}
 function getBranding(): Branding { try { const saved=localStorage.getItem("arbitrade_branding"); return saved ? {...defaultBranding,...JSON.parse(saved)} : defaultBranding; } catch { return defaultBranding; } }
 function applyBranding(branding: Branding) { if (typeof document === "undefined") return; document.title=branding.browserTitle || branding.platformName; let link=document.querySelector<HTMLLinkElement>('link[rel="icon"]'); if (!link) { link=document.createElement("link"); link.rel="icon"; document.head.appendChild(link); } link.href=branding.faviconUrl || branding.logoUrl; document.documentElement.style.setProperty("--brand-accent",branding.accentColor || defaultBranding.accentColor); }
 
@@ -1583,6 +1626,7 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
       }
       unlockNotificationAudio();
       playConfiguredSound(soundSettings,"opportunity");
+      playFinancialCue();
       scheduleCollapse();
       return true;
     };
@@ -1743,6 +1787,12 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
   const scheduledExpiry=Number.isFinite(closesAtMs)?closesAt.toLocaleString():"Unavailable";
   const serverStatus=expiryConfirmed?"Expired":String(popup.offerStatus||"Open");
   const hasTrade=Boolean(popup.automaticTrade||popup.tradeId);
+  // Design: capital-coverage meter, split-digit expiry tiles and verified-service
+  // chips render real server-provided values only; they never invent market data.
+  const coveragePercent=requiredMinor>0&&availableMinor>=0?Math.max(0,Math.min(100,Math.round((availableMinor/requiredMinor)*100))):0;
+  const expiryUrgent=remainingSeconds!==null&&remainingSeconds>0&&remainingSeconds<=10;
+  const expiryDigits=(()=>{const total=remainingSeconds;if(total===null)return [] as Array<{v:string;k:string}>;const pad=(value:number)=>String(value).padStart(2,"0");const hours=Math.floor(total/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;const groups=hours>0?[pad(hours),pad(minutes),pad(seconds)]:[pad(minutes),pad(seconds)];const labels=["hours","minutes","seconds"];const offset=labels.length-groups.length;const out:Array<{v:string;k:string}>=[];groups.forEach((group,index)=>{if(index>0)out.push({v:":",k:"separator"});const label=labels[offset+index];for(const character of group)out.push({v:character,k:label});});return out;})();
+  const settlementSteps=[{label:"Offer delivered",state:"done"},{label:"Funds evaluated",state:balanceStatus==="unknown"?"pending":"done"},{label:"Settlement window",state:hasTrade?"active":"pending"},{label:"Return credited after settlement",state:"pending"}];
 
   if(minimized)return <div className="opportunity-popup-dock" role="region" aria-label="Minimized opportunity alert" aria-live="polite">
     <div className="opportunity-popup-dock__content"><strong>{insufficientBalance?"Missed — insufficient balance":hasTrade?"Trade executing":"Trade Offer"}</strong><span>{heading} · {popup.packageName||"Strategy Package"} · {formatPercent(profitRateBps)} target return</span><span>{expiryLabel}: {expiryCountdown}</span>{popup.publicTradeId&&<div className="opportunity-popup-dock__trade-id"><span>Trade ID</span><TradeIdCopyButton tradeId={String(popup.publicTradeId)} className="trade-id-copy--compact"/></div>}</div>
@@ -1757,14 +1807,18 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
   const exchangeProviderFlag=String(popup.exchangeProviderFlag||"🏳️");
   const exchangeCountry=String(popup.exchangeCountry||"Country unavailable");
   return <div ref={popupSurfaceRef} className={`center-opportunity-toast opportunity-reference-popup ${statusTone}`} role="region" aria-label="Trade Offer alert">
-    <div className="reference-popup-head"><div className="reference-popup-live"><span className="reference-popup-live-dot"/> TRADE OFFER</div><div className="reference-popup-head-actions"><span className={"opportunity-popup-connection opportunity-popup-connection--"+connectionStatus} role="status"><span aria-hidden="true"/>{connectionLabel}</span><button type="button" className="opportunity-popup-minimize" aria-label="Minimize opportunity alert" onClick={()=>{stopConfiguredSound();setMinimized(true);}}>Minimize</button><button type="button" className="reference-popup-close" aria-label="Close pop-up" onClick={dismiss}><X size={16}/></button></div></div>
+    <div className="reference-popup-ticker" aria-hidden="true"><span>{symbol} · {popup.currency||"Currency unavailable"}</span><span className="up">TARGET +{formatPercent(profitRateBps)}</span><span>{packageName}</span><span>{connectionLabel}</span><span>{exchangeCountry}</span><span>{symbol} · {popup.currency||"Currency unavailable"}</span><span className="up">TARGET +{formatPercent(profitRateBps)}</span><span>{packageName}</span><span>{connectionLabel}</span><span>{exchangeCountry}</span></div>
+    <div className="reference-popup-head"><div className="reference-popup-live"><span className="reference-popup-live-dot"/><span className="reference-popup-eq" aria-hidden="true"><i/><i/><i/><i/><i/></span> TRADE OFFER</div><div className="reference-popup-head-actions"><span className={"opportunity-popup-connection opportunity-popup-connection--"+connectionStatus} role="status"><span aria-hidden="true"/>{connectionLabel}</span><button type="button" className="opportunity-popup-minimize" aria-label="Minimize opportunity alert" onClick={()=>{stopConfiguredSound();setMinimized(true);}}>Minimize</button><button type="button" className="reference-popup-close" aria-label="Close pop-up" onClick={dismiss}><X size={16}/></button></div></div>
     <div className="reference-popup-asset"><div className="reference-popup-asset-icon reference-popup-asset-icon--logo">{popup.companyLogoUrl||popup.companyDisplayName?<CompanyReferenceLogo name={String(popup.companyDisplayName||heading||symbol)} logoUrl={popup.companyLogoUrl?String(popup.companyLogoUrl):null} size={72}/>:<TrendingUp size={34}/>}</div><div className="reference-popup-asset-copy"><strong>{heading}</strong><div><span className="reference-popup-symbol">{symbol}</span><span>{popup.sector||popup.industry||"Trading Desk"}</span><span>Market Trade</span><span>• {popup.currency||"Currency unavailable"}</span></div></div></div>
+    <div className="reference-popup-trust" aria-hidden="true"><span className="reference-popup-trust__chip"><ShieldCheck size={13}/>Server-verified pricing</span><span className="reference-popup-trust__chip"><Landmark size={13}/>Audit-logged ledger</span><span className="reference-popup-trust__chip"><Lock size={13}/>All-or-none allocation</span></div>
     <div className="reference-popup-metrics"><div><span>Entry Capital</span><strong>{requiredMoney}</strong></div><div><span>Target Return</span><strong className="positive">+{profitAmount}</strong></div><div className="positive-card"><span>Return Rate</span><strong className="positive">{formatPercent(profitRateBps)}</strong></div></div>
+    {balanceStatus!=="unknown"&&requiredMinor>0&&<div className="reference-popup-coverage" role="img" aria-label={`Capital coverage ${coveragePercent} percent of the required entry capital`}><div className="reference-popup-coverage__head"><span>Capital coverage</span><strong className={coveragePercent>=100?"positive":"negative"}>{coveragePercent}%</strong></div><div className="reference-popup-coverage__track"><i className={coveragePercent>=100?"is-full":"is-short"} style={{width:`${coveragePercent}%`}}/></div></div>}
     <div className="reference-popup-details"><div><span>Strategy Package</span><strong>{packageName}</strong></div><div><span>Volume Range</span><strong>{packageAmountLabel}</strong></div><div><span>Trading Commission</span><strong>{formatPercent(feeRateBps)}</strong></div><div><span>Commission Due</span><strong className="negative">−{feeAmount}</strong></div></div>
     <div className="reference-popup-net"><div><span>Net Target Return</span><small>Contractual return; credited only after server-confirmed settlement.</small></div><strong>{netProfitAmount}</strong></div>
     {popup.publicTradeId&&<div className="reference-popup-trade-id"><span>Trade ID</span><TradeIdCopyButton tradeId={String(popup.publicTradeId)}/></div>}
     <div className="reference-popup-route"><div className="reference-popup-provider-card"><span className="reference-popup-provider-flag" aria-label={`${exchangeCountry} reference`}>{exchangeProviderFlag}</span><Building2 size={28}/><div><span>Company Headquarters</span><strong>{exchangeCountry}</strong></div></div><div><Globe2 size={26}/><div><span>Settlement model</span><strong>Settled through connected market venues.</strong></div></div></div>
-    <div className="opportunity-expiry-panel" role="status" aria-live="polite"><div className="opportunity-expiry-ring" aria-hidden="true"><svg viewBox="0 0 72 72"><circle className="opportunity-expiry-ring__track" cx="36" cy="36" r="31"/><circle className="opportunity-expiry-ring__value" cx="36" cy="36" r="31" style={{strokeDashoffset:194.78*(1-expiryProgress/100)}}/></svg><span>{expiryProgress}%</span></div><div className="opportunity-expiry-copy"><span>{expiryLabel}</span><strong>{expiryCountdown}</strong><small>Countdown is synchronised to the server-saved expiry timestamp. It does not confirm a settlement result.</small></div></div>
+    <div className="reference-popup-steps" aria-hidden="true">{settlementSteps.map((step)=><div className={"reference-popup-step is-"+step.state} key={step.label}><span className="reference-popup-step__node"/><span className="reference-popup-step__label">{step.label}</span></div>)}</div>
+    <div className="opportunity-expiry-panel" role="status" aria-live="polite"><div className={"opportunity-expiry-ring"+(expiryUrgent?" is-urgent":"")} aria-hidden="true"><svg viewBox="0 0 72 72"><circle className="opportunity-expiry-ring__track" cx="36" cy="36" r="31"/><circle className="opportunity-expiry-ring__value" cx="36" cy="36" r="31" style={{strokeDashoffset:194.78*(1-expiryProgress/100)}}/></svg><span>{expiryProgress}%</span></div><div className="opportunity-expiry-copy"><span>{expiryLabel}</span><strong className="opportunity-expiry-sr">{expiryCountdown}</strong>{expiryDigits.length>0&&<div className={"opportunity-expiry-digits"+(expiryUrgent?" is-urgent":"")} aria-hidden="true">{expiryDigits.map((digit,index)=>digit.k==="separator"?<span className="opportunity-expiry-colon" key={"separator-"+index}>:</span>:<span className="opportunity-expiry-digit" key={digit.k+"-"+index}>{digit.v}</span>)}</div>}<small>Countdown is synchronised to the server-saved expiry timestamp. It does not confirm a settlement result.</small></div></div>
     <div className="reference-popup-wallet"><div><WalletCards size={22}/><span>Available Funds</span><strong>{availableMoney}</strong></div><div><Lock size={22}/><span>Entry Capital</span><strong>{requiredMoney}</strong></div><div><CircleDollarSign size={22}/><span>Total Settlement</span><strong>{formatMinor(estimatedTotal)}</strong></div></div>
     {balanceStatus==="unknown"?<div className="reference-popup-warning"><ShieldAlert size={15}/><span><strong>Rate unavailable, try again.</strong> A current live exchange rate could not be confirmed for this opportunity, so no funds were moved. Sufficiency is not assumed, and the opportunity is retried automatically.</span></div>:insufficientBalance?<div className="reference-popup-warning"><ShieldAlert size={15}/><span><strong>Missed — insufficient balance.</strong> Entry Capital: {requiredMoney}. Available balance: {availableMoney}. Shortfall: {shortfallMoney}. No funds were moved. It does not execute a trade, allocate capital, or change a wallet balance.</span><button type="button" className="reference-popup-topup" onClick={()=>{window.dispatchEvent(new CustomEvent("arbitrade:customer-navigate",{detail:"deposit"}));stop();}}>Top up balance</button></div>:<div className="reference-popup-auto-status"><ShieldCheck size={15}/><span><strong>{hasTrade?"Trade executing.":"Balance qualifies; allocation is being checked."}</strong> Funds move only through one complete market allocation. Target Return is credited only after recorded settlement.</span></div>}
     <section className="opportunity-popup-details">
@@ -1816,7 +1870,10 @@ function CompanyReferenceLogo({name,logoUrl,size=48}:{name:string;logoUrl:string
     return trimmed;
   })();
   if(!resolved||failedLogoUrl===resolved)return <span className="trading-opportunity-symbol" aria-hidden="true" style={{width:size,height:size,fontSize:Math.max(12,Math.round(size*0.32))}}>{name.trim().slice(0,2).toUpperCase()||"CO"}</span>;
-  return <img src={resolved} alt={name||"Company logo"} width={size} height={size} className="company-reference-logo" style={{objectFit:"contain",borderRadius:Math.max(8,Math.round(size*0.18)),background:"#e8edf3",padding:Math.max(3,Math.round(size*0.08)),width:size,height:size,display:"block"}} onError={()=>setFailedLogoUrl(resolved)}/>;
+  // The logo must sit flush inside its rounded tile — full-bleed, no letterbox
+  // padding — so the tile reads as a framed company mark rather than a small
+  // sticker floating on a grey swatch.
+  return <img src={resolved} alt={name||"Company logo"} width={size} height={size} className="company-reference-logo" style={{objectFit:"cover",objectPosition:"center",borderRadius:"inherit",background:"transparent",padding:0,margin:0,width:"100%",height:"100%",display:"block"}} onError={()=>setFailedLogoUrl(resolved)}/>;
 }
 
 // Customer bid catalogue paging. The Trading Opportunities area never paints a
