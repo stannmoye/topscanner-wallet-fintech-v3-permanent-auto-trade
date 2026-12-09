@@ -130,7 +130,11 @@ describe("Gold Luxe customer reference paint layer", () => {
     expect(contrastHotfix).toContain(".customer-daily-offer-record__head .eyebrow :is(span,strong,b,small,label,em)");
     expect(contrastHotfix).toContain("-webkit-text-fill-color: #171006 !important");
     expect(contrastHotfix).toContain("background: linear-gradient(180deg,#fff2b8");
-    expect(contrastHotfix).not.toMatch(/admin-portal|admin-mining|admin-rail/);
+    const finalPillLock = customerOverrides.slice(customerOverrides.indexOf("GOLD LUXE — FINAL TRADE-RECORD GOLD-PILL DESCENDANT LOCK"));
+    expect(finalPillLock).toContain(".customer-daily-offer-record__head .eyebrow");
+    expect(finalPillLock).toContain(") * {");
+    expect(finalPillLock).toContain("-webkit-text-fill-color: #171006 !important");
+    expect(finalPillLock).not.toMatch(/admin-portal|admin-mining|admin-rail/);
     expect(contrastRatio("#171006", "#ffc329")).toBeGreaterThanOrEqual(7);
     expect(finalLayer).toContain(".customer-daily-offer-record__tile strong");
     expect(finalLayer).toContain("color: #fffdf5 !important");
