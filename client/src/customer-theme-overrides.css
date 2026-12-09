@@ -1998,3 +1998,51 @@
     opacity: .58 !important;
   }
 }
+
+/* Fine-tune requested by user: retain the original bull orientation and placement;
+   add restrained candlestick decoration only. */
+:root[data-arb-theme="gold-luxe"] .customer-portal .customer-market-hero::after {
+  right: 2% !important;
+  left: auto !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  width: min(50%, 430px) !important;
+  height: auto !important;
+  background: url(/gold-bull.png) right center / contain no-repeat !important;
+  transform: none !important;
+  opacity: .92 !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .customer-market-hero::before {
+  background-image:
+    linear-gradient(to top, rgba(255,194,48,.90) 0 2px, transparent 2px),
+    linear-gradient(to top, rgba(255,194,48,.78) 0 2px, transparent 2px),
+    linear-gradient(to top, rgba(255,194,48,.90) 0 2px, transparent 2px),
+    linear-gradient(to top, rgba(255,194,48,.74) 0 2px, transparent 2px),
+    linear-gradient(to top, rgba(255,194,48,.88) 0 2px, transparent 2px),
+    linear-gradient(to top, rgba(255,194,48,.78) 0 2px, transparent 2px),
+    linear-gradient(to top, rgba(255,194,48,.92) 0 2px, transparent 2px),
+    linear-gradient(to top, rgba(255,194,48,.76) 0 2px, transparent 2px),
+    linear-gradient(to top, rgba(255,194,48,.90) 0 2px, transparent 2px),
+    linear-gradient(to top, rgba(255,194,48,.80) 0 2px, transparent 2px);
+  background-color: transparent !important;
+  background-size: 9px 42%, 9px 58%, 9px 34%, 9px 68%, 9px 49%,
+    9px 76%, 9px 38%, 9px 62%, 9px 46%, 9px 72%;
+  background-position: 12% 100%, 17% 100%, 22% 100%, 27% 100%, 32% 100%,
+    37% 100%, 42% 100%, 47% 100%, 52% 100%, 57% 100%;
+  background-repeat: no-repeat;
+  opacity: .52 !important;
+}
+@media (max-width: 760px) {
+  :root[data-arb-theme="gold-luxe"] .customer-portal .customer-market-hero::after {
+    right: -6% !important;
+    width: min(64%, 300px) !important;
+    opacity: .5 !important;
+  }
+}
+@media (max-width: 420px) {
+  :root[data-arb-theme="gold-luxe"] .customer-portal .customer-market-hero::after {
+    right: -10% !important;
+    width: min(78%, 250px) !important;
+    opacity: .34 !important;
+  }
+}
