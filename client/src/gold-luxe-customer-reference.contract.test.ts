@@ -5,6 +5,18 @@ const customerOverrides = readFileSync(new URL("./customer-theme-overrides.css",
 const goldTheme = readFileSync(new URL("./gold-luxe-theme.css", import.meta.url), "utf8");
 const entry = readFileSync(new URL("./main.tsx", import.meta.url), "utf8");
 const marker = "GOLD LUXE — FINAL CUSTOMER REFERENCE PAINT LAYER (2026-12-09)";
+function relativeLuminance(hex: string): number {
+  const channels = hex.slice(1).match(/.{2}/g)?.map(value => parseInt(value, 16) / 255) ?? [];
+  if (channels.length !== 3) throw new Error("Invalid hex colour: " + hex);
+  const linear = channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const first = relativeLuminance(foreground);
+  const second = relativeLuminance(background);
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
 const markerIndex = customerOverrides.indexOf(marker);
 const finalLayer = markerIndex >= 0 ? customerOverrides.slice(markerIndex) : "";
 const designMarker = "GOLD LUXE DESIGN ENHANCEMENT SUITE — 20 CUSTOMER UI FEATURES";
@@ -167,6 +179,15 @@ describe("Gold Luxe customer reference paint layer", () => {
     expect(contrastLayer).toContain("color: #171006 !important");
     expect(contrastLayer).toContain("color: #f2fff8 !important");
     expect(contrastLayer).not.toMatch(/admin-portal|admin-mining|admin-rail/);
+  });
+
+
+  it("meets strong contrast ratios for Gold customer action and surface pairings", () => {
+    expect(contrastRatio("#171006", "#ffc329")).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio("#171006", "#ffe17b")).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio("#f5f8ff", "#061527")).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio("#f2fff8", "#0c6248")).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio("#edf4fc", "#102841")).toBeGreaterThanOrEqual(7);
   });
 
 });
