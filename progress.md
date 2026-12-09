@@ -1,3 +1,12 @@
+## 2026-12-10 (main) — Gold Luxe: the named gold on a real surface on every page
+
+- **Ask** — since the theme is called gold, at least one large container on every page should carry the gold background; not a harsher tone, the same gold as the login button.
+- **Scope** — presentation only (`client/src/customer-theme-overrides.css`, Gold Luxe block). No layout, copy or economic change (`AGENTS.md` revision 2).
+- **Target** — the customer wallet ribbon (`customer-top-wallet-band`), the one large container the workspace renders on **every** page (it sits above the section switch, so it is present on dashboard, wallet, opportunities, console, settings, support and every desk).
+- **Treatment** — the ribbon carries the exact sign-in button gold `linear-gradient(120deg,#ffdd8a,#f4c453 52%,#e0a92e)` plus a crisp dark navy inset rim and depth shadow; the currency tiles on top stay deep navy, mirroring how the login page sets gold across navy. Only this container is recoloured.
+- **Verified** — focused contract suites green (3 files / 47 tests); `pnpm build` succeeds.
+- **Deploy note** — client-only; requires the standard redeploy of `main`.
+
 ## 2026-12-10 (main) — Customer portal: advanced finish across every dark theme
 
 - **Ask** — after matching Gold Luxe to the login page, layer the login page's *advanced* treatments onto the portal (beyond the flat palette) and re-skin the other themes the same way.
