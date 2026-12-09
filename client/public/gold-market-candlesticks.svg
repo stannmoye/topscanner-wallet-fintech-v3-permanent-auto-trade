@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 390" fill="none">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="390" gradientUnits="userSpaceOnUse"><stop stop-color="#071d31" stop-opacity=".10"/><stop offset="1" stop-color="#020a14" stop-opacity=".92"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0a3"/><stop offset=".48" stop-color="#ffc443"/><stop offset="1" stop-color="#a8670b"/></linearGradient>
+  <linearGradient id="cyan" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b8fbff"/><stop offset=".5" stop-color="#27c9de"/><stop offset="1" stop-color="#086d9d"/></linearGradient>
+  <linearGradient id="tower" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#143b55" stop-opacity=".92"/><stop offset="1" stop-color="#04101f" stop-opacity=".98"/></linearGradient>
+  <radialGradient id="halo"><stop stop-color="#f5c452" stop-opacity=".28"/><stop offset="1" stop-color="#f5c452" stop-opacity="0"/></radialGradient>
+  <filter id="glowGold" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="glowCyan" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <pattern id="grid" width="50" height="48" patternUnits="userSpaceOnUse"><path d="M50 0H0V48" stroke="#8bbbd4" stroke-opacity=".12" stroke-width="1"/></pattern>
+  <pattern id="windows" width="18" height="22" patternUnits="userSpaceOnUse"><rect x="5" y="6" width="4" height="6" rx="1" fill="#f3c35a" opacity=".50"/><rect x="12" y="6" width="3" height="6" rx="1" fill="#67d9ec" opacity=".30"/></pattern>
+</defs>
+<rect width="500" height="390" fill="url(#sky)"/>
+<rect width="500" height="390" fill="url(#grid)"/>
+<ellipse cx="265" cy="178" rx="220" ry="175" fill="url(#halo)"/>
+<g opacity=".84" stroke="#8dc9df" stroke-opacity=".32" stroke-width="1">
+ <path d="M0 62H500M0 112H500M0 162H500M0 212H500M0 262H500M0 312H500"/>
+ <path d="M50 0V390M100 0V390M150 0V390M200 0V390M250 0V390M300 0V390M350 0V390M400 0V390M450 0V390"/>
+</g>
+<!-- subtle trading skyline, layered behind the chart -->
+<g>
+ <path d="M0 283 20 283 20 218 46 218 46 253 61 253 61 190 91 190 91 243 111 243 111 165 140 165 140 242 155 242 155 205 182 205 182 270 205 270 205 219 229 219 229 254 250 254 250 177 281 177 281 265 299 265 299 228 325 228 325 184 351 184 351 247 368 247 368 208 397 208 397 269 418 269 418 222 443 222 443 276 465 276 465 241 500 241 500 390 0 390Z" fill="url(#tower)" stroke="#2c6684" stroke-opacity=".56"/>
+ <path d="M0 283 20 283 20 218 46 218 46 253 61 253 61 190 91 190 91 243 111 243 111 165 140 165 140 242 155 242 155 205 182 205 182 270 205 270 205 219 229 219 229 254 250 254 250 177 281 177 281 265 299 265 299 228 325 228 325 184 351 184 351 247 368 247 368 208 397 208 397 269 418 269 418 222 443 222 443 276 465 276 465 241 500 241" stroke="#58aac9" stroke-opacity=".50" stroke-width="1.4"/>
+ <path d="M0 280H500V390H0Z" fill="url(#windows)" opacity=".55"/>
+ <g stroke="#52b6d2" stroke-opacity=".23"><path d="M75 190V158M83 190V148M118 165V136M127 165V128M262 177V139M271 177V131M335 184V148M344 184V139M425 222V190M434 222V181"/></g>
+</g>
+<!-- rising price path -->
+<path d="M12 233 C40 220 54 247 78 220 S116 216 135 197 S166 210 187 184 S218 192 241 159 S280 175 302 141 S341 148 365 119 S401 137 425 99 S466 111 490 72" stroke="#ffd46b" stroke-opacity=".24" stroke-width="13" stroke-linecap="round" filter="url(#glowGold)"/>
+<path d="M12 233 C40 220 54 247 78 220 S116 216 135 197 S166 210 187 184 S218 192 241 159 S280 175 302 141 S341 148 365 119 S401 137 425 99 S466 111 490 72" stroke="#ffcf59" stroke-opacity=".88" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="4 7"/>
+<!-- full OHLC candles with distinct bodies and wicks -->
+<g filter="url(#glowGold)" stroke-linecap="round">
+ <g stroke="#ffe8a1" stroke-width="2"><path d="M25 182V248M57 171V227M89 161V222M121 143V207M153 151V213M185 125V196M217 119V184M249 97V172M281 109V180M313 79V155M345 74V147M377 55V131M409 62V139M441 42V118M473 32V103"/></g>
+ <g fill="url(#gold)" stroke="#ffe69a" stroke-width="1.2"><rect x="19" y="198" width="12" height="25" rx="1.5"/><rect x="83" y="177" width="12" height="23" rx="1.5"/><rect x="115" y="169" width="12" height="26" rx="1.5"/><rect x="179" y="148" width="12" height="25" rx="1.5"/><rect x="211" y="140" width="12" height="26" rx="1.5"/><rect x="243" y="124" width="12" height="25" rx="1.5"/><rect x="307" y="103" width="12" height="27" rx="1.5"/><rect x="339" y="96" width="12" height="25" rx="1.5"/><rect x="403" y="82" width="12" height="26" rx="1.5"/><rect x="467" y="51" width="12" height="26" rx="1.5"/></g>
+</g>
+<g filter="url(#glowCyan)" stroke-linecap="round">
+ <g stroke="#8df4ff" stroke-width="2"><path d="M41 191V244M73 185V234M105 169V229M137 153V208M169 138V198M201 130V193M233 108V173M265 105V168M297 91V157M329 76V148M361 68V141M393 57V131M425 47V119M457 35V110"/></g>
+ <g fill="url(#cyan)" stroke="#9af4ff" stroke-width="1.1"><rect x="35" y="205" width="12" height="22" rx="1.5"/><rect x="67" y="201" width="12" height="18" rx="1.5"/><rect x="99" y="188" width="12" height="25" rx="1.5"/><rect x="131" y="169" width="12" height="24" rx="1.5"/><rect x="163" y="154" width="12" height="22" rx="1.5"/><rect x="195" y="148" width="12" height="24" rx="1.5"/><rect x="227" y="127" width="12" height="21" rx="1.5"/><rect x="259" y="122" width="12" height="24" rx="1.5"/><rect x="291" y="108" width="12" height="24" rx="1.5"/><rect x="323" y="94" width="12" height="24" rx="1.5"/><rect x="355" y="86" width="12" height="24" rx="1.5"/><rect x="387" y="77" width="12" height="22" rx="1.5"/><rect x="419" y="65" width="12" height="22" rx="1.5"/><rect x="451" y="54" width="12" height="22" rx="1.5"/></g>
+</g>
+<g fill="#ffe4a0"><circle cx="25" cy="182" r="2.2"/><circle cx="153" cy="151" r="1.8"/><circle cx="281" cy="109" r="2"/><circle cx="409" cy="62" r="2.2"/><circle cx="473" cy="32" r="2.2"/></g>
+<path d="M0 352H500" stroke="#d8ad52" stroke-opacity=".24"/>
+<path d="M0 358 C100 352 160 369 246 356 S380 345 500 354" stroke="#43cde2" stroke-opacity=".22" stroke-width="2"/>
+<rect x="1" y="1" width="498" height="388" rx="8" stroke="#8abbd1" stroke-opacity=".22"/>
+</svg>
