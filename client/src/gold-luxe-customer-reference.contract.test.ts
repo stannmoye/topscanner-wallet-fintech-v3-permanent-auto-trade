@@ -121,8 +121,8 @@ describe("Gold Luxe customer reference paint layer", () => {
 
   it("renders actual candle bodies and wicks behind the existing bull artwork", () => {
     expect(finalLayer).toContain("data:image/svg+xml");
-    expect(finalLayer).toContain("<line");
-    expect(finalLayer).toContain("<rect");
+    expect(finalLayer).toContain("%3Cline");
+    expect(finalLayer).toContain("%3Crect");
     expect(finalLayer).toContain(".customer-market-hero::before");
     expect(finalLayer).toContain("background: url(/gold-bull.png) right center / contain no-repeat");
     expect(finalLayer).toContain("transform: none !important");
