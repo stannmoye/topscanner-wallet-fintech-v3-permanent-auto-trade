@@ -313,3 +313,240 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* ==========================================================================
+   GOLD LUXE — cross-portal / all-page colour completion
+   --------------------------------------------------------------------------
+   The original pass concentrated on the customer home page. These rules close
+   the visual gaps across customer sub-pages, administrator workspaces, mining
+   engine/console screens, tables, dialogs, notifications and shared controls.
+   This is intentionally colour-only: no display, sizing, spacing, positioning,
+   content, DOM, route or interaction properties are changed.
+   Every selector remains under the Gold theme root so other themes are isolated.
+   ========================================================================== */
+:root[data-arb-theme="gold-luxe"] {
+  --arb-color-canvas: #050b16;
+  --arb-color-surface: #0a1728;
+  --arb-color-surface-raised: #102338;
+  --arb-color-surface-sunken: #071321;
+  --arb-color-border: #29415b;
+  --arb-color-border-strong: rgba(255, 195, 41, .52);
+  --arb-color-text: #f5f8ff;
+  --arb-color-text-soft: #c5d2e2;
+  --arb-color-text-muted: #9aacc1;
+  --arb-color-accent: #ffc329;
+  --arb-color-accent-soft: rgba(255, 195, 41, .14);
+  --arb-color-gold: #ffc329;
+  --arb-color-info: #83b8ff;
+  --arb-color-warning: #ffd45c;
+  --arb-color-danger: #ff9292;
+  --arb-color-decorative: #65bdff;
+  --arb-focus-ring: #ffd45c;
+  --ux-ink: #050b16;
+  --ux-ink-2: #08111f;
+  --ux-surface: #0a1728;
+  --ux-surface-2: #102338;
+  --ux-surface-3: #16304d;
+  --ux-line: rgba(255, 195, 41, .24);
+  --ux-line-strong: rgba(255, 195, 41, .48);
+}
+
+/* Shared page canvas and base type on both portals, including lazy-loaded pages. */
+:root[data-arb-theme="gold-luxe"] body,
+:root[data-arb-theme="gold-luxe"] body :is(.arb-page, .customer-portal, .admin-portal),
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) :is(.portal-body, .portal-main, .portal-content, .portal-page, .portal-workspace) {
+  background-color: var(--gl-navy) !important;
+  color: var(--gl-text) !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) :is(h1,h2,h3,h4,h5,h6,strong,b,legend,th) {
+  color: #f5f8ff !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) :is(p,small,em,figcaption,.muted,.text-muted,.help-text,.form-hint,.description,.subtitle,.eyebrow) {
+  color: var(--gl-muted);
+}
+
+/* All customer and admin page cards, settings panels, data panels and containers. */
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal, .arb-page) :is(
+  .settings-card,.admin-panel,.admin-card,.admin-section,.admin-ops-panel,
+  .admin-ops-export-card,.admin-table-wrap,.admin-data-card,.admin-summary-card,
+  .admin-metric-card,.admin-stat-card,.admin-widget,.admin-content-card,
+  .admin-form-card,.admin-detail-card,.admin-filter-panel,.admin-toolbar,
+  .admin-notification-inbox,.admin-notification-center,.admin-announcement-form,
+  .admin-risk-card,.admin-audit-card,.admin-report-card,.admin-dashboard-card,
+  .data-table-wrap,.smart-rules-panel,.advanced-feature-card,
+  .customer-form-card,.customer-settings-card,.customer-activity-panel,
+  .customer-resource-card,.customer-intelligence-card,.customer-support-card,
+  .customer-account-card,.customer-wallet-panel,.customer-balance-card,
+  .customer-opportunity,.customer-table-wrap,.customer-table-card
+) {
+  color: var(--gl-text) !important;
+  background-color: var(--gl-surface) !important;
+  border-color: var(--gl-line) !important;
+}
+
+/* Catch page-specific named cards/panels without touching layout wrappers. */
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) [class*="admin-"][class*="-card"],
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) [class*="admin-"][class*="-panel"],
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) [class*="customer-"][class*="-card"],
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) [class*="customer-"][class*="-panel"] {
+  color: var(--gl-text);
+  border-color: var(--gl-line-soft);
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) [class*="admin-"][class*="-card"] :is(h1,h2,h3,h4,strong,b),
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) [class*="admin-"][class*="-panel"] :is(h1,h2,h3,h4,strong,b),
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) [class*="customer-"][class*="-card"] :is(h1,h2,h3,h4,strong,b),
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal, .admin-portal) [class*="customer-"][class*="-panel"] :is(h1,h2,h3,h4,strong,b) {
+  color: var(--gl-text) !important;
+}
+
+/* Mining dashboard, engine deck, console, factory, boost machine and admin mining. */
+:root[data-arb-theme="gold-luxe"] body :is(.cm-dashboard-frame, .admin-mining) {
+  color: var(--gl-text) !important;
+  background-color: var(--gl-navy) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .cm-dashboard-frame :is(
+  .cm-glass,.cm-progress-card,.cm-analytics,.cm-analytics-kpi,.cm-analytics-chart,
+  .cm-analytics-goal,.cm-wallet-card,.cm-hash-card,.cm-packages-panel,.cm-package-card,
+  .cm-history,.cm-flow-panel,.cm-factory-panel,.cm-boost-card,.cm-control-card,
+  .cm-compare-dialog,.cm-data-card,.cm-engine-hash-stat,.cm-header-summary,
+  .cm-engine-readout,.cm-engine-stats,.cm-engine-status,.cm-hash-panel
+),
+:root[data-arb-theme="gold-luxe"] body .admin-mining :is(
+  .am-hero,.am-panel,.am-section,.am-card,.am-stat-card,.am-metric,
+  .am-engine-readout,.am-engine-visual,.am-warning,.am-empty,
+  .am-customer-list,.am-entitlement-block,.am-entitlement-row,
+  .am-engine,.am-engine-frame,.am-engine-stats,.am-engine-metrics,
+  .am-engine-status,.am-toolbar,.am-filter-bar,.am-detail-panel,
+  .am-detail-card,.am-summary,.am-summary-card,.am-table-wrap,.am-log-entry
+) {
+  color: var(--gl-text) !important;
+  background-color: var(--gl-surface) !important;
+  border-color: var(--gl-line) !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.cm-dashboard-frame,.admin-mining) :is(h1,h2,h3,h4,strong,b,label,th) {
+  color: var(--gl-text) !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.cm-dashboard-frame,.admin-mining) :is(p,small,dt,.cm-muted,.cm-subtitle,.cm-description,.am-muted,.am-subtitle,.am-description) {
+  color: var(--gl-muted) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .cm-dashboard-frame :is(.cm-secondary-button,.cm-motion-toggle,.cm-compare-toggle,.cm-refresh-button,.cm-fullscreen-control,.cm-history-page-btn,.cm-currency,.cm-package-tabs button),
+:root[data-arb-theme="gold-luxe"] body .admin-mining :is(.am-button.secondary,.am-icon-button) {
+  color: var(--gl-text) !important;
+  background: var(--gl-surface-2) !important;
+  border-color: var(--gl-line) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .cm-dashboard-frame :is(.cm-glow-button,.cm-primary-button,.cm-engine-action,.cm-swap-all,.cm-package-buy),
+:root[data-arb-theme="gold-luxe"] body .admin-mining .am-button.primary {
+  color: var(--gl-ink) !important;
+  background: linear-gradient(180deg,#ffe88a 0%,#ffd34d 28%,#ffc329 68%,#d99408 100%) !important;
+  border-color: #ffe58a !important;
+}
+
+/* Tables and data grids across all pages, including admin operation consoles. */
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal,.admin-portal,.arb-page) :is(table,.admin-ops-table,.data-table,.customer-table) {
+  color: var(--gl-text) !important;
+  background-color: var(--gl-surface) !important;
+  border-color: var(--gl-line-soft) !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal,.admin-portal,.arb-page) :is(thead,thead tr,th) {
+  color: var(--gl-gold-light) !important;
+  background-color: #102338 !important;
+  border-color: var(--gl-line) !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal,.admin-portal,.arb-page) :is(td,tr,tbody) {
+  border-color: var(--gl-line-soft) !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal,.admin-portal,.arb-page) :is(tbody tr:hover, .admin-table-row:hover, .customer-table-row:hover) {
+  background-color: rgba(255,195,41,.075) !important;
+}
+
+/* Inputs, selects, comboboxes, search fields, date controls and text areas. */
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal,.admin-portal,.arb-page) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,textarea,[role="combobox"],.form-control
+) {
+  color: var(--gl-text) !important;
+  background-color: #07182c !important;
+  border-color: rgba(255,195,41,.38) !important;
+  caret-color: var(--gl-gold-light);
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal,.admin-portal,.arb-page) :is(input,textarea)::placeholder {
+  color: #91a4ba !important;
+  opacity: 1;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal,.admin-portal,.arb-page) select option {
+  color: var(--gl-text);
+  background: var(--gl-surface-2);
+}
+
+/* Buttons and navigation controls: metallic gold for primary actions, navy/gold
+   for secondary controls. Existing success/danger/status semantics are retained. */
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal,.admin-portal,.arb-page) :is(
+  .primary-button,.portal-action.primary,.admin-ops-button.primary,
+  button.primary,[role="button"].primary
+) {
+  color: var(--gl-ink) !important;
+  background: linear-gradient(180deg,#ffe88a 0%,#ffd34d 28%,#ffc329 68%,#d99408 100%) !important;
+  border-color: #ffe58a !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal,.admin-portal,.arb-page) :is(
+  .secondary-button,.text-button,.admin-ops-button:not(.primary),button.secondary
+) {
+  color: var(--gl-text) !important;
+  background-color: var(--gl-surface-2) !important;
+  border-color: var(--gl-line) !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal,.admin-portal,.arb-page) :is(a:not(.portal-action):not(.primary-button),.text-link) {
+  color: var(--gl-gold-light);
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal,.admin-portal,.arb-page) :is(button,a,input,select,textarea,[role="button"],[tabindex]):focus-visible {
+  outline: 2px solid var(--gl-focus) !important;
+  outline-offset: 2px;
+}
+
+/* Menus, dropdowns, popovers, notification trays, tooltips, dialogs and drawers. */
+:root[data-arb-theme="gold-luxe"] body :is(
+  .customer-portal,.admin-portal,.arb-page
+) :is(
+  [role="dialog"],[role="menu"],[role="listbox"],.modal-content,.modal-dialog,
+  .dialog-content,.popover-content,.dropdown-menu,.notification-popover,
+  .customer-notification-popover,.customer-notification-menu,
+  .customer-slide-drawer,.admin-slide-drawer,.customer-slide-menu,
+  .admin-dropdown,.admin-popover,.admin-modal,.admin-dialog,
+  .command-palette,.command-palette-panel,.toast,.customer-toast
+) {
+  color: var(--gl-text) !important;
+  background-color: var(--gl-surface-2) !important;
+  border-color: var(--gl-line) !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal,.admin-portal,.arb-page) :is(
+  .customer-notification-preview,.inbox-item,.notification-category-toggle,
+  .admin-notification-inbox .inbox-item,.typeahead-list,.customer-typeahead-list
+) {
+  color: var(--gl-text) !important;
+  background-color: var(--gl-surface) !important;
+  border-color: var(--gl-line-soft) !important;
+}
+
+/* Status chips and live notices retain their semantic hue while using dark
+   theme-compatible surfaces and readable contrast. */
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal,.admin-portal,.arb-page) :is(
+  .badge,.status-badge,.admin-live-chip,.customer-market-status,
+  .customer-notification-status,.admin-sign-in-badge
+) {
+  border-color: var(--gl-line) !important;
+  background-color: rgba(255,195,41,.11) !important;
+}
+:root[data-arb-theme="gold-luxe"] body :is(.customer-portal,.admin-portal,.arb-page) :is(
+  .portal-page-top,.customer-panel-head,.admin-page-heading,.admin-section-heading
+) {
+  color: var(--gl-text) !important;
+  border-color: var(--gl-line-soft) !important;
+}
+
+/* Keep the existing mining animation canvas legible; only its colour treatment
+   changes. The canvas animation, dimensions and controls remain untouched. */
+:root[data-arb-theme="gold-luxe"] body :is(.cm-dashboard-frame,.admin-mining) .cm-mining-core-canvas {
+  filter: sepia(.28) hue-rotate(350deg) saturate(.92) brightness(.94);
+}
