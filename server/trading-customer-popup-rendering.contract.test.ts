@@ -88,7 +88,7 @@ describe("customer opportunity popup retry and visibility gates", () => {
 
   it("shows an explicit insufficient-balance notice without implying allocation or execution", () => {
     expect(component).toContain("Missed — insufficient balance");
-    expect(component).toContain("Required capital");
+    expect(component).toContain("Entry Capital");
     expect(component).toContain("Available balance");
     expect(component).toContain("Shortfall");
     expect(component).toContain("balanceAvailableMinor");
@@ -163,12 +163,12 @@ describe("customer opportunity popup retry and visibility gates", () => {
     expect(component).toContain("serverNowMilliseconds(serverClockAnchorRef.current");
     expect(component).not.toContain("serverClockOffsetMs");
     expect(component).toContain("popup.expiryStatus");
-    expect(component).toContain("Opportunity expires in");
+    expect(component).toContain("Trade expires in");
     expect(component).toContain("Countdown is synchronised to the server-saved expiry timestamp.");
-    expect(component).toContain("<dt>Scheduled expiry</dt>");
+    expect(component).toContain("<dt>Trade Expiry</dt>");
     expect(component).toContain("{expiryLabel}");
     expect(component).toContain("{expiryCountdown}");
-    expect(component).toContain("<dt>Opportunity reference</dt>");
+    expect(component).toContain("<dt>Trade Reference</dt>");
     expect(component).not.toContain("Trade closes in");
   });
 
@@ -185,7 +185,7 @@ describe("customer opportunity popup retry and visibility gates", () => {
     expect(component).toContain('className={"opportunity-popup-connection opportunity-popup-connection--"+connectionStatus}');
     expect(component).toContain("Connection interrupted");
     expect(component).toContain("Refreshing status");
-    expect(component).toContain("Live status connected");
+    expect(component).toContain("Trade Market Connected");
     expect(stylesheet).toContain(".opportunity-popup-connection--offline");
     expect(stylesheet).toContain(".opportunity-popup-connection--updating");
   });
@@ -194,10 +194,10 @@ describe("customer opportunity popup retry and visibility gates", () => {
     expect(component).toContain('className="opportunity-popup-details__toggle"');
     expect(component).toContain("aria-expanded={detailsExpanded}");
     expect(component).toContain("setDetailsExpanded(value=>!value)");
-    expect(component).toContain("Opportunity reference");
-    expect(component).toContain("Assigned package");
-    expect(component).toContain("Scheduled expiry");
-    expect(component).toContain("Server status");
+    expect(component).toContain("Trade Reference");
+    expect(component).toContain("Strategy Package");
+    expect(component).toContain("Trade Expiry");
+    expect(component).toContain("Market Status");
     expect(component).toContain("<dl");
     expect(stylesheet).toContain(".opportunity-popup-details__toggle:focus-visible");
     expect(stylesheet).toContain("@media (max-width: 520px)");

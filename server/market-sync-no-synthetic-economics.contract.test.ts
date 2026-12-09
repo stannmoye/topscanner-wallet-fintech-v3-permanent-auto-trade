@@ -75,7 +75,7 @@ describe("trading opportunity economics integrity", () => {
     expect(popup).not.toContain("LIVE ARBITRAGE ALERT");
     expect(popup).not.toContain("const sellPrice=hasEntryPrice");
     expect(popup).toContain("Funds are credited only after server-confirmed settlement.");
-    expect(popup).toContain("Configured return estimate");
+    expect(popup).toContain("Target Return");
   });
 
   it("expires stale offers and reports existing active offers without creating new ones", () => {

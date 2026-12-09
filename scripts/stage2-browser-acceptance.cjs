@@ -2435,7 +2435,7 @@ async function runCustomerOpportunityPopupInteractionCheck(browser) {
     await popup.waitFor({ state: "visible", timeout: 10000 });
     const popupText = await popup.innerText();
     const connectionVisible = await popup.getByRole("status")
-      .filter({ hasText: "Live status connected" }).isVisible().catch(() => false);
+      .filter({ hasText: "Trade Market Connected" }).isVisible().catch(() => false);
     const detailsToggle = popup.locator(".opportunity-popup-details__toggle");
     await detailsToggle.click();
     const detailsPanel = popup.locator(".opportunity-popup-details__grid");
@@ -2455,7 +2455,7 @@ async function runCustomerOpportunityPopupInteractionCheck(browser) {
     const companyVisible = popupText.includes("Verified QA Company") &&
       await popup.locator(".popup-company-reference").isVisible().catch(() => false);
     const incorrectlyMissed = popupText.includes("Missed — insufficient balance");
-    const expiryCountdownVisible = popupText.includes("Opportunity expires in") &&
+    const expiryCountdownVisible = popupText.includes("Trade expires in") &&
       popupText.includes("Countdown is synchronised to the server-saved expiry timestamp.") &&
       await popup.locator(".opportunity-expiry-panel").isVisible().catch(() => false);
     const informationalOnly = popupText.includes("Informational notice only") &&
@@ -2493,7 +2493,7 @@ async function runCustomerOpportunityPopupInteractionCheck(browser) {
     await popup.getByRole("button", { name: "Minimize opportunity alert" }).click({ force: true });
     await dock.waitFor({ state: "visible", timeout: 3000 });
     const dockText = await dock.innerText().catch(() => "");
-    record("minimized-dock-keeps-live-expiry-countdown", dockText.includes("Opportunity expires in") || dockText.includes("Expiry time reached"), { dockText });
+    record("minimized-dock-keeps-live-expiry-countdown", dockText.includes("Trade expires in") || dockText.includes("Expiry time reached"), { dockText });
     record("customer-can-minimize-alert-before-saved-expiry", await dock.isVisible().catch(() => false));
     await dock.getByRole("button", { name: "Maximize opportunity alert" }).click();
     await popup.waitFor({ state: "visible", timeout: 3000 });
