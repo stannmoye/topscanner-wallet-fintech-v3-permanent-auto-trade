@@ -1,0 +1,56 @@
+name: Gold Luxe customer theme validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "client/src/customer-theme-overrides.css"
+      - "client/src/gold-luxe-theme.css"
+      - "client/src/gold-luxe-customer-reference.contract.test.ts"
+      - ".github/workflows/gold-luxe-customer-theme.yml"
+  pull_request:
+    paths:
+      - "client/src/customer-theme-overrides.css"
+      - "client/src/gold-luxe-theme.css"
+      - "client/src/gold-luxe-customer-reference.contract.test.ts"
+      - ".github/workflows/gold-luxe-customer-theme.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gold-luxe-customer-theme-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Type check, tests and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm check
+
+      - name: Run complete test suite
+        run: pnpm test
+
+      - name: Build production application
+        run: pnpm build
