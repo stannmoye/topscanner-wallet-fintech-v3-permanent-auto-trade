@@ -1,3 +1,13 @@
+## 2026-12-10 (main) — Gold Luxe: concept-fidelity pass against the pack's dashboard concept
+
+- **Ask** — "It does not look exactly like the image … try your best to make it reach 100% identical": close the remaining visual gap between the rendered portal and the pack's gold dashboard concept.
+- **Scope** — presentation only (`client/src/customer-theme-overrides.css`, the last-loaded stylesheet under `/customer`). No layout, DOM hierarchy, copy, menu order or economic change (`AGENTS.md` revision 2; pack `IMPLEMENTATION-PROMPT.md`).
+- **Gap found** — the concept keeps the currency ribbon **navy with fine gold rims** (the prior pass had made it solid gold), rims **every** rail row in gold, and shows the gold section pills with firmer rims. A few components still leaked the old teal/blue accents.
+- **Edits (six)** — sharpened the concept tokens (`--gl-line` .55→.72, `--gl-line-soft` .30→.40, `--gl-glow` .18→.20); gold-rimmed navy rail rows with gold icons; wallet ribbon reverted from solid gold to navy-with-gold-rims; appended a "Concept fidelity refinement" block (rail heading rule, rail/panel gold glow, pack-green `#20d889` status dots kept per pack, gold `ctt-filter`/`cpc-symbol`/`trading-threshold-unit`/`customer-resource-bulb`/`customer-mobile-left-trigger`); fixed the `.ctt-filter button.active` selector to target the button, not the wrapper.
+- **Verified** — design-system + theme-colors contracts **52 passed**; four theme/style contract files **33 passed**; customer-theme-selector **5 passed**; `npx vite build` succeeds; `npx tsc --noEmit` exit 0. An element-level colour probe confirmed the residual "teal" hits are non-visual (inherited `color` on currency-flag SVGs whose fills are attribute-set, inline data-viz swatches) or pack-sanctioned `#6ea8ff` secondary-info accents.
+- **Accepted compromise** — `.trading-milestone-ring` uses an inline `conic-gradient` in `CustomerTradingEligibility.tsx`; the live progress % is not wired to a CSS variable, so the ring reads 0% when overridden. Left as-is (touching the component is a non-presentation change).
+- **Deploy note** — client-only; requires the standard redeploy of `main`.
+
 ## 2026-12-10 (main) — Gold Luxe: pack-driven premium gold across every page and the pop-up
 
 - **Ask** — implement the gold theme by following the uploaded `arbitrade-gold-theme-ai-pack.zip` exactly, the same zip-driven way the customer login/registration front door was built; theme colour, background, text colour, font family and the bull icon only — "we are not touching the structures arrangement"; the gold must extend to **all pages and the pop-up**.
