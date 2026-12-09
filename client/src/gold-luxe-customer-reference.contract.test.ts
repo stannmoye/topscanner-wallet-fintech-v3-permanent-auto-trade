@@ -124,9 +124,14 @@ describe("Gold Luxe customer reference paint layer", () => {
     expect(designLayer).not.toContain("fetch(");
   });
 
-  it("keeps the trade-record title readable on its metallic-gold pill", () => {
-    expect(finalLayer).toContain(".customer-daily-offer-record__head .eyebrow");
-    expect(finalLayer).toContain("color: #171006 !important");
+  it("keeps every Today Trade Record pill text descendant dark on metallic gold", () => {
+    const contrastHotfix = customerOverrides.slice(customerOverrides.indexOf("GOLD LUXE — CUSTOMER TEXT CONTRAST HOTFIX"));
+    expect(contrastHotfix).toContain(".customer-daily-offer-record__head .eyebrow");
+    expect(contrastHotfix).toContain(".customer-daily-offer-record__head .eyebrow :is(span,strong,b,small,label,em)");
+    expect(contrastHotfix).toContain("-webkit-text-fill-color: #171006 !important");
+    expect(contrastHotfix).toContain("background: linear-gradient(180deg,#fff2b8");
+    expect(contrastHotfix).not.toMatch(/admin-portal|admin-mining|admin-rail/);
+    expect(contrastRatio("#171006", "#ffc329")).toBeGreaterThanOrEqual(7);
     expect(finalLayer).toContain(".customer-daily-offer-record__tile strong");
     expect(finalLayer).toContain("color: #fffdf5 !important");
   });
