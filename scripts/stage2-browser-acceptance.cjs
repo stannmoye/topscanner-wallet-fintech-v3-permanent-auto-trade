@@ -1221,7 +1221,9 @@ async function runCustomerAuthFormInteractionCheck(browser) {
       waitUntil: "domcontentloaded",
       timeout: 30000,
     });
-    await page.getByRole("heading", { name: "Create your customer account" }).waitFor({
+    // The card opens on the sign-in tab; switch to the registration tab first.
+    await page.locator(".cust-auth-tabs").getByRole("tab", { name: "Create Account", exact: true }).click();
+    await page.getByRole("heading", { name: "Create your account" }).waitFor({
       state: "visible",
       timeout: 15000,
     });
@@ -1230,7 +1232,7 @@ async function runCustomerAuthFormInteractionCheck(browser) {
     const lastName = page.getByLabel("Last name");
     const email = page.getByLabel("Email address");
     const password = page.getByLabel("Password", { exact: true });
-    const submit = page.getByRole("button", { name: /Register customer account/ });
+    const submit = page.getByRole("button", { name: /Create Account/ });
     const fieldsFound = await Promise.all([
       firstName.isVisible(),
       lastName.isVisible(),
@@ -1304,13 +1306,13 @@ async function runCustomerAuthFormInteractionCheck(browser) {
       ),
     );
     await submit.click();
-    const busyButton = page.getByRole("button", { name: /Working/ });
+    const busyButton = page.getByRole("button", { name: /Creating account/ });
     await busyButton.waitFor({ state: "visible" });
     const busyDisabled = await busyButton.isDisabled();
     const busyAria = await busyButton.getAttribute("aria-busy");
     const errorAlert = page.getByRole("alert").filter({ hasText: "Simulated registration failure" });
     await errorAlert.waitFor({ state: "visible" });
-    const restoredButton = page.getByRole("button", { name: /Register customer account/ });
+    const restoredButton = page.getByRole("button", { name: /Create Account/ });
     await page.waitForFunction(() => {
       const button = document.querySelector(".auth-primary");
       return button instanceof HTMLButtonElement && !button.disabled && button.getAttribute("aria-busy") === "false";
@@ -1401,7 +1403,7 @@ async function runCustomerRecoveryInteractionCheck(browser) {
       waitUntil: "domcontentloaded",
       timeout: 30000,
     });
-    await page.locator(".auth-tabs").getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.locator(".cust-auth-tabs").getByRole("tab", { name: "Login", exact: true }).click();
     await page.getByRole("button", { name: "Forgot password?", exact: true }).click();
     await page.getByRole("heading", { name: "Reset password", exact: true }).waitFor({ state: "visible" });
 

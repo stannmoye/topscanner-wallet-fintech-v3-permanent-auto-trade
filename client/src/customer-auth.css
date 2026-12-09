@@ -33,6 +33,20 @@
   --arb-focus-ring:#33e0a3;
 }
 
+/* The approved customer front-door design renders over the navy market scene
+ * with GOLD as the brand accent (headline, tabs, primary action, links), while
+ * the first-login agreement gate keeps the shared emerald palette. Only the
+ * customer auth surface is re-accented here; green is preserved for the live
+ * and positive market signals. */
+.cust-auth{
+  --arb-color-accent:#f4c453;
+  --arb-color-warning:#f4c453;
+  --arb-focus-ring:#f4c453;
+  --cust-gold-soft:#ffdd8a;
+  --cust-gold-deep:#d9a52c;
+  --cust-live:#33e0a3;
+}
+
 /* ===========================================================================
  * HERO SHELL
  * A scrollable stage that leaves room for the fixed ticker at the foot.
@@ -72,25 +86,24 @@
 .cust-auth-nav-brand{flex:0 0 auto}
 .cust-auth-brand-logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.04em;color:var(--arb-color-text,#eef5fb)}
 .cust-auth-brand-logo img{width:32px;height:32px;border-radius:10px;box-shadow:0 8px 20px color-mix(in srgb,var(--arb-color-accent,#33e0a3) 26%,transparent)}
-.cust-auth-nav-links{display:flex;align-items:center;gap:clamp(10px,2vw,26px);margin-left:clamp(6px,2vw,26px)}
-.cust-auth-nav-link{position:relative;padding:6px 1px;font-size:12.5px;font-weight:600;color:var(--arb-color-text-soft,#b6c8dc);cursor:default;transition:color .2s ease}
-.cust-auth-nav-link:after{content:"";position:absolute;left:0;right:100%;bottom:-2px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--arb-color-accent,#33e0a3),transparent);transition:right .3s cubic-bezier(.4,0,.2,1)}
-.cust-auth-nav-link:hover{color:var(--arb-color-text,#eef5fb)}
-.cust-auth-nav-link:hover:after{right:0}
+/* Nav links sit inside a rounded rail, matching the approved design. */
+.cust-auth-nav-links{display:flex;align-items:center;gap:clamp(2px,1vw,6px);margin-left:clamp(6px,2vw,26px);padding:5px 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--arb-color-border,#1d3550) 58%,transparent);background:color-mix(in srgb,var(--arb-color-surface,#0a1728) 40%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.cust-auth-nav-link{padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--arb-color-text-soft,#b6c8dc);cursor:default;transition:color .2s ease,background .2s ease}
+.cust-auth-nav-link:hover{color:var(--arb-color-text,#eef5fb);background:color-mix(in srgb,var(--arb-color-accent,#f4c453) 12%,transparent)}
 .cust-auth-nav-side{margin-left:auto;display:flex;align-items:center;gap:clamp(8px,1.6vw,14px)}
 /* The globe keeps its own trigger; here it simply sits inline in the nav rail. */
 .cust-auth-lang-bar{display:flex}
 .cust-auth-live-badge{
   display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
   font-size:11px;font-weight:800;letter-spacing:.03em;white-space:nowrap;
-  color:var(--arb-color-accent,#33e0a3);
-  border:1px solid color-mix(in srgb,var(--arb-color-accent,#33e0a3) 42%,transparent);
-  background:color-mix(in srgb,var(--arb-color-accent,#33e0a3) 10%,transparent);
+  color:var(--cust-live,#33e0a3);
+  border:1px solid color-mix(in srgb,var(--cust-live,#33e0a3) 42%,transparent);
+  background:color-mix(in srgb,var(--cust-live,#33e0a3) 10%,transparent);
 }
-.cust-auth-live-dot{width:7px;height:7px;border-radius:50%;background:var(--arb-color-accent,#33e0a3);animation:custLivePulse 1.9s ease-out infinite}
+.cust-auth-live-dot{width:7px;height:7px;border-radius:50%;background:var(--cust-live,#33e0a3);animation:custLivePulse 1.9s ease-out infinite}
 @keyframes custLivePulse{
-  0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--arb-color-accent,#33e0a3) 55%,transparent)}
-  70%{box-shadow:0 0 0 8px color-mix(in srgb,var(--arb-color-accent,#33e0a3) 0%,transparent)}
+  0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--cust-live,#33e0a3) 55%,transparent)}
+  70%{box-shadow:0 0 0 8px color-mix(in srgb,var(--cust-live,#33e0a3) 0%,transparent)}
   100%{box-shadow:0 0 0 0 transparent}
 }
 
@@ -107,25 +120,25 @@
 .cust-auth-hero-kicker{color:var(--arb-color-accent,#33e0a3)}
 .cust-auth-hero-title{margin:0;font-size:clamp(36px,5.8vw,68px);line-height:1.01;letter-spacing:-.048em;font-weight:800;color:var(--arb-color-text,#eef5fb)}
 .cust-auth-hero-line{display:block}
-/* Gradient text-clip headline accent with a soft emerald glow. */
+/* Gradient text-clip headline accent with a soft gold glow. */
 .cust-auth-hero-line--accent{
-  background:linear-gradient(102deg,#33e0a3 0%,#7ff0c8 46%,#37b6ff 100%);
+  background:linear-gradient(102deg,#f4c453 0%,#ffdd8a 46%,#e0a92e 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 10px 34px color-mix(in srgb,var(--arb-color-accent,#33e0a3) 42%,transparent));
+  filter:drop-shadow(0 10px 34px color-mix(in srgb,var(--arb-color-accent,#f4c453) 42%,transparent));
   padding-bottom:.06em;
 }
 .cust-auth-hero-lede{margin:0;max-width:520px;font-size:clamp(13.5px,1.4vw,15px);line-height:1.7;color:var(--arb-color-text-soft,#b6c8dc)}
 .cust-auth-hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:4px}
-/* Primary CTA: layered gradient, depth shadow and an animated sheen sweep. */
+/* Primary CTA: layered gold gradient, depth shadow and an animated sheen sweep. */
 .cust-auth-cta-primary{
   position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:9px;
   padding:13px 22px;border:0;border-radius:14px;cursor:pointer;
-  font-size:13.5px;font-weight:800;letter-spacing:.01em;color:#04140f;
-  background:linear-gradient(120deg,#33e0a3,#2fd4c8 52%,#37b6ff);
-  box-shadow:0 18px 42px color-mix(in srgb,var(--arb-color-accent,#33e0a3) 30%,transparent),inset 0 1px rgba(255,255,255,.4);
+  font-size:13.5px;font-weight:800;letter-spacing:.01em;color:#1a1204;
+  background:linear-gradient(120deg,#ffdd8a,#f4c453 52%,#e0a92e);
+  box-shadow:0 18px 42px color-mix(in srgb,var(--arb-color-accent,#f4c453) 32%,transparent),inset 0 1px rgba(255,255,255,.5);
   transition:transform .22s cubic-bezier(.4,0,.2,1),box-shadow .22s ease;
 }
-.cust-auth-cta-primary:hover{transform:translateY(-2px);box-shadow:0 24px 52px color-mix(in srgb,var(--arb-color-accent,#33e0a3) 38%,transparent),inset 0 1px rgba(255,255,255,.45)}
+.cust-auth-cta-primary:hover{transform:translateY(-2px);box-shadow:0 24px 52px color-mix(in srgb,var(--arb-color-accent,#f4c453) 40%,transparent),inset 0 1px rgba(255,255,255,.55)}
 .cust-auth-cta-primary:active{transform:translateY(0) scale(.985)}
 .cust-auth-cta-primary:after{content:"";position:absolute;top:-10%;bottom:-10%;left:-65%;width:42%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:custSheen 4.6s ease-in-out infinite}
 @keyframes custSheen{0%,58%{left:-65%}78%{left:135%}100%{left:135%}}
@@ -138,18 +151,18 @@
 }
 .cust-auth-cta-ghost:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--arb-color-accent,#33e0a3) 46%,transparent);background:color-mix(in srgb,var(--arb-color-accent,#33e0a3) 9%,transparent)}
 .cust-auth-cta-play{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--arb-color-accent,#33e0a3) 20%,transparent);color:var(--arb-color-accent,#33e0a3)}
-/* Feature chips: frosted tiles with a hover lift. */
-.cust-auth-hero-chips{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:540px}
+/* Feature strip: the design's four proof points in one horizontal row. */
+.cust-auth-hero-chips{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:680px}
 .cust-auth-hero-chips li{
-  display:flex;align-items:center;gap:11px;padding:12px 14px;border-radius:14px;
-  font-size:12px;font-weight:600;color:var(--arb-color-text-soft,#b6c8dc);
+  display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:13px 14px;border-radius:14px;
+  font-size:11.5px;font-weight:600;line-height:1.35;color:var(--arb-color-text-soft,#b6c8dc);
   border:1px solid color-mix(in srgb,var(--arb-color-border,#1d3550) 72%,transparent);
   background:linear-gradient(160deg,color-mix(in srgb,var(--arb-color-surface-raised,#102338) 66%,transparent),color-mix(in srgb,var(--arb-color-surface,#0a1728) 38%,transparent));
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   transition:transform .25s cubic-bezier(.4,0,.2,1),border-color .25s ease,box-shadow .25s ease;
 }
-.cust-auth-hero-chips li:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--arb-color-accent,#33e0a3) 45%,transparent);box-shadow:0 16px 34px rgba(0,0,0,.34)}
-.cust-auth-hero-chips svg{flex:0 0 auto;color:var(--arb-color-accent,#33e0a3)}
+.cust-auth-hero-chips li:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--arb-color-accent,#f4c453) 45%,transparent);box-shadow:0 16px 34px rgba(0,0,0,.34)}
+.cust-auth-hero-chips svg{flex:0 0 auto;color:var(--arb-color-accent,#f4c453)}
 
 /* ---------------------------------------------------------------------------
  * Credential card column
@@ -205,7 +218,7 @@
 .cust-auth-backdrop-grid{position:absolute;inset:0;opacity:.5;background-image:linear-gradient(rgba(120,180,220,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,180,220,.07) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:radial-gradient(120% 100% at 70% 10%,#000,transparent 76%);mask-image:radial-gradient(120% 100% at 70% 10%,#000,transparent 76%)}
 .cust-auth-grain{position:absolute;inset:0;opacity:.05;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
 .cust-auth-orb{position:absolute;border-radius:50%;filter:blur(66px);opacity:.5;mix-blend-mode:screen;animation:custOrbFloat 17s ease-in-out infinite}
-.cust-auth-orb--teal{width:min(46vw,440px);height:min(46vw,440px);top:-130px;left:-90px;background:radial-gradient(circle,color-mix(in srgb,var(--arb-color-accent,#33e0a3) 58%,transparent),transparent 70%)}
+.cust-auth-orb--teal{width:min(46vw,440px);height:min(46vw,440px);top:-130px;left:-90px;background:radial-gradient(circle,color-mix(in srgb,var(--cust-live,#33e0a3) 58%,transparent),transparent 70%)}
 .cust-auth-orb--indigo{width:min(52vw,520px);height:min(52vw,520px);bottom:-190px;right:-130px;background:radial-gradient(circle,color-mix(in srgb,var(--arb-color-decorative,#37b6ff) 52%,transparent),transparent 72%);animation-delay:-6s}
 .cust-auth-orb--gold{width:min(30vw,320px);height:min(30vw,320px);top:38%;right:16%;background:radial-gradient(circle,color-mix(in srgb,var(--arb-color-warning,#f6c96b) 34%,transparent),transparent 72%);animation-delay:-11s}
 .cust-auth-trace{position:absolute;left:0;right:0;bottom:0;width:100%;height:54%;opacity:.9}
@@ -227,8 +240,78 @@
   -webkit-backdrop-filter:blur(18px) saturate(140%);
   backdrop-filter:blur(18px) saturate(140%);
 }
-.cust-auth-glass:before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(150deg,color-mix(in srgb,var(--arb-color-accent,#33e0a3) 52%,transparent),transparent 40%,color-mix(in srgb,var(--arb-color-decorative,#37b6ff) 34%,transparent));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.9}
-.cust-auth-card-glow{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,color-mix(in srgb,var(--arb-color-accent,#33e0a3) 12%,transparent),transparent 34%)}
+.cust-auth-glass:before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(150deg,color-mix(in srgb,var(--arb-color-accent,#f4c453) 52%,transparent),transparent 40%,color-mix(in srgb,var(--cust-gold-deep,#d9a52c) 40%,transparent));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.9}
+.cust-auth-card-glow{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,color-mix(in srgb,var(--arb-color-accent,#f4c453) 12%,transparent),transparent 34%)}
+
+/* ---------------------------------------------------------------------------
+ * Foreground hero artwork — the rising golden bull and blue bear. Anchored to
+ * the left of the stage so the animals sit beneath the headline and beside the
+ * card, the way the approved design composes the scene.
+ * ------------------------------------------------------------------------- */
+.cust-auth-arena{
+  position:absolute;left:46%;bottom:calc(var(--cust-ticker-h,76px) - 2px);
+  width:min(62vw,880px);max-width:none;height:auto;z-index:0;
+  transform:translateX(-58%);
+  pointer-events:none;user-select:none;
+  filter:drop-shadow(0 34px 62px rgba(0,0,0,.55));
+}
+
+/* ---------------------------------------------------------------------------
+ * Credential card controls — the approved design: a segmented Login / Create
+ * Account switch, a remember-me row with a forgot-password link, a gold
+ * primary action, an "or continue with" divider, and provider buttons.
+ * ------------------------------------------------------------------------- */
+.cust-auth-tabs{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px;
+  border-radius:14px;
+  border:1px solid color-mix(in srgb,var(--arb-color-border,#1d3550) 84%,transparent);
+  background:color-mix(in srgb,var(--arb-color-canvas,#050b16) 52%,transparent);
+}
+.cust-auth-tabs button{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:10px 12px;border:0;border-radius:10px;background:transparent;
+  font-size:12.5px;font-weight:700;color:var(--arb-color-text-muted,#7c92a9);
+  cursor:pointer;transition:color .18s ease,background .18s ease,box-shadow .18s ease;
+}
+.cust-auth-tabs button:hover{color:var(--arb-color-text-soft,#b6c8dc)}
+.cust-auth-tabs button.is-active{
+  color:#1a1204;
+  background:linear-gradient(135deg,var(--cust-gold-soft,#ffdd8a),var(--arb-color-accent,#f4c453));
+  box-shadow:0 10px 24px color-mix(in srgb,var(--arb-color-accent,#f4c453) 30%,transparent);
+}
+.cust-auth-tabs button:focus-visible{outline:2px solid var(--arb-color-accent,#f4c453);outline-offset:2px}
+
+.cust-auth-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cust-auth-remember{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--arb-color-text-soft,#b6c8dc);cursor:pointer}
+.cust-auth-remember input{width:15px;height:15px;accent-color:var(--arb-color-accent,#f4c453);cursor:pointer}
+.cust-auth-forgot{background:transparent;border:0;padding:0;font-size:12px;font-weight:700;color:var(--arb-color-accent,#f4c453);cursor:pointer}
+.cust-auth-forgot:hover{text-decoration:underline}
+.cust-auth-forgot:focus-visible{outline:2px solid var(--arb-color-accent,#f4c453);outline-offset:3px;border-radius:4px}
+
+.cust-auth-submit{justify-content:center;width:100%;gap:8px}
+.cust-auth-hint{margin:0;font-size:10.5px;line-height:1.6;color:var(--arb-color-text-muted,#7c92a9)}
+
+.cust-auth-or{position:relative;display:flex;align-items:center;justify-content:center;margin:2px 0}
+.cust-auth-or:before,.cust-auth-or:after{content:"";height:1px;flex:1 1 auto;background:color-mix(in srgb,var(--arb-color-border,#1d3550) 74%,transparent)}
+.cust-auth-or span{padding:0 12px;font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--arb-color-text-muted,#7c92a9);white-space:nowrap}
+
+.cust-auth-social{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cust-auth-social-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  padding:11px 12px;border-radius:12px;cursor:pointer;
+  font-size:12.5px;font-weight:700;color:var(--arb-color-text,#eef5ff);
+  border:1px solid color-mix(in srgb,var(--arb-color-border,#1d3550) 88%,transparent);
+  background:color-mix(in srgb,var(--arb-color-canvas,#050b16) 46%,transparent);
+  transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;
+}
+.cust-auth-social-btn:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--arb-color-accent,#f4c453) 52%,transparent);background:color-mix(in srgb,var(--arb-color-accent,#f4c453) 10%,transparent)}
+.cust-auth-social-btn:focus-visible{outline:2px solid var(--arb-color-accent,#f4c453);outline-offset:2px}
+.cust-auth-social-mark{display:grid;place-items:center;width:20px;height:20px;flex:0 0 auto}
+
+.cust-auth-switch{margin:0;text-align:center;font-size:12px;color:var(--arb-color-text-muted,#7c92a9)}
+.cust-auth-switch button{display:inline-flex;align-items:center;gap:3px;background:transparent;border:0;padding:0;font-size:12px;font-weight:800;color:var(--arb-color-accent,#f4c453);cursor:pointer}
+.cust-auth-switch button:hover{text-decoration:underline}
+.cust-auth-switch button:focus-visible{outline:2px solid var(--arb-color-accent,#f4c453);outline-offset:2px;border-radius:4px}
 
 /* Password strength rail */
 .cust-auth-strength{display:grid;gap:7px}
@@ -254,8 +337,8 @@
   -webkit-backdrop-filter:blur(16px) saturate(150%);
   backdrop-filter:blur(16px) saturate(150%);
 }
-.cust-auth-ticker-head{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;padding-right:clamp(10px,2vw,16px);border-right:1px solid color-mix(in srgb,var(--arb-color-border,#1d3550) 66%,transparent);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--arb-color-accent,#33e0a3)}
-.cust-auth-ticker-head svg{color:var(--arb-color-accent,#33e0a3)}
+.cust-auth-ticker-head{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;padding-right:clamp(10px,2vw,16px);border-right:1px solid color-mix(in srgb,var(--arb-color-border,#1d3550) 66%,transparent);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--arb-color-text,#eef5ff)}
+.cust-auth-ticker-head svg{color:var(--cust-live,#33e0a3)}
 .cust-auth-ticker-viewport{position:relative;flex:1 1 auto;overflow:hidden;height:100%;display:flex;align-items:center;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
 .cust-auth-ticker-track{display:flex;width:max-content;animation:custTicker 48s linear infinite;will-change:transform}
 .cust-auth-ticker-viewport:hover .cust-auth-ticker-track{animation-play-state:paused}
@@ -264,7 +347,7 @@
 .cust-auth-tick-symbol{font-size:11.5px;font-weight:800;letter-spacing:.02em;color:var(--arb-color-text,#eef5fb)}
 .cust-auth-tick-price{font-variant-numeric:tabular-nums;color:var(--arb-color-text-soft,#b6c8dc)}
 .cust-auth-tick-change{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
-.cust-auth-tick.is-up .cust-auth-tick-change{color:var(--arb-color-accent,#33e0a3);background:color-mix(in srgb,var(--arb-color-accent,#33e0a3) 13%,transparent)}
+.cust-auth-tick.is-up .cust-auth-tick-change{color:var(--cust-live,#33e0a3);background:color-mix(in srgb,var(--cust-live,#33e0a3) 13%,transparent)}
 .cust-auth-tick.is-down .cust-auth-tick-change{color:var(--arb-color-danger,#ff8d8d);background:color-mix(in srgb,var(--arb-color-danger,#ff8d8d) 13%,transparent)}
 .cust-auth-tick.is-flat .cust-auth-tick-change{color:var(--arb-color-text-muted,#7c92a9);background:color-mix(in srgb,var(--arb-color-border,#1d3550) 42%,transparent)}
 .cust-auth-ticker-idle{font-size:12px;color:var(--arb-color-text-muted,#7c92a9)}
@@ -284,6 +367,11 @@
   .cust-auth-hero-lede{margin-inline:auto}
   .cust-auth-hero-cta{justify-content:center}
   .cust-auth-hero-chips{width:100%}
+  /* Centre the bull-and-bear artwork and fade it behind the stacked card. */
+  .cust-auth-arena{left:50%;width:min(94vw,640px);transform:translateX(-50%);bottom:calc(var(--cust-ticker-h,76px) + 4px);opacity:.4}
+}
+@media(max-width:900px){
+  .cust-auth-hero-chips{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:760px){
   .cust-auth-nav{flex-wrap:wrap}
@@ -296,6 +384,7 @@
   .cust-auth-brand-logo img{width:28px;height:28px}
   .cust-auth-live-badge{padding:5px 9px;font-size:10px}
   .cust-auth-hero-chips{grid-template-columns:1fr}
+  .cust-auth-arena{display:none}
   .cust-auth-hero-title{font-size:clamp(32px,10vw,44px)}
   .cust-auth-ticker-head span{display:none}
   .cust-auth-ticker-head{padding-right:10px}
@@ -375,13 +464,13 @@
   box-shadow:0 16px 36px rgba(51,224,163,.28),inset 0 1px rgba(255,255,255,.35)!important;
 }
 :root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) :is(.auth-primary,.terms-gate-accept):hover:not(:disabled){transform:translateY(-1px)}
-:root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) .auth-tabs button{color:#b6c8dc!important}
-:root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) .auth-tabs button.active{
-  color:#eef5ff!important;
-  background:color-mix(in srgb,#33e0a3 18%,transparent)!important;
-  box-shadow:inset 0 -2px 0 #33e0a3!important;
-}
 :root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) .auth-feature-strip div{color:#b6c8dc!important}
+:root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) .cust-auth-tabs button{color:#b6c8dc!important}
+:root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) .cust-auth-tabs button.is-active{
+  color:#1a1204!important;
+  background:linear-gradient(135deg,#ffdd8a,#f4c453)!important;
+  box-shadow:0 10px 24px rgba(244,196,83,.28)!important;
+}
 :root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) :is(.secondary-button,.terms-gate-decline,.terms-gate-signout){
   color:#b6c8dc!important;
   background:color-mix(in srgb,#33e0a3 8%,transparent)!important;
@@ -391,6 +480,15 @@
 :root[data-arb-theme] :is(.cust-auth.arb-page,.terms-gate) :is(.secondary-button,.terms-gate-decline,.terms-gate-signout):hover:not(:disabled){
   color:#eef5ff!important;
   border-color:color-mix(in srgb,#33e0a3 46%,transparent)!important;
+}
+/* The customer front door keeps its gold action even if a portal theme resolves
+ * mid-login. Equal specificity to the shared lock above, declared later so the
+ * gold wins for the customer auth surface only; the agreement stays emerald. */
+:root[data-arb-theme] .cust-auth.arb-page .auth-primary{
+  color:#1a1204!important;
+  background:linear-gradient(135deg,#ffdd8a,#f4c453)!important;
+  background-image:linear-gradient(135deg,#ffdd8a,#f4c453)!important;
+  box-shadow:0 16px 36px rgba(244,196,83,.30),inset 0 1px rgba(255,255,255,.4)!important;
 }
 
 /* ---------------------------------------------------------------------------

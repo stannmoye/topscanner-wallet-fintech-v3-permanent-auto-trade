@@ -1,18 +1,74 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
-import { Activity, ArrowRight, BadgeCheck, CheckCircle2, ChevronRight, CircleHelp, Eye, EyeOff, Headphones, KeyRound, Mail, ShieldCheck, TrendingDown, TrendingUp, UserRound, Zap } from "lucide-react";
+import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement } from "react";
+import { Activity, ArrowRight, CheckCircle2, ChevronRight, CircleHelp, Eye, EyeOff, Headphones, Lock, LogIn, Mail, ShieldCheck, TrendingDown, TrendingUp, UserRound, UserRoundPlus, Zap } from "lucide-react";
 import { collectDeviceDescriptor } from "@/lib/device-identity";
 import { EmailRecoveryPanel } from "@/components/EmailRecoveryPanel";
 import { LanguageGlobeMenu } from "@/components/LanguageGlobeMenu";
 import { trpc } from "@/lib/trpc";
+import type { OAuthProviderId } from "@shared/oauth-providers";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_LENGTH = 6;
+/** Where the "Remember me" choice keeps the customer's email on this device. */
+const REMEMBERED_EMAIL_KEY = "arbitrade.customer.rememberedEmail";
 
 type Mode = "signup" | "signin";
 type Step = "form" | "verify";
 
 /** Presentation-only navigation labels that mirror the marketing hero. */
 const NAV_LINKS = ["Markets", "Trading", "Wallet", "Support"] as const;
+
+/**
+ * Social sign-in choices. Both providers are offered from the first render so the
+ * sign-in panel matches the approved design; the server still fails closed — if a
+ * provider is disabled or unconfigured its start route redirects back with a
+ * neutral `oauth_error`, which the panel surfaces below the form.
+ */
+const SOCIAL_PROVIDERS: ReadonlyArray<{ id: OAuthProviderId; label: string }> = [
+  { id: "google", label: "Google" },
+  { id: "microsoft", label: "Microsoft" },
+];
+
+/** Friendly, non-enumerating copy for every OAuth failure code. */
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  provider_unavailable: "That sign-in provider isn't available right now. Please use your email and password, or try the other provider.",
+  provider_unsupported: "That sign-in provider isn't available right now. Please use your email and password, or try the other provider.",
+  state_invalid: "Your sign-in session expired before it finished. Please try again.",
+  device_blocked: "This device has been blocked for this account. Contact support to restore access.",
+  email_unverified: "We couldn't confirm a verified email on that account. Sign in with your email and password and confirm your address.",
+  email_unavailable: "That provider did not share a verified email address. Sign in with your email and password instead.",
+  account_closed: "That account is closed. Contact support if you believe this is a mistake.",
+  signin_failed: "We couldn't finish signing you in with that provider. Please try again, or use your email and password.",
+};
+const OAUTH_ERROR_FALLBACK = "We couldn't finish signing you in with that provider. Please try again, or use your email and password.";
+
+/** Official Google mark (four-colour G). */
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true" focusable="false">
+      <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z" />
+      <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z" />
+      <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z" />
+      <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z" />
+    </svg>
+  );
+}
+
+/** Official Microsoft mark (four-colour squares). */
+function MicrosoftMark() {
+  return (
+    <svg viewBox="0 0 23 23" width="17" height="17" aria-hidden="true" focusable="false">
+      <rect x="1" y="1" width="10" height="10" fill="#F25022" />
+      <rect x="12" y="1" width="10" height="10" fill="#7FBA00" />
+      <rect x="1" y="12" width="10" height="10" fill="#00A4EF" />
+      <rect x="12" y="12" width="10" height="10" fill="#FFB900" />
+    </svg>
+  );
+}
+
+const PROVIDER_MARKS: Record<OAuthProviderId, () => ReactElement> = {
+  google: GoogleMark,
+  microsoft: MicrosoftMark,
+};
 
 /** Score a candidate password 0–4 for the registration strength rail. */
 function passwordStrength(value: string): number {
@@ -45,26 +101,31 @@ function formatTickerChange(changePercent: number | null): string {
 /**
  * Customer sign-in / registration entry point.
  *
- * Registration is gated by server-enforced email confirmation: a new account is
- * created with `registrationVerified = 0` and receives a secure 6-digit code by
- * email. Until the code is confirmed the account can neither sign in nor open the
- * portal — a flow deliberately different from admin-created customers, who are
- * provisioned as verified. The code is generated and validated server-side, so the
- * registration page holds no state a customer could tamper with to bypass it.
+ * The credential panel mirrors the approved design: a two-tab switch (Login /
+ * Create Account), email + password with leading icons, a remember-me row, a
+ * gold primary action, and a "continue with Google or Microsoft" row. Social
+ * sign-in and email/password both hand off to the same server-side session, and
+ * registration stays gated by server-enforced email confirmation: a new account
+ * is created with `registrationVerified = 0` and receives a secure 6-digit code
+ * by email. Until the code is confirmed the account can neither sign in nor open
+ * the portal. The code is generated and validated server-side, so the page holds
+ * no state a customer could tamper with to bypass it.
  */
 export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () => void }) {
-  const [mode, setMode] = useState<Mode>("signup");
+  const [mode, setMode] = useState<Mode>("signin");
   const [step, setStep] = useState<Step>("form");
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", password: "" });
   const [code, setCode] = useState<string[]>(() => Array.from({ length: CODE_LENGTH }, () => ""));
   const [verifyEmail, setVerifyEmail] = useState("");
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
+  const [budgetNote, setBudgetNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const codeRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   // Live market feed for the bottom ticker. Served same-origin by our own tRPC
@@ -76,6 +137,31 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
     retry: 1,
   });
   const tickerRows = ticker.data?.rows ?? [];
+
+  // Surface an OAuth failure (or a provider that refused) without leaking which
+  // emails exist, then strip the query string so a refresh starts clean.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const oauthError = params.get("oauth_error");
+    if (oauthError) {
+      setError(OAUTH_ERROR_MESSAGES[oauthError] ?? OAUTH_ERROR_FALLBACK);
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
+
+  // Prefill a remembered email so a returning customer on this device is one
+  // step from signing in. Only the email is kept locally — never the password.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const remembered = window.localStorage.getItem(REMEMBERED_EMAIL_KEY);
+      if (remembered) {
+        setForm(current => (current.email ? current : { ...current, email: remembered }));
+        setRememberMe(true);
+      }
+    } catch { /* storage may be unavailable in private mode */ }
+  }, []);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -95,6 +181,7 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
     setMode(next);
     setError("");
     setInfo("");
+    setBudgetNote("");
     setShowRecovery(false);
   };
 
@@ -119,6 +206,7 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
   const submit = async () => {
     setError("");
     setInfo("");
+    setBudgetNote("");
     const normalizedEmail = form.email.trim();
     const emailIsValid = EMAIL_PATTERN.test(normalizedEmail);
     if (mode === "signup" && (!form.firstName.trim() || !form.lastName.trim() || !emailIsValid || form.password.length < 12)) {
@@ -148,12 +236,29 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
         return;
       }
       if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Unable to continue");
+      // Only reachable for an already-confirmed sign-in/registration.
+      if (mode === "signin") rememberEmail(rememberMe, normalizedEmail);
       onAuthenticated();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to continue");
     } finally {
       setBusy(false);
     }
+  };
+
+  const rememberEmail = (remember: boolean, email: string) => {
+    if (typeof window === "undefined") return;
+    try {
+      if (remember) window.localStorage.setItem(REMEMBERED_EMAIL_KEY, email);
+      else window.localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+    } catch { /* storage may be unavailable in private mode */ }
+  };
+
+  const startSocialSignIn = (provider: OAuthProviderId) => {
+    if (typeof window === "undefined") return;
+    setError("");
+    setInfo("");
+    window.location.href = `/api/customer/oauth/${provider}/start`;
   };
 
   const verify = async () => {
@@ -246,6 +351,7 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
 
   const codeComplete = code.every(digit => digit.length === 1);
   const strengthScore = passwordStrength(form.password);
+  const isSignup = mode === "signup";
 
   return (
     <main className="auth-shell cust-auth cust-auth-hero">
@@ -272,6 +378,9 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
         <span className="cust-auth-scanline" />
         <span className="cust-auth-grain" />
       </div>
+
+      {/* Generated bull-and-bear artwork, the reference's foreground hero piece. */}
+      <img className="cust-auth-arena" src="/auth-bull-bear.webp" alt="" aria-hidden="true" />
 
       <div className="cust-auth-stage">
         <header className="cust-auth-nav">
@@ -318,18 +427,21 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
             {step === "form" ? (
               <div className="cust-auth-card cust-auth-glass">
                 <span className="cust-auth-card-glow" aria-hidden="true" />
-                <div className="auth-logo"><img src="/arbitrade-mark.svg" alt="Arbitrade" /><span>arbitrade</span></div>
-                <div className="cust-auth-heading">
-                  <div className="auth-kicker"><span className="pulse" /> Secure customer access</div>
-                  <h1>{mode === "signup" ? "Create your customer account" : "Welcome back"}</h1>
-                  <p className="auth-subtitle">Use your Arbitrade customer email and password. Sign-in is handled securely by our server session and email-confirmed at sensitive steps.</p>
-                </div>
-                <div className="auth-tabs">
-                  <button type="button" className={mode === "signup" ? "active" : ""} aria-pressed={mode === "signup"} onClick={() => switchMode("signup")}>Register</button>
-                  <button type="button" className={mode === "signin" ? "active" : ""} aria-pressed={mode === "signin"} onClick={() => switchMode("signin")}>Sign in</button>
+                <div className="cust-auth-tabs" role="tablist" aria-label="Customer access">
+                  <button type="button" role="tab" aria-selected={mode === "signin"} className={mode === "signin" ? "is-active" : ""} onClick={() => switchMode("signin")}>
+                    <LogIn size={15} /> Login
+                  </button>
+                  <button type="button" role="tab" aria-selected={mode === "signup"} className={mode === "signup" ? "is-active" : ""} onClick={() => switchMode("signup")}>
+                    <UserRoundPlus size={15} /> Create Account
+                  </button>
                 </div>
 
-                {mode === "signup" && (
+                <div className="cust-auth-heading">
+                  <h1>{isSignup ? "Create your account" : "Welcome Back"}</h1>
+                  <p className="auth-subtitle">{isSignup ? "Open your account and start trading global markets in minutes." : "Access your account and continue trading."}</p>
+                </div>
+
+                {isSignup && (
                   <div className="auth-form-grid">
                     <label><span>First name</span><div className="input-with-icon"><UserRound size={14} /><input value={form.firstName} onChange={event => update("firstName", event.target.value)} autoComplete="given-name" required aria-invalid={Boolean(error && mode === "signup" && !form.firstName.trim())} /></div></label>
                     <label><span>Last name</span><div className="input-with-icon"><UserRound size={14} /><input value={form.lastName} onChange={event => update("lastName", event.target.value)} autoComplete="family-name" required aria-invalid={Boolean(error && mode === "signup" && !form.lastName.trim())} /></div></label>
@@ -337,9 +449,9 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
                 )}
 
                 <label className="auth-email-label"><span>Email address</span><div className="input-with-icon"><Mail size={15} /><input type="email" value={form.email} onChange={event => update("email", event.target.value)} autoComplete="email" required aria-invalid={Boolean(error && !EMAIL_PATTERN.test(form.email.trim()))} /></div></label>
-                <label className="auth-email-label"><span>Password</span><div className="input-with-icon"><KeyRound size={15} /><input type={showPassword ? "text" : "password"} value={form.password} onChange={event => update("password", event.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} required minLength={mode === "signup" ? 12 : 1} aria-invalid={Boolean(error && (!form.password || (mode === "signup" && form.password.length < 12)))} /><button type="button" className="input-action" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword ? <EyeOff size={14} /> : <Eye size={14} />}</button></div></label>
+                <label className="auth-email-label"><span>Password</span><div className="input-with-icon"><Lock size={15} /><input type={showPassword ? "text" : "password"} value={form.password} onChange={event => update("password", event.target.value)} autoComplete={isSignup ? "new-password" : "current-password"} required minLength={mode === "signup" ? 12 : 1} aria-invalid={Boolean(error && (!form.password || (mode === "signup" && form.password.length < 12)))} /><button type="button" className="input-action" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword ? <EyeOff size={14} /> : <Eye size={14} />}</button></div></label>
 
-                {mode === "signup" && (
+                {isSignup && (
                   <div className="cust-auth-strength" data-score={strengthScore} aria-live="polite">
                     <div className="cust-auth-strength-track" aria-hidden="true">
                       {[0, 1, 2, 3].map(index => <span key={index} className={`cust-auth-strength-seg${index < strengthScore ? " is-on" : ""}`} />)}
@@ -348,17 +460,40 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
                   </div>
                 )}
 
+                {!isSignup && (
+                  <div className="cust-auth-row">
+                    <label className="cust-auth-remember">
+                      <input type="checkbox" checked={rememberMe} onChange={event => setRememberMe(event.target.checked)} />
+                      <span>Remember me</span>
+                    </label>
+                    <button type="button" className="cust-auth-forgot" onClick={() => setShowRecovery(true)}>Forgot password?</button>
+                  </div>
+                )}
+
                 {error && <div id="customer-auth-error" className="auth-error" role="alert" aria-live="assertive"><CircleHelp size={14} />{error}</div>}
-                <button className="auth-primary" disabled={busy} aria-busy={busy} aria-describedby={error ? "customer-auth-error" : undefined} onClick={submit}>{busy ? "Working…" : mode === "signup" ? "Register customer account" : "Sign in to customer portal"} <ChevronRight size={16} /></button>
+                <button className="auth-primary cust-auth-submit" disabled={busy} aria-busy={busy} aria-describedby={error ? "customer-auth-error" : undefined} onClick={submit}>{busy ? (isSignup ? "Creating account…" : "Signing in…") : (isSignup ? "Create Account" : "Sign In")} <ArrowRight size={16} /></button>
 
-                {mode === "signin" && <><button type="button" className="secondary-button" onClick={() => setShowRecovery(true)}>Forgot password?</button>{showRecovery && <EmailRecoveryPanel defaultEmail={form.email} onClose={() => setShowRecovery(false)} />}</>}
+                {isSignup && <p className="cust-auth-hint">New accounts receive the administrator-configured welcome credit. It supports eligible allocations and is not withdrawable.</p>}
 
-                <div className="auth-feature-strip">
-                  <div><ShieldCheck size={14} /><span>Secure session</span></div>
-                  <div><KeyRound size={14} /><span>Password protected</span></div>
-                  <div><BadgeCheck size={14} /><span>Email confirmed</span></div>
+                {showRecovery && <EmailRecoveryPanel defaultEmail={form.email} onClose={() => setShowRecovery(false)} />}
+
+                <div className="cust-auth-or"><span>or continue with</span></div>
+                <div className="cust-auth-social" role="group" aria-label="Continue with a provider">
+                  {SOCIAL_PROVIDERS.map(({ id, label }) => {
+                    const Mark = PROVIDER_MARKS[id];
+                    return (
+                      <button key={id} type="button" className="cust-auth-social-btn" onClick={() => startSocialSignIn(id)}>
+                        <span className="cust-auth-social-mark"><Mark /></span>
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="auth-demo-note">New accounts receive the administrator-configured welcome credit. It supports eligible allocations and is not withdrawable.</div>
+
+                <p className="cust-auth-switch">
+                  {isSignup ? "Already have an account? " : "Don't have an account? "}
+                  <button type="button" onClick={() => switchMode(isSignup ? "signin" : "signup")}>{isSignup ? "Login" : "Create Account"} <ChevronRight size={13} /></button>
+                </p>
               </div>
             ) : (
               <div className="cust-auth-card cust-auth-glass">
@@ -386,7 +521,7 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
                 </div>
                 {error && <div className="auth-error" role="alert" aria-live="assertive"><CircleHelp size={14} />{error}</div>}
                 {info && <div className="test-notice" role="status"><CheckCircle2 size={14} />{info}</div>}
-                <button className="auth-primary" disabled={busy || !codeComplete} aria-busy={busy} onClick={verify}>{busy ? "Confirming…" : "Confirm and continue"} <ChevronRight size={16} /></button>
+                <button className="auth-primary cust-auth-submit" disabled={busy || !codeComplete} aria-busy={busy} onClick={verify}>{busy ? "Confirming…" : "Confirm and continue"} <ChevronRight size={16} /></button>
                 <div className="cust-auth-resend-row">
                   <span>Didn't receive the code?</span>
                   <button type="button" className="cust-auth-link" disabled={cooldown > 0 || resending} onClick={resend}>{cooldown > 0 ? `Resend in ${cooldown}s` : resending ? "Sending…" : "Resend code"}</button>
@@ -394,6 +529,7 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
                 <div className="cust-auth-secure-row"><ShieldCheck size={14} /><span>Codes expire in 15 minutes. Never share this code with anyone — our team will never ask you for it.</span></div>
               </div>
             )}
+            {budgetNote && <p className="cust-auth-foot">{budgetNote}</p>}
             <p className="cust-auth-foot">Protected by device-aware sessions and server-side verification. Arbitrade will never email you asking for your password or your one-time code.</p>
           </section>
         </section>

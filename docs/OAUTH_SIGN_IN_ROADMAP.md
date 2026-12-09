@@ -1,6 +1,6 @@
 # Google & Microsoft Customer Sign-in — Resumable Roadmap
 
-> **Start here:** Stage **O3** — customer UI buttons + OAuth error surfacing. **O1** and **O2** are `DONE`.
+> **Start here:** Stage **O4** — first/last name confirmation gate. **O1**, **O2** and **O3** are `DONE`.
 
 This is a **new** programme (the previous 20-item UI roadmap in
 `docs/PORTAL_ENHANCEMENT_ROADMAP.md` is complete). It adds Google and Microsoft
@@ -49,7 +49,7 @@ customer portal opens.
 | --- | --- | --- |
 | **O1** | Admin: Google/Microsoft provider configuration (shared registry + `app_settings`-backed server module + admin console + nav + contract test) | DONE |
 | **O2** | Server: OIDC engine (PKCE, signed state, JWKS via `jose`) + customer `/api/customer/oauth/providers`, `:provider/start` & `:callback` routes + account create/link + `customer_social_identities` migration + audit + rate limits | DONE |
-| **O3** | Customer UI: "Continue with Google / Microsoft" buttons on the auth screen + OAuth error surfacing | QUEUED |
+| **O3** | Customer UI: "Continue with Google / Microsoft" buttons on the auth screen + OAuth error surfacing | DONE |
 | **O4** | First/last name confirmation gate: `customer_controls.profileNameConfirmed` migration (`0150`) + `auth.me` flag + `POST /api/customer/complete-profile` + profile-gate screen (prefilled) | QUEUED |
 | **O5** | Hardening + full `pnpm check`/`pnpm test` verification + docs + final tracker update | QUEUED |
 
@@ -87,8 +87,19 @@ customer portal opens.
 - Contract test `server/oauth/oauth-signin.contract.test.ts`.
 
 ### O3 — Customer UI buttons
-- Fetch enabled providers; render provider buttons that navigate to the start
-  route; surface `?oauth_error=…`.
+- `client/src/components/CustomerAuthScreen.tsx` — a gold reference-matched
+  credential card with a Login / Create Account tab switch, remember-me + forgot
+  row, and a "continue with" row that renders the official Google and Microsoft
+  marks; each button navigates to `/api/customer/oauth/:provider/start`. Both
+  providers are offered from first render (the server still fails closed).
+- OAuth error surfacing: a mount effect reads `?oauth_error=…`, maps every
+  server code (`provider_unavailable`, `provider_unsupported`, `state_invalid`,
+  `device_blocked`, `email_unverified`, `email_unavailable`, `account_closed`,
+  `signin_failed`) to neutral, non-enumerating copy, then strips the query.
+- `client/src/customer-auth.css` — gold accent palette, the reference hero +
+  bull/bear foreground art, and the new card-control classes.
+- Contract test `client/src/customer-oauth-ui.contract.test.ts` (registered in
+  `vitest.config.ts`).
 
 ### O4 — Name confirmation gate
 - Migration `0150_…` adds `customer_controls.profileNameConfirmed` (default 1);
