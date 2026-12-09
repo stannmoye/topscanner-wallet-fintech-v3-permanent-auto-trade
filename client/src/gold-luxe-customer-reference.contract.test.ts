@@ -10,8 +10,8 @@ const finalLayer = markerIndex >= 0 ? customerOverrides.slice(markerIndex) : "";
 
 describe("Gold Luxe customer reference paint layer", () => {
   it("loads the Gold Luxe base and customer-only final styling layer", () => {
-    expect(entry).toContain('import "./gold-luxe-theme.css"');
-    expect(entry).toContain('import("./customer-theme-overrides.css")');
+    expect(entry).toContain('await import("./gold-luxe-theme.css")');
+    expect(entry).toContain('await import("./customer-theme-overrides.css")');
     expect(finalLayer).not.toBe("");
     expect(finalLayer).toContain(':root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal');
   });
