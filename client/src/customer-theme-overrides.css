@@ -1971,7 +1971,7 @@
   width: min(50%, 430px) !important;
   height: 100% !important;
   background: url(/gold-bull.png) center center / contain no-repeat !important;
-  transform: scaleX(-1) !important;
+  transform: none !important;
   transform-origin: center center !important;
   opacity: 1 !important;
   filter: drop-shadow(0 0 22px rgba(255,195,35,.68)) drop-shadow(0 12px 30px rgba(0,0,0,.58)) !important;
