@@ -1,3 +1,12 @@
+## 2026-12-09 (main) — Trade pop-up: restyle the "balance qualifies / allocation" status banner
+
+- **Ask** — "Style this part much more better": the post-login pop-up line *"Balance qualifies; allocation is being checked. Funds move only through one complete market allocation. Profit Return is credited only after recorded settlement."*
+- **Scope** — presentation only (`client/src/App.tsx` pop-up, `client/src/trading-experience.css`). Copy is unchanged verbatim; no economic meaning changed (`AGENTS.md` revision 2).
+- **Finding** — the `.reference-popup-auto-status` banner had **no base (dark-theme) style at all** — only a light-theme override — so it rendered as plain text.
+- **Restyle** — rebuilt it as a rounded emerald "clearance" card: a left accent bar, a glowing pulsing shield badge, a bold headline and two bulleted support lines, plus a slow shine sweep. Added mobile sizing (≤560px) and made the child elements readable in the `clean-light` theme; added a forced-colors border fallback. Reduced-motion is already covered by the pop-up's global `animation:none` rule.
+- **Verified** — `pnpm check` clean, targeted pop-up/style suites green (3 files / 43 tests), full suite green (**2691 passed / 45 skipped, 304 files**), `pnpm build` succeeds.
+- **Deploy note** — client-only; requires the standard redeploy of `main`.
+
 ## 2026-12-09 (main) — Customer auth: reference-matched gold card + Google/Microsoft sign-in (O3)
 
 - **Ask** — make the customer login/registration "more resemble" the supplied reference image; the supplied asset zips are the design source; the screen "must use Google sign in and sign up and also Microsoft".
