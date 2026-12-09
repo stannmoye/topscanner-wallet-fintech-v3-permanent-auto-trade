@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "client/src/customer-theme-overrides.css"
+      - "client/public/gold-market-candlesticks.svg"
+      - "client/public/gold-market-candlesticks.svg"
       - "client/src/gold-luxe-theme.css"
       - "client/src/gold-luxe-customer-reference.contract.test.ts"
       - "vitest.config.ts"
