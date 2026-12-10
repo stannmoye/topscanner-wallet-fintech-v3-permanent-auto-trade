@@ -1,3 +1,13 @@
+## 2026-12-10 (main) — Gold Luxe client: wallets 3-up and workspace 3-up on Android
+
+- **Ask** — After the parity pass the owner reported the workspace menus (Home / Crypto Mining / Tender Bid …) still had too much empty space and **3 could fit per row**; and that the **wallet strip should show 3 wallets on Android** with the rest reachable by swiping.
+- **Change** (presentation only, `client/src/customer-theme-overrides.css`):
+  - `.customer-workspace-categories` now stays **3 tiles per row on small phones** (the previous gold `≤420px` 2-up override in the parity layer is overridden to 3-up); tiles remain the compact 35px/8px size so three fit without crowding.
+  - `.customer-top-wallet-band .customer-balance-cards` horizontal strip shows **3 tiles per view** (`flex-basis: calc((100% - 16px)/3)`, 8px gap); each trigger collapses to `icon | name | value` with the disclosure chevron hidden and stepped-down typography so the balance stays legible in a third-width tile.
+- **Preserved** — no colour, background, gradient, glow or animation touched; wallets still swipe horizontally for the remainder.
+- **Verified** — contract test **18/18**; full suite green (**305 files passed / 10 skipped; 2709 tests passed / 45 skipped**).
+- **Deploy note** — client-only; requires the standard redeploy of `main`.
+
 ## 2026-12-10 (main) — Gold Luxe client: restore the pre-theme mobile structure/sizes (50bb07f)
 
 - **Ask** — "Some of the items are still too big and not arranged like our very old commit before we started this theme improvement … go back to commit 50bb07f and see how the structure was arranged in the android view, then use the same now — but keep the current Gold Luxe theme, colour, background, effects and animation."
