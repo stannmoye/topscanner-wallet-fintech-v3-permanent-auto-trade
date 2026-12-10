@@ -86,13 +86,13 @@ describe("Gold Luxe customer reference paint layer", () => {
     expect(compactHeader).not.toMatch(/admin-portal|admin-mining|admin-rail/);
   });
 
-  it("keeps the Gold hero bull visible, right-aligned and unflipped on mobile", () => {
+  it("keeps the Gold hero bull visible, right-aligned and mirrored to face left on mobile", () => {
     const responsiveHero = finalLayer.slice(finalLayer.lastIndexOf("GOLD LUXE — RESPONSIVE HERO ART COMPOSITION"));
     expect(responsiveHero).toContain("@media (max-width: 760px)");
     expect(responsiveHero).toContain("@media (max-width: 420px)");
     expect(responsiveHero).toContain("right: 0 !important");
     expect(responsiveHero).toContain("width: min(58%, 220px) !important");
-    expect(responsiveHero).toContain("transform: none !important");
+    expect(responsiveHero).toContain("transform: scaleX(-1) !important");
     expect(responsiveHero).not.toMatch(/admin-portal|admin-mining|admin-rail/);
   });
 
@@ -169,7 +169,8 @@ describe("Gold Luxe customer reference paint layer", () => {
     expect(finalLayer).toContain(".customer-market-hero::before");
     expect(finalLayer).toContain("background: url(/gold-bull.png) right center / contain no-repeat");
     expect(finalLayer).toContain("transform: none !important");
-    expect(customerOverrides).not.toContain("transform: scaleX(-1)");
+    expect(customerOverrides).toContain("GOLD LUXE — REFERENCE BULL ORIENTATION CORRECTION");
+    expect(customerOverrides).toContain("transform: scaleX(-1) !important");
   });
 
   it("preserves distinct positive, negative, warning and informational status colours", () => {
