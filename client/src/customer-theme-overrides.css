@@ -3496,3 +3496,30 @@
   box-shadow: 0 14px 34px rgba(0,0,0,.56),0 0 22px rgba(255,195,41,.22),
     inset 0 1px rgba(255,255,255,.08) !important;
 }
+
+
+/* GOLD LUXE — FINAL REFERENCE GLOBE LAYER */
+/* The approved reference uses a distinct gold globe behind the bull. Keep it
+   separate from the candlestick art so both silhouettes remain legible. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::before {
+  background-image:
+    linear-gradient(90deg,rgba(2,9,22,.18),rgba(2,9,22,.02)),
+    url(/gold-market-candlesticks.svg),
+    url(/gold-globe.svg) !important;
+  background-position: center center,center center,82% 54% !important;
+  background-size: 100% 100%,100% 100%,min(58%,430px) auto !important;
+  background-repeat: no-repeat,no-repeat,no-repeat !important;
+  opacity: 1 !important;
+}
+@media (max-width:760px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::before {
+    background-position: center center,center center,82% 52% !important;
+    background-size: 100% 100%,100% 100%,min(56%,290px) auto !important;
+  }
+}
+@media (max-width:420px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::before {
+    background-position: center center,center center,82% 50% !important;
+    background-size: 100% 100%,100% 100%,min(56%,230px) auto !important;
+  }
+}
