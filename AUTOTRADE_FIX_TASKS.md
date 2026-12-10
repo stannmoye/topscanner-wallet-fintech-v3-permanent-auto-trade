@@ -27,7 +27,7 @@ Legend: `[x]` done & pushed · `[~]` verified already-correct (no change needed)
 | 2 | Pop-up timing auto-generated within admin min/max (rotation) | `[~]` | — |
 | 3 | Settlement must be immediate at trade completion / pop-up close | `[x]` | `be53741` |
 | 4 | Profit % randomly generated within min/max | `[~]` | — |
-| 5 | Trade amount randomly generated within min/max | `[x]` | (this commit) |
+| 5 | Trade amount randomly generated within min/max | `[x]` | `2ef73456` |
 | 6 | Fix other errors found (e.g. UNION-collation 500) | `[x]` | `d0232f7` |
 | 7 | Verify all workers flow with no conflicts | `[~]` | — |
 
@@ -119,7 +119,7 @@ in `server/modules/opportunity-generation-template.ts`. No code change needed.
 
 ---
 
-### Task 5 — Random trade amount within min/max — REGRESSION FIXED
+### Task 5 — Random trade amount within min/max — REGRESSION FIXED (`2ef73456`)
 
 The sampler `chooseSecureTradeAmount` (`server/modules/package-trade-allocation.ts`)
 supports an optional `availableMinor` ceiling: it samples in
