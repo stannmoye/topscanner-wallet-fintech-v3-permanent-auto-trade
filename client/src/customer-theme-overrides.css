@@ -3091,3 +3091,26 @@
   color: #ffd45c !important;
   background: rgba(255,195,41,.13) !important;
 }
+
+
+/* ==========================================================================
+   GOLD LUXE — REFERENCE BULL ORIENTATION CORRECTION
+   The supplied reference shows the bull facing left. Mirror only the isolated
+   bull artwork layer; candles, chart grid, hero copy and layout stay untouched.
+   ========================================================================== */
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
+  transform: scaleX(-1) !important;
+  transform-origin: center center !important;
+}
+@media (max-width: 760px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
+    transform: scaleX(-1) !important;
+    transform-origin: center center !important;
+  }
+}
+@media (max-width: 420px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
+    transform: scaleX(-1) !important;
+    transform-origin: center center !important;
+  }
+}
