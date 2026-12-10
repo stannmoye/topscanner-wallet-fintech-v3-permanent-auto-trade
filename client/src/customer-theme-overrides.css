@@ -3114,3 +3114,66 @@
     transform-origin: center center !important;
   }
 }
+
+
+/* GOLD LUXE — FINAL HERO ART VISIBILITY LOCK (customer portal only)
+   Keep the reference bull facing left and make the supplied market-candle SVG
+   visibly occupy the hero background layer. No markup, layout or behaviour changes. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero {
+  isolation: isolate !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background-image:
+    linear-gradient(90deg, rgba(2,8,18,.12), rgba(2,8,18,.02)),
+    url("/gold-market-candlesticks.svg") !important;
+  background-position: center center, center center !important;
+  background-size: 100% 100%, 100% 100% !important;
+  background-repeat: no-repeat, no-repeat !important;
+  opacity: .94 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
+  content: "" !important;
+  position: absolute !important;
+  z-index: 1 !important;
+  top: 0 !important;
+  right: 2% !important;
+  bottom: 0 !important;
+  left: auto !important;
+  width: min(50%, 430px) !important;
+  height: 100% !important;
+  background: url("/gold-bull.png") right center / contain no-repeat !important;
+  transform: scaleX(-1) !important;
+  transform-origin: center center !important;
+  opacity: .98 !important;
+  filter: drop-shadow(0 0 18px rgba(255,195,35,.54)) drop-shadow(0 12px 28px rgba(0,0,0,.52)) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero > * {
+  position: relative;
+  z-index: 2;
+}
+@media (max-width: 760px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
+    right: 0 !important;
+    width: min(58%, 280px) !important;
+    opacity: .92 !important;
+  }
+}
+@media (max-width: 420px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
+    right: 0 !important;
+    width: min(62%, 225px) !important;
+    opacity: .88 !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::before {
+    animation: none !important;
+  }
+}
