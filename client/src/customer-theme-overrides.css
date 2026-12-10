@@ -3767,3 +3767,69 @@
     padding: 9px 10px !important;
   }
 }
+
+
+/* GOLD LUXE ANDROID — RESTORE THE ORIGINAL HORIZONTAL, SWIPEABLE WALLET STRIP.
+   This intentionally supersedes the temporary vertical-stack override above.
+   Each currency retains a fixed responsive card width and cannot shrink into
+   its neighbour; users swipe the strip horizontally to reach other wallets. */
+@media (max-width: 760px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-top-wallet-band .customer-balance-cards,
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-balance-ribbon .customer-balance-cards {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    scroll-snap-type: x mandatory !important;
+    scroll-padding-inline: 8px !important;
+    touch-action: pan-x pan-y !important;
+    padding: 2px 8px 10px 2px !important;
+    scrollbar-width: thin !important;
+  }
+
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-top-wallet-band .customer-balance-cards > .customer-balance-card,
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-balance-ribbon .customer-balance-cards > .customer-balance-card {
+    display: block !important;
+    flex: 0 0 clamp(245px, 82vw, 340px) !important;
+    width: clamp(245px, 82vw, 340px) !important;
+    min-width: clamp(245px, 82vw, 340px) !important;
+    max-width: clamp(245px, 82vw, 340px) !important;
+    box-sizing: border-box !important;
+    scroll-snap-align: start !important;
+    scroll-snap-stop: always !important;
+    overflow: hidden !important;
+  }
+
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-top-wallet-band .customer-balance-cards > .customer-balance-card .customer-balance-trigger,
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-balance-ribbon .customer-balance-cards > .customer-balance-card .customer-balance-trigger {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-top-wallet-band .customer-balance-cards::-webkit-scrollbar,
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-balance-ribbon .customer-balance-cards::-webkit-scrollbar {
+    display: block !important;
+    height: 4px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-top-wallet-band .customer-balance-cards > .customer-balance-card,
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-balance-ribbon .customer-balance-cards > .customer-balance-card {
+    flex-basis: min(280px, 86vw) !important;
+    width: min(280px, 86vw) !important;
+    min-width: min(280px, 86vw) !important;
+    max-width: min(280px, 86vw) !important;
+  }
+}
