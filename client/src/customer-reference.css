@@ -30,7 +30,9 @@
     display: grid !important;
     grid-template-columns: none !important;
     grid-auto-flow: column !important;
-    grid-auto-columns: minmax(min(245px, 78vw), min(82vw, 340px)) !important;
+    /* Two wallet tiles per viewport in the swipeable row (never a single
+       oversized tile), so more currencies are visible at a glance. */
+    grid-auto-columns: calc((100% - 9px) / 2) !important;
     gap: 9px !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
@@ -410,13 +412,16 @@
     display: grid !important;
     grid-template-columns: none !important;
     grid-auto-flow: column !important;
-    grid-auto-columns: minmax(min(245px, 78vw), min(82vw, 340px)) !important;
+    /* Two wallet tiles per viewport. Two ~half-width tiles fit a narrow phone
+       without cramping, so the customer sees more than one wallet at a time and
+       swipes for the rest — matching the single desktop row. */
+    grid-auto-columns: calc((100% - 9px) / 2) !important;
     gap: 9px !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x mandatory;
+    scroll-snap-type: x proximity;
     scrollbar-width: thin;
     scrollbar-color: rgba(45, 221, 195, .48) transparent;
     padding: 0 14px 8px 0 !important;
@@ -424,7 +429,38 @@
 
   .customer-top-wallet-band .customer-balance-cards > .customer-balance-card {
     scroll-snap-align: start;
-    scroll-snap-stop: always;
+  }
+
+  /* Compact each tile so the half-width layout keeps the name and value legible. */
+  .customer-portal .customer-top-wallet-band .customer-balance-trigger {
+    grid-template-columns: 28px minmax(0, 1fr) auto 13px !important;
+    gap: 6px;
+    padding: 6px 8px 16px !important;
+  }
+
+  .customer-portal .customer-top-wallet-band .customer-balance-icon {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .customer-portal .customer-top-wallet-band .customer-balance-name {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .customer-portal .customer-top-wallet-band .customer-balance-name strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .customer-portal .customer-top-wallet-band .customer-balance-value {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(10px, 2.9vw, 13px) !important;
   }
 
   .customer-top-wallet-band .customer-balance-cards::-webkit-scrollbar {
