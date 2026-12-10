@@ -76,6 +76,16 @@ describe("Gold Luxe customer reference paint layer", () => {
     expect(finalLayer).toContain(".customer-market-hero::after");
   });
 
+  it("keeps the compact desktop trade-record strip readable on navy", () => {
+    const compactHeader = finalLayer.slice(finalLayer.lastIndexOf("GOLD LUXE — COMPACT HEADER TRADE-RECORD CONTRAST"));
+    expect(compactHeader).toContain(".customer-daily-offer-record--header");
+    expect(compactHeader).toContain("background: linear-gradient(145deg,#0b2036 0%,#061527 62%,#020b16 100%) !important");
+    expect(compactHeader).toContain("color: #cbd6e4 !important");
+    expect(compactHeader).toContain("color: #fffdf5 !important");
+    expect(compactHeader).toContain("color: #ffe17b !important");
+    expect(compactHeader).not.toMatch(/admin-portal|admin-mining|admin-rail/);
+  });
+
   it("keeps the Gold hero bull visible, right-aligned and unflipped on mobile", () => {
     const responsiveHero = finalLayer.slice(finalLayer.lastIndexOf("GOLD LUXE — RESPONSIVE HERO ART COMPOSITION"));
     expect(responsiveHero).toContain("@media (max-width: 760px)");
