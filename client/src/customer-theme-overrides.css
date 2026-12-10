@@ -3617,3 +3617,53 @@
     grid-auto-columns: minmax(210px, calc(100vw - 48px)) !important;
   }
 }
+
+
+/* GOLD LUXE — ANDROID WALLET CARD STACK FIX */
+/* Keep USD, GBP and every other currency wallet as a full-width independent
+   card on phones. The earlier generic 650px rule used two columns, which can
+   squeeze currency cards on narrow Android browser layouts. */
+@media (max-width: 760px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .portal-main .wallet-currency-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .portal-main .wallet-currency-grid > .wallet-currency-card {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    grid-column: 1 / -1 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .portal-main .wallet-currency-card .wallet-card-top {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    gap: 10px !important;
+  }
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .portal-main .wallet-currency-card .wallet-currency-name {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow-wrap: anywhere !important;
+  }
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .portal-main .wallet-currency-card .wallet-card-balance,
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .portal-main .wallet-currency-card .wallet-card-equivalent {
+    max-width: 100% !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+  }
+}
+@media (max-width: 420px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .portal-main .wallet-currency-card {
+    min-height: 0 !important;
+    padding: 15px !important;
+  }
+}
