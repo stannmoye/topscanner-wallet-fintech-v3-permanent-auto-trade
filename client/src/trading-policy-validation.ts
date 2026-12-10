@@ -30,7 +30,6 @@ export const TRADING_TIER_POLICY_SWITCH_FIELDS = [
   "companyRotationEnabled",
   "burstEnabled",
   "randomizationEnabled",
-  "requirePreviousSettlement",
 ] as const satisfies ReadonlyArray<keyof TradingDeliveryPolicyRow>;
 
 function fieldLabel(field: string): string {

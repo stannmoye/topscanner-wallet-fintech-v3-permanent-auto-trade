@@ -462,11 +462,13 @@ export const opportunityPackagePolicies = mysqlTable("opportunity_package_polici
   audioEnabled: boolean("audioEnabled").default(true).notNull(),
   audioSound: varchar("audioSound", { length: 80 }).default("soft-chime").notNull(),
   automaticTradingEnabled: boolean("automaticTradingEnabled").default(true).notNull(),
-  maxTradeAttemptsPerDay: int("maxTradeAttemptsPerDay").default(5).notNull(),
+  // Retired allocation gates (owner-approved simplification). Retained as columns
+  // for the main-migration schema contract; 0/false means "no additional limit".
+  maxTradeAttemptsPerDay: int("maxTradeAttemptsPerDay").default(0).notNull(),
   tradeRetryDelaySeconds: int("tradeRetryDelaySeconds").default(30).notNull(),
-  maxSuccessfulTradesPerDay: int("maxSuccessfulTradesPerDay").default(5).notNull(),
-  maxConcurrentActiveTrades: int("maxConcurrentActiveTrades").default(1).notNull(),
-  requirePreviousSettlement: boolean("requirePreviousSettlement").default(true).notNull(),
+  maxSuccessfulTradesPerDay: int("maxSuccessfulTradesPerDay").default(0).notNull(),
+  maxConcurrentActiveTrades: int("maxConcurrentActiveTrades").default(0).notNull(),
+  requirePreviousSettlement: boolean("requirePreviousSettlement").default(false).notNull(),
   minSettlementDelaySeconds: int("minSettlementDelaySeconds").default(0).notNull(),
   maxSettlementDelaySeconds: int("maxSettlementDelaySeconds").default(0).notNull(),
   minimumRewardBps: int("minimumRewardBps").default(0).notNull(),

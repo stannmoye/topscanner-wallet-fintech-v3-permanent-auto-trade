@@ -191,7 +191,6 @@ export type GlobalTradeTimingFormValues = {
   popupJitterSeconds: number;
   popupMaxPerHour: number;
   marketRefreshIntervalMinutes: number;
-  blockUntilSettled: boolean;
 };
 
 /**
@@ -217,7 +216,6 @@ export function normalizeGlobalTradeTimingSettings(value: unknown): GlobalTradeT
     popupJitterSeconds: boundedIntegerOrDefault("popupJitterSeconds", 90, 0, 604_800),
     popupMaxPerHour: boundedIntegerOrDefault("popupMaxPerHour", 12, 1, 10_000),
     marketRefreshIntervalMinutes: boundedIntegerOrDefault("marketRefreshIntervalMinutes", 120, 1, 10_080),
-    blockUntilSettled: typeof settings.blockUntilSettled === "boolean" ? settings.blockUntilSettled : true,
   };
 }
 

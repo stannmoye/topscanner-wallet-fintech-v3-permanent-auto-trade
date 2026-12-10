@@ -70,10 +70,10 @@ a{color:#9bcaff;text-decoration:none}a:hover{text-decoration:underline}.shell{ma
 
 <section class="section anchor" id="menu">
 <div class="eyebrow">02 · Find your way around</div><h2>Trade Settings menu map</h2>
-<p>All Trading configuration and monitoring now lives under one top-level <strong>Trade Settings</strong> group. Each setting has one primary page. <strong>Package Configuration</strong> is the single UI owner for global eligibility, informational pop-up delivery, company rotation, randomized timing, burst delivery, the audited previous-settlement ON/OFF prerequisite (default ON), the audited <strong>Automatic financial execution</strong> ON/OFF switch (default ON, fails closed when its policy cannot be read), the <strong>wallet funding priority</strong> order used for cross-wallet funding, and the new-allocation safety gate. OFF bypasses only that prerequisite for future allocation checks and does not change existing trades. Automatic financial execution is enabled for qualifying customers through the audited internal ledger. Tier lifecycle status is managed separately in Tiers &amp; Eligibility; legacy per-tier master columns are inert OFF compatibility placeholders, not copies of global state.</p>
+<p>All Trading configuration and monitoring now lives under one top-level <strong>Trade Settings</strong> group. Each setting has one primary page. <strong>Package Configuration</strong> is the single UI owner for global eligibility, informational pop-up delivery, company rotation, randomized timing, burst delivery, the audited <strong>Automatic financial execution</strong> ON/OFF switch (default ON, fails closed when its policy cannot be read), the <strong>wallet funding priority</strong> order used for cross-wallet funding, and the new-allocation safety gate. Automatic financial execution is enabled for qualifying customers through the audited internal ledger. Tier lifecycle status is managed separately in Tiers &amp; Eligibility; legacy per-tier master columns are inert OFF compatibility placeholders, not copies of global state.</p>
 <div class="table-wrap"><table><thead><tr><th>Trade Settings submenu</th><th>What it is for</th><th>What you do there</th></tr></thead><tbody>
 <tr><td><strong>Trading Overview</strong></td><td>Operations summary</td><td>Review delivery totals, pending work, open opportunities, settlement status and global pause state.</td></tr>
-<tr><td><strong>Package Configuration</strong></td><td>Global policy owner</td><td>Manage global eligibility, informational pop-up delivery, company rotation, randomized timing, burst delivery, the default-ON previous-settlement prerequisite, the audited Automatic financial execution switch (default ON, fails closed), the wallet funding priority order, and the allocation safety gate. The prerequisite requires an administrator reason. Automatic financial execution is enabled for qualifying customers through the audited internal ledger.</td></tr>
+<tr><td><strong>Package Configuration</strong></td><td>Global policy owner</td><td>Manage global eligibility, informational pop-up delivery, company rotation, randomized timing, burst delivery, the audited Automatic financial execution switch (default ON, fails closed), the wallet funding priority order, and the allocation safety gate. Automatic financial execution is enabled for qualifying customers through the audited internal ledger.</td></tr>
 <tr><td><strong>Tiers &amp; Eligibility</strong></td><td>Package entitlement rules</td><td>Edit tier names, qualifying thresholds, duration, daily opportunity entitlement and effective dates.</td></tr>
 <tr><td><strong>Per-tier Daily Delivery Caps</strong></td><td>Operational delivery ceilings</td><td>Set the hard daily pop-up ceiling, concurrent visible-offer limit, optional target cap and counting window.</td></tr>
 <tr><td><strong>Per-tier Offer Rules &amp; Capital Limits</strong></td><td>Published offer constraints</td><td>Set required capital bounds and configured reward-rate/duration eligibility bounds. Switches are not repeated here.</td></tr>
@@ -192,16 +192,12 @@ a{color:#9bcaff;text-decoration:none}a:hover{text-decoration:underline}.shell{ma
 <div class="field-list">
 <div class="field"><b>Retries &amp; Carry-Forward</b><span>One shared admin-owned policy controls delivery retry attempts and delivery-specific intervals. No per-tier delivery-attempt override or interval is prefilled. Temporary retry remains unavailable until a valid shared policy is explicitly saved.</span></div>
 </div>
-<h3>Trade retry and concurrency limits</h3>
+<h3>Trade retry and settlement delay</h3>
 <div class="field-list">
-<div class="field"><b>Maximum trade attempts per day</b><span>Daily cap on automatic trade attempts.</span></div>
 <div class="field"><b>Trade retry delay (seconds)</b><span>Wait between eligible technical retry attempts. Current input accepts 5–3,600 seconds.</span></div>
-<div class="field"><b>Maximum successful trades per day</b><span>Daily cap on successful trades for the tier.</span></div>
-<div class="field"><b>Maximum concurrent active trades</b><span>How many active trades may overlap under the policy.</span></div>
-<div class="field"><b>Require previous trade settlement</b><span>If Yes, wait for the previous trade to settle before allowing another one. If No, use the configured concurrency cap.</span></div>
 <div class="field"><b>Minimum / maximum settlement delay</b><span>Lower and upper settlement timing bounds, in seconds.</span></div>
-<div class="field"><b>Financial safety boundary</b><span>Automatic internal-ledger allocation, debit, configured-return determination and settlement credit are enabled for qualifying customers. Ledger posting is permitted only after administrator confirmation.</span></div>
 </div>
+<p>The daily trade-attempt, daily successful-trade, concurrent-active-trade and previous-settlement limits were removed so they no longer conflict. Every pop-up the customer receives allocates for as long as spendable balance remains. Automatic internal-ledger allocation, debit, configured-return determination and settlement credit then run for qualifying customers without an administrator confirming each result; the administrator-confirmed settlement path remains for manual/legacy trades.</p>
 <h3>Package badge</h3>
 <div class="field-list">
 <div class="field"><b>Badge label</b><span>Short text shown as a small badge on customer opportunity cards. Leave blank for no badge. Existing delivered cards keep their snapshot.</span></div>
@@ -222,10 +218,9 @@ a{color:#9bcaff;text-decoration:none}a:hover{text-decoration:underline}.shell{ma
 <h3>Reward policy limits</h3>
 <div class="field-list">
 <div class="field"><b>Minimum eligible reward rate (basis points)</b><span>A minimum eligibility constraint; it is not a randomly generated or guaranteed result.</span></div>
-<div class="field"><b>Maximum daily reward cap (currency minor units)</b><span>Upper daily cap in the currency's smallest unit. For two-decimal currencies, 100 means 1.00.</span></div>
-<div class="field"><b>Maximum reward per trade (currency minor units)</b><span>Upper reward cap for one trade, also in minor units.</span></div>
 <div class="field"><b>Card close policy</b><span>After completion or after final status display. Pending, retrying and awaiting-settlement items must remain accessible.</span></div>
 </div>
+<p>The daily reward ceiling and the per-trade reward cap were removed and no longer block allocation. The pop-up amount range, the pop-up time range, the configured return range and the fee/commission range are the settings that decide each trade.</p>
 <h3>Save button and audit reason</h3>
 <p><strong>Reason for changing Trading tier policies</strong> must contain 5–500 characters. It explains why the settings changed. <strong>Save delivery and retry policy</strong> submits the policy rows. If the reason is too short or a row is invalid, the page blocks the save and tells the administrator what to correct. A successful save is audited and versioned; refresh the page to confirm the saved values.</p>
 </section>
@@ -244,8 +239,8 @@ a{color:#9bcaff;text-decoration:none}a:hover{text-decoration:underline}.shell{ma
 <div class="field"><b>Popup timing jitter (seconds)</b><span>Timing variation around the configured schedule. It does not change a saved trade deadline.</span></div>
 <div class="field"><b>Popup hourly cap</b><span>Maximum popup count within an hour under this timing policy.</span></div>
 <div class="field"><b>Market refresh interval (minutes)</b><span>How often the market/reference data refresh process is scheduled. It is not an execution result.</span></div>
-<div class="field"><b>Block opportunities until all trades settle</b><span>When enabled, new opportunities are held until the required prior trades are settled.</span></div>
 </div>
+<p>The former "block opportunities until all trades settle" delivery pause was removed; new opportunities are no longer held for prior unsettled trades.</p>
 <p><strong>Save global Trade timing settings</strong> submits only the global timing fields on this page, then reads them back from the server before showing a success confirmation. Ticket settings are saved separately; email settings are managed under Communications. A failed or unconfirmed read-back is shown as an error.</p>
 <div class="callout stop"><strong>Time is not settlement.</strong> The browser countdown is only a display of a server-recorded deadline. Reaching zero does not prove a trade completed, and it must not by itself credit a wallet.</div>
 </section>

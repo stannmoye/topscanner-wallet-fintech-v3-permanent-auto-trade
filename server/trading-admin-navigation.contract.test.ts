@@ -272,7 +272,7 @@ describe("Trading retry-policy navigation", () => {
     expect(retryEditor).toContain("Maximum delivery attempts");
     expect(retryEditor).toContain("Delivery-specific retry intervals (seconds)");
     expect(retryEditor).toContain("Carry-forward remains disabled unless the backend explicitly reports");
-    expect(policyEditor).toContain("value={row.maxTradeAttemptsPerDay}");
+    expect(policyEditor).not.toContain("value={row.maxTradeAttemptsPerDay}");
     expect(policyEditor).toContain("value={row.tradeRetryDelaySeconds}");
     expect(policyEditor).not.toContain("maxDeliveryAttempts");
   });

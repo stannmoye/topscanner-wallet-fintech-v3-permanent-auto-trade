@@ -17,12 +17,20 @@ describe("administrator Trading delivery policy controls", () => {
     for (const field of [
       "dailyPopupTarget", "schedulingPeriod", "minIntervalSeconds", "maxIntervalSeconds",
       "completionDisplaySeconds", "postCompletionIntervalSeconds",
-      "maxPendingDeliveries", "maxTradeAttemptsPerDay",
-      "tradeRetryDelaySeconds", "maxSuccessfulTradesPerDay", "maxConcurrentActiveTrades",
+      "maxPendingDeliveries",
+      "tradeRetryDelaySeconds",
       "minSettlementDelaySeconds", "maxSettlementDelaySeconds",
-      "minimumRewardBps", "maxDailyRewardMinor", "maxRewardPerTradeMinor", "closePolicy",
+      "minimumRewardBps", "closePolicy",
     ]) {
       expect(policyEditor).toContain(field);
+      expect(router).toContain(field);
+      expect(schema).toContain(field);
+    }
+    // The conflicting allocation-cap fields remain persisted (schema/router) and
+    // typed for compatibility, but are no longer editable in the tier editor.
+    for (const field of ["maxTradeAttemptsPerDay", "maxSuccessfulTradesPerDay", "maxConcurrentActiveTrades", "maxDailyRewardMinor", "maxRewardPerTradeMinor"]) {
+      expect(policyEditor).not.toContain(`updateRow(index,"${field}"`);
+      expect(policyEditor).not.toContain(`value={row.${field}}`);
       expect(router).toContain(field);
       expect(schema).toContain(field);
     }
@@ -42,9 +50,13 @@ describe("administrator Trading delivery policy controls", () => {
     expect(app).toContain("({...x,packageName:x.packageName");
     for (const binding of [
       "value={row.minIntervalSeconds}",
-      "value={row.maxIntervalSeconds}", "value={row.maxTradeAttemptsPerDay}",
-      "value={row.maxDailyRewardMinor}",
+      "value={row.maxIntervalSeconds}",
     ]) expect(policyEditor).toContain(binding);
+    // The removed conflicting caps are no longer bound in the tier editor.
+    for (const binding of [
+      "value={row.maxTradeAttemptsPerDay}",
+      "value={row.maxDailyRewardMinor}",
+    ]) expect(policyEditor).not.toContain(binding);
   });
 
   it("routes the Customer tiers menu to the editable package catalogue", () => {

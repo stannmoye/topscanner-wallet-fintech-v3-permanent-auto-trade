@@ -160,9 +160,9 @@ describe("Automatic Trading tier qualification", () => {
     expect(databaseSource).toContain("const AUTOMATIC_FINANCIAL_EXECUTION_ENABLED=automaticFinancialExecutionEnabled(globalPolicy);");
     expect(databaseSource).toContain("const mayAutoExecute=AUTOMATIC_FINANCIAL_EXECUTION_ENABLED && options.allowAutomaticExecution!==false");
     expect(databaseSource).toContain("await autoTradeOpenOpportunities(userId,autoTradeCandidates,effectiveControls)");
-    expect(databaseSource).toContain("allowAutomaticExecution:!pausedUntilSettled");
+    expect(databaseSource).toContain("allowAutomaticExecution:true");
     expect(databaseSource).toContain("listCustomerOpportunities(customer.id,{");
-    expect(databaseSource).toContain("workerCycle:true,consumeDelivery:false,allowAutomaticExecution:!pausedUntilSettled");
+    expect(databaseSource).toContain("workerCycle:true,consumeDelivery:false,allowAutomaticExecution:true");
     const start = routerSource.indexOf("opportunities: protectedProcedure.query(");
     const end = routerSource.indexOf("\n    trades: protectedProcedure.query", start);
     expect(start).toBeGreaterThanOrEqual(0);
@@ -193,7 +193,7 @@ describe("Automatic Trading tier qualification", () => {
     expect(databaseSource).toContain("const AUTOMATIC_FINANCIAL_EXECUTION_ENABLED=automaticFinancialExecutionEnabled(globalPolicy);");
     expect(databaseSource).toContain("const mayAutoExecute=AUTOMATIC_FINANCIAL_EXECUTION_ENABLED && options.allowAutomaticExecution!==false");
     expect(databaseSource).toContain("await autoTradeOpenOpportunities(userId,autoTradeCandidates,effectiveControls)");
-    expect(databaseSource).toContain("allowAutomaticExecution:!pausedUntilSettled");
+    expect(databaseSource).toContain("allowAutomaticExecution:true");
     expect(routerSource).toContain("delete safe.termsSnapshotJson");
     expect(routerSource).toContain("delete safe.packageMinimumTradeMinor");
   });
@@ -212,7 +212,9 @@ describe("Automatic Trading tier qualification", () => {
     expect(databaseSource).toContain("maxPopupsPerDay:Number(tier.maxPopupsPerDay||0)");
     expect(databaseSource).toContain("maxActiveInvestments:Number(tier.maxActiveInvestments||0)");
     expect(databaseSource).toContain("snapshot.maxPopupsPerDay??subscription.packageMaxPopupsPerDay");
-    expect(databaseSource).toContain("activeTermsSnapshot.maxActiveInvestments??activePackageSubscription.maxActiveInvestments");
+    // The tier active-investment cap is still snapshotted for audit but is no
+    // longer applied as an allocation gate.
+    expect(databaseSource).not.toContain("activeTermsSnapshot.maxActiveInvestments");
   });
 
   it("uses the tier popup cap when the admin policy has no explicit cap", () => {

@@ -32,7 +32,6 @@ describe("global Trade timing settings hydration", () => {
       popupJitterSeconds: 0,
       popupMaxPerHour: 12,
       marketRefreshIntervalMinutes: 120,
-      blockUntilSettled: false,
     });
     expect(form).toMatchObject({
       settlementMinutes: 0,
@@ -42,7 +41,6 @@ describe("global Trade timing settings hydration", () => {
       popupCooldownSeconds: 0,
       popupPreAlertSeconds: 0,
       popupJitterSeconds: 0,
-      blockUntilSettled: false,
     });
   });
 
@@ -58,7 +56,6 @@ describe("global Trade timing settings hydration", () => {
       popupJitterSeconds: 90,
       popupMaxPerHour: 12,
       marketRefreshIntervalMinutes: 120,
-      blockUntilSettled: true,
     });
     expect(operationsUiSource).toContain("normalizeGlobalTradeTimingSettings(q.data.trade)");
   });

@@ -21,10 +21,7 @@ const expectedPolicyOwners: Record<string, string> = {
   maxIntervalSeconds: "trade-delivery-schedule",
   postCompletionIntervalSeconds: "trade-delivery-schedule",
   maxPendingDeliveries: "trade-delivery-schedule",
-  maxTradeAttemptsPerDay: "trade-retries",
   tradeRetryDelaySeconds: "trade-retries",
-  maxSuccessfulTradesPerDay: "trade-retries",
-  maxConcurrentActiveTrades: "trade-retries",
   minSettlementDelaySeconds: "trade-retries",
   maxSettlementDelaySeconds: "trade-retries",
   completionDisplaySeconds: "trade-popup-display",
@@ -36,8 +33,6 @@ const expectedPolicyOwners: Record<string, string> = {
   minimumTradeDurationSeconds: "trade-delivery-policy",
   maximumTradeDurationSeconds: "trade-delivery-policy",
   minimumRewardBps: "trade-delivery-policy",
-  maxDailyRewardMinor: "trade-delivery-policy",
-  maxRewardPerTradeMinor: "trade-delivery-policy",
   companyRotationCountryNames: "trade-company-rotation",
   companyRotationRepeatPolicy: "trade-company-rotation",
 };
@@ -214,11 +209,9 @@ describe("Trade Settings ownership registry contract", () => {
       availability: "available",
       risk: "high",
     });
-    expect(byKey.get("trade.global.requirePreviousSettlement")).toMatchObject({
-      saveMutation: "adminOperations.updateGlobalTradeControl",
-      availability: "available",
-      risk: "high",
-    });
+    // The previous-settlement master was removed in the owner-approved
+    // allocation simplification; it no longer exists as an owner.
+    expect(byKey.get("trade.global.requirePreviousSettlement")).toBeUndefined();
   });
 
   it("binds audited operational actions to their current owner route contracts", () => {

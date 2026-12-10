@@ -2352,7 +2352,7 @@ function AdminOpportunityEngine() {
   </div>;
 }
 
-type AdminTradeGlobalControlKey = "tierPolicyMasterEnabled" | "informationalPopupDeliveryEnabled" | "companyRotationEnabled" | "randomizedTimingEnabled" | "burstDeliveryEnabled" | "requirePreviousSettlement" | "automaticFinancialExecutionEnabled";
+type AdminTradeGlobalControlKey = "tierPolicyMasterEnabled" | "informationalPopupDeliveryEnabled" | "companyRotationEnabled" | "randomizedTimingEnabled" | "burstDeliveryEnabled" | "automaticFinancialExecutionEnabled";
 function AdminGlobalTradeControls() {
   const q=trpc.adminOperations.globalTradeControls.useQuery(undefined,{refetchInterval:(query)=>visibilityAwareRefetchInterval(10000,query.state.fetchFailureCount)});
   const save=trpc.adminOperations.updateGlobalTradeControl.useMutation();
@@ -2365,7 +2365,6 @@ function AdminGlobalTradeControls() {
     {key:"companyRotationEnabled",label:"Company rotation",description:"Allows approved, enabled, non-archived catalogue identities to be shown. An empty catalogue never fabricates an identity."},
     {key:"randomizedTimingEnabled",label:"Randomized timing",description:"Uses the saved bounded timing rule; OFF uses its minimum interval."},
     {key:"burstDeliveryEnabled",label:"Burst delivery",description:"Allows only the configured bounded delivery batch; OFF limits a cycle to one item per customer."},
-    {key:"requirePreviousSettlement",label:"Require previous settlement",description:"ON blocks a new allocation until prior trades are fully settled. OFF bypasses only this prerequisite for future allocations; other safeguards and the separate opportunity-delivery pause still apply."},
     {key:"automaticFinancialExecutionEnabled",label:"Automatic financial execution",description:"Master switch for the automatic wallet debit and capital lock on a qualifying pop-up. ON performs the audited internal-ledger debit after the pop-up is shown; OFF blocks every new automatic debit before any wallet is touched. Informational delivery is independent. A missing or unreadable policy fails closed (OFF)."},
   ];
   const policy=q.data as any;

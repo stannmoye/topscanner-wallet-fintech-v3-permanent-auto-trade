@@ -1,5 +1,5 @@
 import { and, desc, eq, gt, lte } from "drizzle-orm";
-import { countOutstandingTrades, getDb, getTradeSettlementPolicy } from "./db";
+import { getDb } from "./db";
 import { currencyRegistry, fxRateSnapshots, marketInstruments, marketSnapshots, opportunityOffers } from "../drizzle/schema";
 import { fetchCryptoRates, fetchFiatRates, fetchMostActiveStocks } from "./marketProviders";
 import { invertDecimalRate } from "../shared/money";
@@ -40,19 +40,6 @@ export async function ensureMarketDrivenOpportunities(_refreshedAt = new Date())
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
   const now = new Date();
-  const settlementPolicy = await getTradeSettlementPolicy();
-  if (settlementPolicy.blockUntilSettled) {
-    const outstandingTrades = await countOutstandingTrades();
-    if (outstandingTrades > 0) {
-      // Pause delivery while a prior trade is outstanding, but retain published
-      // offers until their own expiry. Closing them here permanently discarded
-      // valid opportunities and prevented them from appearing after settlement.
-      const availableOffers = await db.select({ id: opportunityOffers.id })
-        .from(opportunityOffers)
-        .where(and(eq(opportunityOffers.status, "open"), gt(opportunityOffers.closesAt, now)));
-      return { created: 0, available: availableOffers.length, pausedUntilSettled: true, outstandingTrades, settlementDelaySeconds: settlementPolicy.delaySeconds };
-    }
-  }
 
   // Expire offers by their explicit expiry time. Comparing marketObservedAt with the
   // refresh timestamp would close every offer based on any older market snapshot.

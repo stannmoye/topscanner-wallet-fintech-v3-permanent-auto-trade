@@ -112,13 +112,14 @@ describe("server-side automatic Trading tier eligibility", () => {
     expect(implementation).not.toContain("enabled:false,termsVersion:1");
   });
 
-  it("keeps pop-up delivery independent while the settlement gate controls allocation", () => {
+  it("runs automatic execution in the same worker cycle without a settlement pause", () => {
     const start = source.indexOf("export async function runAutoTradeCycle(");
     const end = source.indexOf("\nexport async function createTrade(", start);
     const implementation = source.slice(start, end);
-    expect(implementation).toContain("const pausedUntilSettled=settlementPolicy.blockUntilSettled&&outstandingTrades>0;");
+    expect(implementation).not.toContain("pausedUntilSettled");
+    expect(implementation).not.toContain("getTradeSettlementPolicy()");
     expect(implementation).not.toContain("return {customers:0,allocations:0");
-    expect(implementation).toContain("allowAutomaticExecution:!pausedUntilSettled");
+    expect(implementation).toContain("allowAutomaticExecution:true");
     const deliveryStart = source.indexOf("export async function listCustomerOpportunities(");
     const deliveryEnd = source.indexOf("export async function runAutoTradeCycle(", deliveryStart);
     expect(source.slice(deliveryStart, deliveryEnd)).toContain("options.allowAutomaticExecution!==false");
@@ -142,15 +143,18 @@ describe("server-side automatic Trading tier eligibility", () => {
     expect(implementation).toContain('throw allocationBlockedError("DAILY_OPPORTUNITY_QUOTA_EXHAUSTED"');
     expect(implementation).toContain("samePackageSubscription");
     expect(implementation).toContain("No eligible package subscription remains for this allocation");
-    expect(implementation).toContain('throw allocationBlockedError("CONCURRENT_ACTIVE_TRADE_LIMIT_REACHED"');
-    expect(implementation).toContain('throw allocationBlockedError("DAILY_SUCCESSFUL_TRADE_LIMIT_REACHED"');
-    expect(implementation).toContain('throw allocationBlockedError("DAILY_REWARD_CEILING_REACHED"');
-    expect(implementation).toContain('throw allocationBlockedError("TIER_ACTIVE_INVESTMENT_LIMIT_REACHED"');
     expect(implementation).toContain("Number(subscription.packageId)===input.packageId");
-    expect(implementation).toContain("const requirePreviousSettlement=requiresPreviousSettlementForAllocation(globalControls);");
-    expect(implementation).toContain("if(requirePreviousSettlement) {");
-    expect(implementation).toContain("status<>'settled' OR settlementStatus<>'completed'");
-    expect(implementation).toContain('throw new Error("A previous trade settlement is still pending");');
+    // The previous-settlement, tier active-investment, concurrent-active-trade,
+    // daily-successful-trade and daily-reward-ceiling gates were removed from
+    // allocation; only the daily opportunity entitlement still blocks a pop-up.
+    for (const removed of [
+      'allocationBlockedError("CONCURRENT_ACTIVE_TRADE_LIMIT_REACHED"',
+      'allocationBlockedError("DAILY_SUCCESSFUL_TRADE_LIMIT_REACHED"',
+      'allocationBlockedError("DAILY_REWARD_CEILING_REACHED"',
+      'allocationBlockedError("TIER_ACTIVE_INVESTMENT_LIMIT_REACHED"',
+      "requiresPreviousSettlementForAllocation(globalControls)",
+      "A previous trade settlement is still pending",
+    ]) expect(implementation).not.toContain(removed);
   });
 
   it("never auto-allocates a pending or retrying popup that was not delivered", () => {

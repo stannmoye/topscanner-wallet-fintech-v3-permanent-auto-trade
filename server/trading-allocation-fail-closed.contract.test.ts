@@ -11,10 +11,6 @@ const createTrade = source.slice(createTradeStart, createTradeEnd);
 const BLOCKED_CODES = [
   "NO_ELIGIBLE_TIER",
   "DAILY_OPPORTUNITY_QUOTA_EXHAUSTED",
-  "TIER_ACTIVE_INVESTMENT_LIMIT_REACHED",
-  "CONCURRENT_ACTIVE_TRADE_LIMIT_REACHED",
-  "DAILY_SUCCESSFUL_TRADE_LIMIT_REACHED",
-  "DAILY_REWARD_CEILING_REACHED",
 ];
 
 describe("allocation cap enforcement (item 10)", () => {
@@ -29,32 +25,21 @@ describe("allocation cap enforcement (item 10)", () => {
     expect(createTrade).toContain('throw allocationBlockedError("DAILY_OPPORTUNITY_QUOTA_EXHAUSTED"');
   });
 
-  it("enforces the tier active-investment cap only when the administrator sets it above zero", () => {
-    expect(createTrade).toContain("const tierActiveLimit=Number(activeTermsSnapshot.maxActiveInvestments??activePackageSubscription.maxActiveInvestments??0)");
-    expect(createTrade).toContain("if(tierActiveLimit>0){");
-    expect(createTrade).toContain("packageSubscriptionId=${selectedSubscriptionId}");
-    expect(createTrade).toContain('throw allocationBlockedError("TIER_ACTIVE_INVESTMENT_LIMIT_REACHED"');
-    expect(createTrade).not.toContain("void tierActiveLimit");
+  it("no longer enforces a tier active-investment cap during allocation", () => {
+    expect(createTrade).not.toContain("const tierActiveLimit=");
+    expect(createTrade).not.toContain('allocationBlockedError("TIER_ACTIVE_INVESTMENT_LIMIT_REACHED"');
   });
 
-  it("enforces the customer-wide concurrency and daily successful-trade caps", () => {
-    expect(createTrade).toContain("const maxConcurrentActiveTrades=Number(packagePolicy.maxConcurrentActiveTrades)");
-    expect(createTrade).toContain('throw allocationBlockedError("CONCURRENT_ACTIVE_TRADE_LIMIT_REACHED"');
-    expect(createTrade).toContain("const maxSuccessfulTradesPerDay=Number(packagePolicy.maxSuccessfulTradesPerDay)");
-    expect(createTrade).toContain("if(maxSuccessfulTradesPerDay>0){");
-    expect(createTrade).toContain('throw allocationBlockedError("DAILY_SUCCESSFUL_TRADE_LIMIT_REACHED"');
-    expect(createTrade).not.toContain("void packagePolicy.maxConcurrentActiveTrades");
-    expect(createTrade).not.toContain("void packagePolicy.maxSuccessfulTradesPerDay");
+  it("no longer enforces customer-wide concurrency or daily successful-trade caps", () => {
+    expect(createTrade).not.toContain("const maxConcurrentActiveTrades=");
+    expect(createTrade).not.toContain('allocationBlockedError("CONCURRENT_ACTIVE_TRADE_LIMIT_REACHED"');
+    expect(createTrade).not.toContain("const maxSuccessfulTradesPerDay=");
+    expect(createTrade).not.toContain('allocationBlockedError("DAILY_SUCCESSFUL_TRADE_LIMIT_REACHED"');
   });
 
-  it("enforces the daily reward ceiling before any wallet debit", () => {
-    expect(createTrade).toContain("canReserveReward(Number(packagePolicy.maxDailyRewardMinor),credited,reserved,reward)");
-    expect(createTrade).toContain('throw allocationBlockedError("DAILY_REWARD_CEILING_REACHED"');
-    expect(createTrade).not.toContain("void remainingRewardAllowance");
-    const ceilingIndex = createTrade.indexOf('throw allocationBlockedError("DAILY_REWARD_CEILING_REACHED"');
-    const reservationIndex = createTrade.indexOf('entryType:"trade_reservation"');
-    expect(ceilingIndex).toBeGreaterThanOrEqual(0);
-    expect(reservationIndex).toBeGreaterThan(ceilingIndex);
+  it("no longer enforces a daily reward ceiling before the wallet debit", () => {
+    expect(createTrade).not.toContain("canReserveReward(Number(packagePolicy.maxDailyRewardMinor)");
+    expect(createTrade).not.toContain('allocationBlockedError("DAILY_REWARD_CEILING_REACHED"');
   });
 
   it("attaches an uppercase code so each block is a terminal, auditable state", () => {
@@ -80,26 +65,16 @@ describe("allocation cap enforcement (item 10)", () => {
     expect(remainingRewardAllowance(1000, 600, 300)).toBe(100);
   });
 
-  it("stops creating or showing an opportunity for a package once its daily successful-trade cap is reached", () => {
+  it("keeps the daily opportunity entitlement as the only generation-side allocation gate", () => {
     const start = source.indexOf("export async function listCustomerOpportunities(");
     const end = source.indexOf("\nexport async function claimAutoTradeCycleCustomers(", start);
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
     const delivery = source.slice(start, end);
-    // The cap is the single generation gate: a package at its UTC-day settled-trade
-    // ceiling is dropped from generation, delivery, execution and the offer feed.
-    expect(delivery).toContain("const packageHasDailySuccessfulCapacity=(packageName:string|null|undefined):boolean=>");
-    expect(delivery).toContain("return successfulTradesTodayUtc<cap;");
-    expect(delivery).toContain(".filter(subscription=>subscriptionHasDailySuccessfulCapacity(subscription))");
-    expect(delivery).toContain(".filter(row=>packageHasDailySuccessfulCapacity(row.packageName));");
-    expect(delivery).toContain("&&subscriptionHasDailySuccessfulCapacity(subscription);");
-    expect(delivery).toContain("&&subscriptionHasDailySuccessfulCapacity(assignedSubscription);");
-    // No pop-up (and therefore no hold or debit) is produced once every package is capped.
-    expect(delivery).toContain("if(eligibleSubscriptions.every(subscription=>!subscriptionHasDailySuccessfulCapacity(subscription))){");
-    expect(delivery).toContain('"DAILY_SUCCESSFUL_TRADE_LIMIT_REACHED"');
-    const earlyReturn = delivery.indexOf("if(eligibleSubscriptions.every(subscription=>!subscriptionHasDailySuccessfulCapacity(subscription))){");
-    const generation = delivery.indexOf("await generateAutomaticCustomerOpportunity({");
-    expect(earlyReturn).toBeGreaterThanOrEqual(0);
-    expect(generation).toBeGreaterThan(earlyReturn);
+    // The per-package daily successful-trade ceiling was removed; every pop-up a
+    // customer receives allocates for as long as spendable balance remains.
+    expect(delivery).not.toContain("packageHasDailySuccessfulCapacity");
+    expect(delivery).not.toContain("subscriptionHasDailySuccessfulCapacity");
+    expect(delivery).not.toContain("DAILY_SUCCESSFUL_TRADE_LIMIT_REACHED");
   });
 });
