@@ -3733,11 +3733,22 @@
     gap: 7px !important;
     font-size: 8px !important;
   }
-  /* Quick actions: three compact tiles per row, as in the reference. */
+  /* Quick actions: the base mobile rule makes this a horizontal swipe row, so
+     shrink each tile instead of setting grid columns (which a flex row ignores).
+     Smaller tiles mean more of them share the viewport. */
   :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions {
-    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
     gap: 6px !important;
-    margin: 9px 0 !important;
+    margin: 8px 0 !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions .customer-quick-feature {
+    flex: 0 0 clamp(122px, 40vw, 158px) !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions .customer-quick-tile {
+    flex: 0 0 clamp(74px, 21vw, 98px) !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions :is(.customer-quick-feature, .customer-quick-tile) {
+    padding: 7px !important;
+    gap: 6px !important;
   }
   /* Primary rail and slide navigation back to the compact reference hit area. */
   :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
@@ -3755,13 +3766,148 @@
   :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-workspace-categories {
     grid-template-columns: repeat(3,minmax(0,1fr)) !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions {
-    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  /* The quick actions are a swipe row here, so shrink the tiles for density. */
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions .customer-quick-feature {
+    flex: 0 0 clamp(112px, 38vw, 144px) !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions .customer-quick-tile {
+    flex: 0 0 clamp(68px, 20vw, 90px) !important;
   }
 }
 @media (max-width: 380px) {
   /* Only the very narrowest phones fall back to a single trade-record column. */
   :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record__grid {
     grid-template-columns: minmax(0,1fr) !important;
+  }
+}
+
+/* ==========================================================================
+   GOLD LUXE — MOBILE DENSITY PASS (ANDROID ONLY).
+   The owner asked for the Android view to be tightened again: less padding,
+   smaller gutters, less empty space inside the containers and more items
+   sharing a row, on every customer page. This final phone-only layer halves
+   the page-frame spacing and gives every customer card, panel, tile and desk
+   page container one compact rhythm. Gold colours, gradients, edge glows,
+   backgrounds and animations above are untouched. */
+@media (max-width: 760px) {
+  /* Page frame: the default phone padding (28px top / 55px bottom / 15px sides)
+     is far larger than the reference, so reclaim it. */
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .portal-page {
+    padding: 12px 9px 40px !important;
+    padding-top: 14px !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .portal-main {
+    padding-inline: 0 !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
+    .portal-body,
+    .portal-main,
+    .portal-content,
+    .portal-workspace,
+    .portal-page
+  ) {
+    gap: 10px !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band,
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-welcome-band {
+    padding-inline: 8px !important;
+    padding-bottom: 8px !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-balance-ribbon {
+    padding: 8px !important;
+    margin-bottom: 8px !important;
+  }
+
+  /* Every customer container gets the same compact padding and gutter. */
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
+    .customer-welcome-shell,
+    .customer-workspace-card,
+    .customer-ledger-panel,
+    .customer-daily-offer-record,
+    .customer-daily-offer-record-band,
+    .customer-wallet-panel,
+    .customer-support-card,
+    .customer-resource-card,
+    .customer-opportunity,
+    .customer-live-banner,
+    .customer-protected-note,
+    .customer-safety,
+    .customer-portfolio-card,
+    .customer-portfolio-metric,
+    .customer-metric-grid > div,
+    .customer-statement-hero,
+    .customer-statement-kpi,
+    .customer-personal-card,
+    .customer-personal-hero,
+    .customer-password-card,
+    .customer-password-hero,
+    .cm-dashboard-frame,
+    .cm-package-card
+  ) {
+    padding: 9px !important;
+    gap: 8px !important;
+  }
+
+  /* Desk pages (mining, tender, treasury, co-operate, litigation, the royalty
+     desks, agro, carbon, green energy and lending): compact frame + blocks. */
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
+    .lend-page,
+    .tb-page,
+    .tb-desk,
+    .ag-page,
+    .cc-page,
+    .ge-page,
+    .cd-page,
+    .lf-page,
+    .mr-page,
+    .ipr-page
+  ) {
+    padding: 10px !important;
+    gap: 8px !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
+    .lend-page,
+    .tb-page,
+    .tb-desk,
+    .ag-page,
+    .cc-page,
+    .ge-page,
+    .cd-page,
+    .lf-page,
+    .mr-page,
+    .ipr-page
+  ) :is(section, article, [class*="-card"], [class*="-panel"], [class*="-tile"]) {
+    padding: 9px !important;
+    gap: 8px !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
+    .lend-page,
+    .tb-page,
+    .tb-desk,
+    .ag-page,
+    .cc-page,
+    .ge-page,
+    .cd-page,
+    .lf-page,
+    .mr-page,
+    .ipr-page
+  ) :is([class*="-grid"], [class*="-row"], [class*="-strip"], [class*="-list"]) {
+    gap: 8px !important;
+  }
+
+  /* More items sharing a row: widen the standard customer grids. */
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-metric-grid {
+    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+    gap: 7px !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
+    .customer-kpi-grid,
+    .customer-card-grid
+  ) {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 7px !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record__grid {
+    gap: 7px !important;
   }
 }

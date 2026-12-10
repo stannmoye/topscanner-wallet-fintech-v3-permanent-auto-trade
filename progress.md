@@ -1,3 +1,15 @@
+## 2026-12-10 (main) — Gold Luxe client: Android density pass (halve spacing again)
+
+- **Ask** — Reduce the Android view again ("X2 further"): less padding, smaller gutters, less empty space inside the containers, and more items sharing each row — across **every** customer page. **Android/mobile only.**
+- **Change** (presentation only, `client/src/customer-theme-overrides.css`, new final `@media (max-width: 760px)` layer `GOLD LUXE — MOBILE DENSITY PASS (ANDROID ONLY)`):
+  - **Page frame** — `.portal-page` phone padding cut from `28px/55px/15px` to `12px 9px 40px` (top 14px); `.portal-main` inline padding removed; portal body/main/content/page gap → 10px.
+  - **Every customer container** — welcome shell, workspace card, ledger panel, trade-record band, wallet panel, support card, resource card, opportunity, metrics, statement/personal/password heroes + cards, `cm-dashboard-frame` and `cm-package-card` now share one compact rhythm (`padding: 9px; gap: 8px`).
+  - **Desk pages** — `.lend-page`, `.tb-page`, `.tb-desk`, `.ag-page`, `.cc-page`, `.ge-page`, `.cd-page`, `.lf-page`, `.mr-page`, `.ipr-page`: compact frame (`10px`) plus every inner card/panel/tile (`9px`) and every grid/row/strip/list gutter (`8px`).
+  - **More per row** — `.customer-metric-grid` → 3 per row; `.customer-kpi-grid` / `.customer-card-grid` → 2 per row; workspace stays 3; wallet strip stays 3; quick-action swipe tiles shrunk (`feature` ≤158px, `tile` ≤98px, 7px padding) so more share the viewport.
+- **Preserved** — no colour, background, gradient, glow or animation changed; the fixed-header wallet offset (`margin-top: 66px`) is untouched.
+- **Verified** — contract test **18/18**; full suite green (**305 files passed / 10 skipped; 2709 tests passed / 45 skipped**); brace/paren/comment balance checked.
+- **Deploy note** — client-only; requires the standard redeploy of `main`.
+
 ## 2026-12-10 (main) — Gold Luxe client: wallets 3-up and workspace 3-up on Android
 
 - **Ask** — After the parity pass the owner reported the workspace menus (Home / Crypto Mining / Tender Bid …) still had too much empty space and **3 could fit per row**; and that the **wallet strip should show 3 wallets on Android** with the rest reachable by swiping.
