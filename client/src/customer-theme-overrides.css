@@ -3178,3 +3178,321 @@
     animation: none !important;
   }
 }
+
+
+/* ==========================================================================
+   GOLD LUXE — REFERENCE PARITY PASS 3
+   Customer workspace visual correction based on the approved Gold dashboard
+   reference: brighter metallic-gold chrome, deeper blue-black panels, stronger
+   text hierarchy, and a visible market/candlestick stage behind the bull.
+   Paint only. No DOM, layout, routing, data, or interaction changes.
+   ========================================================================== */
+:root[data-arb-theme="gold-luxe"] .customer-portal {
+  --gl-gold: #ffd12e;
+  --gl-gold-light: #ffe47a;
+  --gl-gold-pale: #fff1ad;
+  --gl-gold-deep: #d99408;
+  --gl-ink: #171006;
+  --gl-line: rgba(255, 195, 41, .82);
+  --gl-line-soft: rgba(255, 195, 41, .52);
+  --gl-wash: linear-gradient(150deg,rgba(255,195,41,.19),rgba(255,195,41,.07) 58%,rgba(255,195,41,.025));
+  --gl-fill: linear-gradient(145deg,#102943 0%,#081b2d 54%,#04101d 100%);
+}
+
+/* Global customer canvas and primary chrome. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal,
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(.portal-body,.portal-main,.portal-content,.portal-page,.portal-workspace) {
+  color: #fffdf5 !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .portal-header {
+  background:
+    radial-gradient(ellipse at 78% 0%,rgba(255,195,41,.18),transparent 42%),
+    linear-gradient(180deg,#101c2b 0%,#030b15 100%) !important;
+  border-bottom: 1px solid rgba(255,195,41,.92) !important;
+  box-shadow: 0 5px 24px rgba(255,177,0,.18),0 8px 26px rgba(0,0,0,.48),inset 0 1px rgba(255,239,184,.12) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(.portal-rail,.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) {
+  background:
+    radial-gradient(ellipse at 10% 0%,rgba(255,195,41,.09),transparent 34%),
+    linear-gradient(180deg,#0b1b2b 0%,#020a13 100%) !important;
+  border-color: rgba(255,195,41,.72) !important;
+  box-shadow: inset -1px 0 rgba(255,225,130,.08),0 8px 24px rgba(0,0,0,.42) !important;
+}
+
+/* The reference uses bright gold section caps, dark inset menu rows and
+   clearly visible gold iconography throughout the account rail. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-rail-group-heading,.customer-rail-group-label,.customer-rail-section-title,
+  .customer-menu-label,.customer-workspace-heading,.customer-section-heading
+) {
+  color: #171006 !important;
+  background: linear-gradient(180deg,#fff0a0 0%,#ffd447 48%,#d99408 100%) !important;
+  border-color: #fff0a0 !important;
+  text-shadow: 0 1px rgba(255,255,255,.28) !important;
+  box-shadow: 0 4px 14px rgba(255,195,41,.18),inset 0 1px rgba(255,255,255,.62) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-primary-rail nav button,
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-rail-group button {
+  color: #f5f7fb !important;
+  background: linear-gradient(145deg,rgba(14,34,54,.96),rgba(3,13,23,.98)) !important;
+  border: 1px solid rgba(255,195,41,.38) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.035) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-primary-rail nav button svg,
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-rail-group button svg {
+  color: #ffd45c !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-primary-rail nav button.active,
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-rail-group button.active {
+  color: #fff7d4 !important;
+  background: linear-gradient(100deg,rgba(255,195,41,.34),rgba(217,137,0,.17)) !important;
+  border-color: #ffd12e !important;
+  box-shadow: inset 3px 0 #ffd12e,0 0 15px rgba(255,185,0,.18) !important;
+}
+
+/* Market ticker, currency ribbon and compact header controls. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-top-wallet-band,.customer-balance-ribbon,.customer-balance-card,
+  .customer-header-profile,.customer-header-bell,.customer-console-launch,
+  .portal-session button,.customer-market-status
+) {
+  color: #fffdf5 !important;
+  border-color: rgba(255,195,41,.72) !important;
+  background: linear-gradient(145deg,#102943 0%,#061526 100%) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.06),0 5px 16px rgba(0,0,0,.32) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-balance-card svg,.customer-header-profile svg,.customer-header-bell svg,
+  .customer-console-launch svg,.customer-market-status svg
+) { color: #ffd45c !important; }
+
+/* All major customer content surfaces: strong navy-blue fill, metallic edge,
+   and a visible warm highlight instead of the faint/flat treatment. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-panel,.customer-workspace-card,.customer-ledger-panel,.customer-investment-card,
+  .customer-package-card,.customer-opportunity,.rich-opportunity,.customer-table-wrap,
+  .customer-table-card,.customer-activity-panel,.customer-form-card,.customer-settings-card,
+  .customer-balance-ribbon,.customer-balance-card,.customer-quick-feature,.customer-quick-tile,
+  .customer-metric-grid>div,.customer-live-banner,.customer-top-workspace-menu,
+  .customer-workspace-menu,.customer-resource-card,.customer-resource-hero,
+  .customer-welcome-panel,.customer-hero-panel,.customer-console-panel,
+  .customer-daily-offer-record,.trading-packages-panel,.trading-tier-card,
+  .trading-threshold-panel,.trading-total-allowance,
+  [class*="customer-"][class*="-card"],[class*="customer-"][class*="-panel"],
+  [class*="customer-"][class*="-tile"],[class*="customer-"][class*="-workspace"]
+) {
+  color: #fffdf5 !important;
+  background: var(--gl-wash),var(--gl-fill) !important;
+  border-color: rgba(255,195,41,.72) !important;
+  box-shadow: 0 0 0 1px rgba(255,195,41,.12),0 12px 30px rgba(0,0,0,.50),
+    0 0 17px rgba(255,177,0,.11),inset 0 1px rgba(255,239,184,.075) !important;
+}
+
+/* Restore crisp, readable hierarchy in every customer section. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  h1,h2,h3,h4,h5,h6,strong,b,th,.customer-header-name,.customer-workspace-heading,
+  .customer-panel-head,.customer-ledger-heading,[class*="-title"],[class*="-heading"],
+  [class*="-value"],.customer-metric-grid strong,.customer-metric-grid b
+) {
+  color: #fffdf5 !important;
+  -webkit-text-fill-color: #fffdf5 !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  p,small,label,figcaption,.muted,.text-muted,.help-text,.form-hint,.description,
+  .subtitle,[class*="-description"],[class*="-note"],[class*="-detail"],[class*="-subtitle"]
+) {
+  color: #cbd6e4 !important;
+  -webkit-text-fill-color: #cbd6e4 !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .eyebrow,.customer-rail-group-label,.portal-rail-label,.customer-market-status,
+  .trading-tier-kicker,.customer-daily-offer-record__live
+) { color: #ffe47a !important; }
+
+/* Gold primary actions and secondary dark-gold controls. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .portal-action.primary,.customer-primary-action,.customer-quick-actions button.primary,
+  .customer-balance-actions button.primary,.customer-quick-tile .primary,
+  .customer-rail-bonus-manual button,.customer-promo-action
+) {
+  color: #171006 !important;
+  -webkit-text-fill-color: #171006 !important;
+  background: linear-gradient(180deg,#fff1a5 0%,#ffdc58 28%,#ffc21c 68%,#d98d00 100%) !important;
+  border: 1px solid #fff0a0 !important;
+  box-shadow: 0 0 20px rgba(255,190,30,.30),inset 0 1px rgba(255,255,255,.78),
+    inset 0 -2px rgba(126,74,0,.30) !important;
+  text-shadow: 0 1px rgba(255,255,255,.24) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(button,a,[role="button"]) {
+  border-color: rgba(255,195,41,.56);
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  input,select,textarea,[role="combobox"],.form-control
+) {
+  color: #fffdf5 !important;
+  background: linear-gradient(145deg,#10243a,#050e19) !important;
+  border-color: rgba(255,195,41,.62) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.045) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(input,select,textarea)::placeholder {
+  color: #aebdce !important;
+  opacity: 1 !important;
+}
+
+/* HERO: retain the existing DOM, but make the supplied market artwork
+   unmistakable: candlesticks/chart behind the bull, warm globe-like halo,
+   left-side readable scrim and a separate mirrored bull layer. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero {
+  isolation: isolate !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(255,207,65,.96) !important;
+  background:
+    linear-gradient(100deg,rgba(2,9,22,.94) 0%,rgba(2,9,22,.68) 37%,rgba(2,9,22,.12) 70%,rgba(2,9,22,.16) 100%),
+    radial-gradient(ellipse at 76% 65%,rgba(255,187,28,.30),transparent 48%),
+    linear-gradient(112deg,#06101d 0%,#102943 52%,#06101d 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,195,41,.42),0 0 30px rgba(255,177,0,.22),
+    0 16px 34px rgba(0,0,0,.54) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background-image:
+    linear-gradient(90deg,rgba(2,9,22,.18),rgba(2,9,22,.02)),
+    url(/gold-market-candlesticks.svg) !important;
+  background-position: center center,center center !important;
+  background-size: 100% 100%,100% 100% !important;
+  background-repeat: no-repeat,no-repeat !important;
+  opacity: .98 !important;
+  filter: drop-shadow(0 0 8px rgba(255,195,41,.20)) !important;
+  box-shadow: none !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
+  content: "" !important;
+  position: absolute !important;
+  z-index: 1 !important;
+  top: 0 !important;
+  right: 1% !important;
+  bottom: 0 !important;
+  left: auto !important;
+  width: min(58%,520px) !important;
+  height: 100% !important;
+  background: url(/gold-bull.png) right center / contain no-repeat !important;
+  transform: scaleX(-1) !important;
+  transform-origin: center center !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 20px rgba(255,195,35,.62)) drop-shadow(0 14px 30px rgba(0,0,0,.58)) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero > * {
+  position: relative;
+  z-index: 2;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-hero-copy {
+  max-width: 52% !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-hero-opportunity {
+  color: #fffdf5 !important;
+  background: linear-gradient(150deg,rgba(12,32,53,.96),rgba(3,11,21,.98)) !important;
+  border: 1px solid rgba(255,195,41,.84) !important;
+  box-shadow: 0 12px 28px rgba(0,0,0,.58),0 0 16px rgba(255,195,41,.16) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-hero-opportunity strong {
+  color: #fff4c2 !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal .customer-hero-lightning {
+  color: #ffd45c !important;
+  background: rgba(255,195,41,.18) !important;
+}
+@media (max-width:760px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
+    right: 0 !important;
+    width: min(58%,320px) !important;
+    opacity: .98 !important;
+    transform: scaleX(-1) !important;
+  }
+}
+@media (max-width:420px) {
+  :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
+    right: 0 !important;
+    width: min(60%,240px) !important;
+    opacity: .94 !important;
+    transform: scaleX(-1) !important;
+  }
+}
+
+/* Gold icon medals, workspace selectors, progress rails and table chrome. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-workspace-categories button,.customer-quick-actions button,
+  .customer-quick-feature,.customer-quick-tile,.customer-daily-offer-record__tile,
+  .trading-tier-card,.trading-tier-metric,.trading-threshold-panel,.trading-total-allowance
+) {
+  color: #fffdf5 !important;
+  background: var(--gl-wash),var(--gl-fill) !important;
+  border: 1px solid rgba(255,195,41,.78) !important;
+  box-shadow: 0 8px 22px rgba(0,0,0,.44),inset 0 1px rgba(255,255,255,.06) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-workspace-categories button svg,.customer-quick-icon,.customer-quick-tile-icon,
+  .customer-daily-offer-record__icon,.trading-tier-metric-icon,.trading-package-emblem,
+  .customer-coin,.metric-icon,.feature-medal
+) {
+  color: #ffd45c !important;
+  border-color: rgba(255,195,41,.62) !important;
+  background: rgba(255,195,41,.14) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .trade-progress-track,.trading-progress-track,.reference-popup-coverage__track
+) {
+  background: #132b43 !important;
+  border-color: rgba(255,195,41,.62) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .trade-progress-track>i,.trading-progress-track span,.reference-popup-coverage__track>i
+) {
+  background: linear-gradient(90deg,#b97808,#ffd12e 58%,#fff0a0) !important;
+  box-shadow: 0 0 14px rgba(255,195,41,.42) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(table,thead,tbody,tr,th,td) {
+  border-color: rgba(255,195,41,.38) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(th,thead th) {
+  color: #ffe47a !important;
+  background: linear-gradient(180deg,rgba(255,195,41,.22),rgba(255,195,41,.07)) !important;
+}
+
+/* Sidebar promotional and utility panels also stay in the same palette. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-rail-promo,.customer-rail-promo-card,.customer-rail-bonus,
+  .customer-rail-bonus-manual,.customer-rail-support,.customer-rail-tools,
+  .customer-rail-brand-note,.customer-rail-quick-links
+) {
+  color: #fffdf5 !important;
+  background: linear-gradient(145deg,#102943 0%,#071728 58%,#030d18 100%) !important;
+  border: 1px solid rgba(255,195,41,.70) !important;
+  box-shadow: 0 10px 24px rgba(0,0,0,.44),0 0 14px rgba(255,195,41,.10) !important;
+}
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-rail-promo button,.customer-rail-bonus button,.customer-rail-support button
+) {
+  color: #171006 !important;
+  background: linear-gradient(180deg,#fff0a0,#ffc329 60%,#d99408) !important;
+  border-color: #fff0a0 !important;
+}
+
+/* Preserve the pack's emerald status indicators; gold is the accent, not the
+   success/error language. Keep all rules strictly inside Gold Luxe customer. */
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-market-status i,.customer-workspace-online i,.customer-daily-offer-record__live i,
+  .pulse,.trading-bot-live-dot
+) { background: #20d889 !important; }
+:root[data-arb-theme="gold-luxe"] body .customer-portal :is(
+  .customer-panel,.customer-workspace-card,.customer-ledger-panel,.customer-investment-card,
+  .customer-package-card,.customer-opportunity,.rich-opportunity,.customer-activity-panel,
+  .customer-resource-card,.customer-intelligence-card,.customer-support-card,.customer-account-card
+):hover {
+  border-color: #ffe47a !important;
+  box-shadow: 0 14px 34px rgba(0,0,0,.56),0 0 22px rgba(255,195,41,.22),
+    inset 0 1px rgba(255,255,255,.08) !important;
+}
