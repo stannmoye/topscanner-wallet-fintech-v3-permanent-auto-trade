@@ -17,16 +17,14 @@ describe("runtime Trading delivery quota semantics", () => {
     expect(app).toContain("delivery?.enabled&&policy");
   });
 
-  it("reports the real daily record on the daily-successful-cap early return instead of zeroed tiles", () => {
+  it("reports the shared daily record from the durable window actuals", () => {
     // The tiles (Offers Used / Today Profit) and the login notice read the
-    // shared dailySummary. When every package has hit its daily successful-trade
-    // cap the function still early-returns, but it must compute the durable
-    // daily actuals for that window rather than reporting a hard-coded zero.
+    // shared dailySummary, which is computed from the durable delivery ledger
+    // and settled-trade actuals for the active counting window.
     expect(delivery).toContain("...(dailySummaryOverride||{})");
-    expect(delivery).toContain("const offersUsedToday=countConsumedDeliveryOffers(deliveredToday)");
-    expect(delivery).toContain("const earnedTodayUsd=await getCustomerEarnedUsdInWindow(userId,effectiveQuotaStart,quotaWindow.end)");
-    expect(delivery).toContain("offersAllowance:maxPopupsPerDay,offersUsed:offersUsedToday,offersRemaining:0,allOffersUsed:true,");
-    expect(delivery).toContain("earnedTodayUsd,nextOfferAvailableAt:nextUtcMidnight,windowPeriod:effectiveSchedulingPeriod");
+    expect(delivery).toContain("const deliveredOfferCount=countConsumedDeliveryOffers(effectiveDeliveredToday)");
+    expect(delivery).toContain("await getCustomerEarnedUsdInWindow(userId,effectiveQuotaStart,quotaWindow.end)");
+    expect(delivery).toContain("dailySummary:{offersAllowance:dailyCap,offersUsed:deliveredOfferCount,");
   });
 
 

@@ -68,6 +68,18 @@ Exactly-once is guaranteed by the existing per-trade row lock (`SELECT … FOR U
 - Multi-wallet + FX funding plan (`planCrossWalletFunding`)
 - Integer minor-unit ledger
 - Idempotent allocation and settlement
-- Daily reward caps, package policies, quiet hours, delivery quotas
+- Delivery quotas, package policies and quiet hours
 - Auditable lifecycle events and settlement evidence path
+
+## Simplified allocation and amount sampling (revision)
+
+The conflicting per-tier allocation caps (tier active-investment, concurrent active trades,
+daily successful trades, daily reward ceiling) and the previous-settlement prerequisite no
+longer block a pop-up. Delivery debits and settlement credits for every pop-up the customer
+receives, for as long as the customer's combined spendable balance covers the required
+capital; only the daily opportunity entitlement still limits generation. The capital for each
+pop-up is a fresh CSPRNG sample inside the admin-configured capital range, then rounded up to
+a tidy step (e.g. nearest 10/50/100) so pop-ups read as clean amounts such as 1,200 or 2,500
+rather than a repeated constant. See `server/modules/package-trade-allocation.ts`
+(`chooseSecureTradeAmount` / `chooseRoundingStep`).
 

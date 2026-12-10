@@ -21,29 +21,21 @@ describe("trading opportunity economics integrity", () => {
     expect(implementation).not.toContain("durationSeconds =");
   });
 
-  it("continues customer popup delivery while the settlement gate blocks automatic execution", () => {
+  it("runs customer popup delivery and automatic execution in the same worker cycle", () => {
     const start = databaseSource.indexOf("export async function runAutoTradeCycle(");
     const end = databaseSource.indexOf("\nexport async function createTrade(", start);
     const worker = databaseSource.slice(start, end);
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
-    expect(worker.indexOf("getTradeSettlementPolicy()")).toBeGreaterThanOrEqual(0);
-    expect(worker.indexOf("getTradeSettlementPolicy()")).toBeLessThan(worker.indexOf("claimAutoTradeCycleCustomers(input)"));
-    expect(worker).toContain("settlementPolicy.blockUntilSettled&&outstandingTrades>0");
-    expect(worker).toContain("allowAutomaticExecution:!pausedUntilSettled");
+    expect(worker).toContain("allowAutomaticExecution:true");
+    expect(worker).not.toContain("getTradeSettlementPolicy()");
+    expect(worker).not.toContain("pausedUntilSettled");
     expect(worker).not.toContain("return {customers:0,allocations:0");
   });
 
-  it("pauses delivery for outstanding trades without permanently closing published offers", () => {
-    const pauseStart = implementation.indexOf("if (settlementPolicy.blockUntilSettled)");
-    const pauseEnd = implementation.indexOf("// Expire offers by their explicit expiry time", pauseStart);
-    const pause = implementation.slice(pauseStart, pauseEnd);
-    expect(pauseStart).toBeGreaterThanOrEqual(0);
-    expect(pauseEnd).toBeGreaterThan(pauseStart);
-    expect(pause).toContain("pausedUntilSettled: true");
-    expect(pause).toContain("opportunityOffers.status, \"open\"");
-    expect(pause).toContain("gt(opportunityOffers.closesAt, now)");
-    expect(pause).not.toContain("db.update(opportunityOffers)");
+  it("no longer pauses delivery while trades are outstanding", () => {
+    expect(implementation).not.toContain("settlementPolicy.blockUntilSettled");
+    expect(implementation).not.toContain("pausedUntilSettled");
   });
 
   it("retires manual creation and CSV import in both the admin interface and server API", () => {

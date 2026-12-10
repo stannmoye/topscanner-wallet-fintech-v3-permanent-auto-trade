@@ -22,7 +22,7 @@ describe("Package Configuration global Trade controls", () => {
     expect(adminApp).not.toContain("Per-package delivery controls");
     expect(adminApp).toContain("trpc.adminOperations.globalTradeControls.useQuery");
     expect(adminApp).toContain("trpc.adminOperations.updateGlobalTradeControl.useMutation");
-    expect(adminApp).toContain('key:"requirePreviousSettlement",label:"Require previous settlement"');
+    expect(adminApp).not.toContain('key:"requirePreviousSettlement",label:"Require previous settlement"');
     expect(adminApp).toContain("expectedPolicyVersion:Number(policy.policyVersion)");
     expect(adminApp).toContain("fresh database read did not confirm the requested value and a newer policy version");
     expect(adminApp).toContain("Administrator reason (required, 5–500 characters)");
@@ -38,8 +38,8 @@ describe("Package Configuration global Trade controls", () => {
     expect(packageMutation).toContain("}).strict()).min(1).max(1000)");
     expect(adminApp).toContain("The canonical global policy is not installed or is malformed");
     expect(adminApp).toContain("no defaults were created");
-    expect(adminApp).toContain("requirePreviousSettlement");
-    expect(adminApp).toContain('key:"requirePreviousSettlement",label:"Require previous settlement"');
+    expect(adminApp).not.toContain('key:"requirePreviousSettlement"');
+    expect(adminApp).not.toContain('label:"Require previous settlement"');
     expect(adminApp).toContain('role="switch" aria-checked={Boolean(policy[control.key])}');
     expect(adminApp).toContain('policy[control.key]?"ON":"OFF"');
     expect(specification).toContain("default ON");
@@ -51,7 +51,7 @@ describe("Package Configuration global Trade controls", () => {
   });
 
   it("keeps the package editor settlement guard locked and documents the owner boundary", () => {
-    expect(policyEditor).toContain("Previous-settlement prerequisite is global.");
+    expect(policyEditor).not.toContain("Previous-settlement prerequisite");
     expect(policyEditor).not.toContain("ON — global guard required");
     expect(policyEditor).not.toContain('onChange={e=>updateRow(index,"requirePreviousSettlement"');
     expect(adminCss).toContain(".admin-trading-global-controls");

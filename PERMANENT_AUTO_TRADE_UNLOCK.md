@@ -12,9 +12,9 @@
 ## Deploy (historical)
 
 Migration `0112` is already applied on production. It seeded default data (resumed
-allocation flag, a default fee policy per package, ON global masters, OFF
-previous-settlement) so the platform would not start from an empty policy. It does **not**
-disable any runtime gate — the runtime reads and enforces the saved values listed below.
+allocation flag, a default fee policy per package, ON global masters) so the platform would
+not start from an empty policy. The runtime reads and enforces the saved values listed
+below.
 
 ## What the running server enforces today
 
@@ -41,13 +41,20 @@ opportunity reason:
 |------|----------------|---------------|
 | Eligible tier present | complete saved offer policy on an active `auto-tier` subscription | `NO_ELIGIBLE_TIER` |
 | Daily opportunity entitlement | per-subscription daily quota (snapshot else package quota) | `DAILY_OPPORTUNITY_QUOTA_EXHAUSTED` |
-| Tier active investments | `maxActiveInvestments` when `> 0` (0 = no tier-specific cap) | `TIER_ACTIVE_INVESTMENT_LIMIT_REACHED` |
-| Concurrent active trades | `maxConcurrentActiveTrades` (>= 1) | `CONCURRENT_ACTIVE_TRADE_LIMIT_REACHED` |
-| Daily successful trades | `maxSuccessfulTradesPerDay` when `> 0` (0 = no extra cap). This is the **single opportunity-generation cap**: once a package's customer-wide UTC-day settled-trade ceiling is reached, the package is dropped from popup generation and delivery, so **no further opportunity is created or shown** for it (and every other gate below still applies). | `DAILY_SUCCESSFUL_TRADE_LIMIT_REACHED` (no popup/opportunity is created; the allocation gate keeps the same code as a safety net) |
-| Daily reward ceiling | per-tier `maxDailyRewardMinor` counted from realized net profit (when `> 0`) | blocked review/reservation |
-| Previous settlement | global `requirePreviousSettlement` (default ON) | blocked while an earlier trade is unsettled |
+| Spendable balance | combined spendable balance across wallets covers the sampled capital | `Missed — insufficient balance` (no hold, no debit) |
 | Package fee policy | a saved fee policy must exist for the selected package | blocked until an admin configures one |
 | Live FX rate | a current rate for every currency used in a conversion | `FX_RATE_UNAVAILABLE` ("Rate unavailable, try again") |
+
+- **The conflicting allocation caps were removed.** The tier active-investment limit
+  (`maxActiveInvestments` / `TIER_ACTIVE_INVESTMENT_LIMIT_REACHED`), the concurrent
+  active-trade cap (`maxConcurrentActiveTrades` / `CONCURRENT_ACTIVE_TRADE_LIMIT_REACHED`),
+  the daily successful-trade cap (`maxSuccessfulTradesPerDay` /
+  `DAILY_SUCCESSFUL_TRADE_LIMIT_REACHED`), the daily reward ceiling (`maxDailyRewardMinor`)
+  and the previous-settlement prerequisite (`requirePreviousSettlement`) no longer block
+  allocation, generation or delivery. Every pop-up a customer receives allocates for as long
+  as spendable balance remains, so the daily opportunity entitlement is the only
+  generation-side cap. The columns remain in the schema for compatibility and by-value
+  audit, but are inert.
 
 - **`trading.allocations.paused` is honoured.** A pause blocks **new** allocations only; it
   never blocks settlement, confirmed credit/debit posting or reconciliation of existing
@@ -93,4 +100,4 @@ always reconcile to the ledger.
 - Insufficient balance shows deposit guidance instead of silently missing the trade.
 - Green `+ credit` / red `− debit` transition toasts with optional tones.
 - Stuck settlements remain available for administrator manual credit and do not freeze the
-  next trade when `requirePreviousSettlement` is OFF.
+  next trade, because the previous-settlement prerequisite was removed.

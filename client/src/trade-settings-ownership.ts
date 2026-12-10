@@ -191,12 +191,6 @@ const registryEntries: readonly RegistryEntry[] = [
     customerImpact: "OFF limits a cycle to one item per customer; ON never bypasses quotas.", risk: "medium",
   }),
   globalMaster({
-    key: "trade.global.requirePreviousSettlement", label: "Require previous settlement",
-    explanation: "Global gate for whether a customer must finish all earlier trade settlements before a future allocation.",
-    runtimeConsumer: "server/db.ts new-allocation previous-settlement guard.",
-    customerImpact: "ON blocks new allocations while an earlier trade is unsettled; OFF bypasses only this prerequisite for future allocations.", risk: "high",
-  }),
-  globalMaster({
     key: "trade.automaticFinancialExecution", label: "Automatic financial execution",
     explanation: "Master switch for the automatic wallet debit and capital lock on a qualifying pop-up, stored in the same audited global policy as the delivery masters. ON performs the internal-ledger debit after the pop-up is shown; OFF blocks every new automatic debit. Informational delivery is independent and external-market execution is not claimed.",
     runtimeConsumer: "server/db.ts automatic execution guard in listCustomerOpportunities and createTrade (automaticFinancialExecutionEnabled).",
@@ -348,28 +342,10 @@ const registryEntries: readonly RegistryEntry[] = [
     customerImpact: "Limits the number of that customer's simultaneously pending informational deliveries for the tier; it does not increase daily entitlement or affect trade execution.",
   }),
   tierPolicyField({
-    field: "maxTradeAttemptsPerDay", key: "trade.policy.maximumTradeAttemptsPerDay", section: "retries", label: "Maximum trade attempts per day",
-    explanation: "Customer-wide per-day ceiling on claimed execution attempts across opportunities, separate from informational delivery attempts.", units: "attempts per UTC day; 0 = no extra cap",
-    validation: "Integer from 0 through 10,000; a positive successful-trade ceiling cannot exceed this attempt ceiling.", runtimeConsumer: "server/db.ts customer-wide automatic-allocation attempt accounting; automatic financial execution is enabled for qualifying customers.",
-    customerImpact: "Would constrain future allocation attempts if that separately guarded financial path is enabled; it does not limit pop-up delivery.", risk: "high",
-  }),
-  tierPolicyField({
     field: "tradeRetryDelaySeconds", key: "trade.policy.tradeRetryDelaySeconds", section: "retries", label: "Trade retry delay",
     explanation: "Delay before retrying an eligible technical trade-execution failure; it does not mean a delivery attempt or carry-forward.", units: "seconds",
     validation: "Integer from 5 through 3,600 seconds.", runtimeConsumer: "server/db.ts scheduled technical execution-retry timing; automatic financial execution is enabled for qualifying customers.",
     customerImpact: "Would space eligible retry attempts if the separately guarded financial path is enabled; changing the setting does not reset an already scheduled retry.", risk: "high",
-  }),
-  tierPolicyField({
-    field: "maxSuccessfulTradesPerDay", key: "trade.policy.maximumSuccessfulTradesPerDay", section: "retries", label: "Maximum successful trades per day",
-    explanation: "Customer-wide per-day ceiling on successfully settled trades, separate from informational delivery quota.", units: "trades per UTC day; 0 = no extra cap",
-    validation: "Integer from 0 through 10,000; cannot exceed a positive daily attempt ceiling.", runtimeConsumer: "server/db.ts customer-wide successful-trade eligibility checks; automatic financial execution is enabled for qualifying customers.",
-    customerImpact: "Would constrain future successful-trade eligibility if the separately guarded financial path is enabled; it is not a pop-up quota.", risk: "high",
-  }),
-  tierPolicyField({
-    field: "maxConcurrentActiveTrades", key: "trade.policy.maximumConcurrentActiveTrades", section: "retries", label: "Maximum concurrent active trades",
-    explanation: "Customer-wide limit on simultaneously active trades; it is not a visible-offer limit.", units: "active trades",
-    validation: "Integer from 1 through 1,000.", runtimeConsumer: "server/db.ts active-trade allocation checks; automatic financial execution is enabled for qualifying customers.",
-    customerImpact: "Would constrain concurrent allocations if the separately guarded financial path is enabled; it does not limit informational cards.", risk: "high",
   }),
   tierPolicyField({
     field: "minSettlementDelaySeconds", key: "trade.policy.minimumSettlementDelaySeconds", section: "retries", label: "Minimum settlement delay",
@@ -436,18 +412,6 @@ const registryEntries: readonly RegistryEntry[] = [
     explanation: "Per-tier eligibility floor for a configured reward rate; it is not the configured return rate itself or market profit.", units: "basis points; 0–10,000 bps (0%–100%)",
     validation: "Integer from 0 through 10,000 basis points.", runtimeConsumer: "server/db.ts validates the selected configured rate against this floor; automatic financial execution is enabled for qualifying customers.",
     customerImpact: "Would reject a future rate below this floor if the separately guarded financial path is enabled; no result or credit is created by this setting.", risk: "high",
-  }),
-  tierPolicyField({
-    field: "maxDailyRewardMinor", key: "trade.policy.maximumDailyRewardMinor", section: "policy", label: "Maximum daily reward cap",
-    explanation: "Per-tier upper bound on reward allowance tracked per customer and day; zero means no additional cap.", units: "currency minor units; 0 = no additional cap",
-    validation: "Integer from 0 through 2,147,483,647; maximum per-trade reward cannot exceed a positive daily cap.", runtimeConsumer: "server/db.ts checks reserved/credited reward allowance; automatic financial execution is enabled for qualifying customers.",
-    customerImpact: "Would constrain future reward allowance if the separately guarded financial path is enabled; it is not a wallet balance or earnings guarantee.", risk: "high",
-  }),
-  tierPolicyField({
-    field: "maxRewardPerTradeMinor", key: "trade.policy.maximumRewardPerTradeMinor", section: "policy", label: "Maximum reward per trade",
-    explanation: "Per-tier upper bound on reward amount for one trade; zero means no additional cap.", units: "currency minor units; 0 = no additional cap",
-    validation: "Integer from 0 through 2,147,483,647; cannot exceed a positive daily reward cap.", runtimeConsumer: "server/db.ts caps a configured reward amount per trade; automatic financial execution is enabled for qualifying customers.",
-    customerImpact: "Would cap a future configured reward amount if the separately guarded financial path is enabled; no wallet credit follows from this setting alone.", risk: "high",
   }),
   tierPolicyField({
     field: "companyRotationCountryNames", key: "trade.policy.companyCountryFolders", section: "company-rotation", label: "Company country-folder filters",

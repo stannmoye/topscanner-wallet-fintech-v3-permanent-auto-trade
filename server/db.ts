@@ -26,7 +26,7 @@ import { FULL_ADMIN_PERMISSIONS, isFullAdminPermissionSelection, normalizeAdminP
 import { normalizeCompanyRotationCountryNames, normalizeCustomerCompanyCountryRestrictions, intersectCompanyCountryFilters, buildCompanySpotlightPool, nextCompanySpotlight, parseCompanyCatalogueAdminState, createCompanySpotlightDisplayGuard, isCompanySpotlightDisplayAllowed, type CompanySpotlightState } from "./modules/company-spotlight-rotation";
 import { COMPANY_REFERENCE_CATALOGUE, getCompanyReferenceById, normalizeCompanyCatalogueActionReason, transitionCompanyCatalogueAdminState, type CompanyCatalogueStatusAction } from "./modules/company-catalogue-reference";
 import { isPopupExecutionEligible } from "./modules/popup-execution-policy";
-import { validatePackageAutomationPolicy, canReserveReward } from "./modules/advanced-auto-trading";
+import { validatePackageAutomationPolicy } from "./modules/advanced-auto-trading";
 import { DEFAULT_NEW_PACKAGE_OPPORTUNITY_POLICY, PACKAGE_OPPORTUNITY_POLICY_PATCH_KEYS, resolveEffectivePackageOpportunityPolicy, type PackageOpportunityPolicyPatch } from "./modules/package-opportunity-policy";
 import { calculateEffectiveEntitlementQuota, calculateTierDeliveryCaps, calculateTradingDeliveryCapacity, countActiveVisiblePopupEvents, countConsumedDeliveryOffers, resolveCurrentPackageEntitlementQuota, resolveTradingQuotaWindow, resolveTradingDeliverySchedule, resolveTradingBurstLimit } from "./modules/trading-delivery-quota";
 import { indexTradingPackagePolicies, normalizeTradingPackagePolicyKey } from "./modules/trading-package-policy-index";
@@ -41,7 +41,7 @@ import { assertExactlyOneAffectedRow } from "./db-mutation-guards";
 import { isValidSettlementEvidenceReference, isValidSettlementEvidenceStorageKey, type SettlementEvidenceType } from "./settlement-evidence";
 import { isTradingTierEnablingTransition } from "./modules/trading-tier-activation";
 import { reserveUniquePublicTradeId } from "./modules/public-trade-id";
-import { FAIL_CLOSED_TRADE_GLOBAL_CONTROLS, TRADE_GLOBAL_CONTROL_KEYS, TRADE_GLOBAL_CONTROL_MIGRATION_DIAGNOSTIC_KEY, TRADE_GLOBAL_CONTROL_SETTINGS_KEY, parseTradeGlobalControlPolicy, requiresPreviousSettlementForAllocation, automaticFinancialExecutionEnabled, type TradeGlobalControlKey, type TradeGlobalControlStatus } from "./trading-global-policy";
+import { FAIL_CLOSED_TRADE_GLOBAL_CONTROLS, TRADE_GLOBAL_CONTROL_KEYS, TRADE_GLOBAL_CONTROL_MIGRATION_DIAGNOSTIC_KEY, TRADE_GLOBAL_CONTROL_SETTINGS_KEY, parseTradeGlobalControlPolicy, automaticFinancialExecutionEnabled, type TradeGlobalControlKey, type TradeGlobalControlStatus } from "./trading-global-policy";
 import { classifyTradeFeeSnapshot, normalizeImmutableTradeFeeSnapshot, normalizeLegacyTradeFeePolicy, resolvePackageFeePolicyWrite, selectLatestEffectivePackageFeePolicy } from "./modules/package-fee-policy";
 const TRADE_FEE_SETTING_KEYS = ["trade.platformFeeBps", "trade.feeRoundingMode", "trade.feePolicyVersion"] as const;
 const READ_ONLY_LEGACY_TRADE_FEE_SETTING_KEYS = new Set<string>(TRADE_FEE_SETTING_KEYS);
@@ -1093,7 +1093,6 @@ export async function getTradeSettlementPolicy() {
     popupJitterSeconds: settings.get("opportunity.popup.jitterSeconds") ?? "90",
     popupMaxPerHour: settings.get("opportunity.popup.maxPerHour") ?? "12",
     marketRefreshIntervalMinutes: settings.get("market.refreshIntervalMinutes") ?? "120",
-    blockUntilSettled: settings.get("trade.blockOpportunitiesUntilSettled") ?? "true",
     policyVersion: settings.get(TRADE_SETTLEMENT_POLICY_VERSION_KEY) ?? "1",
   });
   return { ...policy, settlementDelaySeconds: policy.delaySeconds };
@@ -1148,14 +1147,14 @@ export async function repairLegacyTradeSettlementPolicy(): Promise<boolean> {
 const TRADE_SETTLEMENT_POLICY_VERSION_KEY = "trade.timingPolicyVersion";
 const TRADE_SETTLEMENT_POLICY_SETTING_KEYS = [
   "trade.settlementDelaySeconds", "trade.creditDelaySeconds", "trade.interTradeCooldownSeconds",
-  "trade.blockOpportunitiesUntilSettled", "opportunity.nextPopupFormulaDelaySeconds",
+  "opportunity.nextPopupFormulaDelaySeconds",
   "opportunity.popup.minGapSeconds", "opportunity.popup.displaySeconds", "opportunity.popup.preAlertSeconds",
   "opportunity.popup.jitterSeconds", "opportunity.popup.maxPerHour", "market.refreshIntervalMinutes",
 ] as const;
 type TradeSettlementPolicyInput = {
   delaySeconds: number; creditDelaySeconds: number; cooldownSeconds: number; nextPopupFormulaDelaySeconds: number;
   popupCooldownSeconds: number; popupDisplaySeconds: number; popupPreAlertSeconds: number; popupJitterSeconds: number;
-  popupMaxPerHour: number; marketRefreshIntervalMinutes: number; blockUntilSettled: boolean;
+  popupMaxPerHour: number; marketRefreshIntervalMinutes: number;
 };
 function normalizeTradeSettlementPolicy(values: Record<string, unknown> & { policyVersion?: unknown }) {
   const numeric = {
@@ -1173,12 +1172,9 @@ function normalizeTradeSettlementPolicy(values: Record<string, unknown> & { poli
     ["popup hourly cap", numeric.popupMaxPerHour, 1, 10000], ["market refresh", numeric.marketRefreshIntervalMinutes, 1, 10080],
   ] as const;
   for (const [label, value, min, max] of bounds) if (!Number.isInteger(value) || value < min || value > max) throw new Error(`${label} timing is outside its allowed range`);
-  const rawBlock = values.blockUntilSettled;
-  const blockUntilSettled = rawBlock === undefined || rawBlock === null || rawBlock === "true" || rawBlock === true
-    ? true : rawBlock === "false" || rawBlock === false ? false : (() => { throw new Error("Malformed settlement safety setting; new opportunities must remain blocked until administrator review"); })();
   const policyVersion = Number(values.policyVersion ?? 1);
   if (!Number.isSafeInteger(policyVersion) || policyVersion < 1) throw new Error("Trade timing policy version is invalid");
-  return { ...numeric, blockUntilSettled, policyVersion };
+  return { ...numeric, policyVersion };
 }
 export class TradeTimingPolicyVersionConflictError extends Error {
   constructor() { super("Trade timing settings changed in another session. Refresh the saved settings before retrying."); this.name = "TradeTimingPolicyVersionConflictError"; }
@@ -1200,13 +1196,13 @@ export async function setTradeSettlementPolicy(input:TradeSettlementPolicyInput,
       popupCooldownSeconds: settings.get("opportunity.popup.minGapSeconds") ?? "45", popupDisplaySeconds: settings.get("opportunity.popup.displaySeconds") ?? "8",
       popupPreAlertSeconds: settings.get("opportunity.popup.preAlertSeconds") ?? "4", popupJitterSeconds: settings.get("opportunity.popup.jitterSeconds") ?? "90",
       popupMaxPerHour: settings.get("opportunity.popup.maxPerHour") ?? "12", marketRefreshIntervalMinutes: settings.get("market.refreshIntervalMinutes") ?? "120",
-      blockUntilSettled: settings.get("trade.blockOpportunitiesUntilSettled") ?? "true", policyVersion: settings.get(TRADE_SETTLEMENT_POLICY_VERSION_KEY) ?? "1",
+      policyVersion: settings.get(TRADE_SETTLEMENT_POLICY_VERSION_KEY) ?? "1",
     });
     if (current.policyVersion !== expectedPolicyVersion) throw new TradeTimingPolicyVersionConflictError();
     const saved = normalizeTradeSettlementPolicy({ ...input, policyVersion: current.policyVersion + 1 });
     const updates: Array<[string, string]> = [
       ["trade.settlementDelaySeconds", String(saved.delaySeconds)], ["trade.creditDelaySeconds", String(saved.creditDelaySeconds)],
-      ["trade.interTradeCooldownSeconds", String(saved.cooldownSeconds)], ["trade.blockOpportunitiesUntilSettled", String(saved.blockUntilSettled)],
+      ["trade.interTradeCooldownSeconds", String(saved.cooldownSeconds)],
       ["opportunity.nextPopupFormulaDelaySeconds", String(saved.nextPopupFormulaDelaySeconds)], ["opportunity.popup.minGapSeconds", String(saved.popupCooldownSeconds)],
       ["opportunity.popup.displaySeconds", String(saved.popupDisplaySeconds)], ["opportunity.popup.preAlertSeconds", String(saved.popupPreAlertSeconds)],
       ["opportunity.popup.jitterSeconds", String(saved.popupJitterSeconds)], ["opportunity.popup.maxPerHour", String(saved.popupMaxPerHour)],
@@ -5697,24 +5693,6 @@ export async function claimOpportunityExecutionAttempt(userId:number, offer:any)
       }).where(eq(opportunityPopupEvents.id,event.id));
       return {claimed:false,reason:"attempts-exhausted"};
     }
-    const policy=(await tx.select({maxTradeAttemptsPerDay:opportunityPackagePolicies.maxTradeAttemptsPerDay})
-      .from(opportunityPackagePolicies).where(eq(opportunityPackagePolicies.packageName,String(event.packageName||""))).limit(1).for("update"))[0];
-    if(!policy) return {claimed:false,reason:"policy-unavailable"};
-    const dailyAttemptLimit=Number(policy.maxTradeAttemptsPerDay);
-    if(!Number.isSafeInteger(dailyAttemptLimit)||dailyAttemptLimit<0) return {claimed:false,reason:"policy-invalid"};
-    if(dailyAttemptLimit>0){
-      const usedRows=await tx.execute(sql`SELECT COALESCE(SUM(executionDailyAttemptCount),0) AS count
-        FROM opportunity_popup_events WHERE userId=${userId} AND executionDailyAttemptDay=${day}`) as any;
-      const usedAttempts=Number(usedRows?.[0]?.[0]?.count||0);
-      if(usedAttempts>=dailyAttemptLimit){
-        const nextDayStart=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1));
-        await tx.update(opportunityPopupEvents).set({
-          executionStatus:"RETRYING",executionRetryAfter:nextDayStart,
-          executionLastErrorCode:"DAILY_TRADE_ATTEMPT_LIMIT_REACHED",updatedAt:now,
-        }).where(eq(opportunityPopupEvents.id,event.id));
-        return {claimed:false,reason:"daily-attempt-limit",usedAttempts,dailyAttemptLimit};
-      }
-    }
     const executionLeaseToken=crypto.randomUUID();
     const transientAttemptNumber=transientAttempts+1;
     await tx.update(opportunityPopupEvents).set({
@@ -5971,51 +5949,13 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
     GROUP BY packageSubscriptionId`) as any;
   const usedBySubscription=new Map<number,number>();
   for(const row of (usedQuotaRows?.[0]||[])) usedBySubscription.set(Number(row.packageSubscriptionId),Number(row.used||0));
-  // Owner directive: the per-tier "maximum successful trades per day" cap is the
-  // single opportunity-generation cap. Once a package's customer-wide daily
-  // settled-trade ceiling is met, no further opportunity or popup is created,
-  // delivered, or shown for that package. The count mirrors the allocation gate in
-  // createTrade exactly (UTC day, status='settled' AND settlementStatus='completed')
-  // so an opportunity generated here can never be rejected by that gate afterwards.
-  const dailySuccessDayStartUtc=new Date(quotaDay+"T00:00:00.000Z");
-  const dailySuccessDayEndUtc=new Date(dailySuccessDayStartUtc.getTime()+24*60*60*1000);
-  const successfulTodayRows=await db.execute(sql`SELECT COUNT(*) AS settled FROM trade_positions
-    WHERE userId=${userId} AND status='settled' AND settlementStatus='completed'
-      AND settledAt>=${dailySuccessDayStartUtc} AND settledAt<${dailySuccessDayEndUtc}`) as any;
-  const successfulTradesTodayUtc=Number(successfulTodayRows?.[0]?.[0]?.settled||0);
-  const packageHasDailySuccessfulCapacity=(packageName:string|null|undefined):boolean=>{
-    const subscriptionPolicy=policyByName.get(normalizeTradingPackagePolicyKey(String(packageName||"")));
-    // No saved policy row means createTrade also skips its daily cap gate; stay consistent.
-    if(!subscriptionPolicy) return true;
-    const cap=Number(subscriptionPolicy.maxSuccessfulTradesPerDay);
-    // Fail closed on a malformed cap, matching createTrade's validation throw.
-    if(!Number.isSafeInteger(cap)||cap<0) return false;
-    // Zero means "no extra daily cap" (documented in the tier editor).
-    if(cap===0) return true;
-    return successfulTradesTodayUtc<cap;
-  };
-  const subscriptionHasDailySuccessfulCapacity=(subscription:any)=>packageHasDailySuccessfulCapacity(subscription?.packageName);
-  // Every eligible package has reached its daily successful-trade cap: create no
-  // opportunity at all (no popup, no hold, no debit) and report the reason so the
-  // customer never sees a popup whose amount would not be deducted and locked.
-  if(eligibleSubscriptions.every(subscription=>!subscriptionHasDailySuccessfulCapacity(subscription))){
-    // The customer's Today Profit / Offers Used tiles and the all-offers-used
-    // login notice must still reflect what actually happened today even though no
-    // further offer will be generated. Compute the durable daily actuals from the
-    // authoritative tables instead of reporting a hard-coded zero (owner
-    // guardrail: never present synthetic or zeroed figures).
-    const nextUtcMidnight=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())+24*60*60*1000).toISOString();
-    const offersUsedToday=countConsumedDeliveryOffers(deliveredToday);
-    const earnedTodayUsd=await getCustomerEarnedUsdInWindow(userId,effectiveQuotaStart,quotaWindow.end);
-    return emptyResult({packageName:eligibleSubscriptions.map(row=>row.packageName).join(", "),maxPopupsPerDay:0,maxVisibleOffers:0,enabled:false,dailySuccessfulCapReached:true,popupPolicy:{}},
-      "DAILY_SUCCESSFUL_TRADE_LIMIT_REACHED",{activeAutomaticSubscriptions:subscriptions.length,validPolicySubscriptions:eligibleSubscriptions.length},
-      nextUtcMidnight,{offersAllowance:maxPopupsPerDay,offersUsed:offersUsedToday,offersRemaining:0,allOffersUsed:true,
-        earnedTodayUsd,nextOfferAvailableAt:nextUtcMidnight,windowPeriod:effectiveSchedulingPeriod});
-  }
+  // Owner-approved simplification: the per-tier "maximum successful trades per
+  // day" cap was removed. Opportunity delivery is bounded by the package's daily
+  // opportunity entitlement (below) and each delivered pop-up allocates unless the
+  // customer lacks spendable balance.
   const subscriptionHasQuota=(subscription:any)=>{
     const dailyQuota=quotaFor(subscription);
-    return dailyQuota>0&&(usedBySubscription.get(Number(subscription.subscriptionId))||0)<dailyQuota
-      &&subscriptionHasDailySuccessfulCapacity(subscription);
+    return dailyQuota>0&&(usedBySubscription.get(Number(subscription.subscriptionId))||0)<dailyQuota;
   };
   const activePopupRows=await db.select({
     eventId:opportunityPopupEvents.id,offerId:opportunityPopupEvents.offerId,packageId:opportunityPopupEvents.packageId,packageName:opportunityPopupEvents.packageName,
@@ -6183,7 +6123,7 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
     const assignmentStatus=String(generationAssignmentByOffer.get(offerId)?.status||"");
     const assignedSubscription=eligibleSubscriptions.find(subscription=>Number(subscription.subscriptionId)===Number(offer.assignedPackageSubscriptionId));
     const assignedPackageCooling=Boolean(assignedSubscription&&packageSchedules.get(String(assignedSubscription.packageName))?.cooling===true);
-    return activeSubscriptionIds.includes(Number(offer.assignedPackageSubscriptionId))&&!assignedPackageCooling&&["generated","delivered"].includes(assignmentStatus)&&subscriptionHasDailySuccessfulCapacity(assignedSubscription);
+    return activeSubscriptionIds.includes(Number(offer.assignedPackageSubscriptionId))&&!assignedPackageCooling&&["generated","delivered"].includes(assignmentStatus);
   });
   const generationGateReason=options.workerCycle!==true?"NOT_WORKER_CYCLE"
     :options.automaticGenerationEnabled!==true?"GENERATION_CONTROL_DISABLED_OR_UNAVAILABLE"
@@ -6203,7 +6143,6 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
       userId,batchId:options.generationBatchId!,now,quotaWindowStart:quotaWindow.start,
       activeSubscriptionIds,
       eligibleSubscriptions:eligibleSubscriptions.filter(subscription=>packageSchedules.get(String(subscription.packageName))?.cooling!==true)
-        .filter(subscription=>subscriptionHasDailySuccessfulCapacity(subscription))
         .map(subscription=>({subscriptionId:Number(subscription.subscriptionId),packageId:Number(subscription.packageId),packageName:String(subscription.packageName)})),
       companyRotationEnabled:Boolean(globalPolicy.companyRotationEnabled),
       customerCompanyCountryRestrictions:normalizeCustomerCompanyCountryRestrictions(controls.companyCountryRestrictions||""),
@@ -6385,10 +6324,7 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
     sector:opportunityOffers.sector,industry:opportunityOffers.industry,listingStatus:opportunityOffers.listingStatus,
   }).from(opportunityPopupEvents).leftJoin(opportunityOffers,eq(opportunityPopupEvents.offerId,opportunityOffers.id))
     .where(and(eq(opportunityPopupEvents.userId,userId),notInArray(opportunityPopupEvents.eventStatus,["TRADED","SETTLED","WITHDRAWN"])))
-    .orderBy(desc(opportunityPopupEvents.deliveredAt)))
-    // A package that reached its daily successful-trade cap must not keep showing a
-    // popup the customer can no longer trade; drop those rows from the offer feed.
-    .filter(row=>packageHasDailySuccessfulCapacity(row.packageName));
+    .orderBy(desc(opportunityPopupEvents.deliveredAt)));
   // Enforce current admin status at read time too: previously-created active popups
   // lose their company identity immediately when that company is unverified/archived.
   const catalogueAdminRow=(await db.select({settingValue:appSettings.settingValue})
@@ -6633,13 +6569,10 @@ export async function claimAutoTradeCycleCustomers(input:{batchSize?:number}={})
 }
 
 export async function runAutoTradeCycle(input:{batchSize?:number}={}){
-  const settlementPolicy=await getTradeSettlementPolicy();
   const globalControls=await getTradeGlobalControls();
-  const outstandingTrades=await countOutstandingTrades();
-  const pausedUntilSettled=settlementPolicy.blockUntilSettled&&outstandingTrades>0;
-  // Settlement gates apply to financial execution, not informational customer
-  // pop-up delivery. Continue processing eligible customers while a trade is open,
-  // but suppress the automatic-execution pass for this cycle.
+  // Owner-approved simplification: the previous-settlement pause no longer
+  // suppresses the automatic-execution pass. Every eligible pop-up allocates in
+  // the same cycle it is delivered; settlement of older trades runs in parallel.
   const {customers,batchSize}=await claimAutoTradeCycleCustomers(input);
   const generationControl=await getOpportunityGenerationControl();
   const generationBatchId=crypto.randomUUID();
@@ -6661,7 +6594,7 @@ export async function runAutoTradeCycle(input:{batchSize?:number}={}){
   for(const customer of customers){
     try{
       const result=await listCustomerOpportunities(customer.id,{
-        workerCycle:true,consumeDelivery:false,allowAutomaticExecution:!pausedUntilSettled,
+        workerCycle:true,consumeDelivery:false,allowAutomaticExecution:true,
         generationBatchId,automaticGenerationEnabled:generationControl.available&&generationControl.enabled,
       });
       allocations+=result.autoTrades.length;
@@ -6705,7 +6638,6 @@ export async function runAutoTradeCycle(input:{batchSize?:number}={}){
       popupDeliveryMasterEnabled:globalControls.informationalPopupDeliveryEnabled,customersScanned:customers.length,
       generationAttempts,generated,skipped:Math.max(0,customers.length-generated-failures),skippedByReason:generationSkipReasons},
     deliveryDiagnostics:{customersWithDeliveryEnabled,customersWithOpenGeneratedOffers,popupEventsPersistedThisCycle},
-    ...(pausedUntilSettled?{pausedUntilSettled:true,outstandingTrades}:{}),
   };
 }
 // Allocation rejections are business/tier-limit blocks, not transient faults.
@@ -6841,10 +6773,6 @@ export async function createTrade(userId:number,input:{offerId:number;amountMino
   }
 
   const settlementPolicy=await getTradeSettlementPolicy();
-  const globalControlRow=(await tx.select({settingValue:appSettings.settingValue}).from(appSettings)
-    .where(eq(appSettings.settingKey,TRADE_GLOBAL_CONTROL_SETTINGS_KEY)).limit(1).for("update"))[0];
-  const globalControls=parseTradeGlobalControlPolicy(globalControlRow?.settingValue);
-  const requirePreviousSettlement=requiresPreviousSettlementForAllocation(globalControls);
 
   const totalWalletFunds=(await tx.select({availableMinor:sql`COALESCE(SUM(${customerBalances.availableMinor}),0)`}).from(customerBalances).where(eq(customerBalances.userId,userId)))[0]; if(Number(totalWalletFunds?.availableMinor||0)<=0) throw new Error("Trading is unavailable until at least one wallet has available funds");
   const offer=(await tx.select().from(opportunityOffers).where(and(eq(opportunityOffers.id,input.offerId),eq(opportunityOffers.status,"open"))).limit(1))[0];
@@ -6954,48 +6882,12 @@ export async function createTrade(userId:number,input:{offerId:number;amountMino
   const packageFeePolicy=effectiveFeeRow?normalizePackageFeePolicy(effectiveFeeRow):null;
   if(!packageFeePolicy) throw new Error("The selected package has no saved fee policy; allocation is blocked until an administrator configures one");
   const packagePolicy=policyByName.get(normalizeTradingPackagePolicyKey(activePackageSubscription.packageName));
-  let activeTermsSnapshot:any={};try{activeTermsSnapshot=JSON.parse(String(activePackageSubscription.termsSnapshotJson||"{}"))}catch{activeTermsSnapshot={}}
-  const tierActiveLimit=Number(activeTermsSnapshot.maxActiveInvestments??activePackageSubscription.maxActiveInvestments??0);
-  if(!Number.isSafeInteger(tierActiveLimit)||tierActiveLimit<0) throw new Error("The selected tier's active-investment cap is invalid; allocation was rejected safely");
-  // Zero means "no tier-specific cap" (documented in the tier editor). Any positive
-  // value is an enforced ceiling on this subscription's unsettled active trades.
-  if(tierActiveLimit>0){
-    const activeInvestmentRows=await tx.execute(sql`SELECT COUNT(*) AS active FROM trade_positions WHERE userId=${userId} AND packageSubscriptionId=${selectedSubscriptionId} AND status<>'cancelled' AND (status<>'settled' OR settlementStatus<>'completed')`) as any;
-    const activeInvestments=Number(activeInvestmentRows?.[0]?.[0]?.active||0);
-    if(activeInvestments>=tierActiveLimit) throw allocationBlockedError("TIER_ACTIVE_INVESTMENT_LIMIT_REACHED","The selected tier already has its maximum of "+tierActiveLimit+" active investment(s); allocation was blocked");
-  }
-  if(packagePolicy){
-    // This is a customer-wide, global-policy gate, not a same-package check. A
-    // previous trade remains unsettled until its confirmed result is posted to
-    // the wallet and the lifecycle reaches its completed state. The independent
-    // opportunity-delivery pause does not override this allocation setting.
-    if(requirePreviousSettlement) {
-      const unsettledRows=await tx.execute(sql`SELECT id FROM trade_positions
-        WHERE userId=${userId}
-          AND status<>'cancelled'
-          AND (status<>'settled' OR settlementStatus<>'completed')
-        ORDER BY id ASC LIMIT 5 FOR UPDATE`) as any;
-      if(Number((unsettledRows?.[0]||[]).length)>0) {
-        throw new Error("A previous trade settlement is still pending");
-      }
-    }
-    // Administrator concurrency and daily-success caps are enforced at the
-    // allocation boundary (maxTradeAttemptsPerDay is enforced at the execution
-    // claim). These count active/settled trades and never change debit amounts.
-    const maxConcurrentActiveTrades=Number(packagePolicy.maxConcurrentActiveTrades);
-    if(!Number.isSafeInteger(maxConcurrentActiveTrades)||maxConcurrentActiveTrades<1) throw new Error("The selected tier's concurrent-trade cap is invalid; allocation was rejected safely");
-    const concurrentRows=await tx.execute(sql`SELECT COUNT(*) AS active FROM trade_positions WHERE userId=${userId} AND status<>'cancelled' AND (status<>'settled' OR settlementStatus<>'completed')`) as any;
-    const concurrentActive=Number(concurrentRows?.[0]?.[0]?.active||0);
-    if(concurrentActive>=maxConcurrentActiveTrades) throw allocationBlockedError("CONCURRENT_ACTIVE_TRADE_LIMIT_REACHED","The customer already has the maximum of "+maxConcurrentActiveTrades+" active trade(s) allowed by the selected tier; allocation was blocked");
-    const maxSuccessfulTradesPerDay=Number(packagePolicy.maxSuccessfulTradesPerDay);
-    if(!Number.isSafeInteger(maxSuccessfulTradesPerDay)||maxSuccessfulTradesPerDay<0) throw new Error("The selected tier's daily successful-trade cap is invalid; allocation was rejected safely");
-    // Zero means "no extra daily cap" (documented in the tier editor).
-    if(maxSuccessfulTradesPerDay>0){
-      const successRows=await tx.execute(sql`SELECT COUNT(*) AS settled FROM trade_positions WHERE userId=${userId} AND status='settled' AND settlementStatus='completed' AND settledAt>=${todayStartUtc} AND settledAt<${tomorrowStartUtc}`) as any;
-      const settledToday=Number(successRows?.[0]?.[0]?.settled||0);
-      if(settledToday>=maxSuccessfulTradesPerDay) throw allocationBlockedError("DAILY_SUCCESSFUL_TRADE_LIMIT_REACHED","The customer reached the tier's daily successful-trade limit of "+maxSuccessfulTradesPerDay+"; allocation was blocked");
-    }
-  }
+  // Permanent simplification (owner-approved): the previous-settlement, tier
+  // active-investment, concurrent-active-trade, daily-successful-trade and
+  // daily-reward-ceiling gates were removed from allocation. Each delivered
+  // pop-up now allocates for any customer with enough spendable balance; the
+  // only remaining allocation limits are the package's daily opportunity
+  // entitlement and the customer's own balance (all-or-nothing funding below).
   const currencyRow=(await tx.select({scale:currencyRegistry.scale}).from(currencyRegistry).where(eq(currencyRegistry.code,offer.currency)).limit(1))[0]; if(!currencyRow) throw new Error(`Currency ${offer.currency} is not configured`); const targetPreflightRate=tradeFxRates.get(String(offer.currency).toUpperCase()); const nativeRate=targetPreflightRate?Number(targetPreflightRate.rateUsdPerUnit):NaN; if(!Number.isFinite(nativeRate)||nativeRate<=0) throw new Error(`Currency ${offer.currency} has no valid live conversion rate`); const terms=calculateTradeTerms(userId,offer,input.amountMinor); const packageMinimumNative=packagePolicy?Math.max(1,usdUnitsToNativeMinor(Number(packagePolicy.minimumTradeUnits),Number(currencyRow.scale),nativeRate)):Number(offer.minimumMinor); const packageMaximumNative=packagePolicy?Math.max(packageMinimumNative,usdUnitsToNativeMinor(Number(packagePolicy.maximumTradeUnits),Number(currencyRow.scale),nativeRate)):Number.MAX_SAFE_INTEGER; assertTradeAmountWithinBounds(input.amountMinor,{minimumTradeMinor:Math.max(Number(offer.minimumMinor),Number(terms.minimumMinor),packageMinimumNative),maximumTradeMinor:packageMaximumNative},Number(offer.minimumMinor));
   const already=await tx.select({id:tradePositions.id}).from(tradePositions).where(and(eq(tradePositions.userId,userId),eq(tradePositions.offerId,input.offerId))).limit(1);
   if(already[0]) throw new Error("This opportunity has already been allocated");
@@ -7075,23 +6967,6 @@ export async function createTrade(userId:number,input:{offerId:number;amountMino
   const uncappedReward=calculateConfiguredProfitMinor(input.amountMinor,effectiveRateBps);
   const reward=Number(packagePolicy.maxRewardPerTradeMinor||0)>0?Math.min(uncappedReward,Number(packagePolicy.maxRewardPerTradeMinor)):uncappedReward;
   if(reward<1) throw new Error("Configured capital and return rate do not produce a positive minor-unit reward");
-  if (packagePolicy&&Number(packagePolicy.maxDailyRewardMinor||0)>0) {
-    const reservationRows=await tx.execute(sql`SELECT COALESCE(SUM(reservedMinor),0) AS reserved FROM trade_reward_reservations WHERE userId=${userId} AND packageName=${activePackageSubscription.packageName} AND windowKey=${today} AND status='reserved'`) as any;
-    // The daily reward ceiling counts realized net profit actually retained by the
-    // customer, not gross profit before platform fees and not another package's trades.
-    const creditedRows=await tx.execute(sql`SELECT COALESCE(SUM(tp.netProfitMinor),0) AS credited
-      FROM trade_reward_reservations trr
-      INNER JOIN trade_positions tp ON tp.id=trr.tradeId
-      WHERE trr.userId=${userId} AND trr.packageName=${activePackageSubscription.packageName}
-        AND trr.status='credited' AND tp.settlementStatus='completed'
-        AND tp.settledAt>=${todayStartUtc} AND tp.settledAt<${tomorrowStartUtc}
-        AND tp.netProfitMinor>0`) as any;
-    const reserved=Number(reservationRows?.[0]?.[0]?.reserved||0), credited=Number(creditedRows?.[0]?.[0]?.credited||0);
-    // Enforce the administrator daily reward ceiling. Fail closed, before any
-    // wallet debit, when the remaining allowance cannot cover this trade's reward.
-    if(!canReserveReward(Number(packagePolicy.maxDailyRewardMinor),credited,reserved,reward))
-      throw allocationBlockedError("DAILY_REWARD_CEILING_REACHED","The customer reached the selected tier's daily reward ceiling; allocation was blocked");
-  }
   if(fundingPlan&&fundingPlan.sourceDebits.length){
     const targetRate=tradeFxRates.get(String(offer.currency).toUpperCase())!;
     await tx.insert(fxRateSnapshots).values({

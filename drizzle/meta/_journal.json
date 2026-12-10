@@ -757,6 +757,13 @@
       "when": 1794484800025,
       "tag": "0143_customer_activity_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1794484800026,
+      "tag": "0152_simplify_trade_allocation_gates",
+      "breakpoints": true
     }
   ]
 }

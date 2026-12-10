@@ -30,7 +30,6 @@ describe("global Trade master policy ownership and migration", () => {
       "trade.global.companyRotationEnabled",
       "trade.global.randomizedTimingEnabled",
       "trade.global.burstDeliveryEnabled",
-      "trade.global.requirePreviousSettlement",
     ];
     for (const key of masterKeys) {
       const matches = tradeSettingsOwnershipRegistry.filter(owner => owner.key === key);
@@ -40,12 +39,10 @@ describe("global Trade master policy ownership and migration", () => {
         ownerRoute: "trade-package-configuration",
         readQuery: "adminOperations.globalTradeControls",
       });
-      if (key === "trade.global.requirePreviousSettlement") {
-        expect(matches[0]).toMatchObject({ saveMutation: "adminOperations.updateGlobalTradeControl", availability: "available" });
-      } else {
-        expect(matches[0].saveMutation).toBe("adminOperations.updateGlobalTradeControl");
-      }
+      expect(matches[0].saveMutation).toBe("adminOperations.updateGlobalTradeControl");
     }
+    // The previous-settlement prerequisite was removed as a conflicting control.
+    expect(tradeSettingsOwnershipRegistry.some(owner => owner.key === "trade.global.requirePreviousSettlement")).toBe(false);
     expect(tradeSettingsOwnershipRegistry.find(owner => owner.key === "trade.package.lifecycleEnabled")).toMatchObject({
       scope: "package",
       ownerRoute: "trade-tiers-eligibility",
@@ -68,7 +65,7 @@ describe("global Trade master policy ownership and migration", () => {
     expect(packageMutation).not.toContain("burstEnabled: z.boolean().optional()");
     expect(packageMutation).not.toContain("requirePreviousSettlement: z.boolean().optional()");
     expect(packageMutation).not.toContain("enabled: z.boolean().optional()");
-    expect(packageEditor).toContain("Previous-settlement prerequisite is global.");
+    expect(packageEditor).not.toContain("Previous-settlement prerequisite");
     expect(packageEditor).not.toContain("ON — global guard required");
     expect(packageEditor).not.toContain("Enable settlement guard");
     expect(ui).toContain("trpc.adminOperations.globalTradeControls.useQuery");
@@ -82,8 +79,8 @@ describe("global Trade master policy ownership and migration", () => {
     expect(db).toContain("if(!globalPolicy.available||!globalPolicy.tierPolicyMasterEnabled||!globalPolicy.companyRotationEnabled) return null;");
     expect(db).toContain("randomizationEnabled:globalPolicy.randomizedTimingEnabled");
     expect(db).toContain("burstEnabled:globalPolicy.burstDeliveryEnabled");
-    expect(db).toContain("const requirePreviousSettlement=requiresPreviousSettlementForAllocation(globalControls);");
-    expect(db).toContain("if(requirePreviousSettlement) {");
+    expect(db).not.toContain("const requirePreviousSettlement=requiresPreviousSettlementForAllocation(globalControls);");
+    expect(db).not.toContain("if(requirePreviousSettlement) {");
     expect(db).not.toContain('if(input.key==="requirePreviousSettlement"&&input.enabled===false)');
     expect(db).not.toContain("configured.enabled && configured.automaticDelivery && hasConfiguredTradingOfferPolicy(configured)");
   });
