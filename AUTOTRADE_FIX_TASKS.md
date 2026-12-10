@@ -27,7 +27,7 @@ Legend: `[x]` done & pushed · `[~]` verified already-correct (no change needed)
 | 2 | Pop-up timing auto-generated within admin min/max (rotation) | `[~]` | — |
 | 3 | Settlement must be immediate at trade completion / pop-up close | `[x]` | `be53741` |
 | 4 | Profit % randomly generated within min/max | `[~]` | — |
-| 5 | Trade amount randomly generated within min/max | `[~]` | — |
+| 5 | Trade amount randomly generated within min/max | `[x]` | (this commit) |
 | 6 | Fix other errors found (e.g. UNION-collation 500) | `[x]` | `d0232f7` |
 | 7 | Verify all workers flow with no conflicts | `[~]` | — |
 
@@ -119,12 +119,57 @@ in `server/modules/opportunity-generation-template.ts`. No code change needed.
 
 ---
 
-### Task 5 — Random trade amount within min/max — VERIFIED OK
+### Task 5 — Random trade amount within min/max — REGRESSION FIXED
+
+The sampler `chooseSecureTradeAmount` (`server/modules/package-trade-allocation.ts`)
+supports an optional `availableMinor` ceiling: it samples in
+`[min, min(configuredMax, availableMinor)]`, and returns `null` when the combined
+spendable balance cannot fund even the minimum. The earlier verification here saw
+fundable, varied amounts (92480, 92618, 133946, 181228, 186309 minor units) — i.e.
+the call site was **passing** that ceiling at the time.
+
+The ceiling was later lost from the call site in `server/db.ts`
+`autoTradeOpenOpportunities`, which regressed **both** reported symptoms:
+
+1. **No pop-up executed / no wallet debit-credit.** Live proof (offer 94/93/90/91):
+   `missed_opportunities.amountMinor` = 5177400, 4960060, 5638733, 7456687 minor
+   units (~$49k–$74k) with `reason: TRADE_ALLOCATION_REJECTED`, against a $3,300 USD
+   balance. With the ceiling gone the selector sampled the full package range
+   ($1,000–$100,000 for "Crownstone Capital"), the sample almost always exceeded the
+   balance, `createTrade` threw `INSUFFICIENT_BALANCE`, the opportunity was marked
+   missed, and the wallet never debited (and therefore never credited on settlement).
+2. **Same amount shown on every trade.** The customer feed rendered
+   `minimumMinor = row.popupMinimumMinor` (the fixed lower bound), so every pop-up
+   displayed the constant `100000` regardless of the sampled capital.
+
+Fix (single task, `server/db.ts`):
+
+- `autoTradeOpenOpportunities` now reads the per-candidate `availableMinor` and
+  passes it into `chooseSecureTradeAmount({ …, availableMinor })`; a `null` sample
+  records a fail-closed `INSUFFICIENT_BALANCE` miss with no partial debit.
+- `listCustomerOpportunities` computes the per-opportunity combined balance snapshot
+  **before** selecting candidates and attaches each automatic candidate's fundable
+  ceiling (`availableMinor`) from it (an `unknown`/stale FX valuation leaves the field
+  unset so the candidate is skipped, not falsely marked missed). `createTrade` keeps
+  its independent transactional all-or-nothing cross-wallet funding authority.
+- The feed now renders `minimumMinor = executed.amountMinor ?? row.popupMinimumMinor`,
+  so once a trade exists the pop-up shows its own sampled capital and each trade's
+  amount varies within the admin range.
+
+Regression test added: `server/insufficient-balance-opportunity.contract.test.ts`
+("samples the automatic capital within the customer's combined fundable balance").
+
+Checks: `pnpm test`, `pnpm check`, `pnpm build` all green.
+
+---
+
+### Task 5 — Random trade amount within min/max — prior VERIFIED-OK note (superseded)
 
 Live production data showed varied amounts (e.g. 92480, 92618, 133946, 181228,
 186309 minor units), produced by `chooseSecureTradeAmount` →
 `node:crypto.randomInt` over the intersection of the offer and package range
-(`server/modules/package-trade-allocation.ts`). No code change needed.
+(`server/modules/package-trade-allocation.ts`). That verification was correct for the
+build at the time; the ceiling was dropped afterwards and is fixed above.
 
 ---
 

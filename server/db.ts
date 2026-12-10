@@ -5753,14 +5753,28 @@ async function autoTradeOpenOpportunities(userId:number,offers:any[],controls:an
     const packageMinimum=Number(offer.packageMinimumTradeMinor||0);
     const packageMaximum=Number(offer.packageMaximumTradeMinor??Number.MAX_SAFE_INTEGER);
     // Sample once per opportunity from the intersection of the offer and saved
-    // package range. Trade creation persists this selected amount for retries.
+    // package range, capped by the customer's combined spendable balance in this
+    // offer's currency so the selected capital is actually fundable. The cap is a
+    // selection bound only; createTrade keeps the authoritative all-or-nothing
+    // cross-wallet funding check. Trade creation persists this selected amount.
+    const availableMinor=Number.isSafeInteger(Number(offer.availableMinor))&&Number(offer.availableMinor)>=0?Number(offer.availableMinor):null;
+    if(availableMinor===null) continue;
     const amountMinimum=Math.max(offerMinimum,packageMinimum);
     const sampledAmount=chooseSecureTradeAmount({
       minimumTradeMinor:amountMinimum,
       maximumTradeMinor:packageMaximum,
       offerMinimumMinor:offerMinimum,
+      availableMinor,
     });
     const requestedAmount=sampledAmount??amountMinimum;
+    if(sampledAmount===null){
+      // The combined spendable balance cannot fund even this opportunity's minimum
+      // capital. Record an insufficient-balance miss with no partial debit, so the
+      // customer never sees a half-funded trade.
+      await markMissedOpportunity(userId,offer,amountMinimum,"INSUFFICIENT_BALANCE");
+      missedOfferIds.add(Number(offer.id));
+      continue;
+    }
     if(!Number.isSafeInteger(requestedAmount)||requestedAmount<=0||requestedAmount>packageMaximum){
       await markMissedOpportunity(userId,offer,Math.max(1,Number.isFinite(requestedAmount)?requestedAmount:offerMinimum),"PACKAGE_TRADE_LIMIT_UNSATISFIABLE");
       missedOfferIds.add(Number(offer.id));
@@ -6439,6 +6453,29 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
       executionEligible:isPopupExecutionEligible({eventStatus:row.eventStatus,deliveryStatus:row.deliveryStatus,executionStatus:row.executionStatus}),
       eventStatus:row.eventStatus,deliveryStatus:row.deliveryStatus,deliveryAttemptCount:Number(row.deliveryAttemptCount||0),deliveryRetryAfter:row.deliveryRetryAfter,deliveryLeaseToken:row.deliveryLeaseToken};
   }).filter((offer) => offer !== null);
+  // Revalue every currently visible opportunity from the latest spendable wallet
+  // snapshot and fresh FX quotes. It drives the pop-up balance display and also
+  // supplies the automatic capital selector its per-candidate fundable ceiling;
+  // createTrade retains its separate transactional validation and wallet-locking
+  // authority.
+  const currentBalanceSnapshots=await Promise.all(popupRows.map(async row=>{
+    const targetCurrency=String(row.currency).toUpperCase();
+    const configs=new Map(currencyRows.map((currency:any)=>[String(currency.code).toUpperCase(),currency]));
+    const wallets=balancesSnapshot.map((wallet:any)=>{
+      const code=String(wallet.currency).toUpperCase();
+      const config:any=configs.get(code);
+      return {currency:code,scale:Number(config?.scale??2),availableMinor:Number(wallet.availableMinor||0)};
+    });
+    return calculateCombinedBalanceSnapshot({
+      targetCurrency,targetScale:Number(configs.get(targetCurrency)?.scale??NaN),requiredMinor:Number(row.popupMinimumMinor),wallets,
+      getFreshRate:async(code,scale)=>{
+        const config:any=configs.get(code);
+        if(!config||Number(config.scale)!==scale)return null;
+        try{return await getFreshTradingFxRate({code,scale,assetType:config.assetType,externalCode:config.externalCode?String(config.externalCode):null});}
+        catch{return null;}
+      },
+    });
+  }));
   const allocationControls=await getTradeAllocationControls();
   const autoTradeCandidates=tradeCandidates.filter((offer:any)=>{
     if(offer.executionEligible!==true || allocationControls.allocationsPaused) return false;
@@ -6447,6 +6484,19 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
     if(packagePolicy) return hasConfiguredTradingOfferPolicy(packagePolicy);
     return true;
   });
+  // Automatic capital selection needs each candidate's combined spendable ceiling in
+  // the offer currency. Attach it from the freshly revalued snapshots so the selector
+  // samples a fundable amount instead of the full package range. A real valuation is
+  // required, so an unknown/stale FX valuation leaves the field unset and the
+  // candidate is skipped (fail closed) rather than recorded as a false insufficient
+  // miss. The array elements are replaced with annotated copies so the shared
+  // tradeCandidates objects stay clean for the customer response.
+  const currentSnapshotByOfferId=new Map(popupRows.map((row,index)=>[Number(row.offerId),currentBalanceSnapshots[index]]));
+  for(let index=0;index<autoTradeCandidates.length;index++){
+    const candidate:any=autoTradeCandidates[index];
+    const snapshot:any=currentSnapshotByOfferId.get(Number(candidate.offerId));
+    autoTradeCandidates[index]={...candidate,availableMinor:snapshot&&snapshot.balanceStatus!=="unknown"?Number(snapshot.availableMinor):undefined};
+  }
   const effectiveControls=controls;
   // Automatic capital lock runs on the background worker cycle OR on an active
   // customer session poll when a qualifying popup is present. createTrade remains
@@ -6469,34 +6519,13 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
     offer.entryPriceObservedAt=snapshot?.observedAt||null;
     offer.entryPriceSource=snapshot?.source||null;
   }
-  // Revalue every currently visible opportunity from the latest spendable wallet
-  // snapshot and fresh FX quotes. This is display-only; createTrade retains its
-  // separate transactional validation and wallet-locking authority.
-  const currentBalanceSnapshots=await Promise.all(popupRows.map(async row=>{
-    const targetCurrency=String(row.currency).toUpperCase();
-    const configs=new Map(currencyRows.map((currency:any)=>[String(currency.code).toUpperCase(),currency]));
-    const wallets=balancesSnapshot.map((wallet:any)=>{
-      const code=String(wallet.currency).toUpperCase();
-      const config:any=configs.get(code);
-      return {currency:code,scale:Number(config?.scale??2),availableMinor:Number(wallet.availableMinor||0)};
-    });
-    return calculateCombinedBalanceSnapshot({
-      targetCurrency,targetScale:Number(configs.get(targetCurrency)?.scale??NaN),requiredMinor:Number(row.popupMinimumMinor),wallets,
-      getFreshRate:async(code,scale)=>{
-        const config:any=configs.get(code);
-        if(!config||Number(config.scale)!==scale)return null;
-        try{return await getFreshTradingFxRate({code,scale,assetType:config.assetType,externalCode:config.externalCode?String(config.externalCode):null});}
-        catch{return null;}
-      },
-    });
-  }));
   const responseNow=new Date();
   let enrichedOffers=popupRows.map((row,index)=>{
     const base:any=tradeCandidates.find(offer=>Number(offer.offerId)===Number(row.offerId))||{};
     const executed=executedByOffer.get(Number(row.offerId))||null;
     const popupBalance=currentBalanceSnapshots[index]||projectPopupBalance(row.popupMinimumMinor,row.balanceAvailableMinor,row.balanceStatus);
     return {...base,id:Number(row.offerId),offerId:Number(row.offerId),deliveryEventId:Number(row.eventId),packageId:Number(row.packageId||0),packageName:row.packageName,
-      symbol:row.symbol,currency:row.currency,minimumMinor:Number(row.popupMinimumMinor),
+      symbol:row.symbol,currency:row.currency,minimumMinor:Number(executed?.amountMinor??row.popupMinimumMinor),
       balanceAvailableMinor:popupBalance.availableMinor,balanceStatus:popupBalance.balanceStatus,shortfallMinor:popupBalance.shortfallMinor,
       balanceValuationCurrency:currentBalanceSnapshots[index]?.valuationCurrency||String(row.currency).toUpperCase(),
       expectedRewardBps:Number(row.expectedRewardBps),eventStatus:row.eventStatus,deliveredAt:row.deliveredAt,

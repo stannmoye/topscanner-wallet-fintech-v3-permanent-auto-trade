@@ -81,6 +81,22 @@ describe("insufficient-balance opportunity handling", () => {
     expect(component).not.toContain("balances.data?.balances?.find((item:any)=>String(item.currency||\"\").toUpperCase()===code)");
   });
 
+  it("samples the automatic capital within the customer's combined fundable balance", () => {
+    // Regression: the selector must receive each candidate's combined spendable
+    // ceiling. Without it the selector samples the full package range, nearly every
+    // sampled amount exceeds the balance, createTrade throws INSUFFICIENT_BALANCE, the
+    // opportunity is marked missed, and the wallet never debits or credits.
+    expect(autoTrade).toContain("const availableMinor=Number.isSafeInteger(Number(offer.availableMinor))");
+    expect(autoTrade).toContain("offerMinimumMinor:offerMinimum,");
+    expect(autoTrade).toContain("availableMinor,");
+    expect(autoTrade).toContain('await markMissedOpportunity(userId,offer,amountMinimum,"INSUFFICIENT_BALANCE")');
+    expect(implementation).toContain("const currentSnapshotByOfferId=new Map(popupRows.map((row,index)=>[Number(row.offerId),currentBalanceSnapshots[index]]))");
+    expect(implementation).toContain('autoTradeCandidates[index]={...candidate,availableMinor:snapshot&&snapshot.balanceStatus!=="unknown"?Number(snapshot.availableMinor):undefined}');
+    // The pop-up must show the actual allocated capital once a trade exists, not the
+    // fixed lower bound, so each executed trade displays its own sampled amount.
+    expect(implementation).toContain("minimumMinor:Number(executed?.amountMinor??row.popupMinimumMinor)");
+  });
+
   it("keeps insufficient combined funds fail-closed without partial wallet movement", () => {
     const funding = readFileSync(new URL("./modules/trading-wallet-fx.ts", import.meta.url), "utf8");
     expect(funding).toContain("if (remainingTargetMinor > 0) throw new Error(\"Insufficient combined spendable wallet balance at current exchange rates\")");
