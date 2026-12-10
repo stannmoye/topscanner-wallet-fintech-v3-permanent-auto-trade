@@ -3911,3 +3911,395 @@
     gap: 7px !important;
   }
 }
+
+/* ==========================================================================
+   GOLD LUXE — OWNER SIZING PASS (ANDROID + DESKTOP, 2026-12-10).
+   --------------------------------------------------------------------------
+   After reviewing the live customer portal the owner asked for a tighter, more
+   app-like rhythm on Android plus one desktop correction. This final layer only
+   changes size, spacing, position and one motion hint. Colours, gradients,
+   edges, backgrounds and animations above are preserved. Customer-only, scoped
+   to the Gold Luxe theme and never the admin portal. */
+
+/* --------------------------------------------------------------------------
+   A. WALLET STRIP (ANDROID).
+   Two wallets share the viewport so the currency mark, the name and a long
+   balance each keep clear breathing room and never squeeze together, even for a
+   very large deposit. Blinking chevrons on the ribbon edges tell the customer
+   the container swipes left and right. */
+@media (max-width: 760px) {
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-cards > .customer-balance-card {
+    flex: 0 0 calc((100% - 8px) / 2) !important;
+    width: calc((100% - 8px) / 2) !important;
+    max-width: calc((100% - 8px) / 2) !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-trigger {
+    display: grid !important;
+    grid-template-columns: 26px minmax(0, 1fr) !important;
+    align-items: center !important;
+    column-gap: 9px !important;
+    row-gap: 3px !important;
+    padding: 9px 11px !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-icon {
+    grid-column: 1 !important;
+    grid-row: 1 / span 2 !important;
+    width: 26px !important;
+    height: 26px !important;
+    align-self: center !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-name {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-name strong {
+    display: block !important;
+    font-size: 11px !important;
+    font-weight: 720 !important;
+    line-height: 1.25 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-name small {
+    display: block !important;
+    font-size: 8px !important;
+    letter-spacing: .1em !important;
+    line-height: 1.25 !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-value {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    font-size: clamp(11px, 3.2vw, 14px) !important;
+    font-weight: 760 !important;
+    line-height: 1.25 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+  /* A live locked/processing/delta badge drops to its own full-width row so it
+     never crowds the name or the balance. */
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-trigger > .customer-balance-badge {
+    grid-column: 1 / -1 !important;
+    grid-row: 3 !important;
+    justify-self: start !important;
+  }
+  /* Blinking swipe hint: one chevron on each edge of the ribbon. */
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon {
+    position: relative !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::before,
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::after {
+    content: "" !important;
+    position: absolute !important;
+    top: 44% !important;
+    width: 9px !important;
+    height: 9px !important;
+    margin-top: -5px !important;
+    border-top: 2px solid #ffc329 !important;
+    border-right: 2px solid #ffc329 !important;
+    z-index: 5 !important;
+    pointer-events: none !important;
+    filter: drop-shadow(0 0 6px rgba(255, 195, 41, .85)) !important;
+    animation: gl-wallet-swipe-hint 1.35s ease-in-out infinite !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::before {
+    left: 1px !important;
+    transform: rotate(-135deg) !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::after {
+    right: 1px !important;
+    transform: rotate(45deg) !important;
+  }
+}
+@keyframes gl-wallet-swipe-hint {
+  0%, 100% { opacity: .22; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::before,
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::after {
+    animation: none !important;
+    opacity: .75 !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   B. WELCOME-CONTAINER ARTWORK (ANDROID).
+   The welcome text and the golden bull no longer overlap: the copy keeps the
+   left half and the bull keeps the right half, so both stay clearly visible. */
+@media (max-width: 760px) {
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-market-hero {
+    min-height: 158px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-market-hero .customer-hero-copy {
+    max-width: 54% !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-market-hero::after {
+    right: 0 !important;
+    width: min(46%, 250px) !important;
+    opacity: 1 !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   C. ELIGIBLE-OFFER CARD (DESKTOP ONLY).
+   The base rule anchors this card to the bottom-right of the hero, but a later
+   `position: relative` reset applied to every hero child pushed it back into
+   the flow and drifted it toward the centre. On desktop it is pinned back to
+   the far right bottom, over the empty corner, leaving the bull artwork
+   clearly visible. Android keeps its own stacked placement. */
+@media (min-width: 761px) {
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-market-hero > .customer-hero-opportunity {
+    position: absolute !important;
+    right: 14px !important;
+    bottom: 14px !important;
+    z-index: 3 !important;
+    width: 236px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   D. TODAY'S TRADE RECORD (ANDROID).
+   Two tiles per row so "Offers Remain" pairs with "Offers Used" and "Today
+   Profit" pairs with "Next Offers", and the tiles are shorter so each pair
+   reads at a glance. */
+@media (max-width: 760px) {
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__tile {
+    padding: 9px 10px !important;
+    gap: 3px !important;
+    min-height: 0 !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__tile strong {
+    font-size: 17px !important;
+    line-height: 1.1 !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__label {
+    font-size: 9px !important;
+    letter-spacing: .04em !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__tile small {
+    font-size: 8px !important;
+    line-height: 1.3 !important;
+  }
+}
+@media (max-width: 330px) {
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   E. WORKSPACE & INVESTMENTS MENU (ANDROID).
+   The strip was a horizontal swipe row, so the tiles at the right edge were
+   clipped and read as having no closing border. On phones it becomes a
+   three-column grid: every tile carries its own complete border and three fit
+   per row, so more of the menu is visible at once. */
+@media (max-width: 760px) {
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-workspace-menu .customer-workspace-categories {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-workspace-menu .customer-workspace-categories > button {
+    flex: none !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+    padding: 7px 8px !important;
+    gap: 6px !important;
+    border: 1px solid rgba(255, 195, 41, .28) !important;
+    border-right: 2px solid rgba(255, 195, 41, .55) !important;
+    border-radius: 9px !important;
+    font-size: 9px !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-workspace-menu .customer-menu-label {
+    margin-bottom: 7px !important;
+    font-size: 9px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   F. FEATURED PRODUCTS (ANDROID).
+   "Trade Calculator" and "Stake & Earn" share one line at half width each, so
+   the workspace card stays short instead of stacking two oversized blocks. */
+@media (max-width: 760px) {
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-workspace-featured {
+    flex-wrap: nowrap !important;
+    gap: 7px !important;
+    padding-bottom: 8px !important;
+    margin-bottom: 7px !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-workspace-featured button {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+    padding: 8px 9px !important;
+    gap: 7px !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-workspace-featured button strong {
+    font-size: 10px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-workspace-menu .customer-protected-note {
+    min-height: 40px !important;
+    padding: 8px 9px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   G. YOUR TRADING JOURNEY (ANDROID).
+   The tier cards, metric tiles, milestone ring and total-allowance bar were
+   built for desktop and read far too large on a phone. Roughly halved: tighter
+   padding, smaller type, a compact ring, and the two metric tiles stay side by
+   side instead of stacking. */
+@media (max-width: 760px) {
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-packages-panel {
+    padding: 10px !important;
+    gap: 9px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-journey-header {
+    gap: 8px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-journey-eyebrow,
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-tier-kicker {
+    font-size: 9px !important;
+    letter-spacing: .08em !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-journey-title {
+    margin: 4px 0 !important;
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-journey-description {
+    font-size: 10.5px !important;
+    line-height: 1.45 !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-bot-status {
+    margin-top: 6px !important;
+    padding: 5px 9px 5px 8px !important;
+    font-size: 10px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-journey-content {
+    gap: 9px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-tier-card {
+    padding: 10px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-tier-name {
+    margin-top: 3px !important;
+    font-size: 16px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-tier-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+    margin-top: 9px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-tier-metric {
+    grid-template-columns: 26px minmax(0, 1fr) !important;
+    column-gap: 8px !important;
+    row-gap: 2px !important;
+    min-height: 0 !important;
+    padding: 8px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-tier-metric-icon {
+    width: 26px !important;
+    height: 26px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-tier-metric-label {
+    font-size: 9.5px !important;
+    line-height: 1.35 !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-tier-metric-value {
+    font-size: 13px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-threshold-panel {
+    grid-template-columns: minmax(74px, .55fr) minmax(0, 1fr) !important;
+    gap: 9px !important;
+    margin-top: 9px !important;
+    padding: 8px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-milestone-ring {
+    width: min(100%, 96px) !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-threshold-amount {
+    font-size: 17px !important;
+    letter-spacing: -.02em !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-threshold-label,
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-threshold-unit,
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-progress-caption,
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-progress-caption strong,
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-progress-note {
+    font-size: 9.5px !important;
+    line-height: 1.4 !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-total-allowance {
+    gap: 9px !important;
+    margin-top: 10px !important;
+    padding: 9px 11px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-total-allowance-icon {
+    width: 28px !important;
+    height: 28px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-total-allowance-label {
+    font-size: 10.5px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-total-allowance-note {
+    font-size: 9px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .trading-total-allowance-value {
+    font-size: 17px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   H. REMAINING ANDROID CONTAINERS.
+   Ledger KPIs, quick actions and section headings still read larger than a
+   phone app needs, so they step down to free space and keep the page tidy. */
+@media (max-width: 760px) {
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-ledger-panel {
+    padding: 10px !important;
+    gap: 9px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-ledger-heading h2 {
+    font-size: 14px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-ledger-heading p {
+    font-size: 10px !important;
+    line-height: 1.45 !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-metric-grid > div {
+    padding: 8px !important;
+    gap: 3px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-metric-grid strong {
+    font-size: 13px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-metric-grid span,
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-metric-grid b {
+    font-size: 9px !important;
+    line-height: 1.35 !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-feature strong {
+    font-size: 11px !important;
+  }
+  :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-feature small {
+    font-size: 8.5px !important;
+    line-height: 1.3 !important;
+  }
+}
