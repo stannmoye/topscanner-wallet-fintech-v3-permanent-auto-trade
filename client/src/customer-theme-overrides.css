@@ -4354,3 +4354,72 @@
     flex: 0 0 clamp(128px, 46vw, 172px) !important;
   }
 }
+
+/* GOLD LUXE — READABILITY & HERO ART PASS.
+   Three owner-requested fixes:
+   1. The left-rail section caps (Account Preferences, Security & Access,
+      Developer Settings, Privacy & Account …) were bright metallic gold under
+      white copy, so the labels washed out. They now use a deeper, thicker gold
+      gradient that keeps the white caps readable. This is the one true
+      gold-behind-white-text offender in the app, so it is corrected here rather
+      than by an app-wide sweep.
+   2. The Enter-promo-code field becomes a golden-orange fill (orange-leaning
+      gold) with a dark-gold Redeem button so it reads as a distinct, warmer
+      accent.
+   3. Desktop only: the welcome-back hero paints its dark-blue copy panel and
+      the eligible-offer card over the bull artwork. Instead of recolouring the
+      whole panels, the copy panel's right edge and the offer card are tinted
+      toward transparent so the bull shows through, while the left-side copy
+      stays fully legible. Android keeps the original solid treatment. */
+
+/* 1) Left-rail section caps: deeper, thicker gold under white copy. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-rail-group-heading {
+  color: #fffdf5 !important;
+  -webkit-text-fill-color: #fffdf5 !important;
+  background: linear-gradient(180deg,#9a6408 0%,#7d5006 52%,#5c3b02 100%) !important;
+  border-color: #b9820f !important;
+  font-weight: 800 !important;
+  letter-spacing: .075em !important;
+  text-shadow: 0 1px 2px rgba(40,22,0,.72) !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,.44),inset 0 1px rgba(255,224,152,.26) !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-rail-group-heading :is(span,strong,b,small,label,em) {
+  color: #fffdf5 !important;
+  -webkit-text-fill-color: #fffdf5 !important;
+}
+
+/* 2) Enter-promo-code container: golden-orange fill + dark-gold Redeem. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-bonus-manual {
+  background: linear-gradient(160deg,#ffbf4e 0%,#ff9a24 54%,#e07c09 100%) !important;
+  border: 1px solid #ffd98a !important;
+  color: #2a1600 !important;
+  box-shadow: 0 8px 20px rgba(224,124,9,.34),inset 0 1px rgba(255,255,255,.5) !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-bonus-manual > svg {
+  color: #4d2c00 !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-rail-bonus-manual button {
+  background: linear-gradient(180deg,#8a5904,#6d4602 58%,#4f3201) !important;
+  color: #fffdf5 !important;
+  -webkit-text-fill-color: #fffdf5 !important;
+  border: 1px solid #b9820f !important;
+  box-shadow: 0 6px 16px rgba(58,32,0,.44),inset 0 1px rgba(255,224,152,.3) !important;
+}
+
+/* 3) Desktop only: reveal the bull. The welcome copy panel paints over the bull
+      (higher stacking order), so its right edge is tinted toward transparent
+      instead of the whole panel being recoloured; the eligible-offer card turns
+      translucent so the bull shows through it too. */
+@media (min-width: 761px) {
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero .customer-hero-copy {
+    background: linear-gradient(90deg,rgba(4,14,26,.95) 0%,rgba(4,14,26,.93) 62%,rgba(4,14,26,0) 100%) !important;
+    background-image: linear-gradient(90deg,rgba(4,14,26,.95) 0%,rgba(4,14,26,.93) 62%,rgba(4,14,26,0) 100%) !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero .customer-hero-opportunity {
+    background: linear-gradient(150deg,rgba(8,22,38,.6),rgba(2,8,16,.42)) !important;
+    -webkit-backdrop-filter: blur(5px) saturate(150%) !important;
+    backdrop-filter: blur(5px) saturate(150%) !important;
+    border-color: rgba(255,205,90,.8) !important;
+    box-shadow: 0 12px 26px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.12) !important;
+  }
+}
