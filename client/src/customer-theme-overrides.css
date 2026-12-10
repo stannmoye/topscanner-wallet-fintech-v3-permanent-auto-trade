@@ -3688,3 +3688,62 @@
     opacity: .95 !important;
   }
 }
+
+/* ==========================================================================
+   GOLD LUXE — MOBILE STRUCTURE PARITY WITH THE PRE-THEME REFERENCE (50bb07f).
+   The 20-feature enhancement suite deliberately enlarged tiles, hit areas and
+   gutters, which on phones pushed several items onto a row of their own and
+   made a few tiles oversized. This final layer restores the earlier compact
+   mobile geometry (how many items share a row and how tall each one is). Every
+   Gold colour, gradient, edge glow, background and animation above is kept. */
+@media (max-width: 900px) {
+  /* Today's Trade Record: keep two tiles per row on phones instead of one
+     oversized full-width tile. */
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record__grid {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 8px !important;
+  }
+}
+@media (max-width: 760px) {
+  /* Workspace shortcuts: three compact tiles per row, as in the reference. */
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-workspace-categories {
+    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+    gap: 5px !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-workspace-categories button {
+    min-height: 35px !important;
+    padding: 6px !important;
+    gap: 7px !important;
+    font-size: 8px !important;
+  }
+  /* Quick actions: three compact tiles per row, as in the reference. */
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions {
+    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+    gap: 6px !important;
+    margin: 9px 0 !important;
+  }
+  /* Primary rail and slide navigation back to the compact reference hit area. */
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
+    .customer-primary-rail nav button,
+    .customer-slide-menu nav button
+  ) {
+    min-height: 36px !important;
+    padding: 5px !important;
+    font-size: 9px !important;
+  }
+}
+@media (max-width: 420px) {
+  /* Two compact tiles per row on small phones, exactly as before. */
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-workspace-categories {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  }
+}
+@media (max-width: 380px) {
+  /* Only the very narrowest phones fall back to a single trade-record column. */
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record__grid {
+    grid-template-columns: minmax(0,1fr) !important;
+  }
+}

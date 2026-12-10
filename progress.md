@@ -1,3 +1,12 @@
+## 2026-12-10 (main) — Gold Luxe client: restore the pre-theme mobile structure/sizes (50bb07f)
+
+- **Ask** — "Some of the items are still too big and not arranged like our very old commit before we started this theme improvement … go back to commit 50bb07f and see how the structure was arranged in the android view, then use the same now — but keep the current Gold Luxe theme, colour, background, effects and animation."
+- **Scope** — presentation only (`client/src/customer-theme-overrides.css`, the last-loaded stylesheet under `/customer`). No colour, background, gradient, glow or animation changed; no DOM, copy, menu order or economic change (`AGENTS.md` revision 2).
+- **Root cause** — `client/src/customer-reference.css` (the structural file) is byte-identical to `50bb07f` apart from the earlier wallet fix, so the mobile regressions come from the added Gold Luxe suite. It enlarged hit areas and, worst of all, added a `@media (max-width: 420px)` rule collapsing `.customer-daily-offer-record__grid` (Today's Trade Record) to **one full-width tile per row** — the reference was 4 → 2 → 1 columns with the single column only at **≤380px**, so phones (360–430px) still showed two tiles per row.
+- **Fix** — appended a final `GOLD LUXE — MOBILE STRUCTURE PARITY WITH THE PRE-THEME REFERENCE (50bb07f)` layer that restores the reference mobile geometry with a doubled-attribute selector (`:root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal …`): Trade Record back to **2 tiles/row** on phones (single column only ≤380px); `.customer-workspace-categories` back to **3 tiles/row** with the compact 35px tile; `.customer-quick-actions` back to **3 tiles/row** with the reference gutter; rail/slide nav hit area back to the compact 36px. 2-across retained on ≤420px. No paint rules were touched.
+- **Verified** — `gold-luxe-customer-reference.contract.test.ts` **18/18**; full suite green (**305 files passed / 10 skipped; 2709 tests passed / 45 skipped**).
+- **Deploy note** — client-only; requires the standard redeploy of `main`.
+
 ## 2026-12-10 (main) — Customer portal: two-per-row mobile wallet sweep row + welcome artwork on every theme
 
 - **Ask** — three customer-portal issues: (1) the mobile/Android wallet row used to be a single swipeable line but had regressed to oversized tiles so only ~one fit per view; (2) the welcome-container artwork (market candlesticks, gold globe, mirrored bull) was invisible on the live site even after redeploy; (3) the Android page felt oversized with only one item per line.
