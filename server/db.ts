@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, like, lt, lte, notInArray, or, sql } from "drizzle-orm";
 import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
 import { createPool, type Pool } from "mysql2/promise";
 import { ENV } from "./_core/env";
@@ -5779,6 +5779,20 @@ function projectPopupBalance(minimumMinorValue:unknown, availableMinorValue:unkn
   return {availableMinor,balanceStatus,shortfallMinor:balanceStatus==="insufficient"?minimumMinor-availableMinor:0};
 }
 
+// Customer-facing labels for the durable ledger entries that make up a trade's
+// money-movement receipt. Any entry type without a mapping falls back to its
+// readable identifier — labels never invent a movement that has no ledger row.
+const MONEY_MOVEMENT_LABELS:Record<string,string>={
+  trade_reservation:"Capital debited · reserved for trade",
+  trade_fx_conversion_debit:"FX conversion — source wallet debited",
+  trade_fx_conversion_credit:"FX conversion — trade wallet credited",
+  trade_principal_release:"Principal released to wallet",
+  trade_reward:"Configured return (gross)",
+  trade_platform_fee:"Platform fee",
+  trade_loss:"Loss (recorded outcome)",
+};
+function describeMoneyMovementEntry(entryType:string){return MONEY_MOVEMENT_LABELS[entryType]||entryType.replace(/_/g," ");}
+
 export async function listCustomerOpportunities(userId:number, options:{consumeDelivery?:boolean;workerCycle?:boolean;allowAutomaticExecution?:boolean;customerSessionExecution?:boolean;generationBatchId?:string;automaticGenerationEnabled?:boolean}={}) {
   const db=await getDb(); if(!db) throw new Error("Database is not available");
   const globalPolicy=await getTradeGlobalControls();
@@ -6448,6 +6462,9 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
   const activeTradePopupRows=await db.select({
     tradeId:tradePositions.id,publicTradeId:tradePositions.publicTradeId,offerId:tradePositions.offerId,
     currency:tradePositions.currency,principalMinor:tradePositions.principalMinor,netProfitMinor:tradePositions.netProfitMinor,
+    realizedGrossProfitMinor:tradePositions.realizedGrossProfitMinor,platformFeeMinor:tradePositions.platformFeeMinor,
+    rewardCreditedMinor:tradePositions.rewardCreditedMinor,settlementStatus:tradePositions.settlementStatus,
+    walletFundingPlanJson:tradePositions.walletFundingPlanJson,transactionReference:tradePositions.transactionReference,settlementReference:tradePositions.settlementReference,
     configuredProfitRateBps:tradePositions.configuredProfitRateBps,configuredDurationSeconds:tradePositions.configuredDurationSeconds,
     walletUpdatedAt:tradePositions.walletUpdatedAt,settlesAt:tradePositions.settlesAt,creditAt:tradePositions.creditAt,settlementReviewAt:tradePositions.settlementReviewAt,
     companyReferenceId:tradePositions.companyReferenceId,companyDisplayName:tradePositions.companyDisplayName,
@@ -6466,6 +6483,35 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
     .orderBy(desc(tradePositions.id)).limit(20);
   if(activeTradePopupRows.length){
     const overriddenPopupOfferIds=new Set<number>();
+    // Stage F money movement: the itemised receipt is rebuilt from durable
+    // balance_ledger entries linked to the trade by its stored references —
+    // transactionReference for the reservation and FX legs, and the settlement
+    // reference ledger base for the principal/reward/fee credit legs. It is real
+    // internal ledger state, never a fabricated market feed.
+    const tradeLedgerPrefixes=new Map<number,string[]>();
+    for(const row of activeTradePopupRows){
+      const ref=String(row.transactionReference||"").trim();
+      const settlementRef=String(row.settlementReference||"").trim();
+      const ledgerBase=settlementRef?(settlementRef.length<=60?settlementRef:`trade-${row.tradeId}-${crypto.createHash("sha256").update(settlementRef).digest("hex").slice(0,24)}`):"";
+      tradeLedgerPrefixes.set(Number(row.tradeId),[ref,ledgerBase].filter(Boolean) as string[]);
+    }
+    const ledgerPrefixes=[...new Set([...tradeLedgerPrefixes.values()].flat())];
+    const tradeLedgerRows=ledgerPrefixes.length?await db.select({
+      id:balanceLedger.id,currency:balanceLedger.currency,amountMinor:balanceLedger.amountMinor,
+      entryType:balanceLedger.entryType,reference:balanceLedger.reference,createdAt:balanceLedger.createdAt,
+    }).from(balanceLedger).where(and(eq(balanceLedger.userId,userId),
+      or(...ledgerPrefixes.map(prefix=>like(balanceLedger.reference,`${prefix}%`))))).orderBy(asc(balanceLedger.id)):[];
+    const ledgerByTradeId=new Map<number,typeof tradeLedgerRows>();
+    for(const ledgerRow of tradeLedgerRows){
+      const reference=String(ledgerRow.reference||"");
+      for(const [tradeId,prefixes] of tradeLedgerPrefixes){
+        if(prefixes.some(prefix=>reference===prefix||reference.startsWith(prefix+"-")||reference.startsWith(prefix+":"))){
+          const list=ledgerByTradeId.get(tradeId);
+          if(list)list.push(ledgerRow);else ledgerByTradeId.set(tradeId,[ledgerRow]);
+          break;
+        }
+      }
+    }
     const activeTradeOffers:any[]=activeTradePopupRows.map(row=>{
       const offerId=Number(row.offerId);
       const credited=Boolean(row.walletUpdatedAt);
@@ -6484,6 +6530,40 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
       const exchangeProvider=selectRotatingExchangeProvider(exchangeCountry,`${row.companyReferenceId||row.companyDisplayName||offerId}:${metadata.rotationSequence||offerId}`);
       const companySymbol=String(metadata.ticker||metadata.symbol||row.symbol||"").trim().toUpperCase()||String(row.symbol||"").toUpperCase();
       const displayAllowed=companyDisplayAllowed(row.companyReferenceId);
+      // Itemised money-movement receipt from durable ledger rows for this trade.
+      const moneyMovement=(ledgerByTradeId.get(Number(row.tradeId))||[]).map(entry=>({
+        entryType:String(entry.entryType),currency:String(entry.currency).toUpperCase(),
+        amountMinor:Number(entry.amountMinor),at:entry.createdAt,label:describeMoneyMovementEntry(String(entry.entryType)),
+      }));
+      // Wallet-by-wallet funding plan persisted on the trade when it was funded.
+      let fundingPlan:any=null;
+      try{
+        const parsed=JSON.parse(String(row.walletFundingPlanJson||""));
+        if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)){
+          const targetRate=parsed.targetRate&&typeof parsed.targetRate==="object"?parsed.targetRate:null;
+          fundingPlan={
+            targetCurrency:String(parsed.targetCurrency||currencyUpper).toUpperCase(),
+            requiredTargetMinor:Number(parsed.requiredTargetMinor||principalMinor),
+            convertedTargetMinor:Number(parsed.convertedTargetMinor||0),
+            fundingPriorityOrder:Array.isArray(parsed.fundingPriorityOrder)?parsed.fundingPriorityOrder.map((code:any)=>String(code).toUpperCase()):[],
+            sourceDebits:Array.isArray(parsed.sourceDebits)?parsed.sourceDebits.map((debit:any)=>({
+              currency:String(debit?.currency||"").toUpperCase(),amountMinor:Number(debit?.amountMinor||0),
+              convertedTargetMinor:Number(debit?.convertedTargetMinor||0),
+              rateUsdPerUnit:debit?.rate?.rateUsdPerUnit?Number(debit.rate.rateUsdPerUnit):null,
+              rateProvider:debit?.rate?.provider||null,rateSourceDate:debit?.rate?.sourceDate||null,
+            })).filter((debit:any)=>debit.currency):[],
+            targetRateUsdPerUnit:targetRate?.rateUsdPerUnit?Number(targetRate.rateUsdPerUnit):null,
+            targetRateProvider:targetRate?.provider||null,targetRateSourceDate:targetRate?.sourceDate||null,
+            targetRateObservedAt:targetRate?.fetchedAt||null,recordedAt:parsed.recordedAt||null,
+          };
+        }
+      }catch{fundingPlan=null;}
+      // FX evidence chips come from the same persisted snapshot the funding used.
+      const fxEvidence:any[]=[];
+      if(fundingPlan){
+        if(Number.isFinite(fundingPlan.targetRateUsdPerUnit))fxEvidence.push({base:fundingPlan.targetCurrency,quote:"USD",rate:fundingPlan.targetRateUsdPerUnit,provider:fundingPlan.targetRateProvider,sourceDate:fundingPlan.targetRateSourceDate,role:"target"});
+        for(const debit of fundingPlan.sourceDebits)if(Number.isFinite(debit.rateUsdPerUnit))fxEvidence.push({base:debit.currency,quote:"USD",rate:debit.rateUsdPerUnit,provider:debit.rateProvider,sourceDate:debit.rateSourceDate,role:"source"});
+      }
       overriddenPopupOfferIds.add(offerId);
       return {id:offerId,offerId,deliveryEventId:Number(row.eventId),packageId:Number(row.packageId||0),packageName:row.packageName,popupStage:credited?"credited":"debited",
         symbol:row.symbol,companySymbol,exchangeCountry,exchangeProviderName:exchangeProvider?.name||null,exchangeProviderCode:exchangeProvider?.code||null,exchangeProviderFlag:exchangeProvider?.flag||null,
@@ -6510,6 +6590,9 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
         publicTradeId:String(row.publicTradeId||""),tradeId:Number(row.tradeId),
         creditAmountMinor:totalReturnedMinor,netProfitMinor,
         debitedAt:row.opensAt??null,creditedAt:credited?row.walletUpdatedAt:null,
+        grossProfitMinor:Number(row.realizedGrossProfitMinor||0),platformFeeMinor:Number(row.platformFeeMinor||0),settlementStatus:String(row.settlementStatus||"pending"),
+        moneyMovement,fundingPlan,fxEvidence,
+        walletLock:{currency:currencyUpper,lockedMinor:credited?0:principalMinor,locked:!credited},
         automaticTrade:{offerId,tradeId:Number(row.tradeId),publicTradeId:String(row.publicTradeId||""),amountMinor:principalMinor,currency:currencyUpper}};
     });
     enrichedOffers=[...enrichedOffers.filter((offer:any)=>!overriddenPopupOfferIds.has(Number(offer.id))),...activeTradeOffers];

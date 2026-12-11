@@ -255,6 +255,32 @@ describe("customer opportunity popup retry and visibility gates", () => {
     expect(delivery).toContain("outstandingTrades:outstandingTradeCount");
   });
 
+  it("renders the money-movement receipt, wallet funding plan, FX evidence, wallet lock and configured-return accrual from real data", () => {
+    // Server exposes these durable trade values on the trade-backed pop-up: an
+    // itemised receipt rebuilt from balance_ledger rows linked to the trade.
+    expect(database).toContain("function describeMoneyMovementEntry(entryType:string)");
+    expect(database).toContain('trade_reservation:"Capital debited · reserved for trade"');
+    expect(database).toContain("walletFundingPlanJson:tradePositions.walletFundingPlanJson,transactionReference:tradePositions.transactionReference,settlementReference:tradePositions.settlementReference");
+    expect(delivery).toContain("const moneyMovement=(ledgerByTradeId.get(Number(row.tradeId))||[]).map(entry=>({");
+    expect(delivery).toContain("from(balanceLedger).where(and(eq(balanceLedger.userId,userId),");
+    expect(delivery).toContain("moneyMovement,fundingPlan,fxEvidence,");
+    expect(delivery).toContain("walletLock:{currency:currencyUpper,lockedMinor:credited?0:principalMinor,locked:!credited}");
+    // The client renders each movement from the persisted ledger rows.
+    expect(component).toContain('className="reference-popup-receipt" role="list" aria-label="Money movement receipt"');
+    expect(component).toContain("const moneyMovement=Array.isArray(popup.moneyMovement)");
+    expect(component).toContain('className="reference-popup-funding" role="list" aria-label="Wallet-by-wallet funding"');
+    expect(component).toContain('className="reference-popup-fx" role="list" aria-label="FX evidence"');
+    expect(component).toContain('className={"reference-popup-wallet-lock"+(walletLocked?" is-locked":"")}');
+    expect(component).toContain('className="reference-popup-accrual" role="status" aria-live="polite"');
+    // The accrual ring interpolates only the configured (contractual) return
+    // between the persisted debit and credit instants.
+    expect(component).toContain("const accrualProgress=(()=>{if(accrualStartMs===null||settlementAtMs===null||settlementAtMs<=accrualStartMs)return creditPosted?1:0;");
+    expect(component).toContain("% of the contractual return elapsed · credited only after recorded settlement.");
+    expect(stylesheet).toContain(".customer-portal .reference-popup-receipt {");
+    expect(stylesheet).toContain(".customer-portal .reference-popup-accrual__value");
+    expect(stylesheet).toContain(".customer-portal .reference-popup-wallet-lock.is-locked");
+  });
+
   it("shows live connection state while retaining the last known informational popup", () => {
     expect(app).toContain('connectionStatus={opportunityMeta.isError?"offline":opportunityMeta.isFetching&&!opportunityMeta.data?"updating":"connected"}');
     expect(app).toContain('opportunityMeta.isFetching&&!opportunityMeta.data');

@@ -1,3 +1,15 @@
+## 2026-12-12 (main) — Stage F: money-movement evidence on the pop-up (ideas #7–#11)
+
+- **Ask** — second of the four approved idea bundles: make the money movement of the trade itself visible from real data. Stage E (lifecycle & live-sync) is committed and pushed (`a3b70a1f`).
+- **#7 itemised money-movement receipt** — server now rebuilds a `moneyMovement` array for the trade-backed pop-up from its durable `balance_ledger` rows, linked by `transactionReference` (reservation + FX legs) and the settlement-reference ledger base (principal release / configured return / platform fee / loss). New server helper `describeMoneyMovementEntry` + `MONEY_MOVEMENT_LABELS` in [db.ts](file:///workspace/repo/server/db.ts). Client renders `reference-popup-receipt` with signed amounts, currency and ledger timestamp.
+- **#8 wallet-by-wallet funding** — server parses the persisted `trade_positions.walletFundingPlanJson` into a `fundingPlan`; the client renders `reference-popup-funding` rows (trade wallet first, then configured wallet-priority sources) each with a share bar and its contribution to the entry.
+- **#9 FX evidence chips** — server derives `fxEvidence` from the same persisted FX snapshot the funding used; the client renders `reference-popup-fx` chips (pair, rate, provider, source date).
+- **#10 wallet lock highlight** — server returns `walletLock {currency,lockedMinor,locked}`; the client highlights the trade wallet with `reference-popup-wallet-lock.is-locked` and a "Locked for this trade" badge while the principal is locked.
+- **#11 configured-return accrual ring** — the client interpolates only the labelled **configured/contractual return** between the persisted debit (`debitedAt`/`opensAt`) and credit (`rewardAt`) instants; the `reference-popup-accrual` SVG ring is aria-live and reduced-motion aware.
+- **Tests** — new contract test in [trading-customer-popup-rendering.contract.test.ts](file:///workspace/repo/server/trading-customer-popup-rendering.contract.test.ts) ("renders the money-movement receipt, wallet funding plan, FX evidence, wallet lock and configured-return accrual from real data").
+- **Guardrail** — every figure is read from the trade row, the funding plan, the FX snapshot or the ledger; nothing is market-earned profit or external execution (spec §0A / §10). Docs: canonical spec §10 updated.
+- **Next: Stage G (ideas #12–#16, presence & notifications).**
+
 ## 2026-12-12 (main) — Stage E: live execution feel on the pop-up (ideas #1–#6)
 
 - **Ask** — owner wants the customer to *see* that the trade is really executing. Chose all four idea bundles; delivering stage-by-stage. Stage E = lifecycle & live-sync.

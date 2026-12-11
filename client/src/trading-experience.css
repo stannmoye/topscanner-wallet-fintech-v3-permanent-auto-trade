@@ -3067,3 +3067,57 @@
   .customer-portal .reference-popup-settlement-alert,
   .customer-portal .customer-next-opportunity .pulse { animation:none!important; }
 }
+
+/* Owner-approved revision 3 money movement: durable wallet funding plan, FX
+   evidence chips, an itemised ledger receipt, the wallet lock highlight and the
+   configured-return accrual ring. Every value is real persisted server data. */
+.customer-portal .reference-popup-funding { margin:12px 28px 0; }
+.customer-portal .reference-popup-funding__head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:8px; }
+.customer-portal .reference-popup-funding__head span { color:#E7EEF9; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+.customer-portal .reference-popup-funding__head small { color:#8EA3B5; font-size:9.5px; }
+.customer-portal .reference-popup-funding__row { display:grid; grid-template-columns:88px 1fr 112px; align-items:center; gap:10px; padding:7px 0; border-top:1px solid rgba(148,163,184,.12); }
+.customer-portal .reference-popup-funding__wallet { display:flex; flex-direction:column; color:#C7D4E2; font:700 11px 'JetBrains Mono',ui-monospace,monospace; }
+.customer-portal .reference-popup-funding__wallet small { margin-top:2px; color:#7E90A2; font:500 8.5px Inter,system-ui,sans-serif; letter-spacing:.02em; }
+.customer-portal .reference-popup-funding__bar { height:6px; border-radius:999px; background:rgba(148,163,184,.16); overflow:hidden; }
+.customer-portal .reference-popup-funding__bar i { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#3F8CFF,#7DD3FC); }
+.customer-portal .reference-popup-funding__row.is-target .reference-popup-funding__bar i { background:linear-gradient(90deg,#34D399,#6EE7B7); }
+.customer-portal .reference-popup-funding__row strong { display:flex; flex-direction:column; text-align:right; color:#EAF2FF; font-size:11px; }
+.customer-portal .reference-popup-funding__row strong small { margin-top:2px; color:#7E90A2; font-weight:600; font-size:8.5px; }
+.customer-portal .reference-popup-fx { display:flex; flex-wrap:wrap; gap:6px; margin:10px 28px 0; }
+.customer-portal .reference-popup-fx__chip { display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border:1px solid rgba(125,211,252,.34); border-radius:999px; background:rgba(63,140,255,.1); color:#BAE6FD; font-size:10px; }
+.customer-portal .reference-popup-fx__pair { font-weight:800; letter-spacing:.03em; }
+.customer-portal .reference-popup-fx__chip strong { color:#EAF2FF; font:700 10.5px 'JetBrains Mono',ui-monospace,monospace; }
+.customer-portal .reference-popup-fx__chip small { color:#8EA3B5; font-size:8.5px; }
+.customer-portal .reference-popup-receipt { margin:12px 28px 0; padding:10px 12px; border:1px solid rgba(148,163,184,.2); border-radius:12px; background:rgba(9,17,30,.55); }
+.customer-portal .reference-popup-receipt__head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:6px; }
+.customer-portal .reference-popup-receipt__head span { color:#E7EEF9; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+.customer-portal .reference-popup-receipt__head small { color:#8EA3B5; font-size:9.5px; }
+.customer-portal .reference-popup-receipt__row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; border-top:1px solid rgba(148,163,184,.12); }
+.customer-portal .reference-popup-receipt__label { display:flex; flex-direction:column; color:#C7D4E2; font-size:11px; }
+.customer-portal .reference-popup-receipt__label small { margin-top:2px; color:#7E90A2; font:500 8.5px 'JetBrains Mono',ui-monospace,monospace; }
+.customer-portal .reference-popup-receipt__row strong { font:700 11.5px 'JetBrains Mono',ui-monospace,monospace; }
+.customer-portal .reference-popup-receipt__row.is-debit strong { color:#F8A5AD; }
+.customer-portal .reference-popup-receipt__row.is-credit strong { color:#6EE7B7; }
+.customer-portal .reference-popup-accrual { display:flex; align-items:center; gap:12px; margin:12px 28px 0; padding:11px 14px; border:1px solid rgba(52,211,153,.34); border-radius:12px; background:rgba(52,211,153,.08); }
+.customer-portal .reference-popup-accrual__ring { flex:0 0 auto; width:46px; height:46px; transform:rotate(-90deg); }
+.customer-portal .reference-popup-accrual__track { fill:none; stroke:rgba(148,163,184,.22); stroke-width:4; }
+.customer-portal .reference-popup-accrual__value { fill:none; stroke:#34D399; stroke-width:4; stroke-linecap:round; transition:stroke-dasharray .9s cubic-bezier(.22,.61,.36,1); }
+.customer-portal .reference-popup-accrual__copy { display:flex; flex-direction:column; gap:2px; }
+.customer-portal .reference-popup-accrual__copy > span { color:#A7F3D0; font-size:11px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; }
+.customer-portal .reference-popup-accrual__copy > strong { color:#EAF2FF; font:700 13px 'JetBrains Mono',ui-monospace,monospace; }
+.customer-portal .reference-popup-accrual__copy > strong small { color:#8EA3B5; font:600 10px Inter,system-ui,sans-serif; }
+.customer-portal .reference-popup-accrual__copy > small { color:#8EA3B5; font-size:9.5px; line-height:1.4; }
+.customer-portal .reference-popup-wallet-lock.is-locked { box-shadow:inset 0 0 0 1.5px rgba(251,191,36,.7), 0 0 16px -6px rgba(251,191,36,.85); }
+.customer-portal .reference-popup-wallet-lock__badge { display:block; margin-top:3px; color:#FBBF24; font-size:8.5px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; }
+@media (max-width:560px) {
+  .customer-portal .reference-popup-funding,
+  .customer-portal .reference-popup-fx,
+  .customer-portal .reference-popup-receipt,
+  .customer-portal .reference-popup-accrual { margin-left:16px; margin-right:16px; }
+  .customer-portal .reference-popup-funding__row { grid-template-columns:70px 1fr 92px; }
+  .customer-portal .reference-popup-funding__row strong { font-size:10px; }
+  .customer-portal .reference-popup-accrual__ring { width:40px; height:40px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .customer-portal .reference-popup-accrual__value { transition:none; }
+}
