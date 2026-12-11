@@ -228,6 +228,33 @@ describe("customer opportunity popup retry and visibility gates", () => {
     expect(isServerActiveCustomerPopupSlotOwner({ ...tradeBacked, popupStage: undefined })).toBe(false);
   });
 
+  it("renders a live-synced, timestamped execution timeline and a settlement pre-alert from real server data", () => {
+    // Live-sync header: real server time + how long ago the feed synced + the
+    // current lifecycle stage.
+    expect(component).toContain("const asOfLabel=Number.isFinite(asOfTimeMs)?new Date(asOfTimeMs).toISOString().slice(11,19):null");
+    expect(component).toContain("synced ${dataAgeSeconds}s ago");
+    expect(component).toContain('className="reference-popup-sync" role="status" aria-live="polite"');
+    // Execution timeline built from persisted trade timestamps (delivered/debited/
+    // settlement/credited); it is re-derived on every poll so it survives refresh.
+    expect(component).toContain("const executionTimeline=[");
+    expect(component).toContain('{key:"delivered",label:"Opportunity delivered"');
+    expect(component).toContain('{key:"debited",label:"Amount debited"');
+    expect(component).toContain('{key:"credited",label:"Amount credited"');
+    expect(component).toContain('className="reference-popup-steps reference-popup-steps--exec" role="list" aria-label="Execution timeline"');
+    expect(component).toContain("formatEventTime(step.at)");
+    // Settlement pre-alert fires inside the final 30 seconds before credit.
+    expect(component).toContain("const settlementImminent=debitPosted&&!creditPosted&&secondsToSettlement!==null&&secondsToSettlement>0&&secondsToSettlement<=30");
+    expect(component).toContain('className="reference-popup-settlement-alert"');
+    expect(component).toContain("Settlement window opening in");
+    // The timeline stays visible on phones and honours reduced motion.
+    expect(stylesheet).toContain(".customer-portal .reference-popup-steps--exec { display:flex; }");
+    expect(stylesheet).toContain(".customer-portal .reference-popup-sync");
+    // The dashboard surfaces the strict-order generation gate from the feed.
+    expect(app).toContain("customer-next-opportunity");
+    expect(app).toContain("The next opportunity is generated only after it is paid and credited back.");
+    expect(delivery).toContain("outstandingTrades:outstandingTradeCount");
+  });
+
   it("shows live connection state while retaining the last known informational popup", () => {
     expect(app).toContain('connectionStatus={opportunityMeta.isError?"offline":opportunityMeta.isFetching&&!opportunityMeta.data?"updating":"connected"}');
     expect(app).toContain('opportunityMeta.isFetching&&!opportunityMeta.data');

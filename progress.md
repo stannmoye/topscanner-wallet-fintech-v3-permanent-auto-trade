@@ -1,3 +1,15 @@
+## 2026-12-12 (main) — Stage E: live execution feel on the pop-up (ideas #1–#6)
+
+- **Ask** — owner wants the customer to *see* that the trade is really executing. Chose all four idea bundles; delivering stage-by-stage. Stage E = lifecycle & live-sync.
+- **#2 live-sync header** — [App.tsx](file:///workspace/repo/client/src/App.tsx) `CustomerOpportunityAlert` header now shows `SETTLED | TRADE LIVE | TRADE OFFER` plus `as of HH:MM:SS UTC · synced Ns ago · <stage>` from `opportunityData.serverTime` vs the server-anchored clock.
+- **#1 execution timeline** — decorative `settlementSteps` replaced by `executionTimeline` (Opportunity delivered → Amount debited → Settlement window → Amount credited), each node stamped with its persisted time (`deliveredAt`/`opensAt`, `debitedAt`, `rewardAt`, `creditedAt`) via `formatEventTime`. Rendered with `reference-popup-steps reference-popup-steps--exec`; CSS keeps it visible on phones (the decorative `.reference-popup-steps` still hides ≤560px).
+- **#5 settlement pre-alert** — a pulsing `reference-popup-settlement-alert` fires when `debitPosted && !creditPosted` and ≤30s remain to `rewardAt`.
+- **#4 stage micro-copy** — `stageNowLabel` names the live stage in the header and the auto-status copy stays stage-specific (`aria-live`).
+- **#6 next-opportunity indicator** — server now returns `delivery.outstandingTrades:outstandingTradeCount`; `CustomerDashboard` renders `customer-next-opportunity` (is-waiting/is-ready) explaining that the next opportunity is generated only after the previous is paid and credited back.
+- **#3 action feed** — delivered as the timestamped execution timeline above (real milestone times), not a fabricated ticker.
+- **Tests** — new contract test in [trading-customer-popup-rendering.contract.test.ts](file:///workspace/repo/server/trading-customer-popup-rendering.contract.test.ts) ("renders a live-synced, timestamped execution timeline and a settlement pre-alert…"). `pnpm check` clean; `pnpm test` 305 files / 2705 tests passed (45 skipped); `pnpm build` succeeded.
+- **Guardrail** — every value is real server state; no invented market data (spec §0/§0A). Docs: canonical spec §10 updated. **Next: Stage F (ideas #7–#11, money-movement).**
+
 ## 2026-12-12 (main) — Durable opportunity pop-up: always-on across refresh/logout + strict offered → debited → credited order (owner-approved revision 3)
 
 - **Ask** — owner: the customer opportunity pop-up "is no longer showing"; force it to **always show and remain showing as long as the trade is on**, surviving refresh, hard refresh, logout/login and new sessions; keep it visible when minimised (as a compact dock) and restore it fully when maximised; show the **strict order on the pop-up** (opportunity shown *before* any amount is debited → explicit **Amount debited** sign → explicit **Amount credited** sign → closes at end of trade); and **generate no new opportunity until the previous one has been paid and credited back**. Update the documentation to match. Live target `https://stan.prod.page/customer`. Stage-by-stage, push to `main` after each stage.

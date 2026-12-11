@@ -3041,3 +3041,29 @@
 }
 :root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-expiry-colon { color: #ffc329 !important; }
 :root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-expiry-digits.is-urgent .opportunity-expiry-digit { border-color: #ff5968 !important; color: #ff5968 !important; }
+
+/* Owner-approved revision 3 live-feel: live-sync header, timestamped execution
+   timeline and the settlement pre-alert. All values are real server data. */
+.customer-portal .reference-popup-sync { margin-left:4px; color:#9AA7BD; font-size:10.5px; font-weight:600; letter-spacing:normal; text-transform:none; }
+.customer-portal .reference-popup-step__label small { display:block; margin-top:2px; color:#6EE7B7; font:600 9px 'JetBrains Mono',ui-monospace,monospace; letter-spacing:.02em; }
+.customer-portal .reference-popup-step.is-pending .reference-popup-step__label { opacity:.6; }
+.customer-portal .reference-popup-settlement-alert { display:flex; align-items:center; gap:9px; margin:12px 28px 0; padding:11px 14px; border:1px solid rgba(251,191,36,.5); border-radius:12px; color:#FBBF24; background:rgba(251,191,36,.1); font-size:11.5px; line-height:1.45; animation:referenceAutoPulse 1.8s ease-out infinite; }
+.customer-portal .reference-popup-settlement-alert .reference-popup-live-dot { flex:0 0 auto; background:#FBBF24; }
+.customer-portal .customer-next-opportunity { display:flex; align-items:center; gap:9px; margin:0 0 12px; padding:11px 14px; border-radius:12px; font-size:12px; line-height:1.45; }
+.customer-portal .customer-next-opportunity .pulse { flex:0 0 auto; width:8px; height:8px; border-radius:50%; }
+.customer-portal .customer-next-opportunity strong { color:#F2F6FF; }
+.customer-portal .customer-next-opportunity.is-waiting { border:1px solid rgba(125,211,252,.42); color:#BAE6FD; background:rgba(125,211,252,.1); }
+.customer-portal .customer-next-opportunity.is-waiting .pulse { background:#7DD3FC; animation:referencePulse 1.6s ease-out infinite; }
+.customer-portal .customer-next-opportunity.is-ready { border:1px solid rgba(52,211,153,.42); color:#A7F3D0; background:rgba(52,211,153,.1); }
+.customer-portal .customer-next-opportunity.is-ready .pulse { background:#34D399; animation:referencePulse 1.6s ease-out infinite; }
+@media (max-width:560px) {
+  /* The compact decorative stepper hides on phones, but the timestamped
+     execution timeline must stay visible on every device. */
+  .customer-portal .reference-popup-steps--exec { display:flex; }
+  .customer-portal .reference-popup-settlement-alert { margin-left:16px; margin-right:16px; }
+  .customer-portal .reference-popup-step__label { font-size:8.5px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .customer-portal .reference-popup-settlement-alert,
+  .customer-portal .customer-next-opportunity .pulse { animation:none!important; }
+}
