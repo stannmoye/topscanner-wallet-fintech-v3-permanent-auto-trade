@@ -6066,6 +6066,11 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
     const assignedPackageCooling=Boolean(assignedSubscription&&packageSchedules.get(String(assignedSubscription.packageName))?.cooling===true);
     return activeSubscriptionIds.includes(Number(offer.assignedPackageSubscriptionId))&&!assignedPackageCooling&&["generated","delivered"].includes(assignmentStatus);
   });
+  // Strict order: a new opportunity is not generated until the previous one has
+  // been paid and credited back. countOutstandingTrades counts trades that are
+  // confirmed but not yet settled (credited), so it is exactly the "trade is
+  // still on" condition the pop-up cycle requires.
+  const outstandingTradeCount=await countOutstandingTrades(userId);
   const generationGateReason=options.workerCycle!==true?"NOT_WORKER_CYCLE"
     :options.automaticGenerationEnabled!==true?"GENERATION_CONTROL_DISABLED_OR_UNAVAILABLE"
     :!options.generationBatchId?"GENERATION_BATCH_ID_MISSING"
@@ -6074,6 +6079,7 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
     :!globalPolicy.informationalPopupDeliveryEnabled?"POPUP_DELIVERY_MASTER_DISABLED"
     :formulaCooling?"DELIVERY_SCHEDULE_COOLDOWN"
     :remainingQuota<=0?"DELIVERY_QUOTA_OR_VISIBLE_CAPACITY_EXHAUSTED"
+    :outstandingTradeCount>0?"PREVIOUS_TRADE_AWAITING_SETTLEMENT"
     :hasUsableAssignedOffer?"OPEN_GENERATED_OPPORTUNITY_ALREADY_EXISTS":null;
   let generationAttempted=false;
   let generationSkipReason:string|null=generationGateReason;
@@ -6401,7 +6407,7 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
     const base:any=tradeCandidates.find(offer=>Number(offer.offerId)===Number(row.offerId))||{};
     const executed=executedByOffer.get(Number(row.offerId))||null;
     const popupBalance=currentBalanceSnapshots[index]||projectPopupBalance(row.popupMinimumMinor,row.balanceAvailableMinor,row.balanceStatus);
-    return {...base,id:Number(row.offerId),offerId:Number(row.offerId),deliveryEventId:Number(row.eventId),packageId:Number(row.packageId||0),packageName:row.packageName,
+    return {...base,id:Number(row.offerId),offerId:Number(row.offerId),deliveryEventId:Number(row.eventId),packageId:Number(row.packageId||0),packageName:row.packageName,popupStage:"offered",
       symbol:row.symbol,currency:row.currency,minimumMinor:Number(executed?.amountMinor??row.popupMinimumMinor),
       balanceAvailableMinor:popupBalance.availableMinor,balanceStatus:popupBalance.balanceStatus,shortfallMinor:popupBalance.shortfallMinor,
       balanceValuationCurrency:currentBalanceSnapshots[index]?.valuationCurrency||String(row.currency).toUpperCase(),
@@ -6430,6 +6436,83 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
       const dispatch=byEvent.get(Number(offer.deliveryEventId));
       return dispatch?{...offer,deliveryStatus:dispatch.deliveryStatus,deliveryAttemptCount:dispatch.attemptNumber,deliveryLeaseToken:dispatch.leaseToken,popupEligible:offer.popupEligible===true}:offer;
     });
+  }
+  // Keep an in-progress (or just-credited) automatic trade's pop-up in the feed
+  // until its wallet credit is posted and for one display window after. The
+  // pop-up event flips to TRADED at debit, so without this pass the customer
+  // loses the visible debit -> credit cycle on refresh or a new session. The
+  // trade row is the durable owner of that cycle, so the pop-up is rebuilt from
+  // it and tagged with its lifecycle stage (popupStage).
+  const tradeCompletionDisplaySeconds=Math.max(1,Number(policy?.completionDisplaySeconds||0)||8);
+  const creditedPopupCutoff=new Date(responseNow.getTime()-Math.max(tradeCompletionDisplaySeconds,60)*1000);
+  const activeTradePopupRows=await db.select({
+    tradeId:tradePositions.id,publicTradeId:tradePositions.publicTradeId,offerId:tradePositions.offerId,
+    currency:tradePositions.currency,principalMinor:tradePositions.principalMinor,netProfitMinor:tradePositions.netProfitMinor,
+    configuredProfitRateBps:tradePositions.configuredProfitRateBps,configuredDurationSeconds:tradePositions.configuredDurationSeconds,
+    walletUpdatedAt:tradePositions.walletUpdatedAt,settlesAt:tradePositions.settlesAt,creditAt:tradePositions.creditAt,settlementReviewAt:tradePositions.settlementReviewAt,
+    companyReferenceId:tradePositions.companyReferenceId,companyDisplayName:tradePositions.companyDisplayName,
+    companyLogoUrl:tradePositions.companyLogoUrl,companyReferenceMetadataJson:tradePositions.companyReferenceMetadataJson,
+    companyReferenceOnly:tradePositions.companyReferenceOnly,
+    eventId:opportunityPopupEvents.id,packageId:opportunityPopupEvents.packageId,packageName:opportunityPopupEvents.packageName,
+    symbol:opportunityPopupEvents.symbol,configuredPopupDisplaySeconds:opportunityPopupEvents.configuredPopupDisplaySeconds,
+    packagePolicyVersionSnapshot:opportunityPopupEvents.packagePolicyVersionSnapshot,badgeLabel:opportunityPopupEvents.badgeLabel,
+    packageBadgeLabel:opportunityPopupEvents.packageBadgeLabel,badgeStyle:opportunityPopupEvents.badgeStyle,
+    sector:opportunityOffers.sector,industry:opportunityOffers.industry,listingStatus:opportunityOffers.listingStatus,opensAt:opportunityOffers.opensAt,
+  }).from(tradePositions)
+    .innerJoin(opportunityPopupEvents,and(eq(opportunityPopupEvents.tradeId,tradePositions.id),eq(opportunityPopupEvents.userId,tradePositions.userId)))
+    .leftJoin(opportunityOffers,eq(opportunityPopupEvents.offerId,opportunityOffers.id))
+    .where(and(eq(tradePositions.userId,userId),notInArray(tradePositions.status,["cancelled"]),
+      or(isNull(tradePositions.walletUpdatedAt),gte(tradePositions.walletUpdatedAt,creditedPopupCutoff))))
+    .orderBy(desc(tradePositions.id)).limit(20);
+  if(activeTradePopupRows.length){
+    const overriddenPopupOfferIds=new Set<number>();
+    const activeTradeOffers:any[]=activeTradePopupRows.map(row=>{
+      const offerId=Number(row.offerId);
+      const credited=Boolean(row.walletUpdatedAt);
+      const creditedAtMs=credited?new Date(row.walletUpdatedAt as any).getTime():Number.NaN;
+      const creditAtMs=row.creditAt?new Date(row.creditAt).getTime():row.settlementReviewAt?new Date(row.settlementReviewAt).getTime():new Date(row.settlesAt).getTime();
+      const displaySeconds=Math.max(1,Number(row.configuredPopupDisplaySeconds||0)||tradeCompletionDisplaySeconds);
+      const closesAtMs=credited&&Number.isFinite(creditedAtMs)?creditedAtMs+displaySeconds*1000:Math.max(Number.isFinite(creditAtMs)?creditAtMs:responseNow.getTime(),responseNow.getTime());
+      const principalMinor=Number(row.principalMinor||0);
+      const netProfitMinor=Number(row.netProfitMinor||0);
+      const totalReturnedMinor=principalMinor+netProfitMinor;
+      const currencyUpper=String(row.currency).toUpperCase();
+      const currencyRow=currencyRows.find((item:any)=>String(item.code).toUpperCase()===currencyUpper);
+      let metadata:any={};
+      try{const parsed=JSON.parse(String(row.companyReferenceMetadataJson||"{}"));if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))metadata=parsed;}catch{metadata={};}
+      const exchangeCountry=metadata.countryName||metadata.country||null;
+      const exchangeProvider=selectRotatingExchangeProvider(exchangeCountry,`${row.companyReferenceId||row.companyDisplayName||offerId}:${metadata.rotationSequence||offerId}`);
+      const companySymbol=String(metadata.ticker||metadata.symbol||row.symbol||"").trim().toUpperCase()||String(row.symbol||"").toUpperCase();
+      const displayAllowed=companyDisplayAllowed(row.companyReferenceId);
+      overriddenPopupOfferIds.add(offerId);
+      return {id:offerId,offerId,deliveryEventId:Number(row.eventId),packageId:Number(row.packageId||0),packageName:row.packageName,popupStage:credited?"credited":"debited",
+        symbol:row.symbol,companySymbol,exchangeCountry,exchangeProviderName:exchangeProvider?.name||null,exchangeProviderCode:exchangeProvider?.code||null,exchangeProviderFlag:exchangeProvider?.flag||null,
+        currency:row.currency,minimumMinor:principalMinor,amountMinor:principalMinor,packageMinimumTradeMinor:principalMinor,packageMaximumTradeMinor:principalMinor,
+        expectedRewardBps:Number(row.configuredProfitRateBps||0),configuredProfitRateBps:Number(row.configuredProfitRateBps||0),
+        configuredDurationSeconds:Number(row.configuredDurationSeconds||0),durationSeconds:Number(row.configuredDurationSeconds||0),
+        configuredPopupDisplaySeconds:Number(row.configuredPopupDisplaySeconds||0),packagePolicyVersionSnapshot:Number(row.packagePolicyVersionSnapshot||1),
+        packageBadgeLabel:row.packageBadgeLabel??row.badgeLabel??null,badgeLabel:row.badgeLabel??null,
+        badgeStyle:["neutral","blue","purple","gold","green"].includes(String(row.badgeStyle))?String(row.badgeStyle):"neutral",
+        companyReferenceId:displayAllowed?row.companyReferenceId:null,companyDisplayName:displayAllowed?row.companyDisplayName:null,
+        companyLogoUrl:displayAllowed?row.companyLogoUrl:null,companyReferenceMetadataJson:displayAllowed?row.companyReferenceMetadataJson:null,
+        companyReferenceOnly:displayAllowed&&Boolean(row.companyReferenceOnly),
+        balanceAvailableMinor:principalMinor,balanceStatus:"sufficient",shortfallMinor:0,balanceValuationCurrency:currencyUpper,
+        offerStatus:"open",expiryStatus:"active",popupEligible:true,
+        eventStatus:"TRADED",deliveryStatus:"rendered",deliveryAttemptCount:0,deliveryRetryAfter:null,deliveryLeaseToken:null,
+        opensAt:row.opensAt??null,closesAt:new Date(closesAtMs),
+        rewardAt:credited&&Number.isFinite(creditedAtMs)?new Date(creditedAtMs):new Date(Math.max(0,Number.isFinite(creditAtMs)?creditAtMs:responseNow.getTime())),
+        marketObservedAt:null,marketSnapshotId:null,entryPriceUsd:null,entryPriceObservedAt:null,entryPriceSource:null,
+        sector:row.sector,industry:row.industry,listingStatus:row.listingStatus,
+        policyVersion:Number(row.packagePolicyVersionSnapshot||1),packageFeeRateBps:Number(packageFeeByName.get(String(row.packageName))?.feeRateBps||0),
+        packageMinimumTradeUnits:Number(policyByName.get(normalizeTradingPackagePolicyKey(String(row.packageName)))?.minimumTradeUnits||0),
+        packageMaximumTradeUnits:Number(policyByName.get(normalizeTradingPackagePolicyKey(String(row.packageName)))?.maximumTradeUnits||0),
+        currencyScale:Number(currencyRow?.scale??2),currencySymbol:String(currencyRow?.symbol||row.currency),
+        publicTradeId:String(row.publicTradeId||""),tradeId:Number(row.tradeId),
+        creditAmountMinor:totalReturnedMinor,netProfitMinor,
+        debitedAt:row.opensAt??null,creditedAt:credited?row.walletUpdatedAt:null,
+        automaticTrade:{offerId,tradeId:Number(row.tradeId),publicTradeId:String(row.publicTradeId||""),amountMinor:principalMinor,currency:currencyUpper}};
+    });
+    enrichedOffers=[...enrichedOffers.filter((offer:any)=>!overriddenPopupOfferIds.has(Number(offer.id))),...activeTradeOffers];
   }
   const packageScheduleSummary=packageNames.map(packageName=>{
     const packagePolicy=policyByName.get(normalizeTradingPackagePolicyKey(packageName));
