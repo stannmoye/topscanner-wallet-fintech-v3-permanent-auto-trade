@@ -202,8 +202,6 @@ describe("automatic opportunity generation and package-aware customer delivery",
     expect(generator).toContain("PACKAGE_POLICY_INVALID");
     expect(generator).toContain("CUSTOMER_PACKAGE_ENTITLEMENT_EXHAUSTED");
     expect(generator).toContain("PACKAGE_DAILY_CAP_EXHAUSTED");
-    expect(generator).toContain("MAX_PENDING_DELIVERIES_ZERO");
-    expect(generator).toContain("PENDING_DELIVERY_CAPACITY_FULL");
     expect(generator).toContain("NO_APPROVED_COMPANIES_FOR_COUNTRY_FILTER");
     expect(generator).toContain("NO_ENABLED_CURRENCY_FOR_PACKAGE");
   });

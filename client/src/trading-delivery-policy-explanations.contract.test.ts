@@ -18,9 +18,6 @@ function fieldHelp(label: string) {
 }
 describe("tier policy field explanation contract", () => {
   it.each([
-    ["Hard daily pop-up ceiling", ["Per-tier operational ceiling", "1–1,000", "never raise", "later delivery eligibility"]],
-    ["Maximum visible offers at once", ["concurrent", "1–10,000", "not a daily quota"]],
-    ["Optional daily target cap (0 = no extra cap)", ["0–10,000", "0 = no extra cap", "never increase"]],
     ["Delivery counting window", ["rolling 24 hours", "UTC calendar day", "operational deliveries"]],
     ["Minimum required capital (USD units)", ["whole USD units", "1–2,147,483,647", "available balance separately", "not the qualifying threshold"]],
     ["Maximum required capital (USD units)", ["whole USD units", "1–2,147,483,647", "at least the minimum", "existing offer/trade snapshots"]],
@@ -28,7 +25,6 @@ describe("tier policy field explanation contract", () => {
     ["Maximum interval between deliveries (seconds)", ["0–604,800", "at least the minimum", "shared Trading controls panel"]],
     ["Post-completion card display delay (seconds)", ["1–3,600 seconds", "only separate presentation delay", "does not extend", "selected opportunity duration"]],
     ["Interval after completion (seconds)", ["0–604,800", "0 = no extra wait", "delivery cooldown", "not trade duration"]],
-    ["Maximum pending deliveries", ["Per-customer/per-package cap", "queued, in-progress and retry-wait", "0–1,000", "delivered, dismissed, failed and expired rows do not count", "0 blocks new pending deliveries"]],
     ["Trade retry delay (seconds)", ["5–3,600 whole seconds", "already scheduled retry time", "does not reset", "enable financial execution"]],
     ["Minimum settlement delay (seconds)", ["0–604,800 whole seconds", "0 = settle immediately at completion", "must not exceed the maximum", "existing trades remain unchanged"]],
     ["Maximum settlement delay (seconds)", ["0–604,800 whole seconds", "at least the minimum", "trade duration", "wallet-credit delay"]],
@@ -49,7 +45,9 @@ describe("tier policy field explanation contract", () => {
     expect(editorSource).not.toContain("<label>Previous-settlement prerequisite");
   });
   it("states the key separations and the snapshot/effective-time rule", () => {
-    expect(editorSource).toContain("per-tier operational delivery ceilings that can reduce that entitlement but never increase it");
+    expect(editorSource).toContain("One owner for the daily pop-up count");
+    expect(editorSource).toContain("The number of pop-ups a customer receives per day is the package");
+    expect(editorSource).toContain("Nothing on this page reduces it");
     expect(editorSource).toContain("Per-tier policy and pop-up delivery switches are controlled in the shared Trading controls panel");
     expect(editorSource).toContain("no global switch is edited here");
     expect(editorSource).toContain("It never changes eligibility or financial terms");
@@ -70,8 +68,6 @@ describe("tier policy field explanation contract", () => {
     expect(retrySource).not.toContain('max={604800}');
   });
   it("preserves existing per-tier bounds and checks shared retry validation separately", () => {
-    expect(fieldBlock("Hard daily pop-up ceiling")).toContain('min="1" max="1000" step="1"');
-    expect(fieldBlock("Maximum visible offers at once")).toContain('min="1" max="10000" step="1"');
     expect(fieldBlock("Minimum required capital (USD units)")).toContain('min="1" max="2147483647" step="1"');
     expect(fieldBlock("Minimum interval between deliveries (seconds)")).toContain('min="0" max="604800" step="1"');
     expect(fieldBlock("Post-completion card display delay (seconds)")).toContain('min="1" max="3600" step="1"');

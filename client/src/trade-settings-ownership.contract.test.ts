@@ -11,28 +11,24 @@ const feeEditorSource = readFileSync(new URL("./components/AdminPackageFeeEditor
 const retryEditorSource = readFileSync(new URL("./components/AdminDeliveryRetryPolicy.tsx", import.meta.url), "utf8");
 const renderedPolicyFields = [...tierEditorSource.matchAll(/updateRow\(index,\s*"([^"]+)"/g)].map((match) => match[1]);
 const expectedPolicyOwners: Record<string, string> = {
-  maxPopupsPerDay: "trade-daily-delivery-caps",
-  maxVisibleOffers: "trade-daily-delivery-caps",
-  dailyPopupTarget: "trade-daily-delivery-caps",
   schedulingPeriod: "trade-daily-delivery-caps",
-  minimumTradeUnits: "trade-delivery-policy",
-  maximumTradeUnits: "trade-delivery-policy",
-  minIntervalSeconds: "trade-delivery-schedule",
-  maxIntervalSeconds: "trade-delivery-schedule",
-  postCompletionIntervalSeconds: "trade-delivery-schedule",
-  maxPendingDeliveries: "trade-delivery-schedule",
+  minimumTradeUnits: "trade-daily-delivery-caps",
+  maximumTradeUnits: "trade-daily-delivery-caps",
+  minIntervalSeconds: "trade-daily-delivery-caps",
+  maxIntervalSeconds: "trade-daily-delivery-caps",
+  postCompletionIntervalSeconds: "trade-daily-delivery-caps",
   tradeRetryDelaySeconds: "trade-retries",
   minSettlementDelaySeconds: "trade-retries",
   maxSettlementDelaySeconds: "trade-retries",
-  completionDisplaySeconds: "trade-popup-display",
-  closePolicy: "trade-popup-display",
-  badgeLabel: "trade-delivery-policy",
-  badgeStyle: "trade-delivery-policy",
-  minimumPayoutRateBps: "trade-delivery-policy",
-  maximumPayoutRateBps: "trade-delivery-policy",
-  minimumTradeDurationSeconds: "trade-delivery-policy",
-  maximumTradeDurationSeconds: "trade-delivery-policy",
-  minimumRewardBps: "trade-delivery-policy",
+  completionDisplaySeconds: "trade-daily-delivery-caps",
+  closePolicy: "trade-daily-delivery-caps",
+  badgeLabel: "trade-daily-delivery-caps",
+  badgeStyle: "trade-daily-delivery-caps",
+  minimumPayoutRateBps: "trade-daily-delivery-caps",
+  maximumPayoutRateBps: "trade-daily-delivery-caps",
+  minimumTradeDurationSeconds: "trade-daily-delivery-caps",
+  maximumTradeDurationSeconds: "trade-daily-delivery-caps",
+  minimumRewardBps: "trade-daily-delivery-caps",
   companyRotationCountryNames: "trade-company-rotation",
   companyRotationRepeatPolicy: "trade-company-rotation",
 };
@@ -103,21 +99,18 @@ describe("Trade Settings ownership registry contract", () => {
     }
   });
 
-  it("records the enforced pending-delivery cap under its single delivery-schedule owner", () => {
-    const capEntries = tradeSettingsOwnershipRegistry.filter((entry) => entry.controlContract === "packagePolicies.maxPendingDeliveries");
-    expect(capEntries).toHaveLength(1);
-    expect(capEntries[0]).toMatchObject({
-      key: "trade.policy.maximumPendingDeliveries",
-      ownerRoute: "trade-delivery-schedule",
-      saveMutation: "adminOperations.updatePackagePolicies",
-      readQuery: "adminOperations.packagePolicies",
-    });
-    expect(capEntries[0]?.explanation).toContain("queued, in-progress and retry-wait informational deliveries");
-    expect(capEntries[0]?.runtimeConsumer).toContain("server/opportunityLifecycle.ts ensurePopupDeliveries");
-    expect(capEntries[0]?.runtimeConsumer).toContain("count reaches maxPendingDeliveries");
-    expect(capEntries[0]?.runtimeConsumer).not.toContain("does not enforce");
-    expect(expectedPolicyOwners.maxPendingDeliveries).toBe("trade-delivery-schedule");
-    expect(retryEditorSource).toContain("Per-tier maxPendingDeliveries remains under Per-tier Delivery Schedule");
+  it("retires the redundant per-tier pop-up count caps from the ownership registry", () => {
+    // The owner-approved simplification makes the package "Daily opportunity
+    // entitlement" the single source of truth, so the overlapping per-tier caps
+    // are no longer registered as editable owners or navigation routes.
+    for (const field of ["maxPopupsPerDay", "maxVisibleOffers", "dailyPopupTarget", "maxPendingDeliveries"]) {
+      expect(tradeSettingsOwnershipRegistry.some((entry) => entry.controlContract === `packagePolicies.${field}`), `${field} is not an owner`).toBe(false);
+      expect(expectedPolicyOwners[field], `${field} has no registry owner`).toBeUndefined();
+    }
+    const routeIds = tradeSettingsRouteOwnerIds as readonly string[];
+    expect(routeIds).not.toContain("trade-delivery-policy");
+    expect(routeIds).not.toContain("trade-delivery-schedule");
+    expect(routeIds).not.toContain("trade-popup-display");
   });
 
   it("matches the existing per-tier policy patch allowlist and mutation/read contract", () => {
@@ -181,7 +174,7 @@ describe("Trade Settings ownership registry contract", () => {
       expect(matches, `${field} is registered once`).toHaveLength(1);
       expect(matches[0]).toMatchObject({
         scope: "package",
-        ownerRoute: "trade-delivery-policy",
+        ownerRoute: "trade-daily-delivery-caps",
         section: "policy",
         saveMutation: "adminOperations.updatePackagePolicies",
         readQuery: "adminOperations.packagePolicies",

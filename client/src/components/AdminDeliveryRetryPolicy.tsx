@@ -97,6 +97,6 @@ export default function AdminDeliveryRetryPolicy() {
       {message && <div className={messageKind === "error" ? "admin-ops-empty error" : "test-notice"} role={messageKind === "error" ? "alert" : "status"} aria-live="polite">{message}</div>}
       <button className="primary-button" type="button" disabled={!valid || saveMutation.isPending || query.isFetching} aria-busy={saveMutation.isPending} onClick={() => void save()}>{saveMutation.isPending ? "Saving shared retry policy…" : "Save shared retry policy"} <Save size={14}/></button>
     </section>}
-    <p className="admin-policy-note" role="note">Per-tier maxPendingDeliveries remains under Per-tier Delivery Schedule. Per-tier delivery-attempt and expiry-retry controls are not configured here or in tier forms; this page is the only owner. Carry-forward remains disabled unless the backend explicitly reports a configured supported policy.</p>
+    <p className="admin-policy-note" role="note">Per-tier delivery-attempt and expiry-retry controls are not configured here or in tier forms; this page is the only owner. Carry-forward remains disabled unless the backend explicitly reports a configured supported policy.</p>
   </div>;
 }

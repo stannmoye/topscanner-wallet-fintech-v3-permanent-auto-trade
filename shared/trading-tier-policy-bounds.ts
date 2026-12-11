@@ -15,20 +15,16 @@ export type TierPolicyNumericBound = { min: number; max: number };
 
 /** Numeric per-tier policy fields that are always present (never nullable). */
 export const TRADING_TIER_POLICY_NUMERIC_BOUNDS = {
-  maxPopupsPerDay: { min: 1, max: 1000 },
-  maxVisibleOffers: { min: 1, max: 10000 },
   minimumTradeUnits: { min: 1, max: 2147483647 },
   maximumTradeUnits: { min: 1, max: 2147483647 },
   minHourlyTarget: { min: 0, max: 100 },
   normalHourlyTarget: { min: 0, max: 100 },
   marketInfluenceBps: { min: 0, max: 10000 },
   maxBurstSize: { min: 0, max: 100 },
-  dailyPopupTarget: { min: 0, max: 10000 },
   minIntervalSeconds: { min: 0, max: 604800 },
   maxIntervalSeconds: { min: 0, max: 604800 },
   completionDisplaySeconds: { min: 1, max: 3600 },
   postCompletionIntervalSeconds: { min: 0, max: 604800 },
-  maxPendingDeliveries: { min: 0, max: 1000 },
   maxTradeAttemptsPerDay: { min: 0, max: 10000 },
   tradeRetryDelaySeconds: { min: 5, max: 3600 },
   maxSuccessfulTradesPerDay: { min: 0, max: 10000 },
@@ -68,20 +64,16 @@ export const TRADING_TIER_POLICY_ENUM_BOUNDS = {
 
 /** Human-readable field labels reused for field-level validation messages. */
 export const TRADING_TIER_POLICY_FIELD_LABELS: Record<string, string> = {
-  maxPopupsPerDay: "Hard daily pop-up ceiling",
-  maxVisibleOffers: "Maximum visible offers at once",
   minimumTradeUnits: "Minimum required capital",
   maximumTradeUnits: "Maximum required capital",
   minHourlyTarget: "Minimum hourly target",
   normalHourlyTarget: "Normal hourly target",
   marketInfluenceBps: "Market influence",
   maxBurstSize: "Maximum burst size",
-  dailyPopupTarget: "Optional daily target cap",
   minIntervalSeconds: "Minimum interval between deliveries",
   maxIntervalSeconds: "Maximum interval between deliveries",
   completionDisplaySeconds: "Post-completion card display delay",
   postCompletionIntervalSeconds: "Interval after completion",
-  maxPendingDeliveries: "Maximum pending deliveries",
   maxTradeAttemptsPerDay: "Maximum trade attempts per day",
   tradeRetryDelaySeconds: "Trade retry delay",
   maxSuccessfulTradesPerDay: "Maximum successful trades per day",

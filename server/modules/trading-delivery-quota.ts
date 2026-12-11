@@ -93,11 +93,14 @@ export function countActiveVisiblePopupEvents(
 export function calculateTradingDeliveryCapacity(input: {
   dailyCap: number;
   deliveredOfferCount: number;
-  maxVisibleOffers: number;
+  maxVisibleOffers?: number;
   activeVisibleCount: number;
 }) {
   const dailyRemaining = Math.max(0, Math.trunc(input.dailyCap) - Math.max(0, Math.trunc(input.deliveredOfferCount)));
-  const visibleRemaining = Math.max(0, Math.trunc(input.maxVisibleOffers) - Math.max(0, Math.trunc(input.activeVisibleCount)));
+  // The package "Daily opportunity entitlement" is the single source of truth for
+  // the daily pop-up count, so the visible bound defaults to that same entitlement.
+  const visibleCap = input.maxVisibleOffers === undefined ? Math.max(0, Math.trunc(input.dailyCap)) : Math.max(0, Math.trunc(input.maxVisibleOffers));
+  const visibleRemaining = Math.max(0, visibleCap - Math.max(0, Math.trunc(input.activeVisibleCount)));
   return {
     dailyRemaining,
     visibleRemaining,

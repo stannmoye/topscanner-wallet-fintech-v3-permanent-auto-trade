@@ -7,11 +7,11 @@ export type OpportunityPackagePolicyRow = typeof opportunityPackagePolicies.$inf
  * Global delivery masters and immutable/version metadata are deliberately absent.
  */
 export const PACKAGE_OPPORTUNITY_POLICY_PATCH_KEYS = [
-  "maxPopupsPerDay", "maxVisibleOffers", "minimumTradeUnits", "maximumTradeUnits",
+  "minimumTradeUnits", "maximumTradeUnits",
   "minHourlyTarget", "normalHourlyTarget", "marketInfluenceBps", "maxBurstSize",
-  "dailyPopupTarget", "schedulingPeriod", "minIntervalSeconds", "maxIntervalSeconds",
+  "schedulingPeriod", "minIntervalSeconds", "maxIntervalSeconds",
   "completionDisplaySeconds", "postCompletionIntervalSeconds",
-  "maxPendingDeliveries", "maxTradeAttemptsPerDay",
+  "maxTradeAttemptsPerDay",
   "tradeRetryDelaySeconds", "maxSuccessfulTradesPerDay", "maxConcurrentActiveTrades",
   "minSettlementDelaySeconds", "maxSettlementDelaySeconds", "minimumRewardBps",
   "maxDailyRewardMinor", "maxRewardPerTradeMinor", "badgeLabel", "badgeStyle",

@@ -15,9 +15,8 @@ const staticGuide = readFileSync(new URL("../client/public/trade-admin-guide.htm
 describe("administrator Trading delivery policy controls", () => {
   it("keeps tier timing, financial retry, concurrency and reward fields in the tier editor while delivery retry has one owner", () => {
     for (const field of [
-      "dailyPopupTarget", "schedulingPeriod", "minIntervalSeconds", "maxIntervalSeconds",
+      "schedulingPeriod", "minIntervalSeconds", "maxIntervalSeconds",
       "completionDisplaySeconds", "postCompletionIntervalSeconds",
-      "maxPendingDeliveries",
       "tradeRetryDelaySeconds",
       "minSettlementDelaySeconds", "maxSettlementDelaySeconds",
       "minimumRewardBps", "closePolicy",
@@ -67,8 +66,8 @@ describe("administrator Trading delivery policy controls", () => {
   it("submits only changed tier policy fields and rejects global master fields at the tier API", () => {
     expect(app).toContain("function AdminTradingPolicySettings(");
     expect(app).toContain("buildChangedPolicyPatches(policyBaseline,policyRows,TRADING_TIER_POLICY_PATCH_KEYS)");
-    expect(router).toContain("maxPopupsPerDay: z.number().int().min(1).max(1000).optional()");
-    expect(router).toContain("maxVisibleOffers: z.number().int().min(1).max(10000).optional()");
+    expect(router).not.toContain("maxPopupsPerDay: z.number().int().min(1).max(1000).optional()");
+    expect(router).not.toContain("maxVisibleOffers: z.number().int().min(1).max(10000).optional()");
     expect(router).not.toContain("popupDisplayTargetSeconds: z.number().int().min(1).max(86400).optional()");
     expect(policyEditor).not.toContain("Expanded pop-up display duration");
     expect(app).not.toContain("row.popupDisplayTargetSeconds<=86400");
@@ -129,7 +128,8 @@ describe("administrator Trading delivery policy controls", () => {
     expect(staticGuide).toContain("Shared delivery retry policy");
     expect(staticGuide).toContain("each new opportunity receives its own trade-duration value within that range");
     expect(staticGuide).toContain("Post-completion card display delay");
-    expect(staticGuide).toContain("<strong>Post-completion Display Delay</strong>");
+    expect(staticGuide).toContain("<strong>Per-tier Settings</strong>");
+    expect(staticGuide).not.toContain("<strong>Post-completion Display Delay</strong>");
     expect(staticGuide).not.toContain("Per-tier Pop-up Display");
   });
 });

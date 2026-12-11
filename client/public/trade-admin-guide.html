@@ -75,12 +75,9 @@ a{color:#9bcaff;text-decoration:none}a:hover{text-decoration:underline}.shell{ma
 <tr><td><strong>Trading Overview</strong></td><td>Operations summary</td><td>Review delivery totals, pending work, open opportunities, settlement status and global pause state.</td></tr>
 <tr><td><strong>Package Configuration</strong></td><td>Global policy owner</td><td>Manage global eligibility, informational pop-up delivery, company rotation, randomized timing, burst delivery, the audited Automatic financial execution switch (default ON, fails closed), the wallet funding priority order, and the allocation safety gate. Automatic financial execution is enabled for qualifying customers through the audited internal ledger.</td></tr>
 <tr><td><strong>Tiers &amp; Eligibility</strong></td><td>Package entitlement rules</td><td>Edit tier names, qualifying thresholds, duration, daily opportunity entitlement and effective dates.</td></tr>
-<tr><td><strong>Per-tier Daily Delivery Caps</strong></td><td>Operational delivery ceilings</td><td>Set the hard daily pop-up ceiling, concurrent visible-offer limit, optional target cap and counting window.</td></tr>
-<tr><td><strong>Per-tier Offer Rules &amp; Capital Limits</strong></td><td>Published offer constraints</td><td>Set required capital bounds and configured reward-rate/duration eligibility bounds. Switches are not repeated here.</td></tr>
+<tr><td><strong>Per-tier Settings</strong></td><td>Single per-tier policy page</td><td>Set capital and offer limits, the delivery counting window, delivery spacing and post-completion intervals, retries and settlement delays, and company-rotation/reward limits. It can never raise or reduce the package Daily opportunity entitlement.</td></tr>
 <tr><td><strong>Publish &amp; Manage Opportunities</strong></td><td>Opportunity publishing</td><td>Publish reviewed opportunities, import validated CSV records and inspect the saved open feed.</td></tr>
-<tr><td><strong>Per-tier Delivery Schedule</strong></td><td>Per-tier cadence</td><td>Set minimum/maximum spacing and post-completion intervals for future pop-up delivery.</td></tr>
 <tr><td><strong>Global Trade Timing &amp; Settlement</strong></td><td>Closing and review timing</td><td>Set the global settlement-review delay, wallet-credit delay and market-data refresh interval; time alone never confirms settlement.</td></tr>
-<tr><td><strong>Post-completion Display Delay</strong></td><td>Display-only settings</td><td>Set the per-tier post-completion card display delay and card close policy.</td></tr>
 <tr><td><strong>Per-tier Company Rotation Rules</strong></td><td>Rotation configuration</td><td>Choose approved-company country filters and repeat-handling rules. The global rotation ON/OFF master is in Package Configuration.</td></tr>
 <tr><td><strong>Company Catalogue</strong></td><td>Reference records</td><td>Search and manage company reference records and their approval status. This page does not repeat rotation settings.</td></tr>
 <tr><td><strong>Capital &amp; Wallet Funding Rules</strong></td><td>Read-only availability</td><td>The funding queue is not implemented. This route shows an explicit unavailable state and has no payout or settlement controls.</td></tr>
@@ -120,16 +117,12 @@ a{color:#9bcaff;text-decoration:none}a:hover{text-decoration:underline}.shell{ma
 </section>
 
 <section class="section anchor" id="quotas">
-<div class="eyebrow">04 · Daily delivery limits</div><h2>Per-tier Daily Delivery Caps</h2>
-<p>This page sets operational caps; it does not create or increase a customer's tier entitlement. The daily opportunity entitlement is set only in <strong>Trade Settings → Tiers &amp; Eligibility</strong>. A delivery cap can reduce that amount if it is lower.</p>
+<div class="eyebrow">04 · Daily delivery limits</div><h2>Per-tier Settings: daily delivery</h2>
+<p>The number of pop-ups a customer receives per day is the package <strong>Daily opportunity entitlement</strong>, set only in <strong>Trade Settings → Tiers &amp; Eligibility</strong>. It is the single source of the customer's daily pop-up count, and nothing on the per-tier pages reduces it. All remaining per-tier policy sections live on the single consolidated <strong>Per-tier Settings</strong> page.</p>
 <div class="field-list">
-<div class="field"><b>Hard daily pop-up ceiling</b><span>Maximum number of pop-up deliveries permitted by the operational policy for a tier. It must be at least as high as the tier entitlement to allow the full amount; up to 1,000 is supported.</span></div>
-<div class="field"><b>Maximum visible offers at once</b><span>Limits simultaneous pending or displayed pop-ups. This is not a daily quota.</span></div>
-<div class="field"><b>Optional daily target cap (0 = no extra cap)</b><span>A positive value adds another ceiling across eligible tiers. Leave at 0 to use the full allowance permitted by the tier entitlement and hard daily ceiling.</span></div>
-<div class="field"><b>Delivery counting window</b><span><strong>Rolling 24 hours</strong> or <strong>Calendar day (UTC)</strong>. This controls the period used to count the operational caps.</span></div>
+<div class="field"><b>Delivery counting window</b><span><strong>Rolling 24 hours</strong> or <strong>Calendar day (UTC)</strong>. This controls the period used to count delivered opportunities.</span></div>
 </div>
-<div class="callout"><strong>Example:</strong> To make a tier entitlement of 600 opportunities/day available, set the hard daily pop-up ceiling to at least 600 and leave the optional daily target at 0. The package entitlement remains the source of the customer's allowance; caps do not increase it.</div>
-<div class="callout warn">The latest saved package daily quota applies immediately to existing and future customers assigned to that package. Lowering or raising it changes their remaining daily allowance on the next server check. Historical assignment snapshots are retained unchanged for audit; separate operational delivery caps may still reduce the current allowance.</div>
+<div class="callout warn">The latest saved package daily quota applies immediately to existing and future customers assigned to that package. Lowering or raising it changes their remaining daily allowance on the next server check. Historical assignment snapshots are retained unchanged for audit.</div>
 </section>
 
 <section class="section anchor" id="opportunity">
@@ -186,7 +179,7 @@ a{color:#9bcaff;text-decoration:none}a:hover{text-decoration:underline}.shell{ma
 <div class="field"><b>Minimum / maximum opportunity duration (seconds)</b><span>These are the only duration controls for a new opportunity. The server selects a fresh inclusive value for each opportunity; that value sets the trade duration. The popup remains visible for that duration plus the short post-completion display delay. For example, 60–180 seconds means each new opportunity receives its own trade-duration value within that range. Existing opportunity snapshots keep their original deadline.</span></div>
 <div class="field"><b>Post-completion card display delay</b><span>A short presentation-only delay after completion. It does not extend the selected opportunity duration.</span></div>
 <div class="field"><b>Interval after completion</b><span>Extra waiting time after completion before another delivery is considered.</span></div>
-<div class="field"><b>Maximum pending deliveries</b><span>The per-customer/per-package pending-delivery cap is enforced by runtime admission (0–1,000). It counts queued, in-progress and retry-wait informational deliveries; zero blocks new pending deliveries. Delivered, dismissed, failed and expired rows do not count.</span></div>
+<div class="field"><b>Pending-delivery admission cap</b><span>The per-customer/per-package pending-delivery cap is enforced by runtime admission rather than an editable field. It counts queued, in-progress and retry-wait informational deliveries; zero blocks new pending deliveries. Delivered, dismissed, failed and expired rows do not count.</span></div>
 </div>
 <h3>Shared delivery retry policy</h3>
 <div class="field-list">
@@ -227,7 +220,7 @@ a{color:#9bcaff;text-decoration:none}a:hover{text-decoration:underline}.shell{ma
 
 <section class="section anchor" id="timing">
 <div class="eyebrow">07 · Timing rules</div><h2>Global Trade Timing &amp; Settlement</h2>
-<p>Use <strong>Trade Settings → Global Trade Timing &amp; Settlement</strong> for the global settlement-review delay, wallet-credit delay and market-data refresh interval. Use <strong>Trade Settings → Per-tier Delivery Schedule</strong> for per-tier pop-up spacing.</p>
+<p>Use <strong>Trade Settings → Global Trade Timing &amp; Settlement</strong> for the global settlement-review delay, wallet-credit delay and market-data refresh interval. Use <strong>Trade Settings → Per-tier Settings</strong> for per-tier pop-up spacing.</p>
 <div class="field-list">
 <div class="field"><b>Settlement review delay (minutes)</b><span>Wait after the saved trade completion time before an administrator may review and confirm the actual result. The server persists this as settlementReviewAt.</span></div>
 <div class="field"><b>Wallet credit delay after review becomes due (seconds)</b><span>Added to settlementReviewAt to create creditAt. An administrator must still confirm the actual result; if confirmation is late and creditAt has passed, the worker may post immediately after confirmation.</span></div>
@@ -344,7 +337,7 @@ a{color:#9bcaff;text-decoration:none}a:hover{text-decoration:underline}.shell{ma
 <ol>
 <li><strong>Build the tiers first.</strong> Give each tier a clear name, threshold, duration and daily opportunity contribution. Review and set each tier’s lifecycle status and valid policy values explicitly; configure global eligibility and delivery only in Package Configuration.</li>
 <li><strong>Check qualifying-credit rules.</strong> Make sure administrators understand that only the explicitly qualifying Credit Customer flow counts. Do not use signup credit or ordinary deposits to reach thresholds.</li>
-<li><strong>Start with a modest daily quota.</strong> Keep the daily target and maximum pop-ups aligned. Choose a rolling 24-hour or UTC calendar-day window deliberately.</li>
+<li><strong>Start with a modest daily quota.</strong> Set the package Daily opportunity entitlement in Tiers &amp; Eligibility; it is the single source of the customer's daily pop-up count. Choose a rolling 24-hour or UTC calendar-day window deliberately.</li>
 <li><strong>Keep delivery intervals sensible.</strong> The minimum interval must be no greater than the maximum. Avoid bursts and high concurrency until the complete lifecycle has been tested.</li>
 <li><strong>Set capital limits that customers can actually meet.</strong> Keep the minimum and maximum coherent. Remember that the current tier policy editor expresses these capital bounds in whole USD units.</li>
 <li><strong>Set complete rate and duration bounds.</strong> Both ends of each range must be present. Keep configured rates and durations within the approved terms and system limits.</li>

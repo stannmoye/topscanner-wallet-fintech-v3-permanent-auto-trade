@@ -4,14 +4,12 @@ export type SchedulingPeriod = "rolling_24h" | "calendar_day";
 export type PackageAutomationPolicy = {
   packageName: string;
   automaticDelivery: boolean;
-  dailyPopupTarget: number;
   schedulingPeriod: SchedulingPeriod;
   minIntervalSeconds: number;
   maxIntervalSeconds: number;
   randomizationEnabled: boolean;
   completionDisplaySeconds: number;
   postCompletionIntervalSeconds: number;
-  maxPendingDeliveries: number;
   maxDeliveryAttempts: number;
   automaticTradingEnabled: boolean;
   maxTradeAttemptsPerDay: number;
@@ -30,12 +28,10 @@ export type PackageAutomationPolicy = {
 export function validatePackageAutomationPolicy(policy: PackageAutomationPolicy) {
   const errors: string[] = [];
   const bounded = [
-    ["daily popup target", policy.dailyPopupTarget, 0, 10000],
     ["minimum interval", policy.minIntervalSeconds, 0, 604800],
     ["maximum interval", policy.maxIntervalSeconds, 0, 604800],
     ["completion display duration", policy.completionDisplaySeconds, 1, 3600],
     ["post-completion interval", policy.postCompletionIntervalSeconds, 0, 604800],
-    ["maximum pending deliveries", policy.maxPendingDeliveries, 0, 1000],
     ["maximum delivery attempts", policy.maxDeliveryAttempts, 1, 20],
     ["maximum trade attempts", policy.maxTradeAttemptsPerDay, 0, 10000],
     ["trade retry delay", policy.tradeRetryDelaySeconds, 5, 3600],
@@ -56,7 +52,6 @@ export function validatePackageAutomationPolicy(policy: PackageAutomationPolicy)
   if (policy.minSettlementDelaySeconds > policy.maxSettlementDelaySeconds) errors.push("minimum settlement delay cannot exceed maximum settlement delay");
   if (policy.minIntervalSeconds > policy.maxIntervalSeconds) errors.push("minimum interval cannot exceed maximum interval");
   if (policy.maxTradeAttemptsPerDay > 0 && policy.maxSuccessfulTradesPerDay > policy.maxTradeAttemptsPerDay) errors.push("successful trades cannot exceed trade attempts");
-  if (policy.dailyPopupTarget > 0 && policy.maxPendingDeliveries === 0) errors.push("daily popup target requires at least one pending delivery slot");
   if (policy.maxRewardPerTradeMinor > 0 && policy.maxDailyRewardMinor > 0 && policy.maxRewardPerTradeMinor > policy.maxDailyRewardMinor) errors.push("maximum reward per trade cannot exceed daily reward cap");
   if (policy.closePolicy === "after_final_display" && policy.completionDisplaySeconds < 1) errors.push("final-display close policy requires a positive completion duration");
   if (errors.length) throw new Error(`Invalid package automation policy for ${policy.packageName}: ${errors.join("; ")}`);

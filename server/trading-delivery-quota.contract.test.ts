@@ -62,7 +62,7 @@ describe("runtime Trading delivery quota semantics", () => {
 
   it("keeps the daily quota independent from the simultaneous visible-offer limit", () => {
     expect(delivery).toContain("const dailyCap=maxPopupsPerDay");
-    expect(delivery).toContain("calculateTradingDeliveryCapacity({dailyCap,deliveredOfferCount,maxVisibleOffers,activeVisibleCount})");
+    expect(delivery).toContain("calculateTradingDeliveryCapacity({dailyCap,deliveredOfferCount,activeVisibleCount})");
     expect(delivery).toContain("countActiveVisiblePopupEvents(activePopupRows,now)");
     expect(delivery).toContain("expiredAt:opportunityPopupEvents.expiredAt");
     expect(delivery).not.toContain("Math.min(maxPopupsPerDay,maxVisibleOffers)");
@@ -78,9 +78,8 @@ describe("runtime Trading delivery quota semantics", () => {
     expect(delivery).toContain("calculateTierDeliveryCaps(tierDeliveryCaps)");
     expect(helper).toContain("dailyTargetCap: dailyTarget > 0 ? Math.min(dailyTarget, quota) : quota");
     expect(helper).toContain("visibleCap: visibleCap > 0 ? visibleCap : quota");
-    expect(editor).toContain("Optional daily target cap (0 = no extra cap)");
-    expect(editor).toContain("Maximum visible offers at once");
-    expect(editor).toContain("This is not a daily quota.");
+    expect(editor).toContain("One owner for the daily pop-up count");
+    expect(editor).toContain("Nothing on this page reduces it");
     expect(editor).toContain('<option value="rolling_24h">Rolling 24 hours</option>');
     expect(editor).toContain('<option value="calendar_day">Calendar day (UTC)</option>');
   });

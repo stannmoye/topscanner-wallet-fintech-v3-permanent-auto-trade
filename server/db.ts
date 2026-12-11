@@ -5099,18 +5099,9 @@ async function generateAutomaticCustomerOpportunity(input:AutomaticOpportunityGe
         try{entitlementSnapshot=JSON.parse(String(row.termsSnapshotJson||"{}"));}catch{entitlementSnapshot={};}
         const packageDailyQuota=Number(row.packageDailyOpportunityQuota);
         const customerDailyQuota=resolveCurrentPackageEntitlementQuota(entitlementSnapshot,packageDailyQuota);
-        const policyDailyQuota=Math.max(0,Math.trunc(Number(row.policyDailyOpportunityQuota)||0));
-        const packagePopupQuotaValue=Number(entitlementSnapshot.maxPopupsPerDay??row.packageMaxPopupsPerDay);
-        const packagePopupQuota=Math.max(0,Math.trunc(Number.isFinite(packagePopupQuotaValue)?packagePopupQuotaValue:0));
-        const dailyTarget=Math.max(0,Math.trunc(Number(row.dailyPopupTarget)||0));
-        // The current administrator-configured package quota governs every
-        // active subscription; delivery policy caps may further reduce it.
-        const effectiveDailyQuota=calculateEffectiveEntitlementQuota({
-          savedEntitlementQuota:customerDailyQuota,
-          policyDailyCap:policyDailyQuota,
-          packagePopupCap:packagePopupQuota,
-          dailyTargetCap:dailyTarget,
-        });
+        // The package "Daily opportunity entitlement" is the single source of
+        // truth for the daily pop-up count; no policy cap can reduce it.
+        const effectiveDailyQuota=calculateEffectiveEntitlementQuota({savedEntitlementQuota:customerDailyQuota});
         if(customerDailyQuota<=0||effectiveDailyQuota<=0){zeroQuotaRows++;continue;}
         const candidateQuotaWindow=resolveTradingQuotaWindow(input.now,
           row.schedulingPeriod==="rolling_24h"?"rolling_24h":"calendar_day");
@@ -5146,21 +5137,6 @@ async function generateAutomaticCustomerOpportunity(input:AutomaticOpportunityGe
         :packageQuotaExhausted>0?"PACKAGE_DAILY_CAP_EXHAUSTED":"NO_PACKAGE_ELIGIBLE_FOR_GENERATION";
       return skipped(skipReason,{policyRowsFound,invalidPolicyRows,zeroQuotaRows,customerQuotaExhausted,packageQuotaExhausted});
     }
-
-    const maxPending=Math.max(0,Number(selectedPolicy.maxPendingDeliveries||0));
-    if(maxPending<=0)return skipped("MAX_PENDING_DELIVERIES_ZERO");
-    // Pending capacity is for deliveries that can still be shown to the customer.
-    // Old queued rows whose source offer has already been closed/expired must not
-    // permanently consume capacity; insufficient-balance rows are terminal too.
-    const pending=(await tx.select({id:opportunityPopupEvents.id}).from(opportunityPopupEvents)
-      .innerJoin(opportunityOffers,eq(opportunityPopupEvents.offerId,opportunityOffers.id))
-      .where(and(eq(opportunityPopupEvents.userId,input.userId),eq(opportunityPopupEvents.packageId,Number(selectedSubscription.packageId)),
-        eq(opportunityOffers.assignedUserId,input.userId),eq(opportunityOffers.assignedPackageId,Number(selectedSubscription.packageId)),
-        eq(opportunityOffers.status,"open"),gt(opportunityOffers.closesAt,input.now),
-        inArray(opportunityPopupEvents.deliveryStatus,["queued","in_progress","retry_wait"]),
-        sql`(${opportunityPopupEvents.balanceStatus} IS NULL OR ${opportunityPopupEvents.balanceStatus} <> 'insufficient')`,
-        notInArray(opportunityPopupEvents.eventStatus,["TRADED","SETTLED","WITHDRAWN","DISMISSED"]))).limit(maxPending+1)).length;
-    if(pending>=maxPending)return skipped("PENDING_DELIVERY_CAPACITY_FULL",{pending,maxPending});
 
     const catalogueSetting=(await tx.select({settingValue:appSettings.settingValue}).from(appSettings)
       .where(eq(appSettings.settingKey,"trade.companyCatalogue.adminState")).limit(1).for("update"))[0];
@@ -5450,7 +5426,6 @@ export async function getOpportunityGenerationMonitor(){
       packageEnabled:packages.enabled,dailyOpportunityAllowance:packages.opportunitiesPerDay,
       minimumPayoutRateBps:opportunityPackagePolicies.minimumPayoutRateBps,maximumPayoutRateBps:opportunityPackagePolicies.maximumPayoutRateBps,
       minimumTradeDurationSeconds:opportunityPackagePolicies.minimumTradeDurationSeconds,maximumTradeDurationSeconds:opportunityPackagePolicies.maximumTradeDurationSeconds,
-      maxPopupsPerDay:opportunityPackagePolicies.maxPopupsPerDay,maxVisibleOffers:opportunityPackagePolicies.maxVisibleOffers,maxPendingDeliveries:opportunityPackagePolicies.maxPendingDeliveries,
       minimumTradeUnits:opportunityPackagePolicies.minimumTradeUnits,maximumTradeUnits:opportunityPackagePolicies.maximumTradeUnits})
       .from(opportunityPackagePolicies).innerJoin(packages,eq(packages.name,opportunityPackagePolicies.packageName)),
   ]);
@@ -5464,7 +5439,6 @@ export async function getOpportunityGenerationMonitor(){
       automaticDelivery:Boolean(globalPolicy.available&&globalPolicy.informationalPopupDeliveryEnabled),
       minimumPayoutRateBps:policy.minimumPayoutRateBps,maximumPayoutRateBps:policy.maximumPayoutRateBps,
       minimumTradeDurationSeconds:policy.minimumTradeDurationSeconds,maximumTradeDurationSeconds:policy.maximumTradeDurationSeconds,
-      maxPopupsPerDay:policy.maxPopupsPerDay,maxVisibleOffers:policy.maxVisibleOffers,maxPendingDeliveries:policy.maxPendingDeliveries,
       minimumTradeUnits:policy.minimumTradeUnits,maximumTradeUnits:policy.maximumTradeUnits,
       ...(packageCounts.get(policy.packageName)||{generated:0,delivered:0,failed:0})})),
     recentAssignments:assignments.map(row=>({...row,company:getCompanyReferenceById(row.companyReferenceId)||null}))};
@@ -5524,7 +5498,6 @@ export async function updateOpportunityPackagePolicies(updatedBy:number, policie
       }
       const effective:any=resolveEffectivePackageOpportunityPolicy(policy.packageName,current,supplied,updatedBy);
       if(effective.minHourlyTarget>effective.normalHourlyTarget) throw new Error(`Minimum hourly target cannot exceed normal target for ${policy.packageName}`);
-      if(effective.normalHourlyTarget*24>effective.maxPopupsPerDay&&effective.maxPopupsPerDay>0) throw new Error(`Normal hourly target exceeds daily quota for ${policy.packageName}`);
       if(!Number.isSafeInteger(effective.minimumTradeUnits)||!Number.isSafeInteger(effective.maximumTradeUnits)||effective.minimumTradeUnits<1||effective.maximumTradeUnits<effective.minimumTradeUnits) throw new Error(`Trade amount bounds are invalid for ${policy.packageName}`);
       const badgeLabel=effective.badgeLabel==null||String(effective.badgeLabel).trim()===""?null:String(effective.badgeLabel).trim();
       const badgeStyle=String(effective.badgeStyle??"neutral");
@@ -5550,14 +5523,12 @@ export async function updateOpportunityPackagePolicies(updatedBy:number, policie
         packageName:policy.packageName,
         enabled:effective.enabled,
         automaticDelivery:effective.automaticDelivery,
-        dailyPopupTarget:effective.dailyPopupTarget,
         schedulingPeriod:effective.schedulingPeriod,
         minIntervalSeconds:effective.minIntervalSeconds,
         maxIntervalSeconds:effective.maxIntervalSeconds,
         randomizationEnabled:effective.randomizationEnabled,
         completionDisplaySeconds:effective.completionDisplaySeconds,
         postCompletionIntervalSeconds:effective.postCompletionIntervalSeconds,
-        maxPendingDeliveries:effective.maxPendingDeliveries,
         maxDeliveryAttempts:effective.maxDeliveryAttempts,
         automaticTradingEnabled:effective.automaticTradingEnabled,
         maxTradeAttemptsPerDay:effective.maxTradeAttemptsPerDay,
@@ -5878,15 +5849,9 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
   const configuredPolicies=eligibleSubscriptions.map(subscription=>policyByName.get(normalizeTradingPackagePolicyKey(subscription.packageName))).filter((row:any)=>Boolean(row));
   const policy=configuredPolicies[0]||null;
   const packageName=[...new Set(eligibleSubscriptions.map(row=>row.packageName))].join(", ");
-  const tierDeliveryCaps=eligibleSubscriptions.map(subscription=>{
-    const row=policyByName.get(normalizeTradingPackagePolicyKey(subscription.packageName));
-    let snapshot:any={};try{snapshot=JSON.parse(String(subscription.termsSnapshotJson||"{}"))}catch{snapshot={}}
-    return {
-      quota:quotaFor(subscription),policyMaxPopupsPerDay:row?.maxPopupsPerDay,
-      packageMaxPopupsPerDay:snapshot.maxPopupsPerDay??subscription.packageMaxPopupsPerDay,
-      dailyPopupTarget:row?.dailyPopupTarget,maxVisibleOffers:row?.maxVisibleOffers,
-    };
-  });
+  const tierDeliveryCaps=eligibleSubscriptions.map(subscription=>({
+    quota:quotaFor(subscription),
+  }));
   const {maxPopupsPerDay,maxVisibleOffers}=calculateTierDeliveryCaps(tierDeliveryCaps);
   const effectiveSchedulingPeriod=configuredPolicies.some((row:any)=>row.schedulingPeriod==="rolling_24h")?"rolling_24h":"calendar_day";
   const quotaWindow=resolveTradingQuotaWindow(now,effectiveSchedulingPeriod);
@@ -6050,7 +6015,7 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
   const formulaReadyAt=futureReadyAt.length?new Date(Math.min(...futureReadyAt.map(value=>value.getTime()))):null;
   const formulaCooling=packageNames.length>0&&packageNames.every(packageName=>packageSchedules.get(packageName)?.cooling===true);
   const dailyCap=maxPopupsPerDay;
-  const deliveryCapacity=calculateTradingDeliveryCapacity({dailyCap,deliveredOfferCount,maxVisibleOffers,activeVisibleCount});
+  const deliveryCapacity=calculateTradingDeliveryCapacity({dailyCap,deliveredOfferCount,activeVisibleCount});
   // Net profit credited to the wallet inside the active quota window, converted
   // to USD with the same live rates the wallet summary uses. Drives the customer
   // daily Trade record and the all-offers-used login notice.

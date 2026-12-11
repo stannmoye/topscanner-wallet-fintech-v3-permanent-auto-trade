@@ -75,17 +75,16 @@ describe("per-tier policy validation (item 32)", () => {
   });
 
   it("rejects a numeric field outside the server range", () => {
-    expect(errorFields(row({ maxPopupsPerDay: 0 }))).toContain("maxPopupsPerDay");
-    expect(errorFields(row({ maxVisibleOffers: 10_001 }))).toContain("maxVisibleOffers");
-    expect(errorFields(row({ tradeRetryDelaySeconds: 4 }))).toContain("tradeRetryDelaySeconds");
     expect(errorFields(row({ minimumTradeUnits: 0 }))).toContain("minimumTradeUnits");
-    expect(errorFields(row({ completionDisplaySeconds: 3601 }))).toContain("completionDisplaySeconds");
+    expect(errorFields(row({ marketInfluenceBps: 10_001 }))).toContain("marketInfluenceBps");
+    expect(errorFields(row({ tradeRetryDelaySeconds: 4 }))).toContain("tradeRetryDelaySeconds");
     expect(errorFields(row({ maxConcurrentActiveTrades: 0 }))).toContain("maxConcurrentActiveTrades");
-    expect(validateTradingPolicyRow(row({ maxPopupsPerDay: 0 }))[0].message).toContain("between 1 and 1000");
+    expect(errorFields(row({ completionDisplaySeconds: 3601 }))).toContain("completionDisplaySeconds");
+    expect(validateTradingPolicyRow(row({ marketInfluenceBps: 10_001 }))[0].message).toContain("between 0 and 10000");
   });
 
   it("rejects a non-integer where a whole number is required", () => {
-    expect(errorFields(row({ maxVisibleOffers: 5.5 }))).toContain("maxVisibleOffers");
+    expect(errorFields(row({ maxBurstSize: 5.5 }))).toContain("maxBurstSize");
   });
 
   it("validates nullable bounds only when set", () => {
@@ -140,8 +139,8 @@ describe("per-tier policy validation (item 32)", () => {
   });
 
   it("returns one field-level message map entry per invalid field", () => {
-    const map = tradingPolicyRowErrorMap(row({ maxPopupsPerDay: 0, badgeStyle: "rainbow" as TradingDeliveryPolicyRow["badgeStyle"] }));
-    expect(Object.keys(map).sort()).toEqual(["badgeStyle", "maxPopupsPerDay"]);
-    expect(map.maxPopupsPerDay).toContain("Hard daily pop-up ceiling");
+    const map = tradingPolicyRowErrorMap(row({ minimumTradeUnits: 0, badgeStyle: "rainbow" as TradingDeliveryPolicyRow["badgeStyle"] }));
+    expect(Object.keys(map).sort()).toEqual(["badgeStyle", "minimumTradeUnits"]);
+    expect(map.minimumTradeUnits).toContain("Minimum required capital");
   });
 });

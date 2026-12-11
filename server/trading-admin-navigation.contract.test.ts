@@ -250,10 +250,10 @@ describe("Manual payout navigation ownership", () => {
 });
 
 describe("Trading customer-display navigation", () => {
-  it("opens the persisted customer display controls in the shared policy editor", () => {
-    const item = navigation.match(/id: "trade-popup-display", target: "([^"]+)"/);
-    expect(item?.[1]).toBe("tradeCustomerDisplay");
-    expect(adminApp).toContain('{section==="tradeCustomerDisplay"&&<AdminPackages focus="display"/>}');
+  it("folds the customer display controls into the single per-tier settings page", () => {
+    expect(navigation).not.toContain('id: "trade-popup-display"');
+    expect(adminApp).not.toContain("tradeCustomerDisplay");
+    expect(navigation).toContain('id: "trade-daily-delivery-caps", target: "packages", focus: "all"');
     expect(policyEditor).not.toContain("value={row.popupDisplayTargetSeconds}");
     expect(policyEditor).toContain("Post-completion card display delay (seconds)");
     expect(policyEditor).toContain("value={row.completionDisplaySeconds}");
@@ -289,12 +289,12 @@ describe("Trading navigation focus and plain-language controls", () => {
     expect(navigation).toContain('id: "trade-history", target: "tradeHistory", label: "Trading History"');
     expect(navigation.match(/id: "trade-history"/g)).toHaveLength(1);
     expect(navigation).toContain('label: "Tiers & Eligibility"');
-    expect(navigation).toContain('label: "Per-tier Daily Delivery Caps"');
+    expect(navigation).toContain('label: "Per-tier Settings"');
     expect(navigation).toContain('label: "Opportunity Generation & Management"');
     expect(navigation).toContain('label: "Per-tier Company Rotation Rules"');
     expect(navigation).toContain('label: "Settlement & Reconciliation"');
     expect(navigation).toContain('target: "packages", focus: "tiers"');
-    expect(navigation).toContain('target: "packages", focus: "quotas"');
+    expect(navigation).toContain('target: "packages", focus: "all"');
     expect(navigation).toContain('target: "transactionReview", focus: "fees"');
     expect(navigation).toContain('target: "transactionReview", focus: "reconciliation"');
     expect(navigation).not.toContain('id: "trade-capital-wallet"');
@@ -378,10 +378,10 @@ describe("Trading menu ownership and quota save feedback", () => {
     expect(adminApp).toContain('maxPopupsPerDay:Number(draft.maxPopupsPerDay??pkg.maxPopupsPerDay??0)');
     expect(adminApp).toContain('maxActiveInvestments:Number(draft.maxActiveInvestments??pkg.maxActiveInvestments??0)');
 
-    expect(policyEditor).toContain('Hard daily pop-up ceiling<input');
-    expect(policyEditor).toContain('This is an operational ceiling, not the tier entitlement.');
-    expect(policyEditor).toContain('Optional daily target cap (0 = no extra cap)');
-    expect(adminApp).toContain("These caps can reduce—but never increase—the daily opportunity entitlement");
+    expect(policyEditor).toContain("One owner for the daily pop-up count");
+    expect(policyEditor).toContain("Nothing on this page reduces it");
+    expect(policyEditor).not.toContain("Hard daily pop-up ceiling");
+    expect(policyEditor).not.toContain("Optional daily target cap");
   });
 
   it("separates delivery policy editing from tier details and company catalogue records", () => {
@@ -407,9 +407,10 @@ describe("Trading overview and duration navigation", () => {
   it("opens persisted settlement timing controls and keeps schedule estimates distinct from settlement", () => {
     expect(navigation).toContain('id: "trade-duration-closing", target: "tradeDurationRules"');
     expect(navigation).toContain('label: "Global Trade Timing & Settlement"');
-    expect(navigation).toContain('label: "Per-tier Offer Rules & Capital Limits"');
-    expect(navigation).toContain('label: "Per-tier Delivery Schedule"');
-    expect(navigation).toContain('label: "Post-completion Display Delay"');
+    expect(navigation).toContain('label: "Per-tier Settings"');
+    expect(navigation).not.toContain('label: "Per-tier Offer Rules & Capital Limits"');
+    expect(navigation).not.toContain('label: "Per-tier Delivery Schedule"');
+    expect(navigation).not.toContain('label: "Post-completion Display Delay"');
     expect(adminApp).toContain('focus==="display"?"Post-completion Display Delay"');
     expect(adminApp).not.toContain("Per-tier Pop-up Display");
     expect(adminApp).toContain('<AdminSettings focus="tradeDuration"/>');

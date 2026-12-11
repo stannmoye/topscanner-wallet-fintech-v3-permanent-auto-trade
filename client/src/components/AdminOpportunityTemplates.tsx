@@ -176,9 +176,9 @@ export default function AdminOpportunityTemplates() {
         <div className="published-offers">
           {monitor.data?.packageBreakdown.map((row) => <article className="trade-history-row" key={row.packageName}>
             <strong>{row.packageName}</strong><b>{row.packageEnabled && row.policyEnabled && row.automaticDelivery ? "Global delivery controls ON" : "Paused / disabled"}</b>
-            <span>Daily entitlement {row.dailyOpportunityAllowance} · package delivery cap {row.maxPopupsPerDay}</span>
+            <span>Daily opportunity entitlement {row.dailyOpportunityAllowance}</span>
             <span>Return {row.minimumPayoutRateBps == null || row.maximumPayoutRateBps == null ? "Unavailable" : `${Number(row.minimumPayoutRateBps) / 100}%–${Number(row.maximumPayoutRateBps) / 100}%`}</span>
-            <span>Duration {row.minimumTradeDurationSeconds ?? "?"}–{row.maximumTradeDurationSeconds ?? "?"} sec · pending {row.maxPendingDeliveries} · visible {row.maxVisibleOffers}</span>
+            <span>Duration {row.minimumTradeDurationSeconds ?? "?"}–{row.maximumTradeDurationSeconds ?? "?"} sec</span>
             <span>Generated {row.generated} · delivered {row.delivered} · assignment failures {row.failed}</span>
           </article>)}
           {monitor.data?.packageBreakdown.length === 0 && <p className="admin-ops-empty" role="status">No persisted package policy rows are available.</p>}

@@ -13,12 +13,9 @@ describe("Trading administrator navigation", () => {
       "Trading Overview",
       "Package Configuration",
       "Tiers & Eligibility",
-      "Per-tier Daily Delivery Caps",
-      "Per-tier Offer Rules & Capital Limits",
+      "Per-tier Settings",
       "Opportunity Generation & Management",
-      "Per-tier Delivery Schedule",
       "Global Trade Timing & Settlement",
-      "Post-completion Display Delay",
       "Per-tier Company Rotation Rules",
       "Company Catalogue",
       "Capital & Wallet Funding Rules",
@@ -50,8 +47,8 @@ describe("Trading administrator navigation", () => {
 
   it("routes each Trade Settings submenu to its single intended screen", () => {
     expect(group("trade-settings")?.items.map((item) => item.target)).toEqual([
-      "tradeSystemOverview", "tradePackageConfiguration", "packages", "packages", "packages", "opportunity", "packages",
-      "tradeDurationRules", "tradeCustomerDisplay", "packages", "companyCatalogue",
+      "tradeSystemOverview", "tradePackageConfiguration", "packages", "packages", "opportunity",
+      "tradeDurationRules", "packages", "companyCatalogue",
       "transactionReview", "transactionReview", "tradeRetryPolicy", "deliveryMonitor", "tradeOpportunityReset",
       "manualPayouts", "transactionReview", "tradeHistory", "audit", "tradeAdminGuide",
     ]);

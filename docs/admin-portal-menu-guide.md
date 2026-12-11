@@ -379,13 +379,10 @@ These controls define how new customers are screened and onboarded. Country-spec
 |---|---|
 | **Trading Overview** | Current delivery totals, pending work, open opportunities, settlement status and the global pause state. |
 | **Package Configuration** | The single owner for global eligibility, informational pop-up delivery, company rotation, randomized timing, burst delivery and the allocation safety gate. |
-| **Tiers & Eligibility** | Tier name, qualifying USD threshold, entitlement duration, daily opportunity entitlement, effective dates and enabled state. Only qualifying admin-issued credits determine automatic eligibility. |
-| **Per-tier Daily Delivery Caps** | The hard daily pop-up ceiling, maximum visible offers, optional daily target cap and the delivery-counting window. These are operational limits: they can reduce the tier entitlement but cannot increase it. |
-| **Per-tier Offer Rules & Capital Limits** | Required capital bounds and configured reward-rate/trade-duration eligibility bounds. ON/OFF switches are located only in the persistent Trading controls panel above the page content. |
+| **Tiers & Eligibility** | Tier name, qualifying USD threshold, entitlement duration, daily opportunity entitlement, effective dates and enabled state. The daily opportunity entitlement is the single source of the customer's daily pop-up count; only qualifying admin-issued credits determine automatic eligibility. |
+| **Per-tier Settings** | The single per-tier policy page: capital/offer bounds, delivery spacing and counting window, post-completion display and interval, retries and settlement delays, company rotation and reward/badge limits. Nothing here can raise or reduce the package daily opportunity entitlement. ON/OFF switches are located only in the persistent Trading controls panel above the page content. |
 | **Opportunity Generation & Management** | Pause/resume automatic generation, review durable worker batches and inspect customer-specific package assignments generated directly from the approved company catalogue. Optional display templates are not required. Manual publishing and CSV imports are retired. |
-| **Per-tier Delivery Schedule** | Per-tier spacing between eligible pop-ups, randomized timing bounds and post-completion delivery intervals. |
 | **Global Trade Timing & Settlement** | Global settlement-review and wallet-credit delays and the market-data refresh interval. A scheduled time is not proof of execution or settlement. |
-| **Post-completion Display Delay** | The short completed-card display delay. Opportunity expiry and popup countdown use the package's selected duration. |
 | **Per-tier Company Rotation Rules** | Approved-company country filters and repeat-handling rules. The ON/OFF rotation switch remains in the persistent Trading controls panel. |
 | **Company Catalogue** | Search and manage the separate company reference records, approval state and catalogue metadata. It does not contain a second copy of the rotation settings editor. |
 | **Capital & Wallet Funding Rules** | Read-only status for the currently unavailable capital/wallet-funding queue. It cannot accept or post funds and is not the Finance Wallet & Ledger history page. |
@@ -405,9 +402,9 @@ The full route mapping that reconciles the user-provided Trade Settings Blueprin
 
 ### One owner for each setting
 
-The persistent Trading controls panel is shown above administrator content on every page except the clean Home/overview page. It is the single owner of the per-tier **Tier policy**, **Pop-up delivery**, **Company rotation**, **Randomized timing**, and **Burst delivery** ON/OFF switches. The detailed Per-tier Offer Rules & Capital Limits, Per-tier Daily Delivery Caps and Per-tier Company Rotation Rules pages do not repeat those switches.
+The persistent Trading controls panel is shown above administrator content on every page except the clean Home/overview page. It is the single owner of the per-tier **Tier policy**, **Pop-up delivery**, **Company rotation**, **Randomized timing**, and **Burst delivery** ON/OFF switches. The consolidated **Per-tier Settings** page and the **Per-tier Company Rotation Rules** page do not repeat those switches.
 
-The daily opportunity entitlement is stored on the tier as `opportunitiesPerDay`. The hard daily pop-up ceiling and optional daily target are separate operational caps. For example, to make a tier allowance of 600 opportunities/day available, the hard daily pop-up ceiling must be at least 600 and the optional daily target must be 0 (no additional target cap). The delivery caps never raise a tier's assigned entitlement.
+The daily opportunity entitlement is stored on the tier as `opportunitiesPerDay` and is the single source of the customer's daily pop-up count. No other per-tier setting reduces it.
 
 Editing tier terms increments the terms version and affects future automatic tier assignments. Existing customer entitlements retain the terms snapshot saved when the tier was assigned; an admin edit does not silently rewrite existing customer entitlement history. Each save requires an audit reason and displays a database read-back confirmation. If read-back cannot confirm the saved version/quota, the page reports an error and keeps the draft visible.
 
@@ -500,7 +497,7 @@ Shows persisted opportunity lifecycle totals, such as delivered, noticed, opened
 
 ### Delivery safety information
 
-Displays the legacy/global countdown and signup-credit settings currently present in the opportunity workspace. Signup credits do not qualify customers for Trading tiers. Tier quotas, hard delivery caps, delivery schedules and policy switches are edited only in their dedicated Trade Settings submenu or the persistent controls panel.
+Displays the legacy/global countdown and signup-credit settings currently present in the opportunity workspace. Signup credits do not qualify customers for Trading tiers. Tier quotas, per-tier policy settings and policy switches are edited only in their dedicated Trade Settings submenu or the persistent controls panel.
 
 ### Catalogue-driven generation and optional display overrides
 

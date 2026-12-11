@@ -82,7 +82,7 @@ const tierPolicyField = (input: {
 }): RegistryEntry => ({
   key: input.key,
   scope: "package",
-  ownerRoute: input.section === "company-rotation" ? "trade-company-rotation" : input.section === "quotas" ? "trade-daily-delivery-caps" : input.section === "delivery" ? "trade-delivery-schedule" : input.section === "display" ? "trade-popup-display" : input.section === "retries" ? "trade-retries" : "trade-delivery-policy",
+  ownerRoute: input.section === "company-rotation" ? "trade-company-rotation" : input.section === "retries" ? "trade-retries" : "trade-daily-delivery-caps",
   section: input.section,
   label: input.label,
   explanation: input.explanation,
@@ -258,18 +258,6 @@ const registryEntries: readonly RegistryEntry[] = [
     risk: "high", availability: "available", controlContract: "tradingPackages.create",
   },
   tierPolicyField({
-    field: "maxPopupsPerDay", key: "trade.policy.dailyPopupCeiling", section: "quotas", label: "Hard daily pop-up ceiling",
-    explanation: "Operational delivery ceiling that can reduce, but never increase, the combined tier entitlement.", units: "pop-ups per selected delivery-counting window",
-    validation: "Integer from 1 through 1,000 in the current editor.", runtimeConsumer: "server/db.ts delivery-cap calculation.",
-    customerImpact: "May limit future informational pop-ups below the customer's entitlement.",
-  }),
-  tierPolicyField({
-    field: "maxVisibleOffers", key: "trade.policy.maxVisibleOffers", section: "quotas", label: "Maximum visible offers",
-    explanation: "Limits simultaneous pending or visible offers for a package.", units: "offers",
-    validation: "Positive integer; enforced with the existing per-tier policy validation.", runtimeConsumer: "server/db.ts active-delivery capacity calculation.",
-    customerImpact: "Limits concurrent informational cards without increasing the daily entitlement.",
-  }),
-  tierPolicyField({
     field: "minimumTradeUnits", key: "trade.policy.minimumRequiredCapitalUsd", section: "policy", label: "Minimum required capital",
     explanation: "Lower per-tier required-capital bound in whole USD units; it is not the qualifying threshold or entitlement amount.", units: "whole USD units",
     validation: "Positive integer from 1 through 2,147,483,647; must not exceed the maximum bound.", runtimeConsumer: "server/db.ts validates and applies the saved per-tier capital bounds during offer eligibility checks.",
@@ -306,12 +294,6 @@ const registryEntries: readonly RegistryEntry[] = [
     customerImpact: "Limits how many informational pop-ups one worker cycle may queue for the tier; it never bypasses quotas and does not move funds.", hasEditor: false,
   }),
   tierPolicyField({
-    field: "dailyPopupTarget", key: "trade.policy.optionalDailyTarget", section: "quotas", label: "Optional daily target cap",
-    explanation: "Additional operational cap; zero means no extra target restriction.", units: "pop-ups per selected delivery-counting window; 0 = no extra cap",
-    validation: "Non-negative integer; cannot increase the tier entitlement.", runtimeConsumer: "server/db.ts daily delivery-cap calculation.",
-    customerImpact: "May further limit future informational pop-ups.",
-  }),
-  tierPolicyField({
     field: "schedulingPeriod", key: "trade.policy.deliveryCountingWindow", section: "quotas", label: "Delivery counting window",
     explanation: "Selects the time window used to count operational delivery ceilings.", units: "enum: rolling 24 hours or UTC calendar day",
     validation: "Must be one of the two supported enum values.", runtimeConsumer: "server/db.ts delivery quota window selection.",
@@ -334,12 +316,6 @@ const registryEntries: readonly RegistryEntry[] = [
     explanation: "Wait period measured from the latest completed trade/wallet posting before another delivery calculation.", units: "seconds",
     validation: "Non-negative integer within the server-supported range.", runtimeConsumer: "server/db.ts post-completion delivery schedule gate.",
     customerImpact: "May delay future informational deliveries; it does not settle or post funds.",
-  }),
-  tierPolicyField({
-    field: "maxPendingDeliveries", key: "trade.policy.maximumPendingDeliveries", section: "delivery", label: "Maximum pending deliveries",
-    explanation: "Per-customer, per-tier cap on queued, in-progress and retry-wait informational deliveries; delivered, failed, dismissed and expired records do not occupy pending slots.", units: "deliveries",
-    validation: "Non-negative integer; a positive daily target cannot be saved when this value is zero.", runtimeConsumer: "server/opportunityLifecycle.ts ensurePopupDeliveries counts that customer's queued, in-progress and retry-wait records for the tier before inserting a new delivery; insertion is skipped when the count reaches maxPendingDeliveries.",
-    customerImpact: "Limits the number of that customer's simultaneously pending informational deliveries for the tier; it does not increase daily entitlement or affect trade execution.",
   }),
   tierPolicyField({
     field: "tradeRetryDelaySeconds", key: "trade.policy.tradeRetryDelaySeconds", section: "retries", label: "Trade retry delay",
@@ -592,11 +568,8 @@ export const tradeSettingsRouteOwnerIds = [
   "trade-package-configuration",
   "trade-tiers-eligibility",
   "trade-daily-delivery-caps",
-  "trade-delivery-policy",
   "trade-opportunity-publishing",
-  "trade-delivery-schedule",
   "trade-duration-closing",
-  "trade-popup-display",
   "trade-company-rotation",
   "trade-company-catalogue",
   "trade-capital-funding",

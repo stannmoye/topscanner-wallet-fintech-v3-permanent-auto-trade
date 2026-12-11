@@ -211,7 +211,7 @@ describe("Automatic Trading tier qualification", () => {
   it("snapshots tier limits and applies them to each entitlement", () => {
     expect(databaseSource).toContain("maxPopupsPerDay:Number(tier.maxPopupsPerDay||0)");
     expect(databaseSource).toContain("maxActiveInvestments:Number(tier.maxActiveInvestments||0)");
-    expect(databaseSource).toContain("snapshot.maxPopupsPerDay??subscription.packageMaxPopupsPerDay");
+    expect(databaseSource).toContain("const quotaFor=(subscription:any)=>resolveCurrentPackageEntitlementQuota(subscription.termsSnapshotJson,subscription.packageQuota)");
     // The tier active-investment cap is still snapshotted for audit but is no
     // longer applied as an allocation gate.
     expect(databaseSource).not.toContain("activeTermsSnapshot.maxActiveInvestments");
@@ -224,7 +224,6 @@ describe("Automatic Trading tier qualification", () => {
 
   it("enforces the tier popup cap in the runtime delivery allowance", () => {
     expect(databaseSource).toContain("packageMaxPopupsPerDay:packages.maxPopupsPerDay");
-    expect(databaseSource).toContain("packageMaxPopupsPerDay:snapshot.maxPopupsPerDay??subscription.packageMaxPopupsPerDay");
     expect(deliveryQuotaSource).toContain("packageCap > 0 ? Math.min(policyDailyCap, packageCap) : policyDailyCap");
   });
 
