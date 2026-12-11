@@ -59,6 +59,12 @@ When upgrading an older database, `pnpm db:mining-schema` also assigns a configu
 - Trading is fail-closed: customers with no positive available balance in any wallet receive no opportunities and cannot create trades.
 - The UI labels the engine state **Mining Status Active** or **Mining Status Inactive**. The bright green engine indicator flashes only while the customer has active mining power.
 
+## Trading pop-up source of truth (owner-approved revision 3)
+
+- The customer opportunity pop-up shown for a live trade is **not** browser state. It is re-derived server-side on every response from the durable `trade_positions` row (inner-joined to `opportunity_popup_events` on `tradeId` + `userId`), tagged with the lifecycle stage (`popupStage`: `offered` | `debited` | `credited`). This is why the pop-up always shows and remains showing for as long as the trade is on, surviving refresh, hard refresh, sign-out/sign-in, scrolling and a new session.
+- The strict **generation** gate uses `trade_positions.status = 'confirmed'` (confirmed but not yet settled/credited) as the "previous trade still on" condition: while any such trade exists for the customer, no new opportunity is generated (`PREVIOUS_TRADE_AWAITING_SETTLEMENT`). The credit transition writes `trade_positions.walletUpdatedAt` and moves the row to `status = 'settled'`, which is what releases the gate.
+- The removed per-tier allocation prerequisite and the block-until-settled delivery pause are **not** re-introduced; revision 3 adds a generation gate only, and the current pop-up keeps rendering through the whole offered → debited → credited cycle.
+
 ## Daily CKI reward settlement
 
 - `mining_reward_events.tokenAmount` is the authoritative **CKI Credited Today** total and includes the prorated boost reward.

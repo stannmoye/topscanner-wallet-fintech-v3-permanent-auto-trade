@@ -99,5 +99,5 @@ always reconcile to the ledger.
 ## Features that remain (unchanged by this correction)
 - Insufficient balance shows deposit guidance instead of silently missing the trade.
 - Green `+ credit` / red `− debit` transition toasts with optional tones.
-- Stuck settlements remain available for administrator manual credit and do not freeze the
-  next trade, because the previous-settlement prerequisite was removed.
+- The per-tier previous-settlement allocation prerequisite stays removed, so an already-generated opportunity is not frozen by an earlier unsettled trade. Owner-approved revision 3 adds a separate strict-order **generation** gate instead: while the customer's previous trade is still on (confirmed, not yet credited) no *new* opportunity is generated (`PREVIOUS_TRADE_AWAITING_SETTLEMENT`), and the live pop-up keeps showing through the whole offered → debited → credited cycle (surviving refresh, hard refresh, sign-out/sign-in, scrolling and new sessions) until the trade completes.
+- A stuck settlement remains available for administrator manual credit and the current pop-up continues to display its stage, because the removed per-tier prerequisite was not re-introduced.

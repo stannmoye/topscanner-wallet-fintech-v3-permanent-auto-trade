@@ -27,3 +27,10 @@
 
 ## Expected live behaviour
 Popup arrives + balance qualifies → capital deducted from available (any wallet via FX) → locked → progress banner → at settlement principal + profit credited with toast alerts.
+
+## Durable pop-up and strict order (revision 3)
+
+- The customer pop-up **always shows and remains showing for as long as the trade is on**. It is rebuilt server-side on every response from the durable `trade_positions` row, so it survives refresh, hard refresh, sign-out/sign-in, scrolling and a new session, and it is not closed by any of them.
+- It shows the **strict order on the pop-up itself**: *offered* (before any amount is debited) → an explicit **Amount debited** sign → an explicit **Amount credited** sign, before it closes at the end of the trade.
+- **Minimise/maximise are presentation-only**: minimising keeps it on screen as a compact dock that keeps showing the current stage and countdown; maximising restores the full card.
+- **No new opportunity is generated until the previous trade is paid and credited back** (`PREVIOUS_TRADE_AWAITING_SETTLEMENT`). This is a generation gate only and does not re-introduce the removed per-tier allocation caps or the block-until-settled delivery pause.

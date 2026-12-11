@@ -74,12 +74,36 @@ Exactly-once is guaranteed by the existing per-trade row lock (`SELECT … FOR U
 ## Simplified allocation and amount sampling (revision)
 
 The conflicting per-tier allocation caps (tier active-investment, concurrent active trades,
-daily successful trades, daily reward ceiling) and the previous-settlement prerequisite no
-longer block a pop-up. Delivery debits and settlement credits for every pop-up the customer
-receives, for as long as the customer's combined spendable balance covers the required
-capital; only the daily opportunity entitlement still limits generation. The capital for each
-pop-up is a fresh CSPRNG sample inside the admin-configured capital range, then rounded up to
-a tidy step (e.g. nearest 10/50/100) so pop-ups read as clean amounts such as 1,200 or 2,500
-rather than a repeated constant. See `server/modules/package-trade-allocation.ts`
-(`chooseSecureTradeAmount` / `chooseRoundingStep`).
+daily successful trades, daily reward ceiling) and the per-tier previous-settlement
+prerequisite no longer block a pop-up. Delivery debits and settlement credits for every
+pop-up the customer receives, for as long as the customer's combined spendable balance
+covers the required capital; only the daily opportunity entitlement still limits
+generation. The capital for each pop-up is a fresh CSPRNG sample inside the
+admin-configured capital range, then rounded up to a tidy step (e.g. nearest 10/50/100) so
+pop-ups read as clean amounts such as 1,200 or 2,500 rather than a repeated constant. See
+`server/modules/package-trade-allocation.ts` (`chooseSecureTradeAmount` /
+`chooseRoundingStep`).
+
+## Durable pop-up and the strict offered → debited → credited order (revision 3)
+
+Owner-approved revision 3 (see §0A of `docs/TRADING_SYSTEM_SPECIFICATION.md`):
+
+- **The pop-up always shows and remains showing for as long as the trade is on.** The
+  customer alert is rebuilt on every server response from the durable `trade_positions`
+  row (tagged `popupStage: "debited"` or `"credited"`), so it survives a normal refresh, a
+  hard refresh, sign-out/sign-in, scrolling and a brand-new tab/session, and it only leaves
+  the screen when the trade completes and its short credit-display window has closed.
+- **Minimise/maximise are presentation-only.** Minimising keeps the notice on screen as a
+  compact dock that keeps showing the current stage and countdown; maximising restores the
+  full card. Neither changes the countdown, hold, debit or settlement.
+- **Strict order is shown on the pop-up itself, before it closes at the end of the trade.**
+  An opportunity is shown as *offered* **even before any amount is debited**, then shows an
+  explicit **Amount debited** sign once the amount has left the wallet, then an explicit
+  **Amount credited** sign once principal plus the configured return has been posted.
+- **No new opportunity is generated until the previous one has been paid and credited
+  back.** While a trade is still on (confirmed, not yet settled/credited) the generation
+  gate reports `PREVIOUS_TRADE_AWAITING_SETTLEMENT`. This is a *generation* gate only: it
+  does not re-introduce the removed per-tier allocation caps or the removed
+  block-until-settled delivery pause, and it does not delay the current pop-up, settlement
+  review, credit posting or reconciliation.
 
