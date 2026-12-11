@@ -527,7 +527,8 @@
  box-shadow:2px 0 14px rgba(20,36,61,.06)!important;
 }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-primary-rail .customer-rail-promo{
- background:linear-gradient(145deg,#1d4ed8,#14243d)!important;border:1px solid #2563eb!important;color:#fff!important;
+ --arb-promo-cta-fg:#ffffff;
+ background:linear-gradient(135deg,#1d4ed8,#14243d)!important;border:1px solid #2563eb!important;color:#fff!important;
 }
 :root[data-arb-theme="clean-light"] .customer-portal .customer-primary-rail .customer-rail-promo :is(h2,h3,p,span,strong,small){color:#fff!important}
 
@@ -882,8 +883,8 @@
 }
 :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail button.active svg{color:var(--gl-gold-light)!important}
 :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-promo{
-  background:linear-gradient(160deg,rgba(12,32,53,.94),rgba(4,14,26,.96))!important;
-  border:1px solid var(--gl-line)!important;border-radius:12px!important;
+  background:linear-gradient(155deg,rgba(14,34,55,.95),rgba(4,14,26,.97))!important;
+  border:1px solid var(--gl-line)!important;
 }
 :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-promo-cta{
   color:var(--gl-ink)!important;

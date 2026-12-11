@@ -155,16 +155,16 @@
 :root[data-arb-theme="clean-light"] .customer-rail-brand-note svg { color: #2563eb !important; }
 :root[data-arb-theme="clean-light"] .customer-rail-brand-note span { color: #1d4ed8 !important; }
 
-/* Sidebar promotional / security card: deep navy gradient with a gold CTA. */
+/* Sidebar promotional card: deep navy gradient frame behind the artwork with a
+   blue accent CTA pill; the accent token already resolves to #2563eb here. */
 :root[data-arb-theme="clean-light"] .customer-primary-rail .customer-rail-promo {
+  --arb-promo-cta-fg: #ffffff;
   background: linear-gradient(135deg, #1d4ed8, #14243d) !important;
   border-color: #2563eb !important;
 }
-:root[data-arb-theme="clean-light"] .customer-primary-rail .customer-rail-promo .customer-rail-promo-cta {
-  color: #d4a63a !important;
-}
 :root[data-arb-theme="clean-light"] .customer-primary-rail .customer-rail-promo .customer-rail-promo-dots i.is-active {
-  background: #d4a63a !important;
+  background: #2563eb !important;
+  box-shadow: 0 0 8px #2563eb !important;
 }
 
 /* ---------------------------------------------------------------------------

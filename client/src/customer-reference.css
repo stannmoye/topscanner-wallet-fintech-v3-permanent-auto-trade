@@ -1554,22 +1554,24 @@
    so any banner image fills the frame, while the frame grows with the viewport (width tracks
    the rail, height scales with the device) so the same advert reads well on Android phones,
    Android desktop mode, tablets, laptops and large desktops. */
-.customer-portal .customer-rail-promo{position:relative;display:block;box-sizing:border-box;width:100%;margin:0;padding:0;overflow:hidden;isolation:isolate;border:1px solid rgba(33,232,189,.26);border-radius:12px;background:radial-gradient(ellipse at 78% 12%,rgba(0,233,198,.32),transparent 42%),linear-gradient(150deg,#083c50,#071a2d 74%);box-shadow:inset 0 0 30px rgba(0,160,176,.13);color:#eaf4ff;text-decoration:none;-webkit-tap-highlight-color:transparent;aspect-ratio:5/6;min-height:clamp(150px,22vh,320px);max-height:none;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.customer-portal .customer-rail-promo{position:relative;display:block;box-sizing:border-box;width:100%;margin:0;padding:0;overflow:hidden;isolation:isolate;border:1px solid color-mix(in srgb,var(--arb-color-accent,#31ebc1) 32%,rgba(255,255,255,.08));border-radius:14px;background:linear-gradient(155deg,color-mix(in srgb,var(--arb-color-accent,#0a5a5f) 20%,#072033),#050f1c 82%);box-shadow:0 12px 26px rgba(2,8,18,.42),inset 0 1px 0 rgba(255,255,255,.06);color:#eaf4ff;text-decoration:none;-webkit-tap-highlight-color:transparent;aspect-ratio:5/6;min-height:clamp(150px,22vh,320px);max-height:none;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
 /* A taller stack keeps each advert a little shorter so two or three still read as one set. */
 .customer-portal .customer-rail-promo-stack[data-count="2"] .customer-rail-promo{min-height:clamp(135px,18vh,255px)}
 .customer-portal .customer-rail-promo-stack[data-count="3"] .customer-rail-promo{min-height:clamp(120px,15vh,215px)}
 .customer-portal a.customer-rail-promo{cursor:pointer}
-.customer-portal a.customer-rail-promo:hover,.customer-portal a.customer-rail-promo:focus-visible{transform:translateY(-2px);border-color:rgba(33,232,189,.55);box-shadow:0 14px 30px rgba(0,0,0,.36),inset 0 0 30px rgba(0,160,176,.16);outline:none}
+.customer-portal a.customer-rail-promo:hover,.customer-portal a.customer-rail-promo:focus-visible{transform:translateY(-3px);border-color:color-mix(in srgb,var(--arb-color-accent,#31ebc1) 62%,transparent);box-shadow:0 18px 34px rgba(2,8,18,.52),0 0 22px color-mix(in srgb,var(--arb-color-accent,#31ebc1) 22%,transparent);outline:none}
+.customer-portal a.customer-rail-promo:hover .customer-rail-promo-image,.customer-portal a.customer-rail-promo:focus-visible .customer-rail-promo-image{transform:scale(1.05)}
 .customer-portal .customer-rail-promo-slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;animation:customer-rail-promo-fade .5s ease both}
-.customer-portal .customer-rail-promo-image{position:absolute;inset:0;z-index:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center;background:#061522}
-.customer-portal .customer-rail-promo-slide::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(3,16,32,0) 30%,rgba(3,16,32,.55) 60%,rgba(2,11,22,.94) 100%)}
-.customer-portal .customer-rail-promo-copy{position:relative;z-index:2;display:grid;gap:4px;padding:22px 11px 12px}
-.customer-portal .customer-rail-promo-copy strong{font-size:12px;line-height:1.25;font-weight:800;letter-spacing:-.01em;color:#f2ffff;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-.customer-portal .customer-rail-promo-copy>span{display:-webkit-box;overflow:hidden;font-size:9.5px;line-height:1.35;color:#c4e8dc;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.customer-portal .customer-rail-promo-cta{display:inline-flex;align-items:center;gap:5px;margin-top:3px;color:#31ebc1;font-size:9px;font-style:normal;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
-.customer-portal .customer-rail-promo-dots{position:absolute;z-index:3;top:9px;right:9px;display:inline-flex;gap:4px;padding:4px 6px;border-radius:999px;background:rgba(2,14,26,.5)}
-.customer-portal .customer-rail-promo-dots i{width:5px;height:5px;border-radius:50%;background:rgba(214,240,236,.42)}
-.customer-portal .customer-rail-promo-dots i.is-active{background:#31ebc1;box-shadow:0 0 6px rgba(49,235,193,.9)}
+.customer-portal .customer-rail-promo-image{position:absolute;inset:0;z-index:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center 34%;background:#061522;transition:transform .45s ease}
+.customer-portal .customer-rail-promo-slide::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(3,12,24,.12) 0%,rgba(3,12,24,.12) 34%,rgba(3,11,22,.74) 68%,rgba(2,8,18,.95) 100%)}
+.customer-portal .customer-rail-promo-copy{position:relative;z-index:2;display:grid;gap:5px;padding:26px 12px 13px}
+.customer-portal .customer-rail-promo-copy strong{font-size:12.5px;line-height:1.28;font-weight:800;letter-spacing:-.01em;color:#f4faff;text-shadow:0 1px 8px rgba(0,0,0,.55)}
+.customer-portal .customer-rail-promo-copy>span{display:-webkit-box;overflow:hidden;font-size:10px;line-height:1.4;color:#c6ddd6;text-shadow:0 1px 6px rgba(0,0,0,.5);-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.customer-portal .customer-rail-promo-cta{justify-self:start;display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:6px 12px;border-radius:999px;background:linear-gradient(180deg,color-mix(in srgb,var(--arb-color-accent,#31ebc1) 88%,#fff 12%),var(--arb-color-accent,#31ebc1));color:var(--arb-promo-cta-fg,#04211f);font-size:9.5px;font-style:normal;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;box-shadow:0 6px 16px color-mix(in srgb,var(--arb-color-accent,#31ebc1) 30%,transparent)}
+.customer-portal .customer-rail-promo-cta svg{flex:0 0 auto}
+.customer-portal .customer-rail-promo-dots{position:absolute;z-index:3;top:10px;right:10px;display:inline-flex;gap:5px;padding:5px 8px;border-radius:999px;background:rgba(2,10,20,.55);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.customer-portal .customer-rail-promo-dots i{width:5px;height:5px;border-radius:50%;background:rgba(220,240,240,.45)}
+.customer-portal .customer-rail-promo-dots i.is-active{background:var(--arb-color-accent,#31ebc1);box-shadow:0 0 8px var(--arb-color-accent,#31ebc1)}
 @keyframes customer-rail-promo-fade{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
 /* Large monitors: let the fixed-sidebar advert breathe taller with the viewport. */
 @media (min-width:1440px){.customer-portal .customer-rail-promo{min-height:clamp(200px,26vh,360px)}}
@@ -2071,7 +2073,6 @@
   border-right-color: var(--arb-color-border) !important; color: var(--arb-color-text) !important;
 }
 :root[data-arb-theme] .customer-portal .customer-rail-brand-note,
-:root[data-arb-theme] .customer-portal .customer-rail-promo,
 :root[data-arb-theme] .customer-portal .customer-rail-group button.active {
   background: color-mix(in srgb, var(--arb-color-accent) 10%, var(--arb-color-surface)) !important;
   border-color: color-mix(in srgb, var(--arb-color-accent) 28%, var(--arb-color-border)) !important;
