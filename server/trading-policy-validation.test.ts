@@ -48,7 +48,7 @@ describe("Trading tier timing and runtime bounds", () => {
     ["delivery attempts", { maxDeliveryAttempts: 0 }],
     ["retry delay", { tradeRetryDelaySeconds: 4 }],
     ["settlement delay", { minSettlementDelaySeconds: -1 }],
-    ["concurrency", { maxConcurrentActiveTrades: 0 }],
+    ["concurrency", { maxConcurrentActiveTrades: -1 }],
   ])("rejects an unsafe %s bound", (_label, change) => {
     expect(() => validatePackageAutomationPolicy({ ...base, ...change })).toThrow(/Invalid package automation policy/);
   });

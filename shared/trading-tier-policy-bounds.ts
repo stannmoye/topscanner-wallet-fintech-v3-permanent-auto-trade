@@ -28,7 +28,7 @@ export const TRADING_TIER_POLICY_NUMERIC_BOUNDS = {
   maxTradeAttemptsPerDay: { min: 0, max: 10000 },
   tradeRetryDelaySeconds: { min: 5, max: 3600 },
   maxSuccessfulTradesPerDay: { min: 0, max: 10000 },
-  maxConcurrentActiveTrades: { min: 1, max: 1000 },
+  maxConcurrentActiveTrades: { min: 0, max: 1000 },
   minSettlementDelaySeconds: { min: 0, max: 604800 },
   maxSettlementDelaySeconds: { min: 0, max: 604800 },
   minimumRewardBps: { min: 0, max: 10000 },

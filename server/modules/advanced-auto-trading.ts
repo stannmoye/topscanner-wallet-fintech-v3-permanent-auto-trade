@@ -36,7 +36,7 @@ export function validatePackageAutomationPolicy(policy: PackageAutomationPolicy)
     ["maximum trade attempts", policy.maxTradeAttemptsPerDay, 0, 10000],
     ["trade retry delay", policy.tradeRetryDelaySeconds, 5, 3600],
     ["maximum successful trades", policy.maxSuccessfulTradesPerDay, 0, 10000],
-    ["maximum concurrent trades", policy.maxConcurrentActiveTrades, 1, 1000],
+    ["maximum concurrent trades", policy.maxConcurrentActiveTrades, 0, 1000],
     ["minimum reward rate", policy.minimumRewardBps, 0, 10000],
     ["daily reward cap", policy.maxDailyRewardMinor, 0, 2147483647],
     ["maximum reward per trade", policy.maxRewardPerTradeMinor, 0, 2147483647],

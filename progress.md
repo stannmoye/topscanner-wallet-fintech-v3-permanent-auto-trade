@@ -1,3 +1,12 @@
+## 2026-12-11 (main) — Fix the Per-tier Settings save button (retired concurrency gate rejected as min 1)
+
+- **Ask** — owner: in the admin **Per-tier Settings** sub-menu (the consolidated single editor, focus `all`), entering tier details and clicking **Save per-tier policy** did nothing — the button looked inert and no tier was ever saved.
+- **Root cause** — migration `drizzle/0152_simplify_trade_allocation_gates.sql` neutralised the retired allocation gates to `0` (meaning "no additional limit") and set the `maxConcurrentActiveTrades` column default to `0`, but three validation layers still required `>= 1`. Because the client validates the **whole row** and blocks the save when any row is invalid, every existing tier row (value `0`) failed validation, so `onSave` returned before `updatePolicies.mutate(...)` ran and the button appeared to do nothing. `maxConcurrentActiveTrades` was the lone outlier — its sibling retired gates (`maxTradeAttemptsPerDay`, `maxSuccessfulTradesPerDay`, `maxDailyRewardMinor`, `maxRewardPerTradeMinor`) already used `min: 0`.
+- **Fix** — relaxed the concurrency lower bound to `0` in lockstep across the single bound authority and both server layers: `shared/trading-tier-policy-bounds.ts` (`{ min: 0, max: 1000 }`), `server/modules/advanced-auto-trading.ts` (`validatePackageAutomationPolicy`, `0, 1000`) and `server/routers.ts` (`updatePackagePolicies` zod: `min(0).max(1000)`).
+- **Tests** — updated the two source-reading assertions that pinned `0` as invalid (`server/trading-policy-validation.test.ts` now rejects `-1`; `client/src/trading-delivery-policy-validation.test.ts` now rejects `1001`). The bounds/router alignment contract (`server/trading-tier-policy-bounds.contract.test.ts`) still passes because shared module and router changed together.
+- **Verified** — `pnpm check` exit 0; `pnpm test` green (305 files passed / 10 skipped; 2701 tests passed / 45 skipped).
+- **Deploy note** — server + client change; requires the standard redeploy of `main`. No DB migration (columns/values already neutralised by `0152`).
+
 ## 2026-12-11 (main) — Trade Settings: consolidate the per-package pop-up count into the single Daily opportunity entitlement
 
 - **Ask** — owner: the admin portal controlled "how many pop-ups a customer receives per package" through multiple overlapping inputs with similar names; make **exactly one** setting per package govern the pop-up count and remove the redundant sub-menus.

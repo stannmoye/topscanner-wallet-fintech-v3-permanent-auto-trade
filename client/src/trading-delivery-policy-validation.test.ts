@@ -78,7 +78,7 @@ describe("per-tier policy validation (item 32)", () => {
     expect(errorFields(row({ minimumTradeUnits: 0 }))).toContain("minimumTradeUnits");
     expect(errorFields(row({ marketInfluenceBps: 10_001 }))).toContain("marketInfluenceBps");
     expect(errorFields(row({ tradeRetryDelaySeconds: 4 }))).toContain("tradeRetryDelaySeconds");
-    expect(errorFields(row({ maxConcurrentActiveTrades: 0 }))).toContain("maxConcurrentActiveTrades");
+    expect(errorFields(row({ maxConcurrentActiveTrades: 1001 }))).toContain("maxConcurrentActiveTrades");
     expect(errorFields(row({ completionDisplaySeconds: 3601 }))).toContain("completionDisplaySeconds");
     expect(validateTradingPolicyRow(row({ marketInfluenceBps: 10_001 }))[0].message).toContain("between 0 and 10000");
   });

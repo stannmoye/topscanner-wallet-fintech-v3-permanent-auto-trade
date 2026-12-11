@@ -2948,7 +2948,7 @@ export const appRouter = router({
         maxTradeAttemptsPerDay: z.number().int().min(0).max(10000).optional(),
         tradeRetryDelaySeconds: z.number().int().min(5).max(3600).optional(),
         maxSuccessfulTradesPerDay: z.number().int().min(0).max(10000).optional(),
-        maxConcurrentActiveTrades: z.number().int().min(1).max(1000).optional(),
+        maxConcurrentActiveTrades: z.number().int().min(0).max(1000).optional(),
         minSettlementDelaySeconds: z.number().int().min(0).max(604800).optional(),
         maxSettlementDelaySeconds: z.number().int().min(0).max(604800).optional(),
         minimumRewardBps: z.number().int().min(0).max(10000).optional(),
