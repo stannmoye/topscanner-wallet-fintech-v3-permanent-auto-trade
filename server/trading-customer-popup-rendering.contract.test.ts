@@ -175,9 +175,57 @@ describe("customer opportunity popup retry and visibility gates", () => {
   });
 
   it("refreshes the visible popup with server-confirmed expiry and company status", () => {
-    expect(component).toContain('const refreshedFields=["expiryStatus","popupEligible","companyDisplayName","companyLogoUrl","deliveryStatus"]');
+    expect(component).toContain('const refreshedFields=["expiryStatus","popupEligible","companyDisplayName","companyLogoUrl","deliveryStatus","popupStage","tradeId","publicTradeId","creditAmountMinor","netProfitMinor","amountMinor"]');
     expect(component).toContain("current[key]!==popup[key]");
     expect(component).toContain("readServerNow()");
+  });
+
+  it("keeps the pop-up alive across the whole debit-credit cycle and shows the strict order", () => {
+    // The pop-up is rebuilt by the server from the live trade row, so it stays
+    // visible after refresh, hard refresh, logout and login while the trade is
+    // on and only closes at the end of the trade.
+    expect(delivery).toContain("const activeTradePopupRows=await db.select(");
+    expect(delivery).toContain('popupStage:credited?"credited":"debited"');
+    expect(delivery).toContain("or(isNull(tradePositions.walletUpdatedAt),gte(tradePositions.walletUpdatedAt,creditedPopupCutoff))");
+    expect(delivery).toContain("enrichedOffers=[...enrichedOffers.filter((offer:any)=>!overriddenPopupOfferIds.has(Number(offer.id))),...activeTradeOffers]");
+    expect(delivery).toContain('popupStage:"offered"');
+    // Strict order shown on the pop-up: offered (before debit) -> debited ->
+    // credited (before it closes at the end of the trade).
+    expect(component).toContain('const popupStage=String(popup.popupStage||"").trim().toLowerCase()');
+    expect(component).toContain('const debitPosted=popupStage==="debited"||popupStage==="credited"');
+    expect(component).toContain('const creditPosted=popupStage==="credited"');
+    expect(component).toContain('className="reference-popup-lifecycle" role="status" aria-live="polite"');
+    expect(component).toContain("Amount debited");
+    expect(component).toContain("Amount credited");
+    // Minimising keeps the notice on screen (in a compact dock) and maximising
+    // returns it to the full card without changing the trade timing.
+    expect(component).toContain('className="opportunity-popup-dock" role="region" aria-label="Minimized opportunity alert"');
+    expect(component).toContain('onClick={()=>setMinimized(false)}');
+  });
+
+  it("does not generate a new opportunity until the previous one is paid and credited back", () => {
+    expect(delivery).toContain("const outstandingTradeCount=await countOutstandingTrades(userId)");
+    expect(delivery).toContain(':outstandingTradeCount>0?"PREVIOUS_TRADE_AWAITING_SETTLEMENT"');
+  });
+
+  it("treats a trade-backed pop-up as live even though its event already left the delivered feed", () => {
+    const tradeBacked = {
+      popupEligible: true,
+      offerStatus: "open",
+      expiryStatus: "active",
+      popupStage: "debited",
+      eventStatus: "TRADED",
+      deliveryStatus: "rendered",
+      closesAt: new Date(Date.now() + 60_000).toISOString(),
+    };
+    expect(isFreshCustomerPopupCandidate(tradeBacked)).toBe(true);
+    expect(isServerActiveCustomerPopupSlotOwner(tradeBacked)).toBe(true);
+    // A credited trade keeps the same durability for its credit display window.
+    expect(isFreshCustomerPopupCandidate({ ...tradeBacked, popupStage: "credited" })).toBe(true);
+    expect(isServerActiveCustomerPopupSlotOwner({ ...tradeBacked, popupStage: "credited" })).toBe(true);
+    // A plain (non trade-backed) TRADED event is still terminal.
+    expect(isFreshCustomerPopupCandidate({ ...tradeBacked, popupStage: undefined })).toBe(false);
+    expect(isServerActiveCustomerPopupSlotOwner({ ...tradeBacked, popupStage: undefined })).toBe(false);
   });
 
   it("shows live connection state while retaining the last known informational popup", () => {

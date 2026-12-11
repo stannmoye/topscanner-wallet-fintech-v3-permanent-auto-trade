@@ -1752,7 +1752,12 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
       attemptNext(opportunityData.offers);
       return;
     }
-    const refreshedFields=["expiryStatus","popupEligible","companyDisplayName","companyLogoUrl","deliveryStatus"];
+    // popupStage plus the trade/id amounts let a visible alert advance through the
+    // strict order offered -> debited -> credited on the same pop-up without ever
+    // being closed (the closed-by-refresh pop-up was the "no longer showing" bug).
+    // Only primitive fields are compared; comparing object/date fields by
+    // reference would re-commit the pop-up on every poll.
+    const refreshedFields=["expiryStatus","popupEligible","companyDisplayName","companyLogoUrl","deliveryStatus","popupStage","tradeId","publicTradeId","creditAmountMinor","netProfitMinor","amountMinor"];
     if(refreshedFields.some((key)=>current[key]!==popup[key]))setPopup((existing:any)=>existing?{...existing,...current}:current);
   },[popup,opportunityData]);
   useEffect(()=>()=> {
@@ -1808,12 +1813,23 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
   const scheduledExpiry=Number.isFinite(closesAtMs)?closesAt.toLocaleString():"Unavailable";
   const serverStatus=expiryConfirmed?"Expired":String(popup.offerStatus||"Open");
   const hasTrade=Boolean(popup.automaticTrade||popup.tradeId);
+  // Strict-order lifecycle rendered on the pop-up itself:
+  //   offered  -> shown before the amount is debited
+  //   debited  -> the amount has left the wallet and the trade is live
+  //   credited -> principal + configured return have been credited back
+  // The stage is re-derived from the server feed on every poll, so it survives
+  // refresh/hard-refresh/logout/login without ever closing the pop-up.
+  const popupStage=String(popup.popupStage||"").trim().toLowerCase();
+  const debitPosted=popupStage==="debited"||popupStage==="credited";
+  const creditPosted=popupStage==="credited";
+  const debitedMinor=Number.isSafeInteger(Number(popup.amountMinor))&&Number(popup.amountMinor)>0?Number(popup.amountMinor):requiredMinor;
+  const creditedMinor=Number.isSafeInteger(Number(popup.creditAmountMinor))&&Number(popup.creditAmountMinor)>0?Number(popup.creditAmountMinor):estimatedTotal;
   // Design: capital-coverage meter, split-digit expiry tiles and verified-service
   // chips render real server-provided values only; they never invent market data.
   const coveragePercent=requiredMinor>0&&availableMinor>=0?Math.max(0,Math.min(100,Math.round((availableMinor/requiredMinor)*100))):0;
   const expiryUrgent=remainingSeconds!==null&&remainingSeconds>0&&remainingSeconds<=10;
   const expiryDigits=(()=>{const total=remainingSeconds;if(total===null)return [] as Array<{v:string;k:string}>;const pad=(value:number)=>String(value).padStart(2,"0");const hours=Math.floor(total/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;const groups=hours>0?[pad(hours),pad(minutes),pad(seconds)]:[pad(minutes),pad(seconds)];const labels=["hours","minutes","seconds"];const offset=labels.length-groups.length;const out:Array<{v:string;k:string}>=[];groups.forEach((group,index)=>{if(index>0)out.push({v:":",k:"separator"});const label=labels[offset+index];for(const character of group)out.push({v:character,k:label});});return out;})();
-  const settlementSteps=[{label:"Offer delivered",state:"done"},{label:"Funds evaluated",state:balanceStatus==="unknown"?"pending":"done"},{label:"Settlement window",state:hasTrade?"active":"pending"},{label:"Return credited after settlement",state:"pending"}];
+  const settlementSteps=[{label:"Offer delivered",state:"done"},{label:"Amount debited",state:debitPosted?"done":hasTrade?"active":"pending"},{label:"Settlement window",state:creditPosted?"done":hasTrade?"active":"pending"},{label:"Amount credited",state:creditPosted?"done":"pending"}];
 
   // The current package name is the server-resolved database value (never a
   // client placeholder), and the trade reference is always populated so the
@@ -1822,7 +1838,7 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
   const displayedTradeId=String(popup.publicTradeId||"").trim()||shortTradeReference(popup.deliveryEventId||popup.id||popup.offerId);
 
   if(minimized)return <div className="opportunity-popup-dock" role="region" aria-label="Minimized opportunity alert" aria-live="polite">
-    <div className="opportunity-popup-dock__content"><strong>{insufficientBalance?"Missed — insufficient balance":hasTrade?"Trade executing":"Trade Offer"}</strong><span>{heading} · {packageName} · {formatPercent(profitRateBps)} profit return</span><span>{expiryLabel}: {expiryCountdown}</span><div className="opportunity-popup-dock__trade-id"><span>Trade ID</span><TradeIdCopyButton tradeId={displayedTradeId} className="trade-id-copy--compact"/></div></div>
+    <div className="opportunity-popup-dock__content"><strong>{insufficientBalance?"Missed — insufficient balance":creditPosted?"Amount credited":debitPosted?"Amount debited":"Trade Offer"}</strong><span>{heading} · {packageName} · {formatPercent(profitRateBps)} profit return</span><span>{creditPosted?"Return credited to your wallet":debitPosted?"Trade executing · amount debited":expiryLabel}: {expiryCountdown}</span><div className="opportunity-popup-dock__trade-id"><span>Trade ID</span><TradeIdCopyButton tradeId={displayedTradeId} className="trade-id-copy--compact"/></div></div>
     <div className="opportunity-popup-dock__actions"><button type="button" aria-label="Maximize opportunity alert" onClick={()=>setMinimized(false)}>Maximize</button><button type="button" className="opportunity-popup-dock__dismiss" onClick={dismiss}>Dismiss</button></div>
   </div>;
 
@@ -1851,7 +1867,11 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
     <div className="reference-popup-steps" aria-hidden="true">{settlementSteps.map((step)=><div className={"reference-popup-step is-"+step.state} key={step.label}><span className="reference-popup-step__node"/><span className="reference-popup-step__label">{step.label}</span></div>)}</div>
     <div className="opportunity-expiry-panel" role="status" aria-live="polite"><div className="opportunity-expiry-copy"><span>{expiryLabel}</span><strong className="opportunity-expiry-sr">{expiryCountdown}</strong>{expiryDigits.length>0&&<div className={"opportunity-expiry-digits"+(expiryUrgent?" is-urgent":"")} aria-hidden="true">{expiryDigits.map((digit,index)=>digit.k==="separator"?<span className="opportunity-expiry-colon" key={"separator-"+index}>:</span>:<span className="opportunity-expiry-digit" key={digit.k+"-"+index}>{digit.v}</span>)}</div>}<small>Countdown follows the market expiry time. Settlement is paid only upon successful trade completion.</small></div></div>
     <div className="reference-popup-wallet"><div><WalletCards size={22}/><span>Available Funds</span><strong>{availableMoney}</strong></div><div><Lock size={22}/><span>Entry Capital</span><strong>{requiredMoney}</strong></div><div><CircleDollarSign size={22}/><span>Total Settlement</span><strong>{formatMinor(estimatedTotal)}</strong></div></div>
-    {balanceStatus==="unknown"?<div className="reference-popup-warning"><ShieldAlert size={15}/><span><strong>Rate unavailable, try again.</strong> A current live exchange rate could not be confirmed for this opportunity, so no funds were moved. Sufficiency is not assumed, and the opportunity is retried automatically.</span></div>:insufficientBalance?<div className="reference-popup-warning"><ShieldAlert size={15}/><span><strong>Missed — insufficient balance.</strong> Entry Capital: {requiredMoney}. Available balance: {availableMoney}. Shortfall: {shortfallMoney}.</span><button type="button" className="reference-popup-topup" onClick={()=>{window.dispatchEvent(new CustomEvent("arbitrade:customer-navigate",{detail:"deposit"}));stop();}}>Top up balance</button></div>:<div className="reference-popup-auto-status"><span className="reference-popup-auto-status__badge" aria-hidden="true"><ShieldCheck size={17}/></span><div className="reference-popup-auto-status__copy"><strong>{hasTrade?"Trade executing.":"Balance qualifies; allocation is being checked."}</strong><div className="reference-popup-auto-status__lines"><span>Funds move only through one complete market allocation.</span><span>Profit Return is credited only after recorded settlement.</span></div></div></div>}
+    {!insufficientBalance&&balanceStatus!=="unknown"&&<div className="reference-popup-lifecycle" role="status" aria-live="polite">
+      <div className={"reference-popup-lifecycle__step"+(debitPosted?" is-done":hasTrade?" is-active":" is-pending")}><span className="reference-popup-lifecycle__node" aria-hidden="true"/><div><span>Amount debited</span><strong>{debitPosted?`− ${formatMinor(debitedMinor)}`:"Debited when allocated"}</strong></div></div>
+      <div className={"reference-popup-lifecycle__step"+(creditPosted?" is-done":" is-pending")}><span className="reference-popup-lifecycle__node" aria-hidden="true"/><div><span>Amount credited</span><strong>{creditPosted?`+ ${formatMinor(creditedMinor)}`:"Credited after settlement"}</strong></div></div>
+    </div>}
+    {balanceStatus==="unknown"?<div className="reference-popup-warning"><ShieldAlert size={15}/><span><strong>Rate unavailable, try again.</strong> A current live exchange rate could not be confirmed for this opportunity, so no funds were moved. Sufficiency is not assumed, and the opportunity is retried automatically.</span></div>:insufficientBalance?<div className="reference-popup-warning"><ShieldAlert size={15}/><span><strong>Missed — insufficient balance.</strong> Entry Capital: {requiredMoney}. Available balance: {availableMoney}. Shortfall: {shortfallMoney}.</span><button type="button" className="reference-popup-topup" onClick={()=>{window.dispatchEvent(new CustomEvent("arbitrade:customer-navigate",{detail:"deposit"}));stop();}}>Top up balance</button></div>:<div className="reference-popup-auto-status"><span className="reference-popup-auto-status__badge" aria-hidden="true"><ShieldCheck size={17}/></span><div className="reference-popup-auto-status__copy"><strong>{creditPosted?"Settlement complete. Return credited to your wallet.":debitPosted?"Trade executing. Amount debited.":hasTrade?"Trade executing.":"Balance qualifies; allocation is being checked."}</strong><div className="reference-popup-auto-status__lines"><span>Funds move only through one complete market allocation.</span><span>Profit Return is credited only after recorded settlement.</span></div></div></div>}
     <section className="opportunity-popup-details">
       <button type="button" className="opportunity-popup-details__toggle" aria-expanded={detailsExpanded} aria-controls={detailsId} onClick={()=>setDetailsExpanded(value=>!value)}>
         <span>Trade Details</span><span aria-hidden="true">{detailsExpanded?"−":"+"}</span>
