@@ -184,6 +184,10 @@ The former **Require previous settlement** prerequisite and the **Block opportun
 
 The global allocation pause applies only to new allocations. It does not suspend the settlement-review queue, confirmed wallet-credit posting, reconciliation or safe idempotent replay of an already-created trade.
 
+### Global pop-up timing controls (removed)
+
+The former global **inter-trade cooldown**, **formula delay before next pop-up**, **notification gap**, **pre-alert duration**, **pop-up timing jitter** and **pop-up hourly ceiling** controls were persisted and validated but never read by any runtime path: per-tier package policy owns the pop-up display, gap, pre-alert, jitter, hourly-ceiling and next-formula delay values, and the inter-trade cooldown was likewise unused. They are no longer editable and are removed from the **Global Trade Timing & Settlement** page. Migration `0153_retire_global_popup_timing_controls.sql` retires their saved values. Only the settlement-review delay, wallet-credit delay and market-data refresh interval remain editable there.
+
 ## 6. Administrator company catalogue and tier-list presentation
 
 - **Trade Settings → Company Catalogue** opens a dedicated administrator company-catalogue page, not the opportunity engine or package/tier editor.

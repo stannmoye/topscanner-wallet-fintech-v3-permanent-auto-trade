@@ -1,3 +1,15 @@
+## 2026-12-11 (branch simplify-popup-delivery-timing-controls, off main) — Trade controls: retire the seven dead global pop-up timing controls
+
+- **Ask** — owner: continue the pop-up delivery workstream (`f11eb8ba`) and "simplify delivery controls further" so each setting has one obvious owner, covering **Admin + customer Trade**.
+- **Scope** — the global Trade timing editor/read-write path only. Per-tier package policy (the real runtime owner of the pop-up display/gap/pre-alert/jitter/ceiling/formula-delay values) is unchanged; no customer runtime behaviour change.
+- **Why** — seven global controls — **inter-trade cooldown, formula delay before next pop-up, notification gap, pre-alert duration, pop-up timing jitter, pop-up hourly ceiling** (plus the already-removed block-until-settled pause) — were persisted and validated by `getTradeSettlementPolicy`/`setTradeSettlementPolicy` but read by **no runtime path**. Only the settlement-review delay, wallet-credit delay and market-data refresh interval are live.
+- **Server** — `server/db.ts` (`getTradeSettlementPolicy`, `setTradeSettlementPolicy`, `TRADE_SETTLEMENT_POLICY_SETTING_KEYS`, `TradeSettlementPolicyInput`, `normalizeTradeSettlementPolicy`) and `server/routers.ts` (`adminOperations.updateSettings` trade schema + mutation) trimmed to the three live fields.
+- **Client** — `client/src/trading-settings-client-contracts.ts` (`GlobalTradeTimingFormValues` + `normalizeGlobalTradeTimingSettings`), `client/src/components/AdminOperationsPages.tsx` (hydration effect, submit object, form fields, header copy) and `client/src/admin-navigation.ts` (submenu detail) updated; the editor now shows only settlement-review delay, wallet-credit delay and market-data refresh interval.
+- **Migration** — `drizzle/0153_retire_global_popup_timing_controls.sql` (journal idx 109) deletes the seven retired `app_settings` keys so no stored value can re-introduce a dormant control.
+- **Docs** — `docs/TRADING_SYSTEM_SPECIFICATION.md` (§6 nav + owner note), `docs/TRADING_POPUP_ADMIN_CONFIGURATION_MANUAL.md` (§5 "Global pop-up timing controls (removed)"), `docs/admin-portal-menu-guide.md` and `client/public/trade-admin-guide.html` updated.
+- **Verified** — `pnpm check` exit 0; `pnpm test` green (305 files passed / 10 skipped; 2705 tests passed / 45 skipped); updated source-reading contracts (`trading-delivery-policy-client-contracts`, `trading-admin-navigation`) assert the retired fields are gone.
+- **Next steps** — owner review of the PR; on merge, run `pnpm db:migrate` so `0153_retire_global_popup_timing_controls.sql` applies on production, then redeploy. `main` is not touched.
+
 ## 2026-12-11 (main, base f11eb8ba) — Customer portal: redesign the rail promotional banner across all six themes
 
 - **Ask** — owner: the customer-portal homepage promo banner (the card in the left rail above the Bonus panel) is "not well designed and styled"; improve its styling for **all themes**. Live target: `https://stan.prod.page/customer`.
@@ -9200,20 +9212,4 @@ Changes:
 - `client/src/components/SectorArt.tsx` (new): one shared `<SectorArt industry seed variant>` helper. It resolves `{ sector, src }` through `@shared/sector-art` (`resolveSectorArtForIndustry` → `(hash(industry) + hash(industry+seed)) mod 80`), so a record always shows the same picture while records of one industry rotate across the 80 per-sector images, making a repeat never adjacent or noticeable. Lazy, async-decoded, decorative (`aria-hidden`) by default.
 - `client/src/components/sector-art.css` (new): `.sector-art` (aspect-ratio + `object-fit: cover`), `.sector-art-frame` (the consistent rounded/bordered frame every card uses) and `.sector-art-thumb` / `--sm` (small square thumbnails for dense rows and inline badges).
 - Customer desk cards now render a sector image keyed by the record's own industry/sector text plus its id: `CustomerTenderBid` (`tb-card`, industry), `CustomerTreasuryBond` (`tb-card`, category + name), `CustomerCooperateDept` (`cd-card`, company sectors), `CustomerLitigationFunds` (`lf-card`, claims and bundles), `CustomerLending` (`lend-loan-card`, sector), `CustomerCarbonCredit` and `CustomerGreenEnergy` (pin cards, credit/energy type + sector), `CustomerAgroInvestment` and `CustomerMusicRoyalties` (their existing media slot now falls back to `SectorArt` when no per-tab image is set), and `CustomerIPRoyalties` (a square thumbnail in the register-row index, for rights and portfolios).
-- Admin company catalogue (`AdminCompanyCatalogue.tsx`): a small square sector thumbnail sits with each company name; the row keeps its real brand logo in its own column. (If a full-width banner is later wanted there, the row grid `22px 62px minmax(0,1fr) minmax(120px,auto)` and its ≤760px overrides must gain a column.)
-- `server/sector-art-desk-wiring.contract.test.ts` (new): asserts every listed desk imports the shared helper and renders `<SectorArt>`, and that the helper resolves through the library and ships the frame/thumb classes.
-
-Verification: `pnpm check` (`tsc --noEmit`) clean; `pnpm test` 253 files passed / 9 skipped, 2188 tests passed / 42 skipped; `pnpm build` clean (existing large-chunk warning only), emitting the rebuilt desk chunks. No financial, ledger or admin-economics behaviour changed. The application is served from the built `dist/public` bundle, so a running instance shows these changes only after a rebuild and restart (or a redeploy from this commit).
-
-## 2026-12-02 — Clean-Light redesign + 10,000-image sector art library — Stage 4: final verification & release
-
-Closing stage of the theme + sector-art programme (`docs/THEME_AND_SECTOR_ART_ROADMAP.md`, now fully ticked). All three prior stages are on `main` — Stage 1 theme redesign (`4813c2e7`), Stage 2 library (`f4c9b39a`), Stage 3 wiring (`73a186d9`).
-
-Verification (full, on `main`):
-- `pnpm check` (`tsc --noEmit`) — exit 0.
-- `pnpm test` — 253 files passed / 9 skipped; 2,188 tests passed / 42 skipped.
-- `pnpm build` — exit 0 (only the pre-existing "chunks larger than 500 kB" warning); the full library is emitted to `dist/public/assets/sector-art` (126 entries: 125 sector folders + `manifest.json`, e.g. `solar/` holds 80 SVGs).
-
-Programme summary: Clean-Light now matches `theme1.png` (white surfaces `#ffffff`, canvas `#f4f6fa`, forest-green primary `#0b3d2b`, gold accent `#d8a028`); the platform default theme remains `original`. A license-free, offline procedural library of 10,000 SVGs (125 sectors × 80) is committed and resolved per record by `(hash(industry) + hash(industry+seed)) mod 80`, so records of one industry rotate through images and repeats are unnoticeable. Every customer catalogue desk and the admin company catalogue render a `<SectorArt>` image.
-
-Next action: none outstanding — the programme is complete. A running instance only reflects these changes after a rebuild + restart (or redeploy from `main`). If the owner later supplies exact hex values from `theme1.png`, update `docs/theme1-palette.json`, the Stage 1 tokens in `client/src/theme-system.css`, and recompute the design-system contrast tests.
+- Admin company catalogue (`AdminCompanyCatalogue.tsx`): a small square sector thumbnail sits with each company name; the row keeps its real brand logo in its own column. (If a full-width banner is later want

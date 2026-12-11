@@ -764,6 +764,13 @@
       "when": 1794484800026,
       "tag": "0152_simplify_trade_allocation_gates",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1794484800027,
+      "tag": "0153_retire_global_popup_timing_controls",
+      "breakpoints": true
     }
   ]
 }

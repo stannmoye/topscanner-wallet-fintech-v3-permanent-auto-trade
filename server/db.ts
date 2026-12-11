@@ -1085,13 +1085,6 @@ export async function getTradeSettlementPolicy() {
   const policy = normalizeTradeSettlementPolicy({
     delaySeconds: settings.get("trade.settlementDelaySeconds") ?? "0",
     creditDelaySeconds: settings.get("trade.creditDelaySeconds") ?? "0",
-    cooldownSeconds: settings.get("trade.interTradeCooldownSeconds") ?? "30",
-    nextPopupFormulaDelaySeconds: settings.get("opportunity.nextPopupFormulaDelaySeconds") ?? "30",
-    popupCooldownSeconds: settings.get("opportunity.popup.minGapSeconds") ?? "45",
-    popupDisplaySeconds: settings.get("opportunity.popup.displaySeconds") ?? "8",
-    popupPreAlertSeconds: settings.get("opportunity.popup.preAlertSeconds") ?? "4",
-    popupJitterSeconds: settings.get("opportunity.popup.jitterSeconds") ?? "90",
-    popupMaxPerHour: settings.get("opportunity.popup.maxPerHour") ?? "12",
     marketRefreshIntervalMinutes: settings.get("market.refreshIntervalMinutes") ?? "120",
     policyVersion: settings.get(TRADE_SETTLEMENT_POLICY_VERSION_KEY) ?? "1",
   });
@@ -1146,30 +1139,20 @@ export async function repairLegacyTradeSettlementPolicy(): Promise<boolean> {
 }
 const TRADE_SETTLEMENT_POLICY_VERSION_KEY = "trade.timingPolicyVersion";
 const TRADE_SETTLEMENT_POLICY_SETTING_KEYS = [
-  "trade.settlementDelaySeconds", "trade.creditDelaySeconds", "trade.interTradeCooldownSeconds",
-  "opportunity.nextPopupFormulaDelaySeconds",
-  "opportunity.popup.minGapSeconds", "opportunity.popup.displaySeconds", "opportunity.popup.preAlertSeconds",
-  "opportunity.popup.jitterSeconds", "opportunity.popup.maxPerHour", "market.refreshIntervalMinutes",
+  "trade.settlementDelaySeconds", "trade.creditDelaySeconds",
+  "market.refreshIntervalMinutes",
 ] as const;
 type TradeSettlementPolicyInput = {
-  delaySeconds: number; creditDelaySeconds: number; cooldownSeconds: number; nextPopupFormulaDelaySeconds: number;
-  popupCooldownSeconds: number; popupDisplaySeconds: number; popupPreAlertSeconds: number; popupJitterSeconds: number;
-  popupMaxPerHour: number; marketRefreshIntervalMinutes: number;
+  delaySeconds: number; creditDelaySeconds: number; marketRefreshIntervalMinutes: number;
 };
 function normalizeTradeSettlementPolicy(values: Record<string, unknown> & { policyVersion?: unknown }) {
   const numeric = {
     delaySeconds: Number(values.delaySeconds), creditDelaySeconds: Number(values.creditDelaySeconds),
-    cooldownSeconds: Number(values.cooldownSeconds), nextPopupFormulaDelaySeconds: Number(values.nextPopupFormulaDelaySeconds),
-    popupCooldownSeconds: Number(values.popupCooldownSeconds), popupDisplaySeconds: Number(values.popupDisplaySeconds),
-    popupPreAlertSeconds: Number(values.popupPreAlertSeconds), popupJitterSeconds: Number(values.popupJitterSeconds),
-    popupMaxPerHour: Number(values.popupMaxPerHour), marketRefreshIntervalMinutes: Number(values.marketRefreshIntervalMinutes),
+    marketRefreshIntervalMinutes: Number(values.marketRefreshIntervalMinutes),
   };
   const bounds = [
     ["settlement review delay", numeric.delaySeconds, 0, 604800], ["credit delay", numeric.creditDelaySeconds, 0, 604800],
-    ["inter-trade cooldown", numeric.cooldownSeconds, 0, 604800], ["formula delay", numeric.nextPopupFormulaDelaySeconds, 0, 604800],
-    ["popup cooldown", numeric.popupCooldownSeconds, 0, 604800], ["popup display", numeric.popupDisplaySeconds, 1, 3600],
-    ["popup pre-alert", numeric.popupPreAlertSeconds, 0, 3600], ["popup jitter", numeric.popupJitterSeconds, 0, 604800],
-    ["popup hourly cap", numeric.popupMaxPerHour, 1, 10000], ["market refresh", numeric.marketRefreshIntervalMinutes, 1, 10080],
+    ["market refresh", numeric.marketRefreshIntervalMinutes, 1, 10080],
   ] as const;
   for (const [label, value, min, max] of bounds) if (!Number.isInteger(value) || value < min || value > max) throw new Error(`${label} timing is outside its allowed range`);
   const policyVersion = Number(values.policyVersion ?? 1);
@@ -1192,20 +1175,13 @@ export async function setTradeSettlementPolicy(input:TradeSettlementPolicyInput,
     const settings = new Map(rows.map(row => [row.settingKey, row.settingValue]));
     const current = normalizeTradeSettlementPolicy({
       delaySeconds: settings.get("trade.settlementDelaySeconds") ?? "0", creditDelaySeconds: settings.get("trade.creditDelaySeconds") ?? "0",
-      cooldownSeconds: settings.get("trade.interTradeCooldownSeconds") ?? "30", nextPopupFormulaDelaySeconds: settings.get("opportunity.nextPopupFormulaDelaySeconds") ?? "30",
-      popupCooldownSeconds: settings.get("opportunity.popup.minGapSeconds") ?? "45", popupDisplaySeconds: settings.get("opportunity.popup.displaySeconds") ?? "8",
-      popupPreAlertSeconds: settings.get("opportunity.popup.preAlertSeconds") ?? "4", popupJitterSeconds: settings.get("opportunity.popup.jitterSeconds") ?? "90",
-      popupMaxPerHour: settings.get("opportunity.popup.maxPerHour") ?? "12", marketRefreshIntervalMinutes: settings.get("market.refreshIntervalMinutes") ?? "120",
+      marketRefreshIntervalMinutes: settings.get("market.refreshIntervalMinutes") ?? "120",
       policyVersion: settings.get(TRADE_SETTLEMENT_POLICY_VERSION_KEY) ?? "1",
     });
     if (current.policyVersion !== expectedPolicyVersion) throw new TradeTimingPolicyVersionConflictError();
     const saved = normalizeTradeSettlementPolicy({ ...input, policyVersion: current.policyVersion + 1 });
     const updates: Array<[string, string]> = [
       ["trade.settlementDelaySeconds", String(saved.delaySeconds)], ["trade.creditDelaySeconds", String(saved.creditDelaySeconds)],
-      ["trade.interTradeCooldownSeconds", String(saved.cooldownSeconds)],
-      ["opportunity.nextPopupFormulaDelaySeconds", String(saved.nextPopupFormulaDelaySeconds)], ["opportunity.popup.minGapSeconds", String(saved.popupCooldownSeconds)],
-      ["opportunity.popup.displaySeconds", String(saved.popupDisplaySeconds)], ["opportunity.popup.preAlertSeconds", String(saved.popupPreAlertSeconds)],
-      ["opportunity.popup.jitterSeconds", String(saved.popupJitterSeconds)], ["opportunity.popup.maxPerHour", String(saved.popupMaxPerHour)],
       ["market.refreshIntervalMinutes", String(saved.marketRefreshIntervalMinutes)], [TRADE_SETTLEMENT_POLICY_VERSION_KEY, String(saved.policyVersion)],
     ];
     for (const [settingKey, settingValue] of updates) {

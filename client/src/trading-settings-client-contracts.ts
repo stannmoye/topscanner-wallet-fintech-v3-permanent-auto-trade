@@ -183,19 +183,12 @@ export function parseDeliveryIntervals(input: string): number[] | null {
 export type GlobalTradeTimingFormValues = {
   settlementMinutes: number;
   creditDelaySeconds: number;
-  cooldownSeconds: number;
-  nextPopupFormulaDelaySeconds: number;
-  popupCooldownSeconds: number;
-  popupDisplaySeconds: number;
-  popupPreAlertSeconds: number;
-  popupJitterSeconds: number;
-  popupMaxPerHour: number;
   marketRefreshIntervalMinutes: number;
 };
 
 /**
  * Hydrate the global timing editor without treating valid numeric zeroes as
- * missing values. Zero is meaningful for several delay/cooldown settings.
+ * missing values. Zero is meaningful for the settlement review and credit delays.
  */
 export function normalizeGlobalTradeTimingSettings(value: unknown): GlobalTradeTimingFormValues {
   const settings = isRecord(value) ? value : {};
@@ -208,13 +201,6 @@ export function normalizeGlobalTradeTimingSettings(value: unknown): GlobalTradeT
   return {
     settlementMinutes: Math.ceil(boundedIntegerOrDefault("settlementDelaySeconds", 0, 0, 604_800) / 60),
     creditDelaySeconds: boundedIntegerOrDefault("creditDelaySeconds", 0, 0, 604_800),
-    cooldownSeconds: boundedIntegerOrDefault("cooldownSeconds", 30, 0, 604_800),
-    nextPopupFormulaDelaySeconds: boundedIntegerOrDefault("nextPopupFormulaDelaySeconds", 30, 0, 604_800),
-    popupCooldownSeconds: boundedIntegerOrDefault("popupCooldownSeconds", 45, 0, 604_800),
-    popupDisplaySeconds: boundedIntegerOrDefault("popupDisplaySeconds", 8, 1, 3_600),
-    popupPreAlertSeconds: boundedIntegerOrDefault("popupPreAlertSeconds", 4, 0, 3_600),
-    popupJitterSeconds: boundedIntegerOrDefault("popupJitterSeconds", 90, 0, 604_800),
-    popupMaxPerHour: boundedIntegerOrDefault("popupMaxPerHour", 12, 1, 10_000),
     marketRefreshIntervalMinutes: boundedIntegerOrDefault("marketRefreshIntervalMinutes", 120, 1, 10_080),
   };
 }

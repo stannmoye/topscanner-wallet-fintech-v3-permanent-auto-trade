@@ -384,7 +384,7 @@ These controls define how new customers are screened and onboarded. Country-spec
 | **Per-tier Offer Rules & Capital Limits** | Required capital bounds and configured reward-rate/trade-duration eligibility bounds. ON/OFF switches are located only in the persistent Trading controls panel above the page content. |
 | **Opportunity Generation & Management** | Pause/resume automatic generation, review durable worker batches and inspect customer-specific package assignments generated directly from the approved company catalogue. Optional display templates are not required. Manual publishing and CSV imports are retired. |
 | **Per-tier Delivery Schedule** | Per-tier spacing between eligible pop-ups, randomized timing bounds and post-completion delivery intervals. |
-| **Global Trade Timing & Settlement** | Trade timing estimates and the global closing/settlement review settings. A scheduled time is not proof of execution or settlement. |
+| **Global Trade Timing & Settlement** | Global settlement-review and wallet-credit delays and the market-data refresh interval. A scheduled time is not proof of execution or settlement. |
 | **Post-completion Display Delay** | The short completed-card display delay. Opportunity expiry and popup countdown use the package's selected duration. |
 | **Per-tier Company Rotation Rules** | Approved-company country filters and repeat-handling rules. The ON/OFF rotation switch remains in the persistent Trading controls panel. |
 | **Company Catalogue** | Search and manage the separate company reference records, approval state and catalogue metadata. It does not contain a second copy of the rotation settings editor. |
@@ -540,19 +540,13 @@ For complete SMTP transport and composer functions, use **SMTP & Reports**.
 
 ### Trade tab
 
-Controls settlement and opportunity timing:
+Controls global settlement-review and wallet-credit delays and the market-data refresh interval:
 
-- Settlement delay
-- Credit delay
-- Cooldown period
-- Next-popup formula delay
-- Popup cooldown
-- Popup display duration
-- Pre-alert duration
-- Timing jitter
-- Maximum popups per hour
+- Settlement review delay
+- Wallet credit delay
 - Market refresh interval
-- Block-until-settled behaviour
+
+The former inter-trade cooldown, next-popup formula delay, popup cooldown, display duration, pre-alert duration, timing jitter and popup hourly cap were removed from this editor; per-tier package policy owns the pop-up display, gap, pre-alert, jitter and hourly-ceiling values.
 
 ### Password/security tab
 

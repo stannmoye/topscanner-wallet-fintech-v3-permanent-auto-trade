@@ -79,7 +79,7 @@ a{color:#9bcaff;text-decoration:none}a:hover{text-decoration:underline}.shell{ma
 <tr><td><strong>Per-tier Offer Rules &amp; Capital Limits</strong></td><td>Published offer constraints</td><td>Set required capital bounds and configured reward-rate/duration eligibility bounds. Switches are not repeated here.</td></tr>
 <tr><td><strong>Publish &amp; Manage Opportunities</strong></td><td>Opportunity publishing</td><td>Publish reviewed opportunities, import validated CSV records and inspect the saved open feed.</td></tr>
 <tr><td><strong>Per-tier Delivery Schedule</strong></td><td>Per-tier cadence</td><td>Set minimum/maximum spacing and post-completion intervals for future pop-up delivery.</td></tr>
-<tr><td><strong>Global Trade Timing &amp; Settlement</strong></td><td>Closing and review timing</td><td>Review trade-duration estimates and global settlement/closing settings; time alone never confirms settlement.</td></tr>
+<tr><td><strong>Global Trade Timing &amp; Settlement</strong></td><td>Closing and review timing</td><td>Set the global settlement-review delay, wallet-credit delay and market-data refresh interval; time alone never confirms settlement.</td></tr>
 <tr><td><strong>Post-completion Display Delay</strong></td><td>Display-only settings</td><td>Set the per-tier post-completion card display delay and card close policy.</td></tr>
 <tr><td><strong>Per-tier Company Rotation Rules</strong></td><td>Rotation configuration</td><td>Choose approved-company country filters and repeat-handling rules. The global rotation ON/OFF master is in Package Configuration.</td></tr>
 <tr><td><strong>Company Catalogue</strong></td><td>Reference records</td><td>Search and manage company reference records and their approval status. This page does not repeat rotation settings.</td></tr>
@@ -227,20 +227,14 @@ a{color:#9bcaff;text-decoration:none}a:hover{text-decoration:underline}.shell{ma
 
 <section class="section anchor" id="timing">
 <div class="eyebrow">07 · Timing rules</div><h2>Global Trade Timing &amp; Settlement</h2>
-<p>Use <strong>Trade Settings → Global Trade Timing &amp; Settlement</strong> for global closing and settlement timing. Use <strong>Trade Settings → Per-tier Delivery Schedule</strong> for per-tier pop-up spacing. All global timing defaults are configured once on this page.</p>
+<p>Use <strong>Trade Settings → Global Trade Timing &amp; Settlement</strong> for the global settlement-review delay, wallet-credit delay and market-data refresh interval. Use <strong>Trade Settings → Per-tier Delivery Schedule</strong> for per-tier pop-up spacing.</p>
 <div class="field-list">
 <div class="field"><b>Settlement review delay (minutes)</b><span>Wait after the saved trade completion time before an administrator may review and confirm the actual result. The server persists this as settlementReviewAt.</span></div>
 <div class="field"><b>Wallet credit delay after review becomes due (seconds)</b><span>Added to settlementReviewAt to create creditAt. An administrator must still confirm the actual result; if confirmation is late and creditAt has passed, the worker may post immediately after confirmation.</span></div>
-<div class="field"><b>Cooldown before next automatic trade (seconds)</b><span>Wait after wallet credit before another automatic allocation may be allowed.</span></div>
-<div class="field"><b>Formula delay before next popup (seconds)</b><span>Server-side delay before another opportunity calculation/delivery can happen.</span></div>
-<div class="field"><b>Popup cooldown (seconds)</b><span>Minimum spacing between customer popup notifications.</span></div>
-<div class="field"><b>Popup display duration (seconds)</b><span>Presentation timing only. It must not cancel a trade or decide settlement.</span></div>
-<div class="field"><b>Pre-alert duration (seconds)</b><span>How long a pre-alert/preview is shown before it is withdrawn or replaced.</span></div>
-<div class="field"><b>Popup timing jitter (seconds)</b><span>Timing variation around the configured schedule. It does not change a saved trade deadline.</span></div>
-<div class="field"><b>Popup hourly cap</b><span>Maximum popup count within an hour under this timing policy.</span></div>
 <div class="field"><b>Market refresh interval (minutes)</b><span>How often the market/reference data refresh process is scheduled. It is not an execution result.</span></div>
 </div>
 <p>The former "block opportunities until all trades settle" delivery pause was removed; new opportunities are no longer held for prior unsettled trades.</p>
+<p>The former global inter-trade cooldown, formula delay before the next popup, popup cooldown, popup display duration, pre-alert duration, popup timing jitter and popup hourly cap were removed from this page. Per-tier package policy owns the pop-up display, gap, pre-alert, jitter and hourly-ceiling values.</p>
 <p><strong>Save global Trade timing settings</strong> submits only the global timing fields on this page, then reads them back from the server before showing a success confirmation. Ticket settings are saved separately; email settings are managed under Communications. A failed or unconfirmed read-back is shown as an error.</p>
 <div class="callout stop"><strong>Time is not settlement.</strong> The browser countdown is only a display of a server-recorded deadline. Reaching zero does not prove a trade completed, and it must not by itself credit a wallet.</div>
 </section>

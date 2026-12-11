@@ -414,9 +414,12 @@ describe("Trading overview and duration navigation", () => {
     expect(adminApp).not.toContain("Per-tier Pop-up Display");
     expect(adminApp).toContain('<AdminSettings focus="tradeDuration"/>');
     expect(adminApp).toContain('section==="tradeDurationRules"&&<Suspense');
-    expect(operationsUi).toContain("Manage global settlement, wallet-credit and pop-up timing defaults.");
+    expect(operationsUi).toContain("Manage global settlement review, wallet-credit and market-data refresh timing defaults.");
     expect(operationsUi).toContain("Scheduled time is not proof of execution or settlement.");
     expect(operationsUi).toContain("settlementDelaySeconds");
+    expect(operationsUi).not.toContain("nextPopupFormulaDelaySeconds");
+    expect(operationsUi).not.toContain("popupCooldownSeconds");
+    expect(operationsUi).not.toContain("popupMaxPerHour");
 
     const settingsStart = operationsUi.indexOf("export function AdminSettings({focus}");
     const settingsEnd = operationsUi.indexOf("export function AdminOpportunityDelivery()", settingsStart);

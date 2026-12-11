@@ -20,68 +20,36 @@ const appSource = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
 const operationsUiSource = readFileSync(new URL("./components/AdminOperationsPages.tsx", import.meta.url), "utf8");
 
 describe("global Trade timing settings hydration", () => {
-  it("preserves explicitly saved zero-second delay and cooldown values", () => {
+  it("preserves explicitly saved zero-second settlement and credit delay values", () => {
     const form = normalizeGlobalTradeTimingSettings({
       settlementDelaySeconds: 0,
       creditDelaySeconds: 0,
-      cooldownSeconds: 0,
-      nextPopupFormulaDelaySeconds: 0,
-      popupCooldownSeconds: 0,
-      popupDisplaySeconds: 8,
-      popupPreAlertSeconds: 0,
-      popupJitterSeconds: 0,
-      popupMaxPerHour: 12,
       marketRefreshIntervalMinutes: 120,
     });
     expect(form).toMatchObject({
       settlementMinutes: 0,
       creditDelaySeconds: 0,
-      cooldownSeconds: 0,
-      nextPopupFormulaDelaySeconds: 0,
-      popupCooldownSeconds: 0,
-      popupPreAlertSeconds: 0,
-      popupJitterSeconds: 0,
+      marketRefreshIntervalMinutes: 120,
     });
   });
 
   it("uses safe defaults only for missing or malformed values and is wired to the editor", () => {
-    expect(normalizeGlobalTradeTimingSettings({ cooldownSeconds: "invalid" })).toMatchObject({
+    expect(normalizeGlobalTradeTimingSettings({ settlementDelaySeconds: "invalid" })).toMatchObject({
       settlementMinutes: 0,
       creditDelaySeconds: 0,
-      cooldownSeconds: 30,
-      nextPopupFormulaDelaySeconds: 30,
-      popupCooldownSeconds: 45,
-      popupDisplaySeconds: 8,
-      popupPreAlertSeconds: 4,
-      popupJitterSeconds: 90,
-      popupMaxPerHour: 12,
       marketRefreshIntervalMinutes: 120,
     });
     expect(operationsUiSource).toContain("normalizeGlobalTradeTimingSettings(q.data.trade)");
   });
- 
+
   it("replaces out-of-range and fractional persisted values with safe defaults", () => {
     expect(normalizeGlobalTradeTimingSettings({
       settlementDelaySeconds: 604801,
       creditDelaySeconds: -1,
-      cooldownSeconds: 0.5,
-      nextPopupFormulaDelaySeconds: 604801,
-      popupCooldownSeconds: "invalid",
-      popupDisplaySeconds: 0,
-      popupPreAlertSeconds: 3601,
-      popupJitterSeconds: -10,
-      popupMaxPerHour: 0,
       marketRefreshIntervalMinutes: 10081,
     })).toMatchObject({
       settlementMinutes: 0,
       creditDelaySeconds: 0,
-      cooldownSeconds: 30,
-      nextPopupFormulaDelaySeconds: 30,
-      popupCooldownSeconds: 45,
-      popupDisplaySeconds: 8,
-      popupPreAlertSeconds: 4,
-      popupJitterSeconds: 90,
-      popupMaxPerHour: 12,
       marketRefreshIntervalMinutes: 120,
     });
   });
