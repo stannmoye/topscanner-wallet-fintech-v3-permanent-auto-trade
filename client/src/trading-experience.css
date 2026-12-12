@@ -3121,3 +3121,25 @@
 @media (prefers-reduced-motion:reduce) {
   .customer-portal .reference-popup-accrual__value { transition:none; }
 }
+
+/* Stage G (#13) — persistent trade presence. A compact, always-visible marker
+   that a durable trade is live even when the transient pop-up is minimised or
+   on another view. Motion is decorative only; it is removed under reduced
+   motion and never conveys trade state on its own. */
+.customer-portal .customer-trade-presence { margin:0 0 10px; }
+.customer-portal .customer-trade-presence__chip { display:inline-flex; align-items:center; gap:8px; padding:7px 12px; border:1px solid rgba(148,163,184,.24); border-radius:999px; background:rgba(10,32,54,.72); color:#EAF2FF; font-size:11px; }
+.customer-portal .customer-trade-presence__chip strong { font-weight:800; letter-spacing:.02em; }
+.customer-portal .customer-trade-presence__chip small { color:#8EA3B5; font:600 9.5px 'JetBrains Mono',ui-monospace,monospace; }
+.customer-portal .customer-trade-presence__dot { flex:0 0 auto; width:9px; height:9px; border-radius:50%; background:#6DB9FF; box-shadow:0 0 0 0 rgba(109,185,255,.5); animation:trade-presence-pulse 1.8s ease-out infinite; }
+.customer-portal .customer-trade-presence__chip.is-active .customer-trade-presence__dot { background:#6DB9FF; }
+.customer-portal .customer-trade-presence__chip.is-settling .customer-trade-presence__dot { background:#EDBD67; box-shadow:0 0 0 0 rgba(237,189,103,.5); }
+.customer-portal .customer-trade-presence__chip.is-settled .customer-trade-presence__dot { background:#55D6A4; animation:none; }
+.customer-portal .customer-trade-presence__stack { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px; }
+.customer-portal .customer-trade-presence__card { display:flex; flex-direction:column; gap:1px; min-width:0; padding:6px 10px; border:1px solid rgba(102,153,201,.22); border-radius:9px; background:rgba(10,32,54,.5); }
+.customer-portal .customer-trade-presence__card strong { color:#CFE0F1; font-size:10px; font-weight:700; }
+.customer-portal .customer-trade-presence__card small { color:#7E90A2; font:500 8.5px 'JetBrains Mono',ui-monospace,monospace; }
+.customer-portal .customer-trade-presence__more { align-self:center; color:#8EA3B5; font-size:9.5px; font-weight:700; }
+@keyframes trade-presence-pulse { 0% { box-shadow:0 0 0 0 rgba(109,185,255,.5); } 70% { box-shadow:0 0 0 8px rgba(109,185,255,0); } 100% { box-shadow:0 0 0 0 rgba(109,185,255,0); } }
+@media (prefers-reduced-motion:reduce) {
+  .customer-portal .customer-trade-presence__dot { animation:none; }
+}

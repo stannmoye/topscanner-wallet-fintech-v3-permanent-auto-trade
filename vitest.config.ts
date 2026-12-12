@@ -49,6 +49,7 @@ export default defineConfig({
       "client/src/customer-opportunity-countdown.test.ts",
       "client/src/customer-opportunity-history.test.ts",
       "client/src/popup-delivery-*.test.ts",
+      "client/src/popup-presence-notifications.contract.test.ts",
       "client/src/trading-policy-patches.test.ts",
       "client/src/trade-settings-*.test.ts",
       "client/src/trade-admin-guide.contract.test.ts",

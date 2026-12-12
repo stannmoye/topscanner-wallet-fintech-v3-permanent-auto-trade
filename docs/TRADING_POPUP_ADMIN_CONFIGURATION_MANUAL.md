@@ -122,6 +122,17 @@ If a field is not yet known, show “Pending” or “Unavailable”; never fill
 - Expiry marks the delivery terminal; the wallet credit is produced by the server-side automatic settlement step at the saved `creditAt` (or by administrator confirmation for manual/legacy trades). Between expiry and the settlement record, do not treat the expiry itself as proof of a credited result; read financial settlement status from the authoritative server record.
 - Multiple cards must remain separately keyed; one card must not overwrite another.
 
+### Persistent presence and delivery notifications (customer workspace)
+
+These are customer-side presentation/delivery features that read the same durable trade state as the pop-up; none of them allocate funds, change timing, or settle a trade, and none is admin-configurable policy.
+
+- **Persistent presence marker.** A compact marker shows that a durable trade is live even when the pop-up is minimised, scrolled away or on another view. It names only the server-recorded lifecycle stage (`offered` / `debited` / `credited`) and never invents a result.
+- **Desktop/OS alerts (customer opt-in).** A customer may enable **Desktop alerts** in the workspace tools. When enabled, permission granted and the tab is in the background, one native OS notification is delivered per `(durable trade, stage)` — never twice for the same trade/stage, and never while the card is visible.
+- **Single alerting tab.** With several tabs/windows open, only one tab delivers OS alerts, so the customer is not double-alerted.
+- **Arrival/settlement cues.** The settlement cue plays only when the return is credited and only when the customer has enabled sound (`wisebond-sound-effects`); a customer **mute** preference silences every alert cue, and `prefers-reduced-motion` attenuates (never removes) the cue.
+- **Bounded stack.** When more than one trade-backed card is active, the workspace shows a bounded, deterministic stack with an overflow count instead of overwriting a card.
+- **Admin impact:** none. These features expose no admin control; they read persisted trade state. The admin's package/duration/fee policy remains the only source of the amounts, timing and settlement shown.
+
 ## 4. Company rotation rules
 
 - Source records from the existing local catalogue index and country-grouped metadata; resolve images through indexed relative paths, not names assembled into paths.

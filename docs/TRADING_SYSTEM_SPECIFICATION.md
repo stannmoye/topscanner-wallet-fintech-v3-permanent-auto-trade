@@ -346,6 +346,16 @@ The delivery worker must resume persisted delivery work after restart, recover e
 - Trigger notifications only after database transaction success. Label reserved funds as “Reserved,” not as a completed debit.
 - Never show a fake credit/debit animation or a balance change that has not been committed.
 
+### Persistent trade presence and delivery notifications (customer workspace)
+
+The transient pop-up is not the only place a live trade must be visible. The customer workspace carries a persistent presence marker derived from the same durable server feed the pop-up reads (the re-derived `popupStage` on the trade-backed offer), so a live trade stays visible when the pop-up is minimised, scrolled away or on another view. The marker names only the stage the server already recorded and never invents a result.
+
+- **Desktop/OS notifications.** A customer may opt in to a native OS notification for each lifecycle stage change (`offered`, `debited`, `credited`). Delivery is feature-detected, permission-gated and preference-gated, and a notification is delivered **only while the tab is in the background** so it never competes with the visible card. Each `(durable trade, stage)` is delivered **at most once**; the delivered ledger is bounded and robust to missing or corrupt storage. Copy states the configured/contractual return and never claims market-earned profit or external execution.
+- **One alerting tab.** When the same customer has several tabs/windows open, exactly one tab (a deterministic leader) delivers OS notifications, so the customer is never double-alerted. Presence state is shared across tabs over a best-effort channel; a lone tab is always its own leader.
+- **Arrival and settlement cues.** The distinct settlement cue plays only when the return is credited and remains gated by the existing browser opt-in (`wisebond-sound-effects`). A customer **mute** preference silences every alert cue regardless of the enabled flag. Under `prefers-reduced-motion: reduce` the cue is **attenuated, never removed**, and never loops.
+- **Bounded multi-card presence.** When more than one trade-backed card is active, the workspace presents a bounded, deterministic stack (bounding and ordering live in the tested stack module) instead of overwriting a card, and reports how many further trades are active. Ordering is stable between polls so the stack does not flicker.
+- All of these are presentation/delivery concerns only. They never move funds, change timing, alter holds, debits or settlement, and never create an entitlement, allocation or credit.
+
 ## 12. Admin portal controls
 
 ### Persistent administrator control panel and safety boundary
