@@ -356,6 +356,15 @@ The transient pop-up is not the only place a live trade must be visible. The cus
 - **Bounded multi-card presence.** When more than one trade-backed card is active, the workspace presents a bounded, deterministic stack (bounding and ordering live in the tested stack module) instead of overwriting a card, and reports how many further trades are active. Ordering is stable between polls so the stack does not flicker.
 - All of these are presentation/delivery concerns only. They never move funds, change timing, alter holds, debits or settlement, and never create an entitlement, allocation or credit.
 
+### Per-figure source-of-truth disclosure (customer workspace)
+
+Every financial figure shown on the pop-up must be able to state where its number came from. A collapsible **"Where these numbers come from"** disclosure lists each figure with its value and a source descriptor. The disclosure is a reading aid over values already displayed — it computes nothing new and never invents a market result.
+
+- **Source kinds.** Each figure is labelled as one of: **Server-recorded** (a durable value persisted on the trade), **Configured policy** (the admin-configured package rate/capital, before any execution), **FX snapshot** (the persisted exchange-rate row captured when the trade was funded), or **Derived in-app** (arithmetic over the other displayed figures).
+- **Honesty transition.** A figure is shown as **Configured policy** while the trade has not executed and becomes **Server-recorded** only once the corresponding durable event exists — entry capital and the return become recorded at the recorded debit, and the return and settlement total become recorded at the recorded credit. An estimate is therefore never presented as a recorded result.
+- **Evidence field and timestamp.** The descriptor names the authoritative field/relationship (for example `trade_positions.principalMinor` or `opportunity_offers.configuredProfitRateBps`) and, for recorded values, the recorded timestamp; the FX descriptor names the provider and source date of the persisted snapshot.
+- **Fail-safe.** An unknown or missing figure falls back to a derived descriptor and never throws; a blank value is omitted rather than asserted. The disclosure changes presentation only and never holds, debits, credits, times or settles anything.
+
 ## 12. Admin portal controls
 
 ### Persistent administrator control panel and safety boundary

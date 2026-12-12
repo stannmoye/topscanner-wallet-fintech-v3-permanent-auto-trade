@@ -133,6 +133,14 @@ These are customer-side presentation/delivery features that read the same durabl
 - **Bounded stack.** When more than one trade-backed card is active, the workspace shows a bounded, deterministic stack with an overflow count instead of overwriting a card.
 - **Admin impact:** none. These features expose no admin control; they read persisted trade state. The admin's package/duration/fee policy remains the only source of the amounts, timing and settlement shown.
 
+### Per-figure source-of-truth disclosure (customer workspace)
+
+The pop-up carries a collapsible **"Where these numbers come from"** panel. It is a reading aid over the figures already shown and exposes no admin control: it does not compute a new number, does not change policy, and never moves funds.
+
+- Each figure is tagged **Server-recorded**, **Configured policy**, **FX snapshot** or **Derived in-app**, and names the authoritative field (for example `trade_positions.principalMinor` or `opportunity_offers.configuredProfitRateBps`) plus the recorded timestamp where one exists.
+- A figure is **Configured policy** until the trade executes and becomes **Server-recorded** only once the corresponding durable debit/credit exists, so an estimate is never shown as a recorded result. The FX descriptor shows the persisted provider and source date.
+- The admin's package capital/rate/fee/duration policy remains the single source of every number the panel attributes; the panel only labels where each displayed value originates.
+
 ## 4. Company rotation rules
 
 - Source records from the existing local catalogue index and country-grouped metadata; resolve images through indexed relative paths, not names assembled into paths.

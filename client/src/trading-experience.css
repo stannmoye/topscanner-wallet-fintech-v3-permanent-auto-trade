@@ -2123,6 +2123,48 @@
 .customer-portal .reference-popup-trust__chip { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border:1px solid rgba(52,211,153,.3); border-radius:999px; color:#A8F0D6; background:linear-gradient(135deg,rgba(52,211,153,.14),rgba(52,211,153,.04)); font-size:10.5px; font-weight:650; letter-spacing:.02em; transition:transform .18s ease,border-color .18s ease,background .18s ease; }
 .customer-portal .reference-popup-trust__chip:hover { transform:translateY(-1px); border-color:rgba(52,211,153,.55); background:linear-gradient(135deg,rgba(52,211,153,.2),rgba(52,211,153,.06)); }
 .customer-portal .reference-popup-trust__chip svg { flex:none; color:#34D399; }
+/* Stage H (#H3): per-figure "source of truth" disclosure. Every figure names its
+   authoritative origin — a server-recorded durable value, configured package
+   policy, an FX snapshot, or an in-app derivation — so no estimate is ever
+   presented as a recorded result. */
+.customer-portal .reference-popup-provenance { margin:12px 28px 0; }
+.customer-portal .reference-popup-provenance__toggle { display:flex; width:100%; align-items:center; justify-content:space-between; gap:10px; padding:11px 14px; border:1px solid #243452; border-radius:14px; background:#0B1220; color:#F2F6FF; font:700 13px 'Inter',system-ui,sans-serif; cursor:pointer; }
+.customer-portal .reference-popup-provenance__title { display:inline-flex; align-items:center; gap:8px; }
+.customer-portal .reference-popup-provenance__title svg { color:#34D399; }
+.customer-portal .reference-popup-provenance__list { list-style:none; display:grid; gap:8px; margin:8px 0 0; padding:0; }
+.customer-portal .reference-popup-provenance__row { padding:10px 12px; border:1px solid #1B2840; border-radius:12px; background:#0B1220; }
+.customer-portal .reference-popup-provenance__main { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+.customer-portal .reference-popup-provenance__figure { color:#9AA7BD; font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+.customer-portal .reference-popup-provenance__main strong { color:#F2F6FF; font:700 13px 'JetBrains Mono',ui-monospace,monospace; }
+.customer-portal .reference-popup-provenance__meta { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; }
+.customer-portal .reference-popup-provenance__chip { padding:2px 8px; border:1px solid rgba(148,163,184,.4); border-radius:999px; color:#B6C2D4; font-size:9.5px; font-weight:650; letter-spacing:.02em; }
+.customer-portal .reference-popup-provenance__row.is-recorded .reference-popup-provenance__chip { border-color:rgba(52,211,153,.55); color:#7EE7C0; }
+.customer-portal .reference-popup-provenance__row.is-configured .reference-popup-provenance__chip { border-color:rgba(96,165,250,.45); color:#9CC5FF; }
+.customer-portal .reference-popup-provenance__row.is-fx-snapshot .reference-popup-provenance__chip { border-color:rgba(167,139,250,.45); color:#C4B5FD; }
+.customer-portal .reference-popup-provenance__field { color:#8FA3BF; font:500 10px 'JetBrains Mono',ui-monospace,monospace; }
+.customer-portal .reference-popup-provenance__time { color:#6F86A6; font:500 10px 'JetBrains Mono',ui-monospace,monospace; }
+.customer-portal .reference-popup-provenance__note { margin:6px 0 0; color:#8394AC; font-size:10.5px; line-height:1.45; }
+@media (max-width:560px) {
+  .customer-portal .reference-popup-provenance { margin-left:16px; margin-right:16px; }
+}
+@media (max-width:420px) {
+  .customer-portal .reference-popup-provenance { margin:5px 9px 0; }
+  .customer-portal .reference-popup-provenance__toggle { padding:7px 9px; border-radius:9px; font-size:11px; }
+  .customer-portal .reference-popup-provenance__row { padding:7px 9px; border-radius:9px; }
+  .customer-portal .reference-popup-provenance__main strong { font-size:11px; }
+  .customer-portal .reference-popup-provenance__note { font-size:9.5px; }
+}
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-provenance__toggle { background:#f8fafc !important; border-color:#e2e8f0 !important; color:#14243d !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-provenance__row { background:#ffffff !important; border-color:#e2e8f0 !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-provenance__figure { color:#64748b !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-provenance__main strong { color:#14243d !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-provenance__field,
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-provenance__time { color:#64748b !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .reference-popup-provenance__note { color:#475569 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-provenance__toggle { background:#0b1220 !important; border-color:rgba(255,195,41,.22) !important; color:#f5f8ff !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-provenance__title svg { color:#ffc329 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-provenance__row { border-color:rgba(255,195,41,.18) !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .reference-popup-provenance__main strong { color:#f5f8ff !important; }
 
 /* Capital-coverage meter. */
 @keyframes referenceCoverage { from { background-position:0% 50%; } to { background-position:200% 50%; } }

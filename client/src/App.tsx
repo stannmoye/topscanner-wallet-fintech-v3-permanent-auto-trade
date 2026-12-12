@@ -21,6 +21,10 @@ import { deriveTradePresence } from "./customer-trade-presence";
 import { CUSTOMER_PRESENCE_CHANNEL, PRESENCE_PEER_TIMEOUT_MS, createPresenceMessage, serializePresenceMessage, parsePresenceMessage, mergePresencePeers, prunePresencePeers, presenceLeaderIsSelf, type PresencePeer, type PresenceMessage } from "./customer-presence-bus";
 import { resolveAlertSoundPlayback } from "./customer-alert-sound-policy";
 import { collectActivePopupCards } from "./customer-popup-stack";
+// Stage H (#H3): per-figure "source of truth" — each financial figure on the
+// pop-up declares where it came from (recorded server value vs configured
+// policy vs FX snapshot vs in-app derived). Pure and tested.
+import { buildFigureProvenance } from "./customer-figure-provenance";
 import PortalRenderBoundary from "@/components/PortalRenderBoundary";
 import { OpportunityCloseAction } from "@/components/OpportunityCloseAction";
 import { TradeIdCopyButton } from "@/components/TradeIdCopyButton";
@@ -1564,6 +1568,7 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
   const [popup,setPopup]=useState<any>(null);
   const [minimized,setMinimized]=useState(false);
   const [detailsExpanded,setDetailsExpanded]=useState(false);
+  const [provenanceExpanded,setProvenanceExpanded]=useState(false);
   const [clockNow,setClockNow]=useState<number>(()=>Date.now());
   const serverClockAnchorRef=useRef<ReturnType<typeof createServerClockAnchor>>(null);
   const readServerNow=()=>serverNowMilliseconds(serverClockAnchorRef.current,typeof performance!=="undefined"?performance.now():Date.now())??Date.now();
@@ -1896,6 +1901,7 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
   const packageAmountLabel=packageMinimumTradeUnits>0&&packageMaximumTradeUnits>0?`${packageMinimumTradeUnits.toLocaleString()} – ${packageMaximumTradeUnits.toLocaleString()} trade volume`:`${formatMinor(Number(popup.packageMinimumTradeMinor))} – ${formatMinor(Number(popup.packageMaximumTradeMinor))}`;
   const statusTone=insufficientBalance?"opportunity-trade-card--warning":"";
   const detailsId=`opportunity-details-${Number(popup.id)||"current"}`;
+  const provenanceId=`opportunity-provenance-${Number(popup.id)||"current"}`;
   const scheduledExpiry=Number.isFinite(closesAtMs)?closesAt.toLocaleString():"Unavailable";
   const serverStatus=expiryConfirmed?"Expired":String(popup.offerStatus||"Open");
   const hasTrade=Boolean(popup.automaticTrade||popup.tradeId);
@@ -1984,6 +1990,28 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
   // Windows). Falls back to the emoji glyph if the image cannot be loaded.
   const exchangeCountryCode=(countryNames.find(option=>option.name===exchangeCountry)||{}).code||"";
   const exchangeFlagUrl=exchangeCountryCode?`https://flagcdn.com/${exchangeCountryCode.toLowerCase()}.svg`:null;
+  // Stage H (#H3): every financial figure declares its authoritative source. The
+  // rows carry the same formatted values already shown above; the context tells
+  // the module whether each figure is still configured policy (trade not yet on)
+  // or a server-recorded durable value (debited/credited), so the disclosure can
+  // never present an estimate as a recorded result.
+  const figureProvenance=buildFigureProvenance([
+    {key:"entryCapital",label:"Entry Capital",value:requiredMoney},
+    {key:"profitReturn",label:"Profit Return",value:`+${profitAmount}`},
+    {key:"percentage",label:"Percentage",value:formatPercent(profitRateBps)},
+    {key:"tradingCommission",label:"Trading Commission",value:formatPercent(feeRateBps)},
+    {key:"commissionDue",label:"Commission Due",value:`−${feeAmount}`},
+    {key:"availableFunds",label:"Available Funds",value:availableMoney},
+    {key:"totalSettlement",label:"Total Settlement",value:formatMinor(creditedMinor)},
+    ...(fxEvidence.length>0?[{key:"fxRate",label:"FX rate",value:`${String(fxEvidence[0].base)}/${String(fxEvidence[0].quote)} ${Number(fxEvidence[0].rate).toFixed(6)}`}]:[]),
+  ],{
+    debited:debitPosted,
+    credited:creditPosted,
+    debitedAt:popup.debitedAt?String(popup.debitedAt):null,
+    creditedAt:popup.creditedAt?String(popup.creditedAt):null,
+    fxProvider:fxEvidence.length>0&&fxEvidence[0].provider?String(fxEvidence[0].provider):null,
+    fxSourceDate:fxEvidence.length>0&&fxEvidence[0].sourceDate?String(fxEvidence[0].sourceDate):null,
+  });
   return <div ref={popupSurfaceRef} className={`center-opportunity-toast opportunity-reference-popup ${statusTone}`} role="region" aria-label="Trade Offer alert">
     <div className="reference-popup-ticker" aria-hidden="true"><span>{symbol} · {popup.currency||"Currency unavailable"}</span><span className="up">TARGET +{formatPercent(profitRateBps)}</span><span>{packageName}</span><span>{connectionLabel}</span><span>{exchangeCountry}</span><span>{symbol} · {popup.currency||"Currency unavailable"}</span><span className="up">TARGET +{formatPercent(profitRateBps)}</span><span>{packageName}</span><span>{connectionLabel}</span><span>{exchangeCountry}</span></div>
     <div className="reference-popup-head"><div className="reference-popup-live"><span className="reference-popup-live-dot"/><span className="reference-popup-eq" aria-hidden="true"><i/><i/><i/><i/><i/></span> {creditPosted?"SETTLED":debitPosted?"TRADE LIVE":"TRADE OFFER"}<span className="reference-popup-sync" role="status" aria-live="polite">{asOfLabel?`as of ${asOfLabel} UTC`:"live"}{dataAgeSeconds!==null?` · synced ${dataAgeSeconds}s ago`:""} · {stageNowLabel}</span></div><div className="reference-popup-head-actions"><span className={"opportunity-popup-connection opportunity-popup-connection--"+connectionStatus} role="status"><span aria-hidden="true"/>{connectionLabel}</span><button type="button" className="opportunity-popup-minimize" aria-label="Minimize opportunity alert" onClick={()=>{stopConfiguredSound();setMinimized(true);}}>Minimize</button><button type="button" className="reference-popup-close" aria-label="Close pop-up" onClick={dismiss}><X size={16}/></button></div></div>
@@ -2014,6 +2042,18 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
     {showAccrual&&<div className="reference-popup-accrual" role="status" aria-live="polite"><svg className="reference-popup-accrual__ring" viewBox="0 0 44 44" aria-hidden="true"><circle className="reference-popup-accrual__track" cx="22" cy="22" r="18"/><circle className="reference-popup-accrual__value" cx="22" cy="22" r="18" strokeDasharray={`${((accrualPercent/100)*113.1).toFixed(1)} 113.1`}/></svg><div className="reference-popup-accrual__copy"><span>Configured return accruing</span><strong>{formatMinor(accruedReturnMinor)} <small>of {formatMinor(configuredReturnMinor)}</small></strong><small>{accrualPercent}% of the contractual return elapsed · credited only after recorded settlement.</small></div></div>}
     {settlementImminent&&<div className="reference-popup-settlement-alert" role="status" aria-live="polite"><span className="reference-popup-live-dot" aria-hidden="true"/><span>Settlement window opening in {formatExpiry(secondsToSettlement)} — principal and the configured return will be credited to your wallet.</span></div>}
     {balanceStatus==="unknown"?<div className="reference-popup-warning"><ShieldAlert size={15}/><span><strong>Rate unavailable, try again.</strong> A current live exchange rate could not be confirmed for this opportunity, so no funds were moved. Sufficiency is not assumed, and the opportunity is retried automatically.</span></div>:insufficientBalance?<div className="reference-popup-warning"><ShieldAlert size={15}/><span><strong>Missed — insufficient balance.</strong> Entry Capital: {requiredMoney}. Available balance: {availableMoney}. Shortfall: {shortfallMoney}.</span><button type="button" className="reference-popup-topup" onClick={()=>{window.dispatchEvent(new CustomEvent("arbitrade:customer-navigate",{detail:"deposit"}));stop();}}>Top up balance</button></div>:<div className="reference-popup-auto-status"><span className="reference-popup-auto-status__badge" aria-hidden="true"><ShieldCheck size={17}/></span><div className="reference-popup-auto-status__copy"><strong>{creditPosted?"Settlement complete. Return credited to your wallet.":debitPosted?"Trade executing. Amount debited.":hasTrade?"Trade executing.":"Balance qualifies; allocation is being checked."}</strong><div className="reference-popup-auto-status__lines"><span>Funds move only through one complete market allocation.</span><span>Profit Return is credited only after recorded settlement.</span></div></div></div>}
+    <section className="reference-popup-provenance">
+      <button type="button" className="reference-popup-provenance__toggle" aria-expanded={provenanceExpanded} aria-controls={provenanceId} onClick={()=>setProvenanceExpanded(value=>!value)}>
+        <span className="reference-popup-provenance__title"><ShieldCheck size={14}/>Where these numbers come from</span><span aria-hidden="true">{provenanceExpanded?"−":"+"}</span>
+      </button>
+      {provenanceExpanded&&<ul id={provenanceId} className="reference-popup-provenance__list">
+        {figureProvenance.map((row)=><li className={"reference-popup-provenance__row is-"+row.source} key={row.key}>
+          <div className="reference-popup-provenance__main"><span className="reference-popup-provenance__figure">{row.label}</span><strong>{row.value}</strong></div>
+          <div className="reference-popup-provenance__meta"><span className="reference-popup-provenance__chip">{row.sourceLabel}</span><code className="reference-popup-provenance__field">{row.field}</code>{row.recordedAt?<small className="reference-popup-provenance__time">{formatEventTime(row.recordedAt)}</small>:null}</div>
+          <p className="reference-popup-provenance__note">{row.note}</p>
+        </li>)}
+      </ul>}
+    </section>
     <section className="opportunity-popup-details">
       <button type="button" className="opportunity-popup-details__toggle" aria-expanded={detailsExpanded} aria-controls={detailsId} onClick={()=>setDetailsExpanded(value=>!value)}>
         <span>Trade Details</span><span aria-hidden="true">{detailsExpanded?"−":"+"}</span>
