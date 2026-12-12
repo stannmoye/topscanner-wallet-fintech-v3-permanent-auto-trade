@@ -1,3 +1,14 @@
+## 2026-12-13 (main) — Welcome hero: Gold Luxe message treatment on every theme (bull + welcome copy)
+
+- **Ask** — "Let's put the bull image into all theme and style the welcome message just like we did for the gold luxe."
+- **Scope** — presentation only: [customer-theme-overrides.css](file:///workspace/repo/client/src/customer-theme-overrides.css), new final layer `WELCOME HERO — GOLD LUXE WELCOME-MESSAGE TREATMENT ON EVERY DARK THEME`. No DOM, copy, menu-order or economic change (`AGENTS.md` revision 2).
+- **Bull artwork** — already global and left unchanged: the earlier committed "CUSTOMER WELCOME-CONTAINER ARTWORK — VISIBLE ON EVERY THEME" block paints the golden bull (`url(/gold-bull.png)`, mirrored via `scaleX(-1)`), the candlesticks and the globe on `.customer-market-hero::before/::after` for **all six** themes.
+- **Message treatment (new)** — the Gold Luxe welcome-copy look now applies to every **dark** theme by a high-specificity `:root[data-arb-theme][data-arb-theme]:not([data-arb-theme="clean-light"]) body .customer-portal .customer-market-hero .customer-hero-copy …` selector: a gold `WELCOME BACK` eyebrow (`#ffc329`), a solid high-contrast headline (`color:#f7faff`; the shared gradient text-clip is disabled with `background:none` + `-webkit-text-fill-color:currentColor` so the heading can never render transparent over the bull), a light body paragraph (`#d7e3f2`) and a soft dark `text-shadow` on all three for legibility over the artwork.
+- **Clean Light excluded** — its hero is a bright white panel with its own dark text palette ([clean-light-theme.css](file:///workspace/repo/client/src/clean-light-theme.css)), so the dark-optimised treatment would not be readable there.
+- **Tests** — new contract test [welcome-hero-all-themes.contract.test.ts](file:///workspace/repo/client/src/welcome-hero-all-themes.contract.test.ts) (6 cases: layer marker/scope, bull artwork present, the not-Clean-Light guard on **every** selector in the layer, gold eyebrow, solid headline, customer-only + balanced comments), registered in [vitest.config.ts](file:///workspace/repo/vitest.config.ts). `gold-luxe-customer-reference.contract.test.ts` still **18/18**.
+- **Verified** — `pnpm check` exit 0; `pnpm test` green (308 files passed / 10 skipped; **2742 tests passed** / 45 skipped); `pnpm build` succeeded (App `764.16 kB`).
+- **Deploy note** — client-only; requires the standard redeploy of `main`.
+
 ## 2026-12-13 (main) — Bundle H: advanced trade-display trust (#H3 per-figure source-of-truth)
 
 - **Ask** — owner wants more advanced trade-display features that make the customer *see* and *trust* what is happening, and invited new ideas. Chose **Bundle H (Live Execution Console)**; first flagship high-trust item is **#H3 — per-figure source-of-truth provenance**. All client/presentation; no server or DB change.

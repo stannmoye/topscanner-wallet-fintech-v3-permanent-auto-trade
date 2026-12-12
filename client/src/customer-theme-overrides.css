@@ -4424,3 +4424,46 @@
     box-shadow: 0 12px 26px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.12) !important;
   }
 }
+
+/* ==========================================================================
+   WELCOME HERO — GOLD LUXE WELCOME-MESSAGE TREATMENT ON EVERY DARK THEME
+   (2026-12-13; owner ask: "put the bull image into all theme and style the
+   welcome message just like we did for the gold luxe").
+
+   The golden bull, candlestick and globe artwork is already painted on the
+   customer home hero for all six themes by the "CUSTOMER WELCOME-CONTAINER
+   ARTWORK — VISIBLE ON EVERY THEME" block above. This final layer brings the
+   Gold Luxe welcome COPY treatment to every dark theme so the message reads
+   exactly like it does on Gold Luxe:
+     - a gold uppercase eyebrow,
+     - a solid, high-contrast headline — the shared gradient text-clip
+       (`@supports` block above) is disabled here so the heading can never
+       render transparent over the bull,
+     - a light body paragraph,
+     - and a soft dark text-shadow on all three for legibility over the art.
+   Clean Light is intentionally excluded: its hero is a bright white panel with
+   its own dark text palette, so this dark-optimised copy treatment would not
+   be readable there. */
+:root[data-arb-theme][data-arb-theme]:not([data-arb-theme="clean-light"]) body .customer-portal .customer-market-hero .customer-hero-copy {
+  text-shadow: 0 2px 12px rgba(2,9,22,.78),0 1px 2px rgba(2,9,22,.7) !important;
+}
+:root[data-arb-theme][data-arb-theme]:not([data-arb-theme="clean-light"]) body .customer-portal .customer-market-hero .customer-hero-copy .eyebrow {
+  color: #ffc329 !important;
+  -webkit-text-fill-color: #ffc329 !important;
+  text-shadow: 0 1px 8px rgba(2,9,22,.72) !important;
+}
+:root[data-arb-theme][data-arb-theme]:not([data-arb-theme="clean-light"]) body .customer-portal .customer-market-hero .customer-hero-copy h1 {
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: currentColor !important;
+  color: #f7faff !important;
+  filter: none !important;
+  text-shadow: 0 2px 13px rgba(2,9,22,.82) !important;
+}
+:root[data-arb-theme][data-arb-theme]:not([data-arb-theme="clean-light"]) body .customer-portal .customer-market-hero .customer-hero-copy p {
+  color: #d7e3f2 !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: 0 1px 8px rgba(2,9,22,.7) !important;
+}
