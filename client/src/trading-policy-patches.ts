@@ -54,3 +54,26 @@ export function buildChangedPolicyPatches<T extends NamedPolicyRow>(
       : [];
   });
 }
+
+/**
+ * Split the changed tier patches so each tier follows what was typed.
+ *
+ * Only the tiers the administrator actually changed are partitioned. A valid
+ * tier edit is never blocked by an unrelated invalid tier (whether or not that
+ * tier was changed), because the invalid tiers are reported separately instead
+ * of stopping the whole save. The database still merges each savable patch
+ * against its own row-locked current value.
+ */
+export function selectSavablePolicyPatches<T extends NamedPolicyRow>(
+  patches: ReadonlyArray<Partial<T> & Pick<T, "packageName">>,
+  invalidPackageNames: Iterable<string>,
+): { savable: Array<Partial<T> & Pick<T, "packageName">>; skipped: string[] } {
+  const invalid = new Set(invalidPackageNames);
+  const savable: Array<Partial<T> & Pick<T, "packageName">> = [];
+  const skipped: string[] = [];
+  for (const patch of patches) {
+    if (invalid.has(patch.packageName)) skipped.push(patch.packageName);
+    else savable.push(patch);
+  }
+  return { savable, skipped };
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildChangedPolicyPatches, TRADING_TIER_POLICY_PATCH_KEYS } from "./trading-policy-patches";
+import { buildChangedPolicyPatches, selectSavablePolicyPatches, TRADING_TIER_POLICY_PATCH_KEYS } from "./trading-policy-patches";
 
 type Policy = {
   packageName: string;
@@ -52,5 +52,35 @@ describe("field-scoped Trading policy patches", () => {
     current[0].enabled = false;
     expect(() => buildChangedPolicyPatches(baseline, current, TRADING_TIER_POLICY_PATCH_KEYS))
       .toThrow(/not owned by the per-tier Trading policy editor/);
+  });
+});
+
+describe("per-tier save partitioning", () => {
+  it("saves every changed tier when none is invalid", () => {
+    const patches = [{ packageName: "Starter", maxPopupsPerDay: 12 }, { packageName: "Pro", minimumRewardBps: 250 }];
+    expect(selectSavablePolicyPatches(patches, [])).toEqual({ savable: patches, skipped: [] });
+  });
+
+  it("still saves a valid changed tier when another changed tier is invalid", () => {
+    const patches = [
+      { packageName: "Crownstone Capital", minimumTradeUnits: 10, maximumTradeUnits: 100 },
+      { packageName: "Broken Tier", minimumTradeUnits: 5000, maximumTradeUnits: 100 },
+    ];
+    expect(selectSavablePolicyPatches(patches, ["Broken Tier"])).toEqual({
+      savable: [{ packageName: "Crownstone Capital", minimumTradeUnits: 10, maximumTradeUnits: 100 }],
+      skipped: ["Broken Tier"],
+    });
+  });
+
+  it("reports every invalid changed tier and saves nothing when all changed tiers are invalid", () => {
+    const patches = [{ packageName: "One", maxPopupsPerDay: 1 }, { packageName: "Two", maxPopupsPerDay: 2 }];
+    expect(selectSavablePolicyPatches(patches, ["One", "Two"])).toEqual({ savable: [], skipped: ["One", "Two"] });
+  });
+
+  it("never blocks a changed tier because of an untouched invalid tier", () => {
+    const patches = [{ packageName: "Crownstone Capital", minimumTradeUnits: 10, maximumTradeUnits: 100 }];
+    // "Untouched Legacy" is invalid in the list but was not changed, so it is not
+    // in the patch set and must not appear in the invalid names passed here.
+    expect(selectSavablePolicyPatches(patches, [])).toEqual({ savable: patches, skipped: [] });
   });
 });

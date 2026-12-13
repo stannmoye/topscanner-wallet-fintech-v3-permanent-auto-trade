@@ -33,7 +33,7 @@ import { tradingPolicyRowValid, tradingPolicyRowErrorMap, validateTradingPolicyR
 import { formatFeeBpsAsPercent, parseFeePercentToBps, resolvePackageFeePolicy, type FeeRoundingMode } from "./trading-settings-client-contracts";
 import { getPageCount, paginateItems } from "./trading-catalogue-pagination";
 import { countEnabledTradingPackages } from "./trading-package-status";
-import { buildChangedPolicyPatches, TRADING_TIER_POLICY_PATCH_KEYS } from "./trading-policy-patches";
+import { buildChangedPolicyPatches, selectSavablePolicyPatches, TRADING_TIER_POLICY_PATCH_KEYS } from "./trading-policy-patches";
 import { isFreshCustomerPopupCandidate, isServerActiveCustomerPopupSlotOwner } from "./customer-popup-eligibility";
 import { createServerClockAnchor, remainingOpportunityMilliseconds, serverNowMilliseconds } from "./customer-opportunity-countdown";
 import { CustomerOpportunityHistoryPanel, hasPersistedCustomerOpportunityDismissal } from "./customer-opportunity-history";
@@ -2762,16 +2762,17 @@ function AdminTradingPackageCatalogue(){
 function AdminTradingPolicySettings({focus}:{focus?:"policy"|"quotas"|"delivery"|"retries"|"display"|"rotation"|"all"}={}) {
   const policies=trpc.adminOperations.packagePolicies.useQuery(undefined,{refetchInterval:(query)=>visibilityAwareRefetchInterval(10000,query.state.fetchFailureCount)});
   const draftDirty=useRef(false);
+  const skippedPolicyTiers=useRef<string[]>([]);
   const updatePolicies=trpc.adminOperations.updatePackagePolicies.useMutation({
     onSuccess:async(_result,variables)=>{
       try{
         const refreshed=await policies.refetch();
         const persistedRows=(refreshed.data as any[]|undefined)??[];
-        const confirmed=!refreshed.isError&&variables.policies.every((patch:any)=>{
+        const unconfirmed=variables.policies.filter((patch:any)=>{
           const saved=persistedRows.find((row:any)=>row.packageName===patch.packageName);
           const baseline=policyBaseline.find(row=>row.packageName===patch.packageName);
-          if(!saved||Number(saved.policyVersion||0)<=Number(baseline?.policyVersion||0))return false;
-          return Object.entries(patch).every(([key,expected])=>{
+          if(!saved||Number(saved.policyVersion||0)<=Number(baseline?.policyVersion||0))return true;
+          return !Object.entries(patch).every(([key,expected])=>{
             if(key==="packageName")return true;
             const actual=(saved as any)[key];
             if(typeof expected==="number")return Number(actual)===expected;
@@ -2779,13 +2780,24 @@ function AdminTradingPolicySettings({focus}:{focus?:"policy"|"quotas"|"delivery"
             return String(actual??"")===String(expected??"");
           });
         });
-        if(!confirmed){
+        if(refreshed.isError||unconfirmed.length){
           setPolicyMessageKind("error");
-          setPolicyMessage("The policy update completed, but a fresh server read did not confirm every changed field and policy version. Your edits remain on screen; check the values and try again.");
+          setPolicyMessage("The policy update completed, but a fresh server read did not confirm every changed field and policy version."+(refreshed.isError?"":" Unconfirmed tiers: "+unconfirmed.map((patch:any)=>patch.packageName).join(", ")+".")+" Your edits remain on screen; check the values and try again.");
           return;
         }
-        draftDirty.current=false;
-        setPolicyBaseline(policyRows);
+        const skipped=skippedPolicyTiers.current;
+        skippedPolicyTiers.current=[];
+        draftDirty.current=skipped.length>0;
+        // Saved tiers adopt the new server value; skipped (invalid) tiers keep
+        // their previous baseline so their unsaved edits stay marked as changed.
+        const skippedSet=new Set(skipped);
+        setPolicyBaseline(policyRows.map(row=>skippedSet.has(row.packageName)?(policyBaseline.find(baselineRow=>baselineRow.packageName===row.packageName)??row):row));
+        if(skipped.length){
+          setPolicyMessageKind("error");
+          setPolicyMessage("Trading policy saved and confirmed by a fresh server read for the tiers you changed. Skipped because their settings are invalid: "+skipped.join(", ")+". Fix and save them separately. Existing customer and trade snapshots were preserved.");
+          setPolicyReason("");
+          return;
+        }
         setPolicyMessageKind("success");
         setPolicyMessage("Trading policy saved and confirmed by a fresh server read. The saved policy version has advanced; existing customer and trade snapshots were preserved.");
         setPolicyReason("");
@@ -2812,11 +2824,22 @@ function AdminTradingPolicySettings({focus}:{focus?:"policy"|"quotas"|"delivery"
   const onSave=()=>{
     if(policyReason.trim().length<5){setPolicyMessageKind("error");setPolicyMessage("Enter at least 5 characters explaining this policy change.");return;}
     if(!policyRows.length){setPolicyMessageKind("error");setPolicyMessage("No tier policies are loaded. Refresh before saving.");return;}
-    const invalidTier=policyRows.find(row=>!policyRowValid(row));
-    if(invalidTier){setPolicyMessageKind("error");setPolicyMessage("Correct the invalid policy settings for "+invalidTier.packageName+" before saving. "+validateTradingPolicyRow(invalidTier).map(item=>item.message).join(" "));return;}
     const patches=buildChangedPolicyPatches(policyBaseline,policyRows,TRADING_TIER_POLICY_PATCH_KEYS);
     if(!patches.length){setPolicyMessageKind("error");setPolicyMessage("No policy changes to save.");return;}
-    updatePolicies.mutate({policies:patches,reason:policyReason.trim()});
+    // Only tiers the administrator actually changed are validated, so a stale or
+    // invalid value on an untouched tier can never block saving this tier. The
+    // valid changed tiers save together; invalid ones are reported and skipped.
+    const changedNames=new Set(patches.map(patch=>patch.packageName));
+    const invalidTiers=policyRows.filter(row=>changedNames.has(row.packageName)&&!policyRowValid(row));
+    const {savable,skipped}=selectSavablePolicyPatches(patches,invalidTiers.map(row=>row.packageName));
+    if(!savable.length){
+      setPolicyMessageKind("error");
+      setPolicyMessage("Correct the invalid tier settings before saving. "+invalidTiers.map(row=>row.packageName+": "+validateTradingPolicyRow(row).map(item=>item.message).join(" ")).join(" "));
+      return;
+    }
+    skippedPolicyTiers.current=skipped;
+    setPolicyMessage("");
+    updatePolicies.mutate({policies:savable,reason:policyReason.trim()});
   };
   const title=focus==="all"?"Per-tier Settings":focus==="policy"?"Per-tier Offer Rules & Capital Limits":focus==="quotas"?"Per-tier Delivery Counting Window":focus==="delivery"?"Per-tier Delivery Schedule":focus==="retries"?"Retries & Carry-Forward":focus==="display"?"Post-completion Display Delay":focus==="rotation"?"Per-tier Company Rotation Rules":"Trading policy settings";
   const description=focus==="all"?"Edit every per-tier policy section in one place: offer rules and capital limits, delivery counting window, delivery schedule, retries and settlement safeguards, company rotation rules and completion display. The daily number of pop-ups is set only by the package Daily opportunity entitlement in Tiers & Eligibility; nothing here can reduce it.":focus==="policy"?"Configure per-tier offer eligibility bounds and required capital. Delivery ON/OFF switches are managed only in Package Configuration. Tier name, threshold, duration and daily opportunity entitlement are maintained only in Tiers & Eligibility.":focus==="quotas"?"Set the per-tier delivery counting window. The daily pop-up count itself is the package Daily opportunity entitlement saved under Tiers & Eligibility; nothing here can reduce it.":focus==="delivery"?"Set per-tier minimum and maximum intervals between eligible customer pop-ups; global default timing is managed under Global Trade Timing & Settlement.":focus==="retries"?"Set per-tier bounded retry limits and settlement safeguards.":focus==="display"?"Set per-tier opportunity and completion-card display overrides; global display defaults are managed under Global Trade Timing & Settlement.":focus==="rotation"?"Set per-tier approved-company filters and repeat-avoidance rules for customer pop-ups.":"Administrator-managed Trading policy. Changes apply to future eligibility and delivery decisions; active trade snapshots are preserved.";
