@@ -1,30 +1,3 @@
-## 2026-12-13 (main) — Opportunity pop-up: square card + inner content halved (mobile)
-
-- **Ask** — "Initial container was square not rounded, also you need to shrink it *2 every container inside the container the content and everything but keep a good height within page view and width." Owner chose **card + all inner panels** square, and **half (~2x smaller)** for the inner content.
-- **Square corners** — new final `@media (max-width:560px)` layer in [trading-experience.css](file:///workspace/repo/client/src/trading-experience.css) sets `border-radius:0 !important` on the pop-up root and every descendant, so the card and all nested tiles/panels/chips/flags read as square (not rounded).
-- **Half scale** — the same layer halves the whole inner surface: micro-labels and values (metrics 7→4 / 11→6, details 7→4 / 9→5, route 6→3 / 8→4, wallet 6→3 / 8→4, net 13→7, disclaimer 7→4), icons (asset tile 40→20, provider flag 38→19, Close 24→12, accrual ring 24→12, header-minimize button), inner gaps/row paddings and the actions row (28→14). The container's width/max-height caps from the earlier passes are left in place so it keeps a good width and a height that fits the page view.
-- **Tests** — `pnpm check` exit 0; full `pnpm test` green (308 files passed / 10 skipped; **2745 tests passed** / 45 skipped); the styles contract test still passes (pinned provider-flag / 420px-route strings untouched).
-
-
-
-## 2026-12-13 (main) — Opportunity pop-up: mobile content-scale pass (smaller text inside the card)
-
-- **Ask** — "I do not like this method even if we have to use this method let's also reduce the size of the content." Owner chose **"Scale the content down more"**: keep every section, but shrink all text, padding and icons further — including the small labels — so the content renders noticeably smaller inside the card.
-- **Root cause** — the previous size pass shrank the container but deliberately left the micro-labels at their old sizes (metrics captions 8px, details 8/10px, route 7/9px, wallet 7/9px, disclaimer 8px, asset title 13px), so the content still read large relative to the smaller card.
-- **Fix** — new final `@media (max-width:560px)` layer in [trading-experience.css](file:///workspace/repo/client/src/trading-experience.css) scales the remaining content down: micro-labels and values trimmed (metrics 8→7 / 12→11, details 8→7 / 10→9, route 7→6 / 9→8, wallet 7→6 / 9→8, net 15→13, disclaimer 8→7), plus smaller icons (asset tile 46→40, provider flag 48→38, Close 28→24, accrual ring 28→24), tighter inner gaps/row paddings, and a shorter actions row (34→28). Every block and figure stays visible — this is scale only, phones only, and the test-pinned provider-flag / 420px-route strings are untouched.
-- **Tests** — `pnpm check` exit 0; full `pnpm test` green (308 files passed / 10 skipped; **2745 tests passed** / 45 skipped); styles contract test still passes.
-
-
-
-## 2026-12-13 (main) — Opportunity pop-up: mobile size pass (smaller floating card)
-
-- **Ask** — "In the mobile view the pop up container is very very large we should reduce the entire size, shrink it x2." Owner chose the readable option: tighten fonts/padding/icons and inset the card from the screen edges (~30% smaller).
-- **Root cause** — the overlay stayed near full-screen on phones (`width:calc(100vw - 12px)`, `max-height:calc(100dvh - 12px)`), so the card read as enormous.
-- **Fix** — new final `@media (max-width:560px)` layer in [trading-experience.css](file:///workspace/repo/client/src/trading-experience.css): the card is now a floating panel inset from every edge (`width:calc(100vw - 48px)`, `max-height:74dvh`, scrollable), with tighter spacing, smaller icons (asset tile 56→46, provider flag 60→48, wallet/Close icons trimmed), smaller display numbers (asset title 15→13, metrics 14→12, net 17→15) and a shorter actions row (38→34). The already-small micro-labels keep their sizes so it stays legible.
-- **Tests** — `pnpm check` exit 0; full `pnpm test` green (308 files passed / 10 skipped; **2745 tests passed** / 45 skipped); styles contract test still passes (pinned provider-flag / 420px-route strings untouched).
-
-
-
 ## 2026-12-13 (main) — Opportunity pop-up: removed the "Dismiss alert" button
 
 - **Ask** — "We will remove the dismiss alert button completely from the pop up container", then push to `main`.
@@ -42,15 +15,6 @@
 - **De-duplicated labels** — wallet tile `Entry Capital` → `Committed Capital` (now shown once, in metrics); removed the duplicate `Strategy Package` row from the collapsed Trade Details (kept in the details row); dropped the redundant `Trade Currency` label (the currency now shows as a chip).
 - **Real market wording** — `Percentage` → `Return Rate`; `Trading Commission` → `Fee Rate`; `Commission Due` → `Fee Due`; `Company Headquarters` → `Primary Venue`; `Settlement Means` → `Settlement Route`. Provenance labels updated to match.
 - **Tests** — `pnpm check` exit 0; full `pnpm test` green (308 files passed / 10 skipped; **2745 tests passed** / 45 skipped); the popup-rendering, provenance, market-sync and styles contract tests all still pass.
-
-
-
-## 2026-12-13 (main) — Opportunity pop-up: compact mobile spacing (less empty height)
-
-- **Ask** — "there are so many empty spaces to reduced the height of the pop up container." Owner chose **compact spacing, keep all content** and **mobile only**.
-- **Root cause** — on phones the stacked reference card mixed rhythms: some sections used tight `margin:4-5px 9px 0` while their neighbours kept the desktop `margin:12px 28px 0` (lifecycle, steps, trade-id, provenance, funding, fx, receipt, accrual, settlement-alert) or a 16px side gutter with an 8-14px top gap (auto-status, expiry panel). The widest pockets: `.reference-popup-steps--exec` kept a 28px side gutter on mobile.
-- **Fix** — new final `@media (max-width:560px)` layer in [trading-experience.css](file:///workspace/repo/client/src/trading-experience.css) normalises every pop-up section to the same rhythm (9px side gutters, 4px top gaps, slimmer padding/row heights) so the whole card needs far less vertical space. Every block and figure stays visible; spacing only, phones only. Kept the earlier compact rules (3-up metrics/route/wallet, 2-up lifecycle) intact and did not touch the test-pinned provider-flag / 420px-route strings.
-- **Tests** — `pnpm check` exit 0; full `pnpm test` green (308 files passed / 10 skipped; **2745 tests passed** / 45 skipped).
 
 
 
