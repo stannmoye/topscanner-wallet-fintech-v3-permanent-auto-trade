@@ -19,6 +19,7 @@ import {
   timezoneOffsetLabel,
 } from "@/lib/timezones";
 import { clearStoredTimezone, readStoredTimezone, writeStoredTimezone } from "@/lib/locale-preferences";
+import { trpc } from "@/lib/trpc";
 
 type TimezoneGroup = {
   code: string;
@@ -74,6 +75,23 @@ export default function CustomerLanguageTimezonePanel({ push }: { push: (message
   const [timezone, setTimezone] = useState<string>(() => readStoredTimezone());
   const [now, setNow] = useState<Date>(() => new Date());
 
+  // The customer's time zone is persisted on the server so the daily offer
+  // window (allowance and remaining offers) resets at their local midnight.
+  const timezonePreference = trpc.customer.timezonePreference.useQuery(undefined, { refetchOnWindowFocus: false });
+  const persistTimezone = trpc.customer.updateTimezonePreference.useMutation();
+
+  // Adopt the server-persisted time zone when it loads so this panel and the
+  // server agree on when the daily opportunity allowance refreshes. Only runs
+  // when the server value changes, so an in-flight local choice is not reverted.
+  useEffect(() => {
+    const serverZone = timezonePreference.data?.timezone;
+    if (serverZone && serverZone !== timezone) {
+      setTimezone(serverZone);
+      writeStoredTimezone(serverZone);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timezonePreference.data?.timezone]);
+
   // Keep the live preview clock ticking.
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -87,14 +105,37 @@ export default function CustomerLanguageTimezonePanel({ push }: { push: (message
   const chooseTimezone = (next: string) => {
     setTimezone(next);
     writeStoredTimezone(next);
-    push("Time zone preference saved");
+    persistTimezone.mutate(
+      { timezone: next },
+      {
+        onSuccess: () => {
+          push("Time zone preference saved");
+          void timezonePreference.refetch();
+        },
+        onError: (error) => {
+          const fallback = timezonePreference.data?.timezone || detectLocalTimezone();
+          setTimezone(fallback);
+          writeStoredTimezone(fallback);
+          push(error.message || "Could not save time zone");
+        },
+      },
+    );
   };
 
   const resetTimezone = () => {
     clearStoredTimezone();
     const deviceZone = detectLocalTimezone();
     setTimezone(deviceZone);
-    push("Time zone reset to your device default");
+    persistTimezone.mutate(
+      { timezone: deviceZone },
+      {
+        onSuccess: () => {
+          push("Time zone reset to your device default");
+          void timezonePreference.refetch();
+        },
+        onError: (error) => push(error.message || "Could not reset time zone"),
+      },
+    );
   };
 
   return (

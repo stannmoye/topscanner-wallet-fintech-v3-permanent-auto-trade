@@ -173,7 +173,7 @@ describe("Automatic Trading tier qualification", () => {
   it("preserves assigned tier threshold and quota snapshots for existing entitlements", () => {
     expect(databaseSource).toContain("const assignedThreshold=Number(snapshot.minimumQualifyingBalanceUsdMinor??threshold)");
     expect(databaseSource).toContain("termsSnapshotJson:customerPackageSubscriptions.termsSnapshotJson");
-    expect(databaseSource).toContain("const quota=resolveCurrentPackageEntitlementQuota(snapshotFor(row),row.dailyQuota)");
+    expect(databaseSource).toContain("opportunitiesPerDay:resolveCurrentPackageEntitlementQuota(snapshot,row.dailyQuota)");
     expect(databaseSource).toContain("below the threshold recorded in this entitlement's terms snapshot");
   });
 

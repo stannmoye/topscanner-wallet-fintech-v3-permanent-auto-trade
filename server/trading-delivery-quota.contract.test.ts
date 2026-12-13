@@ -12,7 +12,7 @@ const delivery = database.slice(start, end);
 describe("runtime Trading delivery quota semantics", () => {
   it("exposes the enabled delivery gate only after active tier and saved policy checks pass", () => {
     expect(delivery).toContain("if(!eligibleSubscriptions.length) return emptyResult");
-    expect(delivery).toContain("if(combinedQuota<=0) return emptyResult");
+    expect(delivery).toContain("if(currentQuota<=0) return emptyResult");
     expect(delivery).toContain("delivery:{enabled:globalDeliveryEnabled,globalPolicyPaused:!globalDeliveryEnabled,packageName,maxPopupsPerDay:dailyCap");
     expect(app).toContain("delivery?.enabled&&policy");
   });
@@ -41,7 +41,7 @@ describe("runtime Trading delivery quota semantics", () => {
   it("uses the configured true rolling-24-hour or UTC calendar-day window for delivery and allocation counts", () => {
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
-    expect(delivery).toContain("resolveTradingQuotaWindow(now,effectiveSchedulingPeriod)");
+    expect(delivery).toContain("resolveTradingQuotaWindow(now,effectiveSchedulingPeriod,customerTimeZone)");
     expect(delivery).toContain("opportunityUsageResetBoundary.resetAt>quotaWindow.start?opportunityUsageResetBoundary.resetAt:quotaWindow.start");
     expect(delivery).toContain("gte(opportunityDeliveryEvents.deliveredAt,effectiveQuotaStart)");
     expect(delivery).toContain("gt(opportunityDeliveryEvents.id,opportunityUsageResetBoundary?.deliveryEventMaxId??0)");
@@ -88,7 +88,7 @@ describe("runtime Trading delivery quota semantics", () => {
     expect(database).toContain("const customerDailyQuota=resolveCurrentPackageEntitlementQuota(entitlementSnapshot,packageDailyQuota)");
     expect(database).toContain("savedEntitlementQuota:customerDailyQuota");
     expect(database).toContain("const dailyQuota=resolveCurrentPackageEntitlementQuota(snapshot,subscription.packageQuota)");
-    expect(database).toContain("const quota=resolveCurrentPackageEntitlementQuota(snapshotFor(row),row.dailyQuota)");
+    expect(database).toContain("opportunitiesPerDay:resolveCurrentPackageEntitlementQuota(snapshot,row.dailyQuota)");
     expect(database).not.toContain("Math.min(packageDailyQuota,policyDailyQuota)");
     expect(helper).toContain("current administrator-configured daily entitlement");
   });

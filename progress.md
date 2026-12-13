@@ -1,3 +1,16 @@
+## 2026-12-13 (main) — Trading: single-current-tier daily allowance + local-midnight offer reset
+
+- **Ask** — "the amount of package I set in the admin portal is not what shows on the customer portal… Daily opportunity entitlement I set 14… but the remain offer shows a very high number… even the offer used is already more than what I set… offers refreshes everyday, so let it use the person time zone to refresh offer everyday." The owner confirmed **single current tier** (not cumulative) and **persist the time zone on the server**.
+- **Root cause** — `calculateTierDeliveryCaps` summed every active automatic tier, and the tier worker creates one active subscription per threshold passed, so the remaining/used offers accumulated (e.g. 14×3) while the live package tile correctly showed 14. The daily window was also UTC-only while the customer time zone lived in browser `localStorage` only.
+- **Fix 1 — single current tier.** [db.ts](file:///workspace/repo/server/db.ts): `getCustomerTradingEligibility` now derives `dailyOpportunityAllowance` from `activePackages[0]` (highest active threshold) instead of a `reduce` over all eligible rows; `listCustomerOpportunities` selects the highest-threshold eligible subscription and uses its quota for `tierDeliveryCaps`/`dailyCap` (replacing `quotaByPackage`/`combinedQuota`). Lower entitlements stay for audit only; the current `packages.opportunitiesPerDay` value remains authoritative.
+- **Fix 2 — local-midnight reset.** [trading-delivery-quota.ts](file:///workspace/repo/server/modules/trading-delivery-quota.ts): `resolveTradingQuotaWindow(now, period, timeZone?)` now resolves a DST-safe local-midnight window via `timeZoneOffsetMinutes`/`zonedDateParts`/`localMidnightUtc`, plus new `resolveTradingQuotaDayKey`. All calendar-day call sites (delivery counts, generation, `createTrade`) pass the customer zone; UTC day is the fallback and `rolling_24h` is unchanged.
+- **Fix 3 — server-persisted time zone.** New `resolveCustomerTimeZone` / `getCustomerTimeZonePreference` / `updateCustomerTimeZonePreference` in [db.ts](file:///workspace/repo/server/db.ts) read/write `customer_timezone_history` (existing table, previously unused) with open-row supersession. New tRPC pair `customer.timezonePreference` / `customer.updateTimezonePreference` in [routers.ts](file:///workspace/repo/server/routers.ts); [CustomerLanguageTimezonePanel.tsx](file:///workspace/repo/client/src/components/CustomerLanguageTimezonePanel.tsx) now hydrates from and persists to the server (local mirror kept).
+- **Docs** — canonical spec new **§0B owner-approved revision 4** and §1/§2/§3/§4 cumulative-quota wording corrected ([TRADING_SYSTEM_SPECIFICATION.md](file:///workspace/repo/docs/TRADING_SYSTEM_SPECIFICATION.md)). No economic values hard-coded.
+- **Tests** — updated `trading-delivery-quota.contract.test.ts` and `trading-auto-tier-qualification.contract.test.ts` assertions for the new single-tier expressions.
+- **Verified** — `pnpm check` exit 0; `pnpm test` green (318 files; 2738 passed / 45 skipped).
+
+
+
 ## 2026-12-13 (main) — Welcome hero: Gold Luxe message treatment on every theme (bull + welcome copy)
 
 - **Ask** — "Let's put the bull image into all theme and style the welcome message just like we did for the gold luxe."

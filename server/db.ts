@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, like, l
 import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
 import { createPool, type Pool } from "mysql2/promise";
 import { ENV } from "./_core/env";
-import { InsertUser, appSettings, authEmailTokens, customerBalances, customerEmailPreferences, customerNotifications, customerPackageSubscriptions, packages, customerSessions, customerTotpAuthenticators, customerWalletPreferences, customerPersonalDetails, currencyRegistry, fxRateSnapshots, customerControls, adminPermissions, emailOutbox, kycProfiles, payoutRequests, notificationCampaigns, notificationCampaignDeliveries, customerOpportunityRules, opportunityDeliveryEvents, opportunityDeliveryIdempotency, opportunityOffers, opportunityPackagePolicies, opportunityPopupEvents, opportunityGenerationTemplates, opportunityGenerationAssignments, opportunityGenerationBatches, balanceLedger, tradingTierQualificationJobs, tradingPackageFeePolicyVersions, adminWalletAdjustmentIdempotency, stakePositions, tradePositions, tradePublicIds, tradeRewardReservations, tradeSettlementReferenceClaims, tradeLifecycleEvents, settlementEvidenceRecords, settlementEvidenceAuditEvents, users, v5AuditEvents, v5Wallets, missedOpportunities, opportunityPopupDaily, opportunityDeliveryHistory, tradeSettlementRecoveryCases, marketSnapshots, promotionalBanners, bonusCampaigns, bonusRedemptions } from "../drizzle/schema";
+import { InsertUser, appSettings, authEmailTokens, customerBalances, customerEmailPreferences, customerNotifications, customerPackageSubscriptions, packages, customerSessions, customerTotpAuthenticators, customerWalletPreferences, customerPersonalDetails, currencyRegistry, fxRateSnapshots, customerControls, adminPermissions, emailOutbox, kycProfiles, payoutRequests, notificationCampaigns, notificationCampaignDeliveries, customerOpportunityRules, opportunityDeliveryEvents, opportunityDeliveryIdempotency, opportunityOffers, opportunityPackagePolicies, opportunityPopupEvents, opportunityGenerationTemplates, opportunityGenerationAssignments, opportunityGenerationBatches, balanceLedger, tradingTierQualificationJobs, tradingPackageFeePolicyVersions, adminWalletAdjustmentIdempotency, stakePositions, tradePositions, tradePublicIds, tradeRewardReservations, tradeSettlementReferenceClaims, tradeLifecycleEvents, settlementEvidenceRecords, settlementEvidenceAuditEvents, users, v5AuditEvents, v5Wallets, missedOpportunities, opportunityPopupDaily, opportunityDeliveryHistory, tradeSettlementRecoveryCases, marketSnapshots, promotionalBanners, bonusCampaigns, bonusRedemptions, customerTimezoneHistory } from "../drizzle/schema";
 import { consumeTotpRecoveryCode, decryptTotpSecret, encryptTotpSecret, generateTotpRecoveryCodes, generateTotpSecret, hashTotpRecoveryCode, totpProvisioningUri, verifyTotpCode } from "./modules/totp";
 import { calculateTradeSettlement } from "./modules/trade-settlement";
 import { calculateAutomaticTradeDebit, calculateAutomaticTradeCredit } from "./modules/automatic-trade-lifecycle-math";
@@ -28,7 +28,7 @@ import { COMPANY_REFERENCE_CATALOGUE, getCompanyReferenceById, normalizeCompanyC
 import { isPopupExecutionEligible } from "./modules/popup-execution-policy";
 import { validatePackageAutomationPolicy } from "./modules/advanced-auto-trading";
 import { DEFAULT_NEW_PACKAGE_OPPORTUNITY_POLICY, PACKAGE_OPPORTUNITY_POLICY_PATCH_KEYS, resolveEffectivePackageOpportunityPolicy, type PackageOpportunityPolicyPatch } from "./modules/package-opportunity-policy";
-import { calculateEffectiveEntitlementQuota, calculateTierDeliveryCaps, calculateTradingDeliveryCapacity, countActiveVisiblePopupEvents, countConsumedDeliveryOffers, resolveCurrentPackageEntitlementQuota, resolveTradingQuotaWindow, resolveTradingDeliverySchedule, resolveTradingBurstLimit } from "./modules/trading-delivery-quota";
+import { calculateEffectiveEntitlementQuota, calculateTierDeliveryCaps, calculateTradingDeliveryCapacity, countActiveVisiblePopupEvents, countConsumedDeliveryOffers, resolveCurrentPackageEntitlementQuota, resolveTradingQuotaWindow, resolveTradingQuotaDayKey, resolveTradingDeliverySchedule, resolveTradingBurstLimit } from "./modules/trading-delivery-quota";
 import { indexTradingPackagePolicies, normalizeTradingPackagePolicyKey } from "./modules/trading-package-policy-index";
 import { isWithinDailyAllocationLimit } from "./modules/daily-allocation";
 import { decideTradeExecutionRetry, MAX_TRANSIENT_ATTEMPTS_PER_OPPORTUNITY } from "./modules/trade-execution-retry";
@@ -2349,6 +2349,50 @@ export async function getCustomerPersonalDetails(userId:number) { const db=await
 export async function updateCustomerPersonalDetails(userId:number,input:{firstName?:string;lastName?:string;gender?:string;country?:string;state?:string;address?:string;telephone?:string}) { const db=await getDb(); if(!db) throw new Error("Database is not available"); await getCustomerPersonalDetails(userId); const values:any={}; for(const key of ["firstName","lastName","gender","country","state","address","telephone"] as const){ if(input[key]!==undefined) values[key]=input[key]; } if(Object.keys(values).length) await db.update(customerPersonalDetails).set(values).where(eq(customerPersonalDetails.userId,userId)); return getCustomerPersonalDetails(userId); }
 export async function getCustomerOpportunityRules(userId:number) { const db=await getDb(); if(!db) throw new Error("Database is not available"); let row=(await db.select().from(customerOpportunityRules).where(eq(customerOpportunityRules.userId,userId)).limit(1))[0]; if(!row){await db.insert(customerOpportunityRules).values({userId}); row=(await db.select().from(customerOpportunityRules).where(eq(customerOpportunityRules.userId,userId)).limit(1))[0];} return row; }
 export async function updateCustomerOpportunityRules(userId:number,input:{enabled?:boolean;minimumRewardBps?:number;maxDailyAllocationMinor?:number;allowedAssets?:string;quietHoursStart?:string;quietHoursEnd?:string}) { const db=await getDb(); if(!db) throw new Error("Database is not available"); await getCustomerOpportunityRules(userId); const values:any={...input}; if(values.allowedAssets) values.allowedAssets=values.allowedAssets.toUpperCase().replace(/\s+/g,""); await db.update(customerOpportunityRules).set(values).where(eq(customerOpportunityRules.userId,userId)); return getCustomerOpportunityRules(userId); }
+
+function isValidIanaTimeZone(timeZone:string):boolean{
+  try{ new Intl.DateTimeFormat("en-GB",{timeZone}).format(new Date()); return true; }catch{ return false; }
+}
+
+/**
+ * The customer's most recently selected IANA time zone. The daily opportunity
+ * window resets at this zone's local midnight; when the customer has not chosen
+ * one, callers fall back to UTC boundaries. `executor` lets a transaction read
+ * the value inside its own snapshot.
+ */
+export async function resolveCustomerTimeZone(userId:number,executor?:any):Promise<string|null>{
+  const db=executor||await getDb(); if(!db) return null;
+  const row=(await db.select({timezone:customerTimezoneHistory.timezone}).from(customerTimezoneHistory)
+    .where(eq(customerTimezoneHistory.userId,userId))
+    .orderBy(desc(customerTimezoneHistory.effectiveFrom),desc(customerTimezoneHistory.id)).limit(1))[0];
+  const timeZone=String(row?.timezone||"").trim();
+  return timeZone||null;
+}
+
+export async function getCustomerTimeZonePreference(userId:number){
+  return { timezone: await resolveCustomerTimeZone(userId) };
+}
+
+/**
+ * Persist the customer's time zone choice. Only an actual change opens a new
+ * history row; the previous open row is closed with an `effectiveUntil` stamp.
+ */
+export async function updateCustomerTimeZonePreference(userId:number,timezone:string){
+  const db=await getDb(); if(!db) throw new Error("Database is not available");
+  const timeZone=String(timezone||"").trim();
+  if(!timeZone||timeZone.length>80||!isValidIanaTimeZone(timeZone)) throw new Error("Provide a valid IANA time zone.");
+  const now=new Date();
+  await db.transaction(async tx=>{
+    const latest=(await tx.select({timezone:customerTimezoneHistory.timezone}).from(customerTimezoneHistory)
+      .where(eq(customerTimezoneHistory.userId,userId))
+      .orderBy(desc(customerTimezoneHistory.effectiveFrom),desc(customerTimezoneHistory.id)).limit(1))[0];
+    if(latest&&String(latest.timezone)===timeZone) return;
+    await tx.update(customerTimezoneHistory).set({effectiveUntil:now})
+      .where(and(eq(customerTimezoneHistory.userId,userId),isNull(customerTimezoneHistory.effectiveUntil)));
+    await tx.insert(customerTimezoneHistory).values({userId,timezone:timeZone,effectiveFrom:now});
+  });
+  return { timezone: timeZone };
+}
 
 export async function addTicketAttachment(userId:number,input:{ticketId:number;fileName:string;mimeType:string;sizeBytes:number;storageKey:string}) {
   const db=await getDb(); if(!db) throw new Error("Database is not available");
@@ -4810,12 +4854,6 @@ export async function getCustomerTradingEligibility(userId:number) {
   const snapshotFor=(row:typeof rows[number])=>{
     try { return JSON.parse(String(row.termsSnapshotJson||"{}")); } catch { return {}; }
   };
-  const dailyOpportunityAllowance=tierMasterEnabled?eligibleRows.reduce((total,row)=>{
-    const quota=resolveCurrentPackageEntitlementQuota(snapshotFor(row),row.dailyQuota);
-    return total+(Number.isSafeInteger(quota)&&quota>=0?quota:0);
-  },0):0;
-  if(!Number.isSafeInteger(dailyOpportunityAllowance)||dailyOpportunityAllowance<0) throw new Error("Trading eligibility quota is invalid.");
-
   // The customer receives only their highest active tier and the single next threshold,
   // never the full administrator-managed catalogue.
   const activePackages=eligibleRows.map(row=>{
@@ -4829,6 +4867,13 @@ export async function getCustomerTradingEligibility(userId:number) {
     };
   }).filter(tier=>Number.isSafeInteger(tier.minimumQualifyingBalanceUsdMinor)&&tier.minimumQualifyingBalanceUsdMinor>0)
     .sort((a,b)=>b.minimumQualifyingBalanceUsdMinor-a.minimumQualifyingBalanceUsdMinor);
+  // Owner-approved revision: the daily opportunity allowance is the single
+  // current (highest active) tier's entitlement, not the sum of every active
+  // tier. Lower-tier entitlements remain active for audit but no longer add to
+  // the customer's daily pop-up allowance.
+  const currentTierEntitlement=activePackages[0]?.opportunitiesPerDay;
+  const dailyOpportunityAllowance=tierMasterEnabled&&Number.isSafeInteger(currentTierEntitlement)&&(currentTierEntitlement as number)>=0?currentTierEntitlement as number:0;
+  if(!Number.isSafeInteger(dailyOpportunityAllowance)||dailyOpportunityAllowance<0) throw new Error("Trading eligibility quota is invalid.");
   const qualifyingRows=await db.select({
     qualifyingDepositUsdMinor:balanceLedger.qualifyingDepositUsdMinor,
   }).from(balanceLedger).where(and(
@@ -5001,6 +5046,9 @@ function resolveTradingOfferPolicyRanges(policy:any){
 
 type AutomaticOpportunityGenerationInput={
   userId:number;batchId:string;now:Date;quotaWindowStart:Date;
+  // The customer's IANA time zone, used so a calendar-day quota window resets at
+  // their local midnight. Null falls back to UTC boundaries.
+  timeZone?:string|null;
   // Entitlement scope: every active automatic subscription, regardless of whether
   // its package is momentarily cooling. Only this list decides whether an existing
   // open offer is obsolete (its entitlement was removed/expired).
@@ -5104,7 +5152,7 @@ async function generateAutomaticCustomerOpportunity(input:AutomaticOpportunityGe
         const effectiveDailyQuota=calculateEffectiveEntitlementQuota({savedEntitlementQuota:customerDailyQuota});
         if(customerDailyQuota<=0||effectiveDailyQuota<=0){zeroQuotaRows++;continue;}
         const candidateQuotaWindow=resolveTradingQuotaWindow(input.now,
-          row.schedulingPeriod==="rolling_24h"?"rolling_24h":"calendar_day");
+          row.schedulingPeriod==="rolling_24h"?"rolling_24h":"calendar_day",input.timeZone);
         const usageResetBoundary=await getOpportunityUsageResetBoundary(tx,input.userId);
         const effectiveQuotaStart=usageResetBoundary&&usageResetBoundary.resetAt>candidateQuotaWindow.start?usageResetBoundary.resetAt:candidateQuotaWindow.start;
         // The customer generation lock serializes worker cycles. Count this
@@ -5817,6 +5865,7 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
     subscriptionId:customerPackageSubscriptions.id,packageId:packages.id,packageName:packages.name,
     activationKey:customerPackageSubscriptions.activationKey,
     packageQuota:packages.opportunitiesPerDay,packageMaxPopupsPerDay:packages.maxPopupsPerDay,termsVersion:packages.termsVersion,termsSnapshotJson:customerPackageSubscriptions.termsSnapshotJson,
+    minimumQualifyingBalanceUsdMinor:packages.minimumQualifyingBalanceUsdMinor,
     expiresAt:customerPackageSubscriptions.expiresAt,startsAt:customerPackageSubscriptions.startsAt,
   }).from(customerPackageSubscriptions).innerJoin(packages,eq(customerPackageSubscriptions.packageId,packages.id))
     .where(and(eq(customerPackageSubscriptions.userId,userId),eq(customerPackageSubscriptions.status,"active"),
@@ -5838,10 +5887,17 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
   });
   if(!eligibleSubscriptions.length) return emptyResult({packageName:subscriptions.map(row=>row.packageName).join(", "),maxPopupsPerDay:0,maxVisibleOffers:0,enabled:false,packagePolicyPaused:true,popupPolicy:{}},"NO_PACKAGE_WITH_VALID_TRADING_POLICY",{activeAutomaticSubscriptions:subscriptions.length});
   const quotaFor=(subscription:any)=>resolveCurrentPackageEntitlementQuota(subscription.termsSnapshotJson,subscription.packageQuota);
-  const quotaByPackage=new Map<string,number>();
-  for(const subscription of eligibleSubscriptions) quotaByPackage.set(subscription.packageName,(quotaByPackage.get(subscription.packageName)||0)+quotaFor(subscription));
-  const combinedQuota=[...quotaByPackage.values()].reduce((sum,value)=>sum+value,0);
-  if(combinedQuota<=0) return emptyResult({packageName:eligibleSubscriptions.map(row=>row.packageName).join(", "),maxPopupsPerDay:0,maxVisibleOffers:0,enabled:false,packageQuotaExhausted:true,popupPolicy:{}},"CUSTOMER_PACKAGE_ENTITLEMENT_ZERO",{activeAutomaticSubscriptions:subscriptions.length,validPolicySubscriptions:eligibleSubscriptions.length});
+  // Owner-approved revision: the daily pop-up allowance is the single current
+  // (highest active) tier's entitlement, not the sum of every active tier.
+  const subscriptionThreshold=(subscription:any)=>{
+    let snapshot:any={};
+    try { snapshot=JSON.parse(String(subscription.termsSnapshotJson||"{}")); } catch { snapshot={}; }
+    const value=Number(snapshot.minimumQualifyingBalanceUsdMinor??subscription.minimumQualifyingBalanceUsdMinor);
+    return Number.isSafeInteger(value)&&value>0?value:0;
+  };
+  const currentSubscription=[...eligibleSubscriptions].sort((a,b)=>subscriptionThreshold(b)-subscriptionThreshold(a))[0];
+  const currentQuota=quotaFor(currentSubscription);
+  if(currentQuota<=0) return emptyResult({packageName:currentSubscription.packageName,maxPopupsPerDay:0,maxVisibleOffers:0,enabled:false,packageQuotaExhausted:true,popupPolicy:{}},"CUSTOMER_PACKAGE_ENTITLEMENT_ZERO",{activeAutomaticSubscriptions:subscriptions.length,validPolicySubscriptions:eligibleSubscriptions.length});
   const currencyRows=await listCurrencies();
   // Rate-based bounds below use a LIVE rate, never the stored registry snapshot.
   // Fetch once per currency and memoize for this request.
@@ -5863,12 +5919,13 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
   const configuredPolicies=eligibleSubscriptions.map(subscription=>policyByName.get(normalizeTradingPackagePolicyKey(subscription.packageName))).filter((row:any)=>Boolean(row));
   const policy=configuredPolicies[0]||null;
   const packageName=[...new Set(eligibleSubscriptions.map(row=>row.packageName))].join(", ");
-  const tierDeliveryCaps=eligibleSubscriptions.map(subscription=>({
-    quota:quotaFor(subscription),
-  }));
+  const tierDeliveryCaps=[{ quota:currentQuota }];
   const {maxPopupsPerDay,maxVisibleOffers}=calculateTierDeliveryCaps(tierDeliveryCaps);
   const effectiveSchedulingPeriod=configuredPolicies.some((row:any)=>row.schedulingPeriod==="rolling_24h")?"rolling_24h":"calendar_day";
-  const quotaWindow=resolveTradingQuotaWindow(now,effectiveSchedulingPeriod);
+  // A calendar-day window resets at the customer's local midnight; the customer
+  // time zone is persisted on the server (`customer_timezone_history`).
+  const customerTimeZone=effectiveSchedulingPeriod==="calendar_day"?await resolveCustomerTimeZone(userId):null;
+  const quotaWindow=resolveTradingQuotaWindow(now,effectiveSchedulingPeriod,customerTimeZone);
   const opportunityUsageResetBoundary=await getOpportunityUsageResetBoundary(db,userId);
   const effectiveQuotaStart=opportunityUsageResetBoundary&&opportunityUsageResetBoundary.resetAt>quotaWindow.start?opportunityUsageResetBoundary.resetAt:quotaWindow.start;
   const popupPolicy={
@@ -6102,7 +6159,7 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
     generationAttempted=true;
     const outcome=await generateAutomaticCustomerOpportunity({
       userId,batchId:options.generationBatchId!,now,quotaWindowStart:quotaWindow.start,
-      activeSubscriptionIds,
+      activeSubscriptionIds,timeZone:customerTimeZone,
       eligibleSubscriptions:eligibleSubscriptions.filter(subscription=>packageSchedules.get(String(subscription.packageName))?.cooling!==true)
         .map(subscription=>({subscriptionId:Number(subscription.subscriptionId),packageId:Number(subscription.packageId),packageName:String(subscription.packageName)})),
       companyRotationEnabled:Boolean(globalPolicy.companyRotationEnabled),
@@ -6911,9 +6968,12 @@ export async function createTrade(userId:number,input:{offerId:number;amountMino
       throw new Error("Saved opportunity duration or timestamps are inconsistent; allocation was rejected safely");
   }
   const now=new Date();
-  const today=new Date().toISOString().slice(0,10);
-  const todayStartUtc=new Date(`${today}T00:00:00.000Z`);
-  const tomorrowStartUtc=new Date(todayStartUtc.getTime()+24*60*60*1000);
+  // The customer's daily allocation window resets at their local midnight.
+  const tradeTimeZone=await resolveCustomerTimeZone(userId,tx);
+  const tradeQuotaWindow=resolveTradingQuotaWindow(now,"calendar_day",tradeTimeZone);
+  const today=resolveTradingQuotaDayKey(now,tradeTimeZone);
+  const todayStartUtc=tradeQuotaWindow.start;
+  const tomorrowStartUtc=tradeQuotaWindow.end;
   const opportunityUsageResetBoundary=await getOpportunityUsageResetBoundary(tx,userId);
   const effectiveOpportunityQuotaStart=opportunityUsageResetBoundary&&opportunityUsageResetBoundary.resetAt>todayStartUtc?opportunityUsageResetBoundary.resetAt:todayStartUtc;
   const activePackageSubscriptions=(await tx.select({

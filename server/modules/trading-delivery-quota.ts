@@ -38,13 +38,96 @@ export function calculateEffectiveEntitlementQuota(input: {
   return caps.reduce((quota, cap) => Math.min(quota, cap), savedQuota);
 }
 
-export function resolveTradingQuotaWindow(now: Date, period: TradingQuotaWindowPeriod) {
+/**
+ * Offset (in minutes) of the given time zone from UTC at the supplied instant.
+ * Returns NaN for an unknown zone so callers can fail back to UTC boundaries.
+ */
+function timeZoneOffsetMinutes(date: Date, timeZone: string): number {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" }).formatToParts(date);
+    const value = parts.find(part => part.type === "timeZoneName")?.value ?? "GMT";
+    const match = value.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+    if (!match) return 0;
+    const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
+    return (match[1] === "-" ? -1 : 1) * minutes;
+  } catch {
+    return Number.NaN;
+  }
+}
+
+/** Calendar date (year, zero-based month, day) of an instant in the given zone. */
+function zonedDateParts(date: Date, timeZone: string): { year: number; monthIndex: number; day: number } | null {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+    const map: Record<string, string> = {};
+    for (const part of parts) map[part.type] = part.value;
+    const year = Number(map.year);
+    const monthIndex = Number(map.month) - 1;
+    const day = Number(map.day);
+    if (![year, monthIndex, day].every(Number.isFinite)) return null;
+    return { year, monthIndex, day };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * UTC instant of local midnight for a calendar date in the given time zone.
+ * The offset is recalculated against the candidate so DST transitions at
+ * midnight resolve to the correct wall-clock boundary.
+ */
+function localMidnightUtc(year: number, monthIndex: number, day: number, timeZone: string): Date {
+  const naive = Date.UTC(year, monthIndex, day);
+  let candidate = new Date(naive);
+  for (let i = 0; i < 3; i++) {
+    const offset = timeZoneOffsetMinutes(candidate, timeZone);
+    if (!Number.isFinite(offset)) return candidate;
+    const adjusted = new Date(naive - offset * 60_000);
+    if (adjusted.getTime() === candidate.getTime()) return candidate;
+    candidate = adjusted;
+  }
+  return candidate;
+}
+
+/**
+ * Resolve the active delivery quota window. `calendar_day` resets at the
+ * customer's local midnight when a time zone is supplied and is otherwise the
+ * UTC calendar day; `rolling_24h` is always a trailing 24 hours from `now`.
+ */
+export function resolveTradingQuotaWindow(now: Date, period: TradingQuotaWindowPeriod, timeZone?: string | null) {
   const end = new Date(now.getTime());
   if (period === "rolling_24h") {
     return { start: new Date(now.getTime() - 24 * 60 * 60 * 1000), end };
   }
+  const zone = typeof timeZone === "string" && timeZone.trim() ? timeZone.trim() : null;
+  if (zone) {
+    const parts = zonedDateParts(now, zone);
+    if (parts) {
+      const start = localMidnightUtc(parts.year, parts.monthIndex, parts.day, zone);
+      const next = new Date(Date.UTC(parts.year, parts.monthIndex, parts.day + 1));
+      const nextEnd = localMidnightUtc(next.getUTCFullYear(), next.getUTCMonth(), next.getUTCDate(), zone);
+      if (nextEnd.getTime() > start.getTime()) return { start, end: nextEnd };
+    }
+  }
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   return { start, end: new Date(start.getTime() + 24 * 60 * 60 * 1000) };
+}
+
+/**
+ * Local calendar-day key (YYYY-MM-DD) for the given instant and time zone. Used
+ * for durable audit labels so a record's day matches the customer's local day.
+ */
+export function resolveTradingQuotaDayKey(now: Date, timeZone?: string | null): string {
+  const zone = typeof timeZone === "string" && timeZone.trim() ? timeZone.trim() : null;
+  if (zone) {
+    const parts = zonedDateParts(now, zone);
+    if (parts) {
+      const month = String(parts.monthIndex + 1).padStart(2, "0");
+      const day = String(parts.day).padStart(2, "0");
+      return `${parts.year}-${month}-${day}`;
+    }
+  }
+  return now.toISOString().slice(0, 10);
 }
 
 export function countConsumedDeliveryOffers(
