@@ -1,3 +1,12 @@
+## 2026-12-13 (main) — Opportunity pop-up: mobile content-scale pass (smaller text inside the card)
+
+- **Ask** — "I do not like this method even if we have to use this method let's also reduce the size of the content." Owner chose **"Scale the content down more"**: keep every section, but shrink all text, padding and icons further — including the small labels — so the content renders noticeably smaller inside the card.
+- **Root cause** — the previous size pass shrank the container but deliberately left the micro-labels at their old sizes (metrics captions 8px, details 8/10px, route 7/9px, wallet 7/9px, disclaimer 8px, asset title 13px), so the content still read large relative to the smaller card.
+- **Fix** — new final `@media (max-width:560px)` layer in [trading-experience.css](file:///workspace/repo/client/src/trading-experience.css) scales the remaining content down: micro-labels and values trimmed (metrics 8→7 / 12→11, details 8→7 / 10→9, route 7→6 / 9→8, wallet 7→6 / 9→8, net 15→13, disclaimer 8→7), plus smaller icons (asset tile 46→40, provider flag 48→38, Close 28→24, accrual ring 28→24), tighter inner gaps/row paddings, and a shorter actions row (34→28). Every block and figure stays visible — this is scale only, phones only, and the test-pinned provider-flag / 420px-route strings are untouched.
+- **Tests** — `pnpm check` exit 0; full `pnpm test` green (308 files passed / 10 skipped; **2745 tests passed** / 45 skipped); styles contract test still passes.
+
+
+
 ## 2026-12-13 (main) — Opportunity pop-up: mobile size pass (smaller floating card)
 
 - **Ask** — "In the mobile view the pop up container is very very large we should reduce the entire size, shrink it x2." Owner chose the readable option: tighten fonts/padding/icons and inset the card from the screen edges (~30% smaller).

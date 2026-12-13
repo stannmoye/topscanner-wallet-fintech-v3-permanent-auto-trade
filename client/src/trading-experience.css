@@ -3283,3 +3283,121 @@
   .customer-portal .reference-popup-actions button { height:34px; border-radius:8px; font-size:11px; }
   .customer-portal .reference-popup-disclaimer { padding:4px 8px 6px; }
 }
+
+/* ---------------------------------------------------------------------------
+   Phone content-scale pass. The card is now a small floating panel, but the
+   text inside still rendered at its desktop-ish sizes — including the micro
+   labels (metric captions, "View details" footers, disclaimer) that the last
+   pass left untouched for legibility. This final phones-only layer scales the
+   remaining content down: every caption, value, icon and inner gap is made
+   smaller so the whole surface reads noticeably more compact while keeping
+   every section visible. Values are still readable; nothing is hidden.
+   --------------------------------------------------------------------------- */
+@media (max-width:560px) {
+  .customer-portal .reference-popup-live { gap:4px; font-size:8px; }
+  .customer-portal .reference-popup-close { width:24px; height:24px; }
+  .customer-portal .reference-popup-close svg { width:11px; height:11px; }
+  .customer-portal .reference-popup-asset { gap:6px; padding:5px 8px 2px; }
+  .customer-portal .reference-popup-asset-icon { width:40px; height:40px; flex:0 0 40px; border-radius:10px; }
+  .customer-portal .reference-popup-asset-icon svg { width:20px; height:20px; }
+  .customer-portal .reference-popup-asset-copy > strong { font-size:12px; }
+  .customer-portal .reference-popup-asset-copy > div { gap:4px; margin-top:3px; font-size:8px; }
+  .customer-portal .reference-popup-symbol { padding:1px 4px; font-size:8px; }
+  .customer-portal .reference-popup-trust { gap:3px; padding:3px 8px 0; }
+  .customer-portal .reference-popup-trust__chip { gap:3px; padding:2px 6px; font-size:7.5px; }
+  .customer-portal .reference-popup-metrics { gap:3px; margin:3px 7px 0; }
+  .customer-portal .reference-popup-metrics > div { padding:4px 3px; border-radius:6px; }
+  .customer-portal .reference-popup-metrics span { font-size:7px; }
+  .customer-portal .reference-popup-metrics strong { margin-top:2px; font-size:11px; }
+  .customer-portal .reference-popup-coverage { margin:3px 7px 0; padding:5px 8px 6px; border-radius:8px; }
+  .customer-portal .reference-popup-coverage__head { font-size:7px; }
+  .customer-portal .reference-popup-coverage__head strong { font-size:10px; }
+  .customer-portal .reference-popup-details { gap:0 6px; margin:3px 7px 0; padding:1px 6px; border-radius:7px; }
+  .customer-portal .reference-popup-details > div { gap:4px; padding:3px 0; }
+  .customer-portal .reference-popup-details span { font-size:7px; }
+  .customer-portal .reference-popup-details strong { font-size:9px; }
+  .customer-portal .reference-popup-net { gap:5px; margin:3px 7px 0; padding:4px 7px; border-radius:7px; }
+  .customer-portal .reference-popup-net span { font-size:7px; }
+  .customer-portal .reference-popup-net > strong { font-size:13px; }
+  .customer-portal .reference-popup-route { gap:3px; margin:3px 7px 0; }
+  .customer-portal .reference-popup-route > div { gap:3px; padding:3px; border-radius:6px; }
+  .customer-portal .reference-popup-route > div > svg { width:13px; height:13px; }
+  .customer-portal .reference-popup-route .reference-popup-provider-flag { width:38px; height:38px; flex:0 0 38px; font-size:30px !important; }
+  .customer-portal .reference-popup-route span { font-size:6px; }
+  .customer-portal .reference-popup-route strong { font-size:8px; }
+  .customer-portal .reference-popup-flow { gap:2px 4px; margin:3px 7px 0; padding:4px; border-radius:6px; font-size:8px; }
+  .customer-portal .reference-popup-arrows { font-size:12px; }
+  .customer-portal .reference-popup-window { font-size:6px; }
+  .customer-portal .reference-popup-wallet { gap:3px; margin:3px 7px 0; }
+  .customer-portal .reference-popup-wallet > div { gap:2px; padding:3px; border-radius:6px; }
+  .customer-portal .reference-popup-wallet svg { width:12px; height:12px; }
+  .customer-portal .reference-popup-wallet span { font-size:6px; }
+  .customer-portal .reference-popup-wallet strong { font-size:8px; }
+  .customer-portal .reference-popup-lifecycle { gap:3px; margin:3px 7px 0; }
+  .customer-portal .reference-popup-lifecycle__step { gap:8px; padding:5px 7px; border-radius:9px; font-size:9px; }
+  .customer-portal .reference-popup-lifecycle__step strong { font-size:10px; }
+  .customer-portal .reference-popup-warning { gap:4px; margin:3px 7px 0; padding:4px 7px; border-radius:8px; font-size:7px; }
+  .customer-portal .reference-popup-steps { gap:4px; margin:3px 7px 0; }
+  .customer-portal .reference-popup-step__node { width:11px; height:11px; }
+  .customer-portal .reference-popup-step__label { font-size:8px; }
+  .customer-portal .reference-popup-auto-status { gap:6px; margin:3px 7px 0; padding:6px 8px 6px 9px; border-radius:10px; font-size:9px; }
+  .customer-portal .reference-popup-auto-status__badge { width:22px; height:22px; border-radius:7px; }
+  .customer-portal .reference-popup-auto-status__copy > strong { font-size:10px; }
+  .customer-portal .reference-popup-auto-status__lines { gap:3px; margin-top:3px; }
+  .customer-portal .reference-popup-auto-status__lines span { padding-left:12px; font-size:9px; }
+  .customer-portal .reference-popup-auto-status__lines span::before { top:4px; width:6px; height:6px; }
+  .customer-portal .opportunity-expiry-panel { gap:6px; margin:3px 7px; padding:6px 8px; border-radius:10px; }
+  .customer-portal .opportunity-expiry-copy > span { font-size:9px; }
+  .customer-portal .opportunity-expiry-copy > strong { font-size:18px; }
+  .customer-portal .opportunity-expiry-copy > small { font-size:8px; }
+  .customer-portal .opportunity-expiry-digit { min-width:20px; height:28px; font-size:14px; border-radius:7px; }
+  .customer-portal .opportunity-expiry-colon { font-size:12px; }
+  .customer-portal .reference-popup-settlement-alert { gap:7px; margin:3px 7px 0; padding:6px 8px; border-radius:10px; font-size:9px; }
+  .customer-portal .reference-popup-funding { margin:3px 7px 0; }
+  .customer-portal .reference-popup-funding__head { margin-bottom:4px; }
+  .customer-portal .reference-popup-funding__head span { font-size:9px; }
+  .customer-portal .reference-popup-funding__head small { font-size:8px; }
+  .customer-portal .reference-popup-funding__row { grid-template-columns:60px 1fr 78px; gap:7px; padding:4px 0; }
+  .customer-portal .reference-popup-funding__wallet { font-size:9px; }
+  .customer-portal .reference-popup-funding__wallet small { font-size:7.5px; }
+  .customer-portal .reference-popup-funding__row strong { font-size:9px; }
+  .customer-portal .reference-popup-funding__row strong small { font-size:7.5px; }
+  .customer-portal .reference-popup-fx { gap:4px; margin:3px 7px 0; }
+  .customer-portal .reference-popup-fx__chip { gap:4px; padding:4px 7px; font-size:8px; }
+  .customer-portal .reference-popup-fx__chip strong { font-size:8.5px; }
+  .customer-portal .reference-popup-fx__chip small { font-size:7px; }
+  .customer-portal .reference-popup-receipt { margin:3px 7px 0; padding:5px 8px; border-radius:10px; }
+  .customer-portal .reference-popup-receipt__head { margin-bottom:5px; }
+  .customer-portal .reference-popup-receipt__head span { font-size:9px; }
+  .customer-portal .reference-popup-receipt__head small { font-size:8px; }
+  .customer-portal .reference-popup-receipt__row { padding:4px 0; }
+  .customer-portal .reference-popup-receipt__label { font-size:9px; }
+  .customer-portal .reference-popup-receipt__label small { font-size:7.5px; }
+  .customer-portal .reference-popup-receipt__row strong { font-size:10px; }
+  .customer-portal .reference-popup-accrual { gap:8px; margin:3px 7px 0; padding:6px 8px; border-radius:10px; }
+  .customer-portal .reference-popup-accrual__ring { width:24px; height:24px; }
+  .customer-portal .reference-popup-accrual__copy > span { font-size:9px; }
+  .customer-portal .reference-popup-accrual__copy > strong { font-size:11px; }
+  .customer-portal .reference-popup-accrual__copy > strong small { font-size:8px; }
+  .customer-portal .reference-popup-accrual__copy > small { font-size:8px; }
+  .customer-portal .reference-popup-trade-id { margin:3px 7px 0; }
+  .customer-portal .reference-popup-trade-id .trade-id-copy__value { font-size:11px; }
+  .customer-portal .reference-popup-provenance { margin:3px 7px 0; }
+  .customer-portal .reference-popup-provenance__toggle { padding:5px 8px; border-radius:10px; font-size:10px; }
+  .customer-portal .reference-popup-provenance__row { padding:5px 8px; border-radius:9px; }
+  .customer-portal .reference-popup-provenance__figure { font-size:8px; }
+  .customer-portal .reference-popup-provenance__main strong { font-size:10px; }
+  .customer-portal .reference-popup-provenance__chip { padding:1px 6px; font-size:8px; }
+  .customer-portal .reference-popup-provenance__field,
+  .customer-portal .reference-popup-provenance__time { font-size:8px; }
+  .customer-portal .reference-popup-provenance__note { font-size:8.5px; }
+  .customer-portal .opportunity-popup-details { margin-top:3px; }
+  .customer-portal .opportunity-popup-details__toggle { min-height:28px; padding:6px 10px; font-size:10px; }
+  .customer-portal .opportunity-popup-details__grid { gap:6px; padding:0 10px 10px; }
+  .customer-portal .opportunity-popup-details__grid > div { padding:6px; border-radius:7px; }
+  .customer-portal .opportunity-popup-details__grid dt { margin-bottom:3px; font-size:8px; }
+  .customer-portal .opportunity-popup-details__grid dd { font-size:9px; }
+  .customer-portal .reference-popup-actions { gap:3px; padding:4px 7px 0; }
+  .customer-portal .reference-popup-actions button { height:28px; border-radius:7px; font-size:10px; }
+  .customer-portal .reference-popup-disclaimer { padding:3px 7px 5px; font-size:7px; line-height:1.2; }
+}
