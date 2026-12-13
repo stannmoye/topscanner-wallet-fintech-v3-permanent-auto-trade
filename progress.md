@@ -1,3 +1,12 @@
+## 2026-12-13 (main) — Opportunity pop-up: compact mobile spacing (less empty height)
+
+- **Ask** — "there are so many empty spaces to reduced the height of the pop up container." Owner chose **compact spacing, keep all content** and **mobile only**.
+- **Root cause** — on phones the stacked reference card mixed rhythms: some sections used tight `margin:4-5px 9px 0` while their neighbours kept the desktop `margin:12px 28px 0` (lifecycle, steps, trade-id, provenance, funding, fx, receipt, accrual, settlement-alert) or a 16px side gutter with an 8-14px top gap (auto-status, expiry panel). The widest pockets: `.reference-popup-steps--exec` kept a 28px side gutter on mobile.
+- **Fix** — new final `@media (max-width:560px)` layer in [trading-experience.css](file:///workspace/repo/client/src/trading-experience.css) normalises every pop-up section to the same rhythm (9px side gutters, 4px top gaps, slimmer padding/row heights) so the whole card needs far less vertical space. Every block and figure stays visible; spacing only, phones only. Kept the earlier compact rules (3-up metrics/route/wallet, 2-up lifecycle) intact and did not touch the test-pinned provider-flag / 420px-route strings.
+- **Tests** — `pnpm check` exit 0; full `pnpm test` green (308 files passed / 10 skipped; **2745 tests passed** / 45 skipped).
+
+
+
 ## 2026-12-13 (main) — Trading: current package duration shows the current admin value
 
 - **Ask** — "package duration, it's not showing the right value, please fix it properly."

@@ -3185,3 +3185,54 @@
 @media (prefers-reduced-motion:reduce) {
   .customer-portal .customer-trade-presence__dot { animation:none; }
 }
+
+/* ---------------------------------------------------------------------------
+   Phone-height pass for the live opportunity pop-up.
+   The reference card stacks many decision rows on a phone, and the rows had
+   drifted apart: some sections kept 16px side gutters and 8-14px top gaps while
+   their neighbours already used 5-9px, leaving large pockets of empty space.
+   This pass gives every section the same tight rhythm (9px side gutters, 4px
+   top gaps, slimmer padding) so the whole card needs far less vertical space.
+   Content and figures are untouched — this is spacing only, phones only.
+   --------------------------------------------------------------------------- */
+@media (max-width:560px) {
+  .customer-portal .reference-popup-asset { padding:5px 9px 2px; }
+  .customer-portal .reference-popup-trust { gap:4px; padding:4px 9px 0; }
+  .customer-portal .reference-popup-metrics { gap:4px; margin:3px 9px 0; }
+  .customer-portal .reference-popup-metrics > div { padding:5px 4px; }
+  .customer-portal .reference-popup-coverage { margin:4px 9px 0; padding:5px 9px 6px; }
+  .customer-portal .reference-popup-coverage__track { margin-top:4px; }
+  .customer-portal .reference-popup-details { margin:4px 9px 0; padding:1px 8px; }
+  .customer-portal .reference-popup-details > div { padding:3px 0; }
+  .customer-portal .reference-popup-net { margin:4px 9px 0; padding:5px 9px; }
+  .customer-portal .reference-popup-route { margin:4px 9px 0; }
+  .customer-portal .reference-popup-route > div { padding:4px; }
+  .customer-portal .reference-popup-flow { margin:4px 9px 0; padding:5px; }
+  .customer-portal .reference-popup-wallet { gap:4px; margin:4px 9px 0; }
+  .customer-portal .reference-popup-wallet > div { padding:4px 3px; }
+  .customer-portal .reference-popup-lifecycle { gap:4px; margin:4px 9px 0; }
+  .customer-portal .reference-popup-lifecycle__step { padding:6px 9px; }
+  .customer-portal .reference-popup-warning { margin:4px 9px 0; }
+  .customer-portal .reference-popup-steps { margin:4px 9px 0; }
+  .customer-portal .reference-popup-auto-status { gap:7px; margin:4px 9px 0; padding:7px 9px 7px 11px; }
+  .customer-portal .reference-popup-auto-status__badge { width:26px; height:26px; border-radius:8px; }
+  .customer-portal .reference-popup-auto-status__lines { gap:3px; margin-top:4px; }
+  .customer-portal .opportunity-expiry-panel { gap:8px; margin:5px 9px; padding:7px 9px; }
+  .customer-portal .reference-popup-settlement-alert { margin:4px 9px 0; padding:6px 9px; }
+  .customer-portal .reference-popup-funding { margin:4px 9px 0; }
+  .customer-portal .reference-popup-funding__head { margin-bottom:5px; }
+  .customer-portal .reference-popup-funding__row { padding:5px 0; }
+  .customer-portal .reference-popup-fx { margin:4px 9px 0; }
+  .customer-portal .reference-popup-receipt { margin:4px 9px 0; padding:7px 9px; }
+  .customer-portal .reference-popup-receipt__row { padding:5px 0; }
+  .customer-portal .reference-popup-accrual { gap:9px; margin:4px 9px 0; padding:7px 9px; }
+  .customer-portal .reference-popup-accrual__ring { width:34px; height:34px; }
+  .customer-portal .reference-popup-trade-id { margin:4px 9px 0; }
+  .customer-portal .reference-popup-provenance { margin:4px 9px 0; }
+  .customer-portal .reference-popup-provenance__toggle { padding:6px 9px; }
+  .customer-portal .reference-popup-provenance__row { padding:6px 9px; }
+  .customer-portal .opportunity-popup-details { margin-top:4px; }
+  .customer-portal .opportunity-popup-details__toggle { min-height:36px; }
+  .customer-portal .reference-popup-actions { padding:4px 9px 0; }
+  .customer-portal .reference-popup-disclaimer { padding:4px 9px 6px; }
+}
