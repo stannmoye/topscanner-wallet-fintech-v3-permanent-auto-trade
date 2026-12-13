@@ -21,6 +21,28 @@ export function resolveCurrentPackageEntitlementQuota(termsSnapshot: unknown, cu
 }
 
 /**
+ * Resolve the current administrator-configured entitlement duration (calendar
+ * months) for an active subscription. Like the daily quota, the live package
+ * value takes precedence over the historical assignment snapshot so an
+ * administrator's duration edit is reflected on the customer portal; the
+ * snapshot is only a fallback for legacy reads where the current package value
+ * is unavailable. Returns 0 when neither value is a valid positive month count.
+ */
+export function resolveCurrentPackageDurationMonths(termsSnapshot: unknown, currentPackageDurationMonths: unknown): number {
+  const liveMonths = Number(currentPackageDurationMonths);
+  if (currentPackageDurationMonths !== null && currentPackageDurationMonths !== undefined && currentPackageDurationMonths !== "" &&
+      Number.isSafeInteger(liveMonths) && liveMonths >= 1) return liveMonths;
+  let snapshot = termsSnapshot;
+  if (typeof snapshot === "string") {
+    try { snapshot = JSON.parse(snapshot); } catch { snapshot = null; }
+  }
+  const savedMonths = snapshot && typeof snapshot === "object" && !Array.isArray(snapshot)
+    ? (snapshot as Record<string, unknown>).durationMonths : undefined;
+  const legacyMonths = Number(savedMonths);
+  return Number.isSafeInteger(legacyMonths) && legacyMonths >= 1 ? legacyMonths : 0;
+}
+
+/**
  * Apply operational delivery limits to the current administrator-configured
  * package entitlement. These independent limits may reduce, never increase it.
  */

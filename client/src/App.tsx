@@ -2664,7 +2664,7 @@ function AdminTradingPackageCatalogue(){
         dirtyPackageIds.current.delete(Number(saved.id));
         setDrafts(current=>({...current,[Number(saved.id)]:{...persisted,minimumQualifyingBalanceUsdMinor:Number(persisted.minimumQualifyingBalanceUsdMinor)}}));
         setMessageKind("success");
-        setMessage("Saved and verified from the database: "+saved.name+" now has "+Number(persisted.opportunitiesPerDay).toLocaleString()+" daily opportunities (terms v"+saved.termsVersion+"). This updated entitlement applies to future automatic assignments; existing customer entitlement snapshots remain unchanged.");
+        setMessage("Saved and verified from the database: "+saved.name+" now has "+Number(persisted.opportunitiesPerDay).toLocaleString()+" daily opportunities (terms v"+saved.termsVersion+"). The new daily entitlement and package duration now apply immediately to every customer on this tier, including existing customers; completed trades and each entitlement's expiry date are unchanged.");
       }catch(error){
         setMessageKind("error");
         setMessage("The update request completed, but server read-back failed: "+(error instanceof Error?error.message:"Unknown read-back error")+". Your draft has been kept on screen.");
@@ -2727,7 +2727,7 @@ function AdminTradingPackageCatalogue(){
   const visiblePackageRows=paginateItems(packageRows,packagePage,packagePageSize);
   useEffect(()=>{if(packagePage>=packagePageCount)setPackagePage(Math.max(0,packagePageCount-1))},[packagePage,packagePageCount]);
   return <section className="admin-table-card" style={{marginBottom:24,padding:20}}>
-    <div className="portal-page-top"><div><div className="eyebrow">Administrator-managed tiers</div><h1>Tiers &amp; Eligibility</h1><p>Tier thresholds use cumulative qualifying manual administrator credits. The daily opportunity entitlement is the single setting that decides how many pop-ups a customer receives each day; per-tier settings under Per-tier Settings can never reduce or raise it. Changes apply to future assignments, while existing customer entitlements keep their saved terms. Customers cannot browse or activate these tiers.</p></div><button className="secondary-button" type="button" onClick={()=>void q.refetch()} disabled={q.isFetching}><RefreshCw size={14}/> Refresh</button></div>
+    <div className="portal-page-top"><div><div className="eyebrow">Administrator-managed tiers</div><h1>Tiers &amp; Eligibility</h1><p>Tier thresholds use cumulative qualifying manual administrator credits. The daily opportunity entitlement is the single setting that decides how many pop-ups a customer receives each day; per-tier settings under Per-tier Settings can never reduce or raise it. Daily-entitlement and duration changes apply immediately to every customer on the tier, including existing customers; completed trades and entitlement expiry dates are unchanged. Customers cannot browse or activate these tiers.</p></div><button className="secondary-button" type="button" onClick={()=>void q.refetch()} disabled={q.isFetching}><RefreshCw size={14}/> Refresh</button></div>
     {message&&<div className={"test-notice "+(messageKind==="error"?"error":"success")} role={messageKind==="error"?"alert":"status"} aria-live="polite">{message}</div>}
     <article className="package-admin-card" style={{marginBottom:20}}>
       <div className="eyebrow">Create tier</div><h2>New administrator-managed tier</h2>

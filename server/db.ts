@@ -28,7 +28,7 @@ import { COMPANY_REFERENCE_CATALOGUE, getCompanyReferenceById, normalizeCompanyC
 import { isPopupExecutionEligible } from "./modules/popup-execution-policy";
 import { validatePackageAutomationPolicy } from "./modules/advanced-auto-trading";
 import { DEFAULT_NEW_PACKAGE_OPPORTUNITY_POLICY, PACKAGE_OPPORTUNITY_POLICY_PATCH_KEYS, resolveEffectivePackageOpportunityPolicy, type PackageOpportunityPolicyPatch } from "./modules/package-opportunity-policy";
-import { calculateEffectiveEntitlementQuota, calculateTierDeliveryCaps, calculateTradingDeliveryCapacity, countActiveVisiblePopupEvents, countConsumedDeliveryOffers, resolveCurrentPackageEntitlementQuota, resolveTradingQuotaWindow, resolveTradingQuotaDayKey, resolveTradingDeliverySchedule, resolveTradingBurstLimit } from "./modules/trading-delivery-quota";
+import { calculateEffectiveEntitlementQuota, calculateTierDeliveryCaps, calculateTradingDeliveryCapacity, countActiveVisiblePopupEvents, countConsumedDeliveryOffers, resolveCurrentPackageEntitlementQuota, resolveCurrentPackageDurationMonths, resolveTradingQuotaWindow, resolveTradingQuotaDayKey, resolveTradingDeliverySchedule, resolveTradingBurstLimit } from "./modules/trading-delivery-quota";
 import { indexTradingPackagePolicies, normalizeTradingPackagePolicyKey } from "./modules/trading-package-policy-index";
 import { isWithinDailyAllocationLimit } from "./modules/daily-allocation";
 import { decideTradeExecutionRetry, MAX_TRANSIENT_ATTEMPTS_PER_OPPORTUNITY } from "./modules/trade-execution-retry";
@@ -4862,7 +4862,7 @@ export async function getCustomerTradingEligibility(userId:number) {
       id:Number(row.packageId),
       name:String(row.packageName),
       minimumQualifyingBalanceUsdMinor:Number(snapshot.minimumQualifyingBalanceUsdMinor??row.minimumQualifyingBalanceUsdMinor),
-      durationMonths:Number(snapshot.durationMonths??row.durationMonths),
+      durationMonths:resolveCurrentPackageDurationMonths(snapshot,row.durationMonths),
       opportunitiesPerDay:resolveCurrentPackageEntitlementQuota(snapshot,row.dailyQuota),
     };
   }).filter(tier=>Number.isSafeInteger(tier.minimumQualifyingBalanceUsdMinor)&&tier.minimumQualifyingBalanceUsdMinor>0)

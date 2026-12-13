@@ -6,6 +6,7 @@ import {
   calculateTradingDeliveryCapacity,
   countConsumedDeliveryOffers,
   resolveCurrentPackageEntitlementQuota,
+  resolveCurrentPackageDurationMonths,
   resolveTradingQuotaWindow,
   resolveTradingDeliverySchedule,
   resolveTradingBurstLimit,
@@ -45,6 +46,27 @@ describe("Live administrator-configured entitlement quotas", () => {
   it("lets operational delivery limits reduce, but never increase, the current quota", () => {
     expect(calculateEffectiveEntitlementQuota({ savedEntitlementQuota: 6, policyDailyCap: 4, packagePopupCap: 0, dailyTargetCap: 3 })).toBe(3);
     expect(calculateEffectiveEntitlementQuota({ savedEntitlementQuota: 6, policyDailyCap: 10, packagePopupCap: 2, dailyTargetCap: 0 })).toBe(2);
+  });
+});
+
+describe("Live administrator-configured entitlement durations", () => {
+  it("applies repeated package duration edits to existing subscriptions", () => {
+    const historicalSnapshot = { durationMonths: 3 };
+    expect(resolveCurrentPackageDurationMonths(historicalSnapshot, 12)).toBe(12);
+    expect(resolveCurrentPackageDurationMonths(historicalSnapshot, 24)).toBe(24);
+    expect(historicalSnapshot.durationMonths).toBe(3);
+  });
+
+  it("uses the historical snapshot only when the live package duration is unavailable", () => {
+    expect(resolveCurrentPackageDurationMonths({ durationMonths: 3 }, null)).toBe(3);
+    expect(resolveCurrentPackageDurationMonths({ durationMonths: 3 }, undefined)).toBe(3);
+    expect(resolveCurrentPackageDurationMonths({ durationMonths: 3 }, 0)).toBe(3);
+    expect(resolveCurrentPackageDurationMonths("{\"durationMonths\":6}", "")).toBe(6);
+  });
+
+  it("returns zero when neither the live value nor the snapshot is a valid month count", () => {
+    expect(resolveCurrentPackageDurationMonths({}, null)).toBe(0);
+    expect(resolveCurrentPackageDurationMonths({ durationMonths: 0 }, null)).toBe(0);
   });
 });
 

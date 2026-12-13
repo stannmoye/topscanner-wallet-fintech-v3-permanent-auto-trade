@@ -98,7 +98,7 @@ describe("mounted Trade Settings Guide contract", () => {
       "Prepare a package (tier)",
       "qualifying threshold in USD minor units",
       "calendar months",
-      "future automatic assignments",
+      "apply immediately to every customer on the tier",
       "valid saved policy",
       "administrator-published open opportunity",
       "remaining quota",

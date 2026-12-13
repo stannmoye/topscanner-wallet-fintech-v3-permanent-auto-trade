@@ -1,3 +1,13 @@
+## 2026-12-13 (main) — Trading: current package duration shows the current admin value
+
+- **Ask** — "package duration, it's not showing the right value, please fix it properly."
+- **Root cause** — `getCustomerTradingEligibility` read the current package quota through the live-authoritative `resolveCurrentPackageEntitlementQuota` but read the duration from the stale assignment snapshot (`snapshot.durationMonths ?? row.durationMonths`). The next package's duration and the quota were already live, so after an admin duration edit the current-package tile kept the old value while everything else updated.
+- **Fix** — new `resolveCurrentPackageDurationMonths` in [trading-delivery-quota.ts](file:///workspace/repo/server/modules/trading-delivery-quota.ts) mirrors the quota helper: the live `packages.durationMonths` wins and the snapshot is only a fallback for legacy reads. [db.ts](file:///workspace/repo/server/db.ts) now uses it for `currentPackage.durationMonths`. Each entitlement's recorded expiry and completed trades are unchanged.
+- **Docs/copy** — spec §4 authority wording updated in [TRADING_SYSTEM_SPECIFICATION.md](file:///workspace/repo/docs/TRADING_SYSTEM_SPECIFICATION.md); the Tiers & Eligibility admin copy and Admin Guide no longer claim existing customers keep their saved daily entitlement/duration.
+- **Tests** — new unit tests for the helper; `pnpm check` clean; full `pnpm test` green.
+
+
+
 ## 2026-12-13 (main) — Trading: single-current-tier daily allowance + local-midnight offer reset
 
 - **Ask** — "the amount of package I set in the admin portal is not what shows on the customer portal… Daily opportunity entitlement I set 14… but the remain offer shows a very high number… even the offer used is already more than what I set… offers refreshes everyday, so let it use the person time zone to refresh offer everyday." The owner confirmed **single current tier** (not cumulative) and **persist the time zone on the server**.
