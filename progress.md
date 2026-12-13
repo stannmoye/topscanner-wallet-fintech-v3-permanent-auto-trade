@@ -1,3 +1,13 @@
+## 2026-12-13 (main) — Opportunity pop-up: removed the "Dismiss alert" button
+
+- **Ask** — "We will remove the dismiss alert button completely from the pop up container", then push to `main`.
+- **Change** — removed the `<button className="reference-popup-dismiss">Dismiss alert</button>` from the pop-up actions row in [App.tsx](file:///workspace/repo/client/src/App.tsx#L2068). The actions row now holds only the (disabled) allocation-status button and **View details**.
+- **Cleanup** — deleted the now-dead `.reference-popup-dismiss` CSS (base rule plus the clean-light and gold-luxe theme overrides) in [trading-experience.css](file:///workspace/repo/client/src/trading-experience.css), and dropped the button from the responsive-layout fixture in `scripts/trading-popup-responsive-layout.mjs`.
+- **Layout** — added `.reference-popup-actions > button:only-child { grid-column:1 / -1; }` so a lone remaining button (the "Missed — insufficient balance" case, where the status button is hidden) spans the full row instead of leaving a half-empty grid cell. The X "Close pop-up" control and the minimized-dock Dismiss remain as the close affordances.
+- **Tests** — `pnpm check` exit 0; full `pnpm test` green (308 files passed / 10 skipped; **2745 tests passed** / 45 skipped).
+
+
+
 ## 2026-12-13 (main) — Opportunity pop-up: de-duplicate wording + real market labels
 
 - **Ask** — "We repeated so many words too much and it also does not look real." Owner chose to trim the repeated settlement/credit disclaimer + duplicate value labels, and to reword the generic labels to real market-style terms.

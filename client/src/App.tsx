@@ -2065,7 +2065,7 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
         <div><dt>Trade Duration</dt><dd>{Number(popup.configuredDurationSeconds)>0?`${Number(popup.configuredDurationSeconds)} seconds`:"Unavailable"}</dd></div>
       </dl>}
     </section>
-    <div className="reference-popup-actions">{!insufficientBalance&&<button className="reference-popup-execute" type="button" disabled aria-disabled="true"><Lock size={15}/>{hasTrade?"Trade executing · settlement in progress":"Allocation awaiting server checks"}</button>}<button className="reference-popup-dismiss" type="button" onClick={dismiss}>Dismiss alert</button><button type="button" className="text-button" onClick={()=>{if(popup.deliveryEventId)void lifecycle.mutateAsync({eventId:popup.deliveryEventId,action:"opened"}).catch(()=>{});stop();onOpen();}}>View details</button></div>
+    <div className="reference-popup-actions">{!insufficientBalance&&<button className="reference-popup-execute" type="button" disabled aria-disabled="true"><Lock size={15}/>{hasTrade?"Trade executing · settlement in progress":"Allocation awaiting server checks"}</button>}<button type="button" className="text-button" onClick={()=>{if(popup.deliveryEventId)void lifecycle.mutateAsync({eventId:popup.deliveryEventId,action:"opened"}).catch(()=>{});stop();onOpen();}}>View details</button></div>
     <div className="reference-popup-disclaimer">Profit Return · Market settlement · Funds are credited only after server-confirmed settlement.</div>
   </div>;
 }

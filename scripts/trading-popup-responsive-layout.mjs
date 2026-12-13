@@ -52,7 +52,7 @@ const popupMarkup = `
       </div>
       <div class="reference-popup-warning">Insufficient available balance</div>
       <div class="reference-popup-actions">
-        <button class="reference-popup-execute">Qualifying</button><button class="reference-popup-dismiss">Dismiss alert</button><button>View details</button>
+        <button class="reference-popup-execute">Qualifying</button><button>View details</button>
       </div>
       <div class="reference-popup-disclaimer">Automatic trade lifecycle · Audit logged · Market snapshot.</div>
     </section>
