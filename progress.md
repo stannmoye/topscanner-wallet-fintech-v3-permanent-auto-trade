@@ -1,3 +1,13 @@
+## 2026-12-13 (main) — Opportunity pop-up: de-duplicate wording + real market labels
+
+- **Ask** — "We repeated so many words too much and it also does not look real." Owner chose to trim the repeated settlement/credit disclaimer + duplicate value labels, and to reword the generic labels to real market-style terms.
+- **Trimmed repeats** ([App.tsx](file:///workspace/repo/client/src/App.tsx) pop-up) — removed the inline `Contractual return; credited only after server-confirmed settlement.` under Total Profit and the second auto-status line (`Profit Return is credited only after recorded settlement.`). The three guardrail-pinned statements (expiry sentence, accrual note, footer `Funds are credited only after server-confirmed settlement.`) are the single retained instances and are untouched.
+- **De-duplicated labels** — wallet tile `Entry Capital` → `Committed Capital` (now shown once, in metrics); removed the duplicate `Strategy Package` row from the collapsed Trade Details (kept in the details row); dropped the redundant `Trade Currency` label (the currency now shows as a chip).
+- **Real market wording** — `Percentage` → `Return Rate`; `Trading Commission` → `Fee Rate`; `Commission Due` → `Fee Due`; `Company Headquarters` → `Primary Venue`; `Settlement Means` → `Settlement Route`. Provenance labels updated to match.
+- **Tests** — `pnpm check` exit 0; full `pnpm test` green (308 files passed / 10 skipped; **2745 tests passed** / 45 skipped); the popup-rendering, provenance, market-sync and styles contract tests all still pass.
+
+
+
 ## 2026-12-13 (main) — Opportunity pop-up: compact mobile spacing (less empty height)
 
 - **Ask** — "there are so many empty spaces to reduced the height of the pop up container." Owner chose **compact spacing, keep all content** and **mobile only**.
