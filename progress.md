@@ -1,3 +1,12 @@
+## 2026-12-13 (main) — Opportunity pop-up: square card + inner content halved (mobile)
+
+- **Ask** — "Initial container was square not rounded, also you need to shrink it *2 every container inside the container the content and everything but keep a good height within page view and width." Owner chose **card + all inner panels** square, and **half (~2x smaller)** for the inner content.
+- **Square corners** — new final `@media (max-width:560px)` layer in [trading-experience.css](file:///workspace/repo/client/src/trading-experience.css) sets `border-radius:0 !important` on the pop-up root and every descendant, so the card and all nested tiles/panels/chips/flags read as square (not rounded).
+- **Half scale** — the same layer halves the whole inner surface: micro-labels and values (metrics 7→4 / 11→6, details 7→4 / 9→5, route 6→3 / 8→4, wallet 6→3 / 8→4, net 13→7, disclaimer 7→4), icons (asset tile 40→20, provider flag 38→19, Close 24→12, accrual ring 24→12, header-minimize button), inner gaps/row paddings and the actions row (28→14). The container's width/max-height caps from the earlier passes are left in place so it keeps a good width and a height that fits the page view.
+- **Tests** — `pnpm check` exit 0; full `pnpm test` green (308 files passed / 10 skipped; **2745 tests passed** / 45 skipped); the styles contract test still passes (pinned provider-flag / 420px-route strings untouched).
+
+
+
 ## 2026-12-13 (main) — Opportunity pop-up: mobile content-scale pass (smaller text inside the card)
 
 - **Ask** — "I do not like this method even if we have to use this method let's also reduce the size of the content." Owner chose **"Scale the content down more"**: keep every section, but shrink all text, padding and icons further — including the small labels — so the content renders noticeably smaller inside the card.
