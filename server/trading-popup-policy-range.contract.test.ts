@@ -63,6 +63,23 @@ describe("administrator-managed Trading popup policy bounds and snapshots", () =
     expect(policyEditor).toContain("existing pop-ups keep their original snapshots.");
   });
 
+  it("re-evaluates already generated pop-ups against the tier's current saved capital range", () => {
+    // A generated offer must follow the tier's live saved range, not the range frozen
+    // into its generation snapshot, so a changed capital limit applies to the package
+    // the customer is currently in. The snapshot still gates the offer's own integrity.
+    expect(database).toContain('packageUsdUnitsToNativeMinor(Number(candidatePolicy.minimumTradeUnits),String(offer.currency),currencyRows,offerLiveRateUsd,"minimum")');
+    expect(database).toContain("liveMaximum=Math.max(liveMinimum,packageUsdUnitsToNativeMinor(Number(candidatePolicy.maximumTradeUnits)");
+    expect(database).not.toContain("const configuredMinimum=generatedOffer?Number(generationSnapshot.packageMinimumMinor)");
+    expect(database).toContain("const offerMinimum=generatedOffer?configuredMinimum:Number(offer.minimumMinor)");
+    // The returned pop-up and the automatic amount selector read the live saved minimum.
+    expect(database).toContain("currency:row.currency,minimumMinor:configuredMinimum,");
+    expect(database).toContain("packageMinimumTradeMinor:configuredMinimum,packageMaximumTradeMinor:configuredMaximum");
+    // The required-balance display also follows the live saved minimum.
+    expect(database).toContain("const liveMinimumByOfferId=new Map<number,number>()");
+    expect(database).toContain("requiredMinor:liveMinimumByOfferId.get(Number(row.offerId))??Number(row.popupMinimumMinor)");
+    expect(policyEditor).toContain("The saved bound governs the current pop-ups and new offers for this tier");
+  });
+
   it("limits badge styles to the allowlist and validates paired bounds in the service", () => {
     expect(database).toContain('["neutral","blue","purple","gold","green"].includes(badgeStyle)');
     expect(database).toContain("Set both published reward-rate bounds or leave both blank");

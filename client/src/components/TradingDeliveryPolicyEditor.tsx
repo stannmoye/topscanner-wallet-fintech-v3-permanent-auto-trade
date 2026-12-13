@@ -42,7 +42,7 @@ export default function TradingDeliveryPolicyEditor({ focus, policyRows, policyM
     <div className="eyebrow">Capital bounds</div>
     <div className="form-two">
       <label>Minimum required capital (USD units)<input type="number" min="1" max="2147483647" step="1" value={row.minimumTradeUnits} onChange={e=>updateRow(index,"minimumTradeUnits",Number(e.target.value))}/><small>Lower per-tier required-capital bound, in whole USD units: 1–2,147,483,647. The server converts this bound for the offer currency and checks available balance separately; it is not the qualifying threshold or entitlement amount.</small></label>
-      <label>Maximum required capital (USD units)<input type="number" min="1" max="2147483647" step="1" value={row.maximumTradeUnits} onChange={e=>updateRow(index,"maximumTradeUnits",Number(e.target.value))}/><small>Upper per-tier required-capital bound in whole USD units: 1–2,147,483,647, and it must be at least the minimum. New delivered offers use the saved bound; existing offer/trade snapshots are not rewritten.</small></label>
+      <label>Maximum required capital (USD units)<input type="number" min="1" max="2147483647" step="1" value={row.maximumTradeUnits} onChange={e=>updateRow(index,"maximumTradeUnits",Number(e.target.value))}/><small>Upper per-tier required-capital bound in whole USD units: 1–2,147,483,647, and it must be at least the minimum. The saved bound governs the current pop-ups and new offers for this tier, so a change takes effect for customers already in it; existing offer/trade snapshots keep their selected rate, duration and any already-allocated trade amount, which is never rewritten.</small></label>
     </div>
     </>}
     {(show("delivery")||show("display"))&&<>

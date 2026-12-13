@@ -6224,10 +6224,21 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
         // A cooling entitlement must not delay an opportunity for another ready package.
         if(packageSchedules.get(String(candidate.packageName))?.cooling===true) continue;
         const candidatePolicy=policyByName.get(normalizeTradingPackagePolicyKey(candidate.packageName));
-        const configuredMinimum=generatedOffer?Number(generationSnapshot.packageMinimumMinor):candidatePolicy?packageUsdUnitsToNativeMinor(Number(candidatePolicy.minimumTradeUnits),String(offer.currency),currencyRows,offerLiveRateUsd,"minimum"):Number(offer.minimumMinor);
-        const configuredMaximum=generatedOffer?Number(generationSnapshot.packageMaximumMinor):candidatePolicy?Math.max(configuredMinimum,packageUsdUnitsToNativeMinor(Number(candidatePolicy.maximumTradeUnits),String(offer.currency),currencyRows,offerLiveRateUsd,"maximum")):Number.MAX_SAFE_INTEGER;
-        const terms=calculateTradeTerms(userId,offer,Math.max(Number(offer.minimumMinor),configuredMinimum));
-        const minimumMinor=Math.max(Number(offer.minimumMinor),Number(terms.minimumMinor||0),configuredMinimum);
+        // The live saved tier range governs the pop-up for every offer, including one
+        // generated from an older snapshot, so a tier whose saved capital range changed
+        // takes effect for the package the customer is currently in.
+        let liveMinimum:number|null=null,liveMaximum:number|null=null;
+        if(candidatePolicy){
+          liveMinimum=packageUsdUnitsToNativeMinor(Number(candidatePolicy.minimumTradeUnits),String(offer.currency),currencyRows,offerLiveRateUsd,"minimum");
+          liveMaximum=Math.max(liveMinimum,packageUsdUnitsToNativeMinor(Number(candidatePolicy.maximumTradeUnits),String(offer.currency),currencyRows,offerLiveRateUsd,"maximum"));
+        }
+        const configuredMinimum=liveMinimum??(generatedOffer?Number(generationSnapshot.packageMinimumMinor):Number(offer.minimumMinor));
+        const configuredMaximum=liveMaximum??(generatedOffer?Number(generationSnapshot.packageMaximumMinor):Number.MAX_SAFE_INTEGER);
+        // A generated offer stores a copy of the package minimum captured when it was
+        // created, so that stale floor must not clamp the freshly saved range out of reach.
+        const offerMinimum=generatedOffer?configuredMinimum:Number(offer.minimumMinor);
+        const terms=calculateTradeTerms(userId,{...offer,minimumMinor:offerMinimum},offerMinimum);
+        const minimumMinor=Math.max(offerMinimum,Number(terms.minimumMinor||0),configuredMinimum);
         if(!Number.isSafeInteger(minimumMinor)||minimumMinor<=0||minimumMinor>configuredMaximum) continue;
         selected={subscription:candidate,configured:candidatePolicy,configuredMinimum,configuredMaximum,minimumMinor,terms};
         break;
@@ -6387,7 +6398,7 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
     const configuredMinimum=configured&&currencyRow&&Number.isFinite(tradeCandidateRateUsd)?packageUsdUnitsToNativeMinor(Number(configured.minimumTradeUnits),String(row.currency),currencyRows,tradeCandidateRateUsd,"minimum"):offerMinimum;
     const configuredMaximum=configured&&currencyRow&&Number.isFinite(tradeCandidateRateUsd)?Math.max(configuredMinimum,packageUsdUnitsToNativeMinor(Number(configured.maximumTradeUnits),String(row.currency),currencyRows,tradeCandidateRateUsd,"maximum")):Number.MAX_SAFE_INTEGER;
     return {id:Number(row.offerId),offerId:Number(row.offerId),deliveryEventId:Number(row.eventId),publicTradeId:String(row.publicTradeId||""),packageId:Number(subscription.packageId),packageName:subscription.packageName,packageSubscriptionId:Number(subscription.subscriptionId),
-      symbol:row.symbol,companySymbol,exchangeCountry,exchangeProviderName:exchangeProvider?.name||null,exchangeProviderCode:exchangeProvider?.code||null,exchangeProviderFlag:exchangeProvider?.flag||null,venueFrom:row.venueFrom||"",venueTo:row.venueTo||"",currency:row.currency,minimumMinor:Math.max(offerMinimum,Number(row.popupMinimumMinor||0),configuredMinimum),
+      symbol:row.symbol,companySymbol,exchangeCountry,exchangeProviderName:exchangeProvider?.name||null,exchangeProviderCode:exchangeProvider?.code||null,exchangeProviderFlag:exchangeProvider?.flag||null,venueFrom:row.venueFrom||"",venueTo:row.venueTo||"",currency:row.currency,minimumMinor:configuredMinimum,
       packageMinimumTradeMinor:configuredMinimum,packageMaximumTradeMinor:configuredMaximum,expectedRewardBps:Number(row.expectedRewardBps||0),
       durationSeconds:Number(row.popupDurationSeconds??row.durationSeconds??0),configuredProfitRateBps:Number(row.configuredProfitRateBps||row.expectedRewardBps||0),configuredDurationSeconds:Number(row.configuredDurationSeconds||row.popupDurationSeconds||row.durationSeconds||0),configuredPopupDisplaySeconds:Number(row.configuredPopupDisplaySeconds||0),packagePolicyVersionSnapshot:Number(row.packagePolicyVersionSnapshot||row.policyVersion||1),packageBadgeLabel:row.packageBadgeLabel??row.badgeLabel??null,companyReferenceId:companyDisplayAllowed(row.companyReferenceId)?row.companyReferenceId:null,companyDisplayName:companyDisplayAllowed(row.companyReferenceId)?row.companyDisplayName:null,companyLogoUrl:companyDisplayAllowed(row.companyReferenceId)?row.companyLogoUrl:null,companyReferenceMetadataJson:companyDisplayAllowed(row.companyReferenceId)?row.companyReferenceMetadataJson:null,companyReferenceOnly:companyDisplayAllowed(row.companyReferenceId)&&Boolean(row.companyReferenceOnly),badgeLabel:row.badgeLabel??null,badgeStyle:["neutral","blue","purple","gold","green"].includes(String(row.badgeStyle))?String(row.badgeStyle):"neutral",policyVersion:Number(row.policyVersion||1),
       opensAt:row.opensAt,closesAt:row.closesAt,rewardAt:row.rewardAt,marketObservedAt:row.marketObservedAt,
@@ -6407,6 +6418,10 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
       executionEligible:isPopupExecutionEligible({eventStatus:row.eventStatus,deliveryStatus:row.deliveryStatus,executionStatus:row.executionStatus}),
       eventStatus:row.eventStatus,deliveryStatus:row.deliveryStatus,deliveryAttemptCount:Number(row.deliveryAttemptCount||0),deliveryRetryAfter:row.deliveryRetryAfter,deliveryLeaseToken:row.deliveryLeaseToken};
   }).filter((offer) => offer !== null);
+  // The tier's current saved capital range also sets each pop-up's required balance,
+  // so a changed limit is reflected before the customer funds or trades it.
+  const liveMinimumByOfferId=new Map<number,number>();
+  for(const offer of tradeCandidates)liveMinimumByOfferId.set(Number(offer.offerId),Number(offer.minimumMinor));
   // Revalue every currently visible opportunity from the latest spendable wallet
   // snapshot and fresh FX quotes. It drives the pop-up balance display and also
   // supplies the automatic capital selector its per-candidate fundable ceiling;
@@ -6421,7 +6436,7 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
       return {currency:code,scale:Number(config?.scale??2),availableMinor:Number(wallet.availableMinor||0)};
     });
     return calculateCombinedBalanceSnapshot({
-      targetCurrency,targetScale:Number(configs.get(targetCurrency)?.scale??NaN),requiredMinor:Number(row.popupMinimumMinor),wallets,
+      targetCurrency,targetScale:Number(configs.get(targetCurrency)?.scale??NaN),requiredMinor:liveMinimumByOfferId.get(Number(row.offerId))??Number(row.popupMinimumMinor),wallets,
       getFreshRate:async(code,scale)=>{
         const config:any=configs.get(code);
         if(!config||Number(config.scale)!==scale)return null;
