@@ -1,3 +1,12 @@
+## 2026-12-13 (main) — Opportunity pop-up: mobile size pass (smaller floating card)
+
+- **Ask** — "In the mobile view the pop up container is very very large we should reduce the entire size, shrink it x2." Owner chose the readable option: tighten fonts/padding/icons and inset the card from the screen edges (~30% smaller).
+- **Root cause** — the overlay stayed near full-screen on phones (`width:calc(100vw - 12px)`, `max-height:calc(100dvh - 12px)`), so the card read as enormous.
+- **Fix** — new final `@media (max-width:560px)` layer in [trading-experience.css](file:///workspace/repo/client/src/trading-experience.css): the card is now a floating panel inset from every edge (`width:calc(100vw - 48px)`, `max-height:74dvh`, scrollable), with tighter spacing, smaller icons (asset tile 56→46, provider flag 60→48, wallet/Close icons trimmed), smaller display numbers (asset title 15→13, metrics 14→12, net 17→15) and a shorter actions row (38→34). The already-small micro-labels keep their sizes so it stays legible.
+- **Tests** — `pnpm check` exit 0; full `pnpm test` green (308 files passed / 10 skipped; **2745 tests passed** / 45 skipped); styles contract test still passes (pinned provider-flag / 420px-route strings untouched).
+
+
+
 ## 2026-12-13 (main) — Opportunity pop-up: removed the "Dismiss alert" button
 
 - **Ask** — "We will remove the dismiss alert button completely from the pop up container", then push to `main`.

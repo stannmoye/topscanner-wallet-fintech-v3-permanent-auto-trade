@@ -3224,3 +3224,62 @@
   .customer-portal .reference-popup-actions { padding:4px 9px 0; }
   .customer-portal .reference-popup-disclaimer { padding:4px 9px 6px; }
 }
+
+/* ---------------------------------------------------------------------------
+   Phone size pass: the overlay still nearly filled the whole phone screen
+   (100vw - 12px wide, 100dvh tall), so it read as "very large". This turns it
+   into a floating card inset from every edge with a capped height, and trims
+   the spacing, icons and large display numbers so the whole surface is roughly
+   a third smaller. The already-small labels keep their size so it stays legible.
+   --------------------------------------------------------------------------- */
+@media (max-width:560px) {
+  .customer-portal .opportunity-reference-popup { width:calc(100vw - 48px); max-height:74vh; max-height:74dvh; border-radius:13px; }
+  .customer-portal .reference-popup-head { min-height:30px; padding:3px 7px 3px 9px; }
+  .customer-portal .reference-popup-live { gap:5px; }
+  .customer-portal .reference-popup-close { width:28px; height:28px; }
+  .customer-portal .reference-popup-close svg { width:13px; height:13px; }
+  .customer-portal .reference-popup-head-actions { gap:4px; }
+  .customer-portal .reference-popup-asset { gap:7px; padding:6px 9px 2px; }
+  .customer-portal .reference-popup-asset-icon { width:46px; height:46px; flex:0 0 46px; border-radius:12px; }
+  .customer-portal .reference-popup-asset-icon svg { width:23px; height:23px; }
+  .customer-portal .reference-popup-asset-copy > strong { font-size:13px; }
+  .customer-portal .reference-popup-metrics { gap:4px; margin:3px 8px 0; }
+  .customer-portal .reference-popup-metrics > div { padding:5px 4px; border-radius:7px; }
+  .customer-portal .reference-popup-metrics strong { font-size:12px; }
+  .customer-portal .reference-popup-details { margin:3px 8px 0; padding:1px 7px; border-radius:8px; }
+  .customer-portal .reference-popup-details > div { padding:3px 0; }
+  .customer-portal .reference-popup-net { margin:3px 8px 0; padding:5px 8px; border-radius:8px; }
+  .customer-portal .reference-popup-net > strong { font-size:15px; }
+  .customer-portal .reference-popup-route { gap:4px; margin:3px 8px 0; }
+  .customer-portal .reference-popup-route > div { gap:4px; padding:4px; border-radius:7px; }
+  .customer-portal .reference-popup-route > div > svg { width:15px; height:15px; }
+  .customer-portal .reference-popup-route .reference-popup-provider-flag { width:48px; height:48px; flex:0 0 48px; font-size:38px !important; }
+  .customer-portal .reference-popup-flow { margin:3px 8px 0; padding:5px; border-radius:7px; }
+  .customer-portal .reference-popup-arrows { font-size:13px; }
+  .customer-portal .reference-popup-wallet { gap:4px; margin:3px 8px 0; }
+  .customer-portal .reference-popup-wallet > div { padding:4px 3px; border-radius:7px; }
+  .customer-portal .reference-popup-wallet svg { width:13px; height:13px; }
+  .customer-portal .reference-popup-lifecycle { gap:4px; margin:3px 8px 0; }
+  .customer-portal .reference-popup-lifecycle__step { padding:6px 8px; }
+  .customer-portal .reference-popup-warning { margin:3px 8px 0; }
+  .customer-portal .reference-popup-steps { margin:3px 8px 0; }
+  .customer-portal .reference-popup-auto-status { gap:8px; margin:4px 8px 0; padding:9px 10px 9px 12px; }
+  .customer-portal .reference-popup-auto-status__badge { width:26px; height:26px; border-radius:8px; }
+  .customer-portal .reference-popup-auto-status__copy > strong { font-size:11px; }
+  .customer-portal .opportunity-expiry-panel { margin:4px 8px; padding:6px 8px; }
+  .customer-portal .reference-popup-settlement-alert,
+  .customer-portal .reference-popup-funding,
+  .customer-portal .reference-popup-fx { margin:3px 8px 0; }
+  .customer-portal .reference-popup-receipt { margin:3px 8px 0; padding:6px 8px; }
+  .customer-portal .reference-popup-accrual { margin:3px 8px 0; padding:6px 8px; }
+  .customer-portal .reference-popup-accrual__ring { width:28px; height:28px; }
+  .customer-portal .reference-popup-trade-id,
+  .customer-portal .reference-popup-provenance { margin:3px 8px 0; }
+  .customer-portal .reference-popup-provenance__toggle { padding:5px 8px; }
+  .customer-portal .reference-popup-provenance__row { padding:5px 8px; }
+  .customer-portal .opportunity-popup-details { margin-top:3px; }
+  .customer-portal .opportunity-popup-details__toggle { min-height:32px; }
+  .customer-portal .reference-popup-actions { gap:4px; padding:5px 8px 0; }
+  .customer-portal .reference-popup-actions button { height:34px; border-radius:8px; font-size:11px; }
+  .customer-portal .reference-popup-disclaimer { padding:4px 8px 6px; }
+}
