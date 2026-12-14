@@ -10,6 +10,7 @@ import {
   assertValidWithdrawalLimitRow,
   normalizeKycLevel,
 } from "@shared/kyc-withdrawal-limits";
+import { DEFAULT_LIVENESS_THRESHOLDS, evaluateLiveness } from "@shared/kyc-liveness";
 
 const STAGES = ["EMAIL", "PHONE", "ADDRESS", "IDENTITY_DOCUMENT", "FACE_LIVENESS"] as const;
 const stageNames: Record<string, string> = { EMAIL: "Email", PHONE: "Phone", ADDRESS: "Address", IDENTITY_DOCUMENT: "Identity document", FACE_LIVENESS: "Live face & liveness" };
@@ -81,7 +82,52 @@ export async function verifyPhone(userId: number, otp: string) { const profile =
 export async function submitAddress(userId: number, input: any) { const profile = await profileFor(userId); await prepareStage(profile.id, userId, "ADDRESS"); await exec("INSERT INTO kyc_address_verifications (profileId,countryCode,stateProvince,city,district,addressLine,postalCode,method,status) VALUES (?,?,?,?,?,?,?,?,?)", [profile.id,input.countryCode,input.stateProvince || null,input.city,input.district || null,input.addressLine,input.postalCode || null,input.method || "DECLARATION", "MANUAL_REVIEW"]); await transition(profile.id, userId, "ADDRESS", "REVIEW_REQUIRED", "AUTOMATED", "Address declarations require verification"); await audit("ADDRESS_SUBMITTED", profile.id, userId, userId, "CUSTOMER", "REVIEW_REQUIRED"); return getCenter(userId); }
 export async function recordConsent(userId: number, purpose: string, version: string, ip?: string) { const profile = await profileFor(userId); await exec("INSERT INTO kyc_consents (profileId,purpose,version,ipAddress) VALUES (?,?,?,?)", [profile.id,purpose,version,ip || null]); await audit("CONSENT_RECORDED", profile.id, userId, userId, "CUSTOMER", "PASS", undefined, undefined, undefined, undefined, { purpose, version }); return { success: true }; }
 export async function submitDocument(userId: number, input: any) { const profile = await profileFor(userId); await prepareStage(profile.id, userId, "IDENTITY_DOCUMENT"); const numberHash = input.documentNumber ? hmac(String(input.documentNumber).trim().toUpperCase()) : null; const duplicate = numberHash ? await rows<any>("SELECT profileId FROM kyc_documents WHERE documentNumberHash=? AND profileId<>? LIMIT 1", [numberHash, profile.id]) : []; const result = await exec("INSERT INTO kyc_documents (profileId,documentType,countryCode,frontStorageKey,backStorageKey,documentNumberHash,status) VALUES (?,?,?,?,?,?,?)", [profile.id,input.documentType,input.countryCode,input.frontStorageKey,input.backStorageKey || null,numberHash,duplicate[0] ? "REVIEW_REQUIRED" : "PROCESSING"]); const documentId = Number(result.insertId); await exec("INSERT INTO kyc_document_extractions (documentId,fieldsJson,qualityJson,provider,providerVersion,outcome,confidence) VALUES (?,?,?,?,?,?,?)", [documentId, safeJson(input.fields || {}), safeJson({ serverRecheck: "NOT_ATTEMPTED", note: "Provider adapter not configured" }), "LOCAL_FALLBACK", "1.0", duplicate[0] ? "REVIEW_REQUIRED" : "NOT_ATTEMPTED", 0]); if (duplicate[0]) await audit("DUPLICATE_IDENTITY_FLAGGED", profile.id, userId, userId, "SYSTEM", "REVIEW_REQUIRED"); await transition(profile.id, userId, "IDENTITY_DOCUMENT", duplicate[0] ? "REVIEW_REQUIRED" : "REVIEW_REQUIRED", "AUTOMATED", duplicate[0] ? "Duplicate identity detected" : "Document queued for provider/manual review"); return { documentId, outcome: duplicate[0] ? "REVIEW_REQUIRED" : "REVIEW_REQUIRED", note: "OCR and authenticity are provider signals; this upload is not automatically authentic." }; }
-export async function recordFace(userId: number, input: any) { const profile = await profileFor(userId); await assertStageReady(profile.id, "FACE_LIVENESS"); const session = await rows<any>("SELECT * FROM kyc_verification_sessions WHERE id=? AND profileId=? AND status='ACTIVE' AND expiresAt>NOW()", [input.sessionId,profile.id]); if (!session[0]) throw new Error("Verification session expired"); if (process.env.NODE_ENV === "production" && input.demo) throw new Error("Demo mode is disabled in production"); const outcome = input.demoOutcome === "pass" ? "PASS" : input.demoOutcome === "fail" ? "FAIL" : "REVIEW_REQUIRED"; await exec("INSERT INTO kyc_liveness_checks (profileId,sessionId,challengeJson,outcome,provider,providerVersion,confidence) VALUES (?,?,?,?,?,?,?)", [profile.id,input.sessionId,safeJson(input.challenge || {}),outcome,"DEMO_LOCAL","1.0",input.demo ? 0.9 : 0]); await exec("INSERT INTO kyc_face_verifications (profileId,sessionId,similarity,thresholdUsed,outcome,provider,providerVersion) VALUES (?,?,?,?,?,?,?)", [profile.id,input.sessionId,input.demo ? (outcome === "PASS" ? 0.9 : 0.3) : null,0.82,outcome,"DEMO_LOCAL","1.0"]); await exec("UPDATE kyc_verification_sessions SET status='COMPLETE' WHERE id=?", [input.sessionId]); if (outcome === "PASS") await transition(profile.id,userId,"FACE_LIVENESS","VERIFIED","PROVIDER",undefined,input.sessionId); else await transition(profile.id,userId,"FACE_LIVENESS","REVIEW_REQUIRED","PROVIDER","Liveness/face provider requires review",input.sessionId); await audit("FACE_MATCH_COMPLETED", profile.id, userId, userId, "CUSTOMER", outcome, undefined, input.sessionId, "DEMO_LOCAL", "1.0"); return getCenter(userId); }
+const LIVENESS_PROVIDER = "ON_DEVICE_MEDIAPIPE";
+const LIVENESS_PROVIDER_VERSION = "tasks-vision-1.4";
+
+type LivenessResultInput = {
+  code: string;
+  passed?: boolean;
+  confidence?: number;
+  durationMs?: number;
+  metrics?: unknown;
+};
+
+export async function submitLiveness(userId: number, input: { sessionId: string; singleFace: boolean; results: LivenessResultInput[] }) {
+  const profile = await profileFor(userId);
+  await assertStageReady(profile.id, "FACE_LIVENESS");
+  const session = await rows<any>("SELECT * FROM kyc_verification_sessions WHERE id=? AND profileId=? AND status='ACTIVE' AND expiresAt>NOW()", [input.sessionId, profile.id]);
+  if (!session[0]) throw new Error("Verification session expired");
+  // The required challenge set is server-owned: the browser cannot pick or
+  // reorder prompts, and an administrator can disable a challenge at any time.
+  const challengeRows = await rows<any>("SELECT code FROM kyc_liveness_challenges WHERE enabled=1 ORDER BY rank,code");
+  const requiredChallenges = challengeRows.map((row: any) => String(row.code));
+  const verdict = evaluateLiveness({
+    requiredChallenges,
+    singleFace: Boolean(input.singleFace),
+    results: (input.results || []).map((row) => ({
+      code: String(row.code || "").toUpperCase(),
+      passed: row.passed,
+      confidence: row.confidence,
+      durationMs: row.durationMs,
+      metrics: (row.metrics || undefined) as any,
+    })),
+    thresholds: DEFAULT_LIVENESS_THRESHOLDS,
+  });
+  await exec("INSERT INTO kyc_liveness_checks (profileId,sessionId,challengeJson,outcome,provider,providerVersion,confidence) VALUES (?,?,?,?,?,?,?)", [
+    profile.id, input.sessionId,
+    safeJson({ requiredChallenges, code: verdict.code, reasons: verdict.reasons, detail: verdict.detail, submitted: input.results }),
+    verdict.outcome, LIVENESS_PROVIDER, LIVENESS_PROVIDER_VERSION, verdict.confidence,
+  ]);
+  await exec("UPDATE kyc_verification_sessions SET status='COMPLETE' WHERE id=?", [input.sessionId]);
+  const current = (await rows<any>("SELECT state FROM kyc_stage_states WHERE profileId=? AND stageCode='FACE_LIVENESS'", [profile.id]))[0];
+  if (current?.state === "IN_PROGRESS") await transition(profile.id, userId, "FACE_LIVENESS", "PROCESSING", "AUTOMATED");
+  if (verdict.outcome === "PASS") await transition(profile.id, userId, "FACE_LIVENESS", "VERIFIED", "PROVIDER", undefined, input.sessionId);
+  else if (verdict.outcome === "FAIL") await transition(profile.id, userId, "FACE_LIVENESS", "FAILED", "PROVIDER", verdict.reasons.join(" ") || "Liveness challenge failed", input.sessionId);
+  else await transition(profile.id, userId, "FACE_LIVENESS", "REVIEW_REQUIRED", "PROVIDER", verdict.reasons.join(" ") || "Liveness requires manual review", input.sessionId);
+  await audit("FACE_LIVENESS_COMPLETED", profile.id, userId, userId, "CUSTOMER", verdict.outcome, verdict.code, input.sessionId, LIVENESS_PROVIDER, LIVENESS_PROVIDER_VERSION, { confidence: verdict.confidence, passedRequired: verdict.passedRequired, requiredTotal: verdict.requiredTotal });
+  return { outcome: verdict.outcome, code: verdict.code, reasons: verdict.reasons, center: await getCenter(userId) };
+}
 const CORE_STAGES = ["EMAIL", "PHONE", "ADDRESS", "IDENTITY_DOCUMENT"] as const;
 
 export async function adminQueue() {
@@ -309,6 +355,17 @@ export async function getKycAccessConfig() {
     })),
     challenges: challengeRows.map((row: any) => ({ code: row.code, label: row.label, instruction: row.instruction, enabled: Boolean(row.enabled), rank: Number(row.rank) || 0 })),
     instructions: instructionRows.map((row: any) => ({ step: row.step, locale: row.locale, title: row.title, body: row.body, enabled: Boolean(row.enabled) })),
+  };
+}
+
+export async function getCustomerCaptureConfig() {
+  const [challengeRows, instructionRows] = await Promise.all([
+    rows<any>("SELECT code,label,instruction FROM kyc_liveness_challenges WHERE enabled=1 ORDER BY rank,code"),
+    rows<any>("SELECT step,locale,title,body FROM kyc_capture_instructions WHERE enabled=1 ORDER BY step,locale"),
+  ]);
+  return {
+    challenges: challengeRows.map((row: any) => ({ code: String(row.code), label: String(row.label), instruction: String(row.instruction) })),
+    instructions: instructionRows.map((row: any) => ({ step: String(row.step), locale: String(row.locale), title: String(row.title), body: String(row.body) })),
   };
 }
 

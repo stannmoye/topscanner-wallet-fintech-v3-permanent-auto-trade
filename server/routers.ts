@@ -68,7 +68,7 @@ import { enqueueAdminMessage, getCustomerEmailPreferences, updateCustomerEmailPr
 import { isEmailDeliveryConfigured } from "./email";
 import { ensureCustomerControls } from "./db";
 import { changeCustomerPassword } from "./db";
-import { adminAuditEvents, adminCustomerDirectory, adminDashboard, adminDecision, adminOverride, adminQueue, getAdminKycSettings, getCenter, getKycAccessConfig, issueEmail, issuePhone, recordConsent, recordFace as recordFaceVerification, startStage, submitAddress, submitDocument, updateAdminKycSettings, updateKycCaptureConfig, updateKycWithdrawalLimits, verifyAuditChain, verifyEmail, verifyPhone } from "./kyc";
+import { adminAuditEvents, adminCustomerDirectory, adminDashboard, adminDecision, adminOverride, adminQueue, getAdminKycSettings, getCenter, getCustomerCaptureConfig, getKycAccessConfig, issueEmail, issuePhone, recordConsent, startStage, submitAddress, submitDocument, submitLiveness, updateAdminKycSettings, updateKycCaptureConfig, updateKycWithdrawalLimits, verifyAuditChain, verifyEmail, verifyPhone } from "./kyc";
 import { isEmailAdminConfigured, listEmailRecipients, publicEmailConfig, runDailyEmailReports, saveEmailConfig, sendAdminComposedEmail, sendCustomerBroadcast, testEmailConnection } from "./emailAdmin";
 import { listWhatsAppRecipients, publicWhatsAppConfig, saveWhatsAppConfig, sendWhatsAppBroadcast, sendWhatsAppTest } from "./whatsappAdmin";
 import * as mining from "./mining";
@@ -1038,6 +1038,7 @@ export const appRouter = router({
     startAuthenticatorReplacement: protectedProcedure.input(z.object({ currentCode: z.string().regex(/^\d{6}$/) })).mutation(({ ctx, input }) => startCustomerAuthenticatorReplacement(ctx.user.id, input.currentCode)),
     confirmAuthenticatorReplacement: protectedProcedure.input(z.object({ code: z.string().regex(/^\d{6}$/) })).mutation(({ ctx, input }) => confirmCustomerAuthenticatorReplacement(ctx.user.id, input.code)),
     kycCenter: protectedProcedure.query(({ ctx }) => getCenter(ctx.user.id)),
+    kycCaptureConfig: protectedProcedure.query(() => getCustomerCaptureConfig()),
     kycStartStage: protectedProcedure.input(z.object({ stage: z.enum(["EMAIL", "PHONE", "ADDRESS", "IDENTITY_DOCUMENT", "FACE_LIVENESS"]), idempotencyKey: z.string().min(8).max(160), deviceMetadata: z.record(z.string(), z.unknown()).optional() })).mutation(async ({ ctx, input }) => { try { return await startStage(ctx.user.id, input.stage, input.idempotencyKey, input.deviceMetadata); } catch (error) { throw new TRPCError({ code: "BAD_REQUEST", message: error instanceof Error ? error.message : "This KYC stage is not available yet." }); } }),
     kycIssueEmail: protectedProcedure.mutation(({ ctx }) => issueEmail(ctx.user.id)),
     kycVerifyEmail: protectedProcedure.input(z.object({ token: z.string().min(8).max(128) })).mutation(({ ctx, input }) => verifyEmail(ctx.user.id, input.token)),
@@ -1046,7 +1047,7 @@ export const appRouter = router({
     kycSubmitAddress: protectedProcedure.input(z.object({ countryCode: z.string().min(2).max(8), stateProvince: z.string().max(120).optional(), city: z.string().min(1).max(120), district: z.string().max(120).optional(), addressLine: z.string().min(3).max(255), postalCode: z.string().max(40).optional(), method: z.enum(["DECLARATION", "PROOF_DOCUMENT", "ADMIN", "PROVIDER"]).optional() })).mutation(({ ctx, input }) => submitAddress(ctx.user.id, input)),
     kycConsent: protectedProcedure.input(z.object({ purpose: z.string().min(3).max(120), version: z.string().min(1).max(40) })).mutation(({ ctx, input }) => recordConsent(ctx.user.id, input.purpose, input.version, ctx.req.ip)),
     kycSubmitDocument: protectedProcedure.input(z.object({ documentType: z.string().min(2).max(80), countryCode: z.string().min(2).max(8), frontStorageKey: z.string().min(1).max(512), backStorageKey: z.string().max(512).optional(), documentNumber: z.string().max(120).optional(), fields: z.record(z.string(), z.unknown()).optional() })).mutation(({ ctx, input }) => submitDocument(ctx.user.id, input)),
-    kycRecordFace: protectedProcedure.input(z.object({ sessionId: z.string().min(16).max(64), challenge: z.record(z.string(), z.unknown()).optional(), demo: z.boolean().optional(), demoOutcome: z.enum(["pass", "fail", "review"]).optional() })).mutation(({ ctx, input }) => recordFaceVerification(ctx.user.id, input)),
+    kycSubmitLiveness: protectedProcedure.input(z.object({ sessionId: z.string().min(16).max(64), singleFace: z.boolean(), results: z.array(z.object({ code: z.string().min(2).max(32), passed: z.boolean().optional(), confidence: z.number().min(0).max(1).optional(), durationMs: z.number().int().min(0).max(600000).optional(), metrics: z.record(z.string(), z.unknown()).optional() })).max(20) })).mutation(({ ctx, input }) => submitLiveness(ctx.user.id, input)),
     session: protectedProcedure.input(z.object({ deviceLabel: z.string().max(160), countryCode: z.string().max(8).optional() })).mutation(async ({ ctx, input }) => {
       // Express resolves the client IP using the explicitly configured trusted-proxy topology.
       // Never trust a caller-supplied X-Forwarded-For value directly in audit records.
