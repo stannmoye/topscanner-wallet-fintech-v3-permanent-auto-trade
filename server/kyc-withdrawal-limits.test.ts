@@ -6,6 +6,7 @@ import {
   evaluateWithdrawalLimit,
   normalizeKycLevel,
   resolveWithdrawalLimit,
+  withdrawalWindowBounds,
   type KycWithdrawalLimitRow,
 } from "@shared/kyc-withdrawal-limits";
 
@@ -20,6 +21,23 @@ function row(overrides: Partial<KycWithdrawalLimitRow> = {}): KycWithdrawalLimit
     ...overrides,
   };
 }
+
+describe("withdrawalWindowBounds", () => {
+  it("returns UTC midnight for the current day and the first of the month", () => {
+    expect(withdrawalWindowBounds(new Date("2026-12-14T23:59:59.000Z"))).toEqual({
+      dayStart: "2026-12-14 00:00:00",
+      monthStart: "2026-12-01 00:00:00",
+    });
+  });
+
+  it("pads single-digit months and days and pins to UTC, not local time", () => {
+    // 2026-01-05T02:00:00Z is still 2026-01-05 in UTC even where local time differs.
+    expect(withdrawalWindowBounds(new Date("2026-01-05T02:00:00.000Z"))).toEqual({
+      dayStart: "2026-01-05 00:00:00",
+      monthStart: "2026-01-01 00:00:00",
+    });
+  });
+});
 
 describe("normalizeKycLevel", () => {
   it("accepts the canonical level codes case-insensitively", () => {

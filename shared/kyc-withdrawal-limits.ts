@@ -49,6 +49,20 @@ export type WithdrawalLimitDecision = {
   message: string;
 };
 
+/**
+ * UTC day and month boundaries, formatted as MySQL DATETIME strings, used to
+ * compute the rolling daily/monthly usage a request is measured against.
+ * Pure and timezone-pinned so server and tests agree.
+ */
+export function withdrawalWindowBounds(now: Date): { dayStart: string; monthStart: string } {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const day = now.getUTCDate();
+  const stamp = (y: number, m: number, d: number) =>
+    `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")} 00:00:00`;
+  return { dayStart: stamp(year, month, day), monthStart: stamp(year, month, 1) };
+}
+
 /** Normalise any stored/derived level string to a known KYC level code. */
 export function normalizeKycLevel(level: string | null | undefined): KycLevelCode {
   const value = String(level ?? "").trim().toUpperCase();

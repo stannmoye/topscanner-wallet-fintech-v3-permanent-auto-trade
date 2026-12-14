@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { AlertCircle, BookmarkPlus, CheckCircle2, Clock3, FileText, History, Lock, RefreshCw, Send, XCircle } from "lucide-react";
+import { AlertCircle, BookmarkPlus, CheckCircle2, Clock3, FileText, History, Lock, RefreshCw, Send, ShieldCheck, XCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { notify } from "./MotionFeedback";
 import "../payout-requests.css";
@@ -134,6 +134,10 @@ export function CustomerPayoutRequests() {
     const initial = currentWithdrawalCurrency("USD").toUpperCase();
     return (PAYOUT_ASSETS as readonly string[]).includes(initial) ? (initial as PayoutAsset) : "USD";
   });
+  // The customer's own KYC-gated withdrawal limit for the selected currency. Only
+  // rendered when an administrator has turned enforcement on; otherwise the
+  // withdrawal flow is unchanged.
+  const withdrawalLimits = trpc.customer.withdrawalLimits.useQuery({ currency }, { refetchInterval: (query) => visibilityAwareRefetchInterval(30_000, query.state.fetchFailureCount) });
   const [amountText, setAmountText] = useState("");
   const [network, setNetwork] = useState(() => firstPayoutNetwork(currency));
   const [walletAddress, setWalletAddress] = useState("");
@@ -321,6 +325,29 @@ export function CustomerPayoutRequests() {
           <small>Available for withdrawal: {formatPayoutAmount(eligibleMinor, currency, scale)}</small>
           {amountText && !amountValid && <small className="payout-form-error">Enter a positive amount within the available balance, using at most {scale} decimal places.</small>}
         </div>
+        {withdrawalLimits.data?.enforcementEnabled && (
+          <div className="payout-limit-note" role="note">
+            <ShieldCheck size={15} aria-hidden />
+            <div className="payout-limit-copy">
+              <strong>Your {withdrawalLimits.data.levelLabel} withdrawal limit</strong>
+              <span>
+                Per withdrawal {withdrawalLimits.data.perTransactionMinor > 0 ? formatPayoutAmount(withdrawalLimits.data.perTransactionMinor, currency, scale) : "no cap"}
+                {" · "}daily {withdrawalLimits.data.dailyMinor > 0 ? formatPayoutAmount(withdrawalLimits.data.dailyMinor, currency, scale) : "no cap"}
+                {" · "}monthly {withdrawalLimits.data.monthlyMinor > 0 ? formatPayoutAmount(withdrawalLimits.data.monthlyMinor, currency, scale) : "no cap"}
+              </span>
+              <span className="payout-limit-remaining">
+                Remaining right now: {withdrawalLimits.data.remainingMinor >= Number.MAX_SAFE_INTEGER ? "no cap" : formatPayoutAmount(withdrawalLimits.data.remainingMinor, currency, scale)}
+              </span>
+              <button
+                type="button"
+                className="payout-limit-upgrade"
+                onClick={() => window.dispatchEvent(new CustomEvent("arbitrade:customer-navigate", { detail: "kyc" }))}
+              >
+                <ShieldCheck size={14} aria-hidden /> Verify your identity to raise your limit
+              </button>
+            </div>
+          </div>
+        )}
         <div className="payout-form-field">
           <span className="payout-form-label">Destination type</span>
           <div className="payout-destination-type" id="payout-destination-type" role="status">{isCryptoAsset ? "Crypto wallet transfer" : "Bank transfer"}</div>

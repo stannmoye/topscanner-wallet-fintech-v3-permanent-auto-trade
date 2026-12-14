@@ -121,6 +121,15 @@
 .payout-receipt-grid dd{margin:3px 0 0;font-size:12px;color:var(--arb-color-text,inherit);overflow-wrap:anywhere}
 .payout-receipt-note{display:block;margin-top:10px;color:var(--arb-color-text-muted,var(--muted-text,#8ba0b4));font-size:11px;line-height:1.5}
 @media(max-width:620px){.payout-receipt-grid{grid-template-columns:1fr}}
+/* KYC-gated withdrawal limit summary shown above the form when enforcement is on. */
+.payout-limit-note{grid-column:1/-1;display:flex;align-items:flex-start;gap:10px;padding:13px 15px;border:1px solid var(--arb-color-border,var(--border-color,rgba(128,150,172,.3)));border-left:3px solid var(--arb-color-accent,var(--accent-color,#58c79a));border-radius:var(--arb-radius-md,11px);background:var(--arb-color-surface,var(--panel-bg,rgba(4,15,27,.3)))}
+.payout-limit-note>svg{flex:0 0 auto;margin-top:2px;color:var(--arb-color-accent,var(--accent-color,#58c79a))}
+.payout-limit-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.payout-limit-copy strong{font-size:12px;color:var(--arb-color-text,inherit)}
+.payout-limit-copy>span{font-size:11.5px;line-height:1.5;color:var(--arb-color-text-muted,var(--muted-text,#8ba0b4))}
+.payout-limit-remaining{font-weight:700;color:var(--arb-color-text,inherit)!important}
+.payout-limit-upgrade{align-self:flex-start;margin-top:4px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--arb-color-accent,var(--accent-color,#138bd1));border-radius:9px;background:transparent;color:var(--arb-color-accent,var(--accent-color,#138bd1));padding:8px 11px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.payout-limit-upgrade:hover{background:color-mix(in srgb,var(--arb-color-accent,var(--accent-color,#138bd1)) 12%,transparent)}
 @media print{
   body *{visibility:hidden}
   .payout-receipt,.payout-receipt *{visibility:visible}

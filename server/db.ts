@@ -21,6 +21,7 @@ import { calculateCombinedAvailableTargetMinor, calculateCombinedBalanceSnapshot
 import { WALLET_FUNDING_PRIORITY_SETTING_KEY, DEFAULT_WALLET_FUNDING_PRIORITY, configuredWalletFundingOrder, normalizeWalletFundingPriorityOrder, parseWalletFundingPriorityState, serializeWalletFundingPriority, type WalletFundingPriorityState } from "./modules/wallet-funding-priority";
 import { fetchCryptoRates, fetchFiatRates, fetchMostActiveStocks, fetchCurrencyUsdRate } from "./marketProviders";
 import { nativeMinorToUsd, nativeMinorToUsdMinorExact, proportionalMinorAmount, usdUnitsToNativeMinor } from "../shared/money";
+import { KYC_LEVEL_LABELS, evaluateWithdrawalLimit, normalizeKycLevel, resolveWithdrawalLimit, withdrawalWindowBounds, type KycWithdrawalLimitRow, type WithdrawalLimitDecision } from "../shared/kyc-withdrawal-limits";
 import { selectRotatingExchangeProvider } from "../shared/exchange-providers";
 import { FULL_ADMIN_PERMISSIONS, isFullAdminPermissionSelection, normalizeAdminPermissionSelection, type AdminPermissionGroupId } from "../shared/admin-permissions";
 import { normalizeCompanyRotationCountryNames, normalizeCustomerCompanyCountryRestrictions, intersectCompanyCountryFilters, buildCompanySpotlightPool, nextCompanySpotlight, parseCompanyCatalogueAdminState, createCompanySpotlightDisplayGuard, isCompanySpotlightDisplayAllowed, type CompanySpotlightState } from "./modules/company-spotlight-rotation";
@@ -2804,9 +2805,110 @@ function payoutIdempotencyKey(userId: number, rawKey: string) {
   return `payout:${userId}:${crypto.createHash("sha256").update(value).digest("hex")}`;
 }
 
-// Withdrawal requests are unconditional for customer accounts. The previous
-// global-policy, account-status, KYC, and two-factor gates were removed so every
-// customer can request a withdrawal at any time.
+// --- KYC-gated withdrawal limits (owner-directed reversal) --------------------
+// Withdrawals stay unconditional until an administrator turns enforcement on
+// (kyc_settings.withdrawal_limit_enforced), so this changes no existing
+// behaviour by default. When on, a request is measured against the limit row for
+// the customer's KYC level and requested currency — an exact-currency row, else
+// the `*` fallback — with rolling day/month usage summed from payout_requests.
+// A stored 0 means "no ceiling"; a missing configuration never blocks (a policy
+// gap is not the customer's fault), but a configured breach fails closed.
+
+const PAYOUT_LIMIT_CONSUMING_STATUSES = ["confirming", "processing", "completed"] as const;
+
+type MysqlClient = { execute: (query: any) => Promise<any> };
+
+export type CustomerWithdrawalLimitContext = {
+  enforced: boolean;
+  level: string;
+  levelLabel: string;
+  currency: string;
+  limit: KycWithdrawalLimitRow | null;
+  usedTodayMinor: number;
+  usedMonthMinor: number;
+  decision: WithdrawalLimitDecision;
+};
+
+async function readWithdrawalLimitPolicy(client: MysqlClient): Promise<{ enforced: boolean; rows: KycWithdrawalLimitRow[] }> {
+  const [settingRows] = await client.execute(sql`SELECT settingValue FROM kyc_settings WHERE settingKey = 'withdrawal_limit_enforced' LIMIT 1`) as [Array<{ settingValue: unknown }>, unknown];
+  const [limitRows] = await client.execute(sql`SELECT levelCode, currency, perTransactionMinor, dailyMinor, monthlyMinor, enabled FROM kyc_withdrawal_limits`) as [Array<Record<string, unknown>>, unknown];
+  return {
+    enforced: String(settingRows?.[0]?.settingValue ?? "0") === "1",
+    rows: (limitRows || []).map((row) => ({
+      levelCode: String(row.levelCode),
+      currency: String(row.currency),
+      perTransactionMinor: Number(row.perTransactionMinor) || 0,
+      dailyMinor: Number(row.dailyMinor) || 0,
+      monthlyMinor: Number(row.monthlyMinor) || 0,
+      enabled: Boolean(row.enabled),
+    })),
+  };
+}
+
+async function resolveCustomerWithdrawalLimit(
+  client: MysqlClient,
+  userId: number,
+  currency: string,
+  requestedMinor: number,
+  now: Date = new Date(),
+): Promise<CustomerWithdrawalLimitContext> {
+  const policy = await readWithdrawalLimitPolicy(client);
+  const [profileRows] = await client.execute(sql`SELECT currentLevel FROM kyc_profiles WHERE userId = ${userId} LIMIT 1`) as [Array<{ currentLevel: unknown }>, unknown];
+  const level = normalizeKycLevel(profileRows?.[0]?.currentLevel as string | undefined);
+  const currencyCode = String(currency || "").trim().toUpperCase();
+  const limit = policy.enforced ? resolveWithdrawalLimit(policy.rows, level, currencyCode) : null;
+
+  let usedTodayMinor = 0;
+  let usedMonthMinor = 0;
+  if (policy.enforced && limit) {
+    const { dayStart, monthStart } = withdrawalWindowBounds(now);
+    const [usageRows] = await client.execute(sql`
+      SELECT
+        COALESCE(SUM(CASE WHEN createdAt >= ${dayStart} THEN amountMinor ELSE 0 END), 0) AS usedTodayMinor,
+        COALESCE(SUM(amountMinor), 0) AS usedMonthMinor
+      FROM payout_requests
+      WHERE userId = ${userId}
+        AND UPPER(currency) = ${currencyCode}
+        AND status IN (${sql.join(PAYOUT_LIMIT_CONSUMING_STATUSES.map((status) => sql`${status}`), sql`, `)})
+        AND createdAt >= ${monthStart}`) as [Array<{ usedTodayMinor: unknown; usedMonthMinor: unknown }>, unknown];
+    usedTodayMinor = Math.max(0, Number(usageRows?.[0]?.usedTodayMinor) || 0);
+    usedMonthMinor = Math.max(0, Number(usageRows?.[0]?.usedMonthMinor) || 0);
+  }
+
+  const decision: WithdrawalLimitDecision = policy.enforced
+    ? evaluateWithdrawalLimit({ limit, requestedMinor, usedTodayMinor, usedMonthMinor })
+    : { allowed: true, code: "NOT_ENFORCED", maxAllowedMinor: Number.MAX_SAFE_INTEGER, message: "Withdrawal limits are not enforced." };
+
+  return { enforced: policy.enforced, level, levelLabel: KYC_LEVEL_LABELS[level] ?? level, currency: currencyCode, limit, usedTodayMinor, usedMonthMinor, decision };
+}
+
+/** The customer's own effective withdrawal limit, for the withdrawal screen. */
+export async function getCustomerWithdrawalLimits(userId: number, currency: string) {
+  if (!Number.isSafeInteger(userId) || userId <= 0) throw new Error("A valid customer account is required.");
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  const context = await resolveCustomerWithdrawalLimit(db, userId, currency, 0);
+  return {
+    enforcementEnabled: context.enforced,
+    level: context.level,
+    levelLabel: context.levelLabel,
+    currency: context.currency,
+    perTransactionMinor: context.limit?.perTransactionMinor ?? 0,
+    dailyMinor: context.limit?.dailyMinor ?? 0,
+    monthlyMinor: context.limit?.monthlyMinor ?? 0,
+    usedTodayMinor: context.usedTodayMinor,
+    usedMonthMinor: context.usedMonthMinor,
+    remainingMinor: context.decision.maxAllowedMinor,
+    allowed: context.decision.allowed,
+    code: context.decision.code,
+    message: context.decision.message,
+  };
+}
+
+// Withdrawal requests are unconditional until an administrator turns the
+// KYC-gated limit enforcement on. The previous global-policy, account-status and
+// two-factor gates remain removed; the KYC limit is the only withdrawal gate and
+// it is inert by default.
 
 export async function getCustomerPayoutEligibility(userId: number) {
   if (!Number.isSafeInteger(userId) || userId <= 0) {
@@ -3178,6 +3280,13 @@ export async function createCustomerPayoutRequest(userId: number, input: Custome
       throw new Error("Payout currency precision is not configured correctly.");
     }
     resolvedScale = Number(currency.scale);
+
+    // KYC-gated withdrawal limit. Inert unless an administrator enabled
+    // enforcement; when enabled it fails closed on a configured breach. Safe to
+    // evaluate here because the users row is locked above, serialising a
+    // customer's concurrent payout requests.
+    const limitContext = await resolveCustomerWithdrawalLimit(tx, userId, currencyCode, input.amountMinor, now);
+    if (!limitContext.decision.allowed) throw new Error(limitContext.decision.message);
 
     const wallet = (await tx.select().from(customerBalances)
       .where(and(eq(customerBalances.userId, userId), eq(customerBalances.currency, currencyCode)))
