@@ -17,7 +17,7 @@ if (!rawDatabaseUrl) {
 const migrations = [
   { file: "0033_kyc_v2.sql",
     tables: ["kyc_settings","kyc_profiles","kyc_levels","kyc_stages","kyc_stage_requirements","kyc_stage_dependencies","kyc_stage_states","kyc_verification_sessions","kyc_attempts","kyc_email_verifications","kyc_phone_verifications","kyc_address_verifications","kyc_documents","kyc_document_extractions","kyc_consistency_results","kyc_liveness_checks","kyc_face_verifications","kyc_risk_scores","kyc_risk_rules","kyc_manual_reviews","kyc_admin_overrides","kyc_consents","kyc_screening_results","kyc_provider_configs","kyc_provider_attempts","kyc_rejection_reasons","kyc_retention_policies","kyc_audit_logs"],
-    columns: [["kyc_profiles","userId","int"],["kyc_profiles","overallStatus","varchar"],["kyc_profiles","currentLevel","varchar"],["kyc_stage_requirements","transactionLimitMinor","int"],["kyc_attempts","idempotencyKey","varchar"],["kyc_audit_logs","recordHash","varchar"]],
+    columns: [["kyc_profiles","userId","int"],["kyc_profiles","overallStatus","varchar"],["kyc_profiles","currentLevel","varchar"],["kyc_attempts","idempotencyKey","varchar"],["kyc_audit_logs","recordHash","varchar"]],
     data: [{ table:"kyc_settings", column:"settingKey", value:"kyc_v2_enabled", label:"KYC v2 seed setting" }] },
   { file: "0034_email_notifications.sql",
     tables: ["password_reset_tokens","admin_email_messages"],
@@ -37,7 +37,7 @@ const migrations = [
     nullable: [["mining_customer_packages","ledgerTransactionId","YES"]] },
   { file: "0043_wallet_minor_units_bigint.sql",
     tables: ["customer_balances","balance_ledger","customer_controls","kyc_stage_requirements","missed_opportunities","opportunity_offers","opportunity_popup_events","stake_events","stake_positions","stake_products","stake_rewards","stake_transactions","trade_positions","transaction_console_events"],
-    columns: [["customer_balances","availableMinor","bigint"],["customer_balances","lockedMinor","bigint"],["customer_balances","promotionalMinor","bigint"],["customer_balances","earnedMinor","bigint"],["balance_ledger","amountMinor","bigint"],["kyc_stage_requirements","transactionLimitMinor","bigint"],["missed_opportunities","amountMinor","bigint"],["missed_opportunities","potentialRewardMinor","bigint"],["opportunity_offers","minimumMinor","bigint"],["opportunity_popup_events","minimumMinor","bigint"],["opportunity_popup_events","balanceAvailableMinor","bigint"],["stake_events","amountMinor","bigint"],["stake_positions","principalMinor","bigint"],["stake_positions","rewardMinor","bigint"],["stake_products","minMinor","bigint"],["stake_products","maxMinor","bigint"],["stake_rewards","amountMinor","bigint"],["stake_transactions","amountMinor","bigint"],["trade_positions","principalMinor","bigint"],["trade_positions","expectedRewardMinor","bigint"],["transaction_console_events","amountMinor","bigint"]] },
+    columns: [["customer_balances","availableMinor","bigint"],["customer_balances","lockedMinor","bigint"],["customer_balances","promotionalMinor","bigint"],["customer_balances","earnedMinor","bigint"],["balance_ledger","amountMinor","bigint"],["missed_opportunities","amountMinor","bigint"],["missed_opportunities","potentialRewardMinor","bigint"],["opportunity_offers","minimumMinor","bigint"],["opportunity_popup_events","minimumMinor","bigint"],["opportunity_popup_events","balanceAvailableMinor","bigint"],["stake_events","amountMinor","bigint"],["stake_positions","principalMinor","bigint"],["stake_positions","rewardMinor","bigint"],["stake_products","minMinor","bigint"],["stake_products","maxMinor","bigint"],["stake_rewards","amountMinor","bigint"],["stake_transactions","amountMinor","bigint"],["trade_positions","principalMinor","bigint"],["trade_positions","expectedRewardMinor","bigint"],["transaction_console_events","amountMinor","bigint"]] },
   { file: "0051_advanced_auto_trading.sql", tables: ["trade_reward_reservations","opportunity_schedule_decisions"],
     columns: [["opportunity_package_policies","automaticDelivery","tinyint"],["opportunity_package_policies","maxDailyRewardMinor","bigint"],["trade_positions","settlementStatus","varchar"],["trade_positions","rewardReservedMinor","bigint"],["trade_positions","transactionReference","varchar"],["trade_reward_reservations","tradeId","int"],["opportunity_schedule_decisions","nextEligibleAt","timestamp"]],
     data: [{table:"app_settings",column:"settingKey",value:"advancedAutoTrading.migration",label:"Advanced auto-trading migration setting"}] },
@@ -68,6 +68,9 @@ const migrations = [
     tables: ["kyc_documents","kyc_face_verifications"],
     columns: [["kyc_documents","captureMode","varchar"],["kyc_documents","ocrJson","text"],["kyc_documents","mrzJson","text"],["kyc_documents","qualityJson","text"],["kyc_documents","portraitDescriptorJson","text"],["kyc_face_verifications","selfieStorageKey","varchar"]],
     data: [{table:"kyc_retention_policies",column:"dataType",value:"selfie_capture",label:"Short-lived raw selfie retention seed"}] },
+  { file: "0157_kyc_single_limit_source.sql",
+    tables: ["kyc_stage_requirements"],
+    absentColumns: [["kyc_stage_requirements","transactionLimitMinor"]] },
 ];
 
 const url = new URL(rawDatabaseUrl);

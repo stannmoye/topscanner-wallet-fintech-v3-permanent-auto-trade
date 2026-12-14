@@ -161,3 +161,17 @@
 .kyc-admin-capture-card input:focus,.kyc-admin-capture-card textarea:focus{border-color:#65ceb0;box-shadow:0 0 0 3px #65ceb014}
 .kyc-admin-rotate-up,.kyc-admin-rotate-down{transform:rotate(90deg)}
 @media(max-width:760px){.kyc-admin-capture-list,.kyc-admin-instruction-list{grid-template-columns:1fr}}
+
+/* Stage builder, providers & risk governance */
+.kyc-admin-governance-list{display:flex;flex-direction:column;gap:8px}
+.kyc-admin-governance-row{display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid #29414e;border-radius:10px;background:#10212b}
+.kyc-admin-governance-row select,.kyc-admin-governance-row input{height:32px;padding:0 9px;border:1px solid #2a4657;border-radius:8px;outline:none;background:#0b1923;color:#e0ebef;font-size:10px}
+.kyc-admin-governance-row select:focus,.kyc-admin-governance-row input:focus{border-color:#65ceb0;box-shadow:0 0 0 3px #65ceb014}
+.kyc-admin-governance-row input[type=number]{width:78px}
+.kyc-admin-governance-name{flex:1;min-width:0;color:#aebec5;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kyc-admin-depends-input{flex:1;min-width:150px}
+.kyc-admin-provider-input{flex:1;min-width:120px}
+.kyc-admin-reason-input{flex:1;min-width:180px}
+.kyc-admin-limit-preview{display:flex;flex-direction:column;gap:8px}
+.kyc-admin-limit-preview-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid #29414e;border-radius:10px;background:#10212b}
+.kyc-admin-limit-preview-values{margin-left:auto;color:#8da4ae;font-size:10px;font-variant-numeric:tabular-nums}

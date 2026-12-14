@@ -62,7 +62,25 @@ function levelFor(stages: any[]) { const verified = new Set(stages.filter(s => s
 function overall(stages: any[]) { if (stages.some(s => s.state === "REVIEW_REQUIRED")) return "REVIEW_REQUIRED"; if (stages.some(s => s.state === "REJECTED")) return "REJECTED"; if (stages.some(s => s.state === "FAILED")) return "RETRY_AVAILABLE"; if (stages.every(s => s.state === "VERIFIED")) return "VERIFIED"; if (stages.some(s => ["IN_PROGRESS", "PROCESSING"].includes(s.state))) return "IN_PROGRESS"; return "NOT_STARTED"; }
 async function syncProfile(profileId: number) { const stages = await stageRows(profileId); const level = levelFor(stages); const status = overall(stages); await exec("UPDATE kyc_profiles SET currentLevel=?,overallStatus=? WHERE id=?", [level, status, profileId]); return { level, status, stages }; }
 function ensureTransition(from: string, to: string) { const allowed: Record<string, string[]> = { NOT_STARTED: ["IN_PROGRESS"], IN_PROGRESS: ["PROCESSING", "FAILED", "REVIEW_REQUIRED"], PROCESSING: ["VERIFIED", "FAILED", "REVIEW_REQUIRED"], REVIEW_REQUIRED: ["VERIFIED", "REJECTED"], FAILED: ["RETRY_AVAILABLE"], RETRY_AVAILABLE: ["IN_PROGRESS"], VERIFIED: ["EXPIRED"], EXPIRED: ["IN_PROGRESS"] }; if (!allowed[from]?.includes(to)) throw new Error(`Illegal KYC transition ${from} → ${to}`); }
-async function assertStageReady(profileId: number, stage: string) { const index = STAGES.indexOf(stage as any); if (index < 0) throw new Error("Unknown KYC stage"); if (index === 0) return; const required = STAGES.slice(0, index); const states = await rows<any>(`SELECT stageCode,state FROM kyc_stage_states WHERE profileId=? AND stageCode IN (${required.map(() => "?").join(",")})`, [profileId, ...required]); const stateByStage = new Map(states.map((x: any) => [x.stageCode, x.state])); const blocked = required.find((code) => stateByStage.get(code) !== "VERIFIED"); if (blocked) throw new Error(`Complete ${stageNames[blocked] || blocked} before continuing to ${stageNames[stage] || stage}.`); }
+async function assertStageReady(profileId: number, stage: string) {
+  const index = STAGES.indexOf(stage as any);
+  if (index < 0) throw new Error("Unknown KYC stage");
+  // The required prerequisites are administrator-controlled: the stage builder
+  // maintains kyc_stage_dependencies (falling back to the static order) and can
+  // disable a stage entirely, in which case it no longer blocks anything.
+  const [dependencyRows, disabledRows] = await Promise.all([
+    rows<any>("SELECT dependsOnStageCode FROM kyc_stage_dependencies WHERE stageCode=?", [stage]),
+    rows<any>("SELECT code FROM kyc_stages WHERE enabled=0"),
+  ]);
+  const disabled = new Set(disabledRows.map((row: any) => String(row.code)));
+  const required = (dependencyRows.length ? dependencyRows.map((row: any) => String(row.dependsOnStageCode)) : STAGES.slice(0, index))
+    .filter((code: string) => !disabled.has(code));
+  if (!required.length) return;
+  const states = await rows<any>(`SELECT stageCode,state FROM kyc_stage_states WHERE profileId=? AND stageCode IN (${required.map(() => "?").join(",")})`, [profileId, ...required]);
+  const stateByStage = new Map(states.map((x: any) => [x.stageCode, x.state]));
+  const blocked = required.find((code) => stateByStage.get(code) !== "VERIFIED");
+  if (blocked) throw new Error(`Complete ${stageNames[blocked] || blocked} before continuing to ${stageNames[stage] || stage}.`);
+}
 async function prepareStage(profileId: number, userId: number, stage: string) { await assertStageReady(profileId, stage); const current = (await rows<any>("SELECT state FROM kyc_stage_states WHERE profileId=? AND stageCode=?", [profileId, stage]))[0]; if (current?.state === "NOT_STARTED" || current?.state === "RETRY_AVAILABLE") await transition(profileId, userId, stage, "IN_PROGRESS", "AUTOMATED"); }
 async function transition(profileId: number, userId: number, stage: string, next: string, source: string, reason?: string, sessionId?: string) {
   const current = (await rows<any>("SELECT state FROM kyc_stage_states WHERE profileId=? AND stageCode=? FOR UPDATE", [profileId, stage]))[0];
@@ -626,6 +644,169 @@ export async function updateKycCaptureConfig(
     "Saved liveness challenges and capture instructions", undefined, undefined, undefined,
     { challenges: challenges.length, instructions: instructions.length });
   return getKycAccessConfig();
+}
+
+// --- Administrator KYC configuration: stages, providers, risk and rejection ---
+
+/** Capabilities the provider registry can hold a strategy for. */
+const KYC_CAPABILITIES = ["email", "phone", "address", "identityDocument", "faceLiveness", "screening"] as const;
+
+export async function getKycAdminConfig() {
+  const [stageList, dependencyRows, requirementRows, riskRows, reasonRows, providerRows, retentionRows] = await Promise.all([
+    rows<any>("SELECT code,name,description,whyRequired,rank,enabled FROM kyc_stages ORDER BY rank"),
+    rows<any>("SELECT stageCode,dependsOnStageCode FROM kyc_stage_dependencies ORDER BY stageCode,dependsOnStageCode"),
+    rows<any>("SELECT stageCode,levelCode,countryCode,accountType,riskLevel,product,required FROM kyc_stage_requirements ORDER BY stageCode,levelCode"),
+    rows<any>("SELECT ruleCode,description,weight,enabled FROM kyc_risk_rules ORDER BY ruleCode"),
+    rows<any>("SELECT code,label,enabled FROM kyc_rejection_reasons ORDER BY code"),
+    rows<any>("SELECT capability,provider,priority,enabled,healthStatus FROM kyc_provider_configs ORDER BY capability,priority"),
+    rows<any>("SELECT dataType,retentionDays,deletionMode FROM kyc_retention_policies ORDER BY dataType"),
+  ]);
+  return {
+    stages: stageList.map((s: any) => ({ code: s.code, name: s.name, description: s.description, whyRequired: s.whyRequired, rank: Number(s.rank) || 0, enabled: Boolean(s.enabled) })),
+    dependencies: dependencyRows.map((d: any) => ({ stageCode: d.stageCode, dependsOnStageCode: d.dependsOnStageCode })),
+    stageRequirements: requirementRows.map((r: any) => ({ stageCode: r.stageCode, levelCode: r.levelCode, countryCode: r.countryCode || "", accountType: r.accountType || "", riskLevel: r.riskLevel || "", required: Boolean(r.required) })),
+    riskRules: riskRows.map((r: any) => ({ ruleCode: r.ruleCode, description: r.description, weight: Number(r.weight) || 0, enabled: Boolean(r.enabled) })),
+    rejectionReasons: reasonRows.map((r: any) => ({ code: r.code, label: r.label, enabled: Boolean(r.enabled) })),
+    providerConfigs: providerRows.map((p: any) => ({ capability: p.capability, provider: p.provider, priority: Number(p.priority) || 1, enabled: Boolean(p.enabled), healthStatus: p.healthStatus })),
+    retentionPolicies: retentionRows.map((r: any) => ({ dataType: r.dataType, retentionDays: Number(r.retentionDays) || 0, deletionMode: r.deletionMode })),
+    capabilities: KYC_CAPABILITIES,
+  };
+}
+
+/** Reject a dependency graph that contains a cycle, so stage gating can never deadlock. */
+function assertAcyclicDependencies(edges: Array<{ stageCode: string; dependsOnStageCode: string }>) {
+  const graph = new Map<string, string[]>();
+  for (const edge of edges) graph.set(edge.stageCode, [...(graph.get(edge.stageCode) || []), edge.dependsOnStageCode]);
+  const visiting = new Set<string>();
+  const done = new Set<string>();
+  const walk = (node: string) => {
+    if (done.has(node)) return;
+    if (visiting.has(node)) throw new Error(`KYC stage dependencies contain a cycle through ${node}.`);
+    visiting.add(node);
+    for (const next of graph.get(node) || []) walk(next);
+    visiting.delete(node);
+    done.add(node);
+  };
+  for (const node of graph.keys()) walk(node);
+}
+
+export async function updateKycStageConfig(adminId: number, input: {
+  stages: Array<{ code: string; enabled: boolean }>;
+  dependencies: Array<{ stageCode: string; dependsOnStageCode: string }>;
+}) {
+  const knownStages = new Set((await rows<any>("SELECT code FROM kyc_stages")).map((row: any) => String(row.code)));
+  const stages = (input.stages || []).map(row => ({ code: String(row.code).trim().toUpperCase(), enabled: Boolean(row.enabled) }));
+  const dependencies = (input.dependencies || []).map(row => ({
+    stageCode: String(row.stageCode).trim().toUpperCase(),
+    dependsOnStageCode: String(row.dependsOnStageCode).trim().toUpperCase(),
+  }));
+  for (const row of stages) if (!knownStages.has(row.code)) throw new Error(`Unknown KYC stage ${row.code}.`);
+  for (const edge of dependencies) {
+    if (!knownStages.has(edge.stageCode) || !knownStages.has(edge.dependsOnStageCode)) throw new Error(`Unknown KYC stage dependency ${edge.stageCode} → ${edge.dependsOnStageCode}.`);
+    if (edge.stageCode === edge.dependsOnStageCode) throw new Error("A KYC stage cannot depend on itself.");
+  }
+  assertAcyclicDependencies(dependencies);
+  const connection = await db().getConnection();
+  try {
+    await connection.beginTransaction();
+    for (const row of stages) await connection.execute("UPDATE kyc_stages SET enabled=? WHERE code=?", [row.enabled ? 1 : 0, row.code]);
+    await connection.execute("DELETE FROM kyc_stage_dependencies");
+    for (const edge of dependencies) await connection.execute("INSERT INTO kyc_stage_dependencies (stageCode,dependsOnStageCode) VALUES (?,?)", [edge.stageCode, edge.dependsOnStageCode]);
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+  await audit("KYC_STAGE_CONFIG_UPDATED", null, null, adminId, "ADMIN", "SAVED", "Saved KYC stage enablement and dependency graph", undefined, undefined, undefined, { stages: stages.length, dependencies: dependencies.length });
+  return getKycAdminConfig();
+}
+
+export async function updateKycProviderStrategies(adminId: number, input: {
+  rows: Array<{ capability: string; provider: string; priority: number; enabled: boolean }>;
+}) {
+  const allowed = new Set<string>(KYC_CAPABILITIES);
+  const rowsIn = (input.rows || []).map(row => ({
+    capability: String(row.capability).trim(),
+    provider: String(row.provider).trim(),
+    priority: Math.max(1, Math.trunc(Number(row.priority)) || 1),
+    enabled: Boolean(row.enabled),
+  }));
+  for (const row of rowsIn) {
+    if (!allowed.has(row.capability)) throw new Error(`Unknown KYC capability ${row.capability}.`);
+    if (!row.provider) throw new Error("Every provider strategy needs a provider name.");
+  }
+  const connection = await db().getConnection();
+  try {
+    await connection.beginTransaction();
+    for (const row of rowsIn) {
+      await connection.execute(
+        `INSERT INTO kyc_provider_configs (capability,provider,priority,enabled) VALUES (?,?,?,?)
+         ON DUPLICATE KEY UPDATE priority=VALUES(priority),enabled=VALUES(enabled)`,
+        [row.capability, row.provider, row.priority, row.enabled ? 1 : 0],
+      );
+    }
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+  await audit("KYC_PROVIDER_STRATEGY_UPDATED", null, null, adminId, "ADMIN", "SAVED", "Saved KYC provider strategies", undefined, undefined, undefined, { rows: rowsIn.length });
+  return getKycAdminConfig();
+}
+
+export async function updateKycRiskRules(adminId: number, input: {
+  rows: Array<{ ruleCode: string; weight: number; enabled: boolean }>;
+}) {
+  const rowsIn = (input.rows || []).map(row => ({
+    ruleCode: String(row.ruleCode).trim(),
+    weight: Math.min(1, Math.max(0, Number(row.weight) || 0)),
+    enabled: Boolean(row.enabled),
+  }));
+  for (const row of rowsIn) if (!row.ruleCode) throw new Error("Every risk rule needs a rule code.");
+  const connection = await db().getConnection();
+  try {
+    await connection.beginTransaction();
+    for (const row of rowsIn) await connection.execute("UPDATE kyc_risk_rules SET weight=?,enabled=? WHERE ruleCode=?", [row.weight, row.enabled ? 1 : 0, row.ruleCode]);
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+  await audit("KYC_RISK_RULES_UPDATED", null, null, adminId, "ADMIN", "SAVED", "Saved KYC risk rule weights", undefined, undefined, undefined, { rows: rowsIn.length });
+  return getKycAdminConfig();
+}
+
+export async function updateKycRejectionReasons(adminId: number, input: {
+  rows: Array<{ code: string; label: string; enabled: boolean }>;
+}) {
+  const rowsIn = (input.rows || []).map(row => ({
+    code: String(row.code).trim(),
+    label: String(row.label).trim(),
+    enabled: Boolean(row.enabled),
+  }));
+  for (const row of rowsIn) {
+    if (!row.code) throw new Error("Every rejection reason needs a code.");
+    if (!row.label) throw new Error(`Rejection reason ${row.code} needs a label.`);
+  }
+  const connection = await db().getConnection();
+  try {
+    await connection.beginTransaction();
+    for (const row of rowsIn) await connection.execute("UPDATE kyc_rejection_reasons SET label=?,enabled=? WHERE code=?", [row.label, row.enabled ? 1 : 0, row.code]);
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+  await audit("KYC_REJECTION_REASONS_UPDATED", null, null, adminId, "ADMIN", "SAVED", "Saved KYC rejection reasons", undefined, undefined, undefined, { rows: rowsIn.length });
+  return getKycAdminConfig();
 }
 
 export async function adminAuditEvents() {

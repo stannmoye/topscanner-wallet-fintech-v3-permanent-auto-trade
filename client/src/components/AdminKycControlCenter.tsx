@@ -41,16 +41,20 @@ const DEFAULT_POLICY: KycPolicyDraft = {
   faceMatchPassThreshold: 0.82, faceMatchReviewThreshold: 0.68, reviewSlaHours: 24,
 };
 
-type Region = "overview" | "workflow" | "access" | "capture" | "customers" | "reviews" | "audit";
+type Region = "overview" | "workflow" | "access" | "capture" | "governance" | "customers" | "reviews" | "audit";
 const REGIONS: Array<{ id: Region; label: string; icon: LucideIcon }> = [
   { id: "overview", label: "Overview", icon: Activity },
   { id: "workflow", label: "Workflow & settings", icon: Settings2 },
   { id: "access", label: "Access & limits", icon: Wallet },
   { id: "capture", label: "Capture & providers", icon: Camera },
+  { id: "governance", label: "Stages, providers & risk", icon: ListChecks },
   { id: "customers", label: "Customers", icon: Users },
   { id: "reviews", label: "Review queue", icon: ClipboardCheck },
   { id: "audit", label: "Audit trail", icon: FileText },
 ];
+
+/** Provider capabilities the registry can hold a strategy for. Mirrors the server list. */
+const KYC_CAPABILITIES = ["email", "phone", "address", "identityDocument", "faceLiveness", "screening"] as const;
 
 /** Canonical KYC level codes, in escalation order. Mirrors `KYC_LEVEL_CODES` on the server. */
 const KYC_LEVEL_CODES = ["NONE", "L0", "L1", "L2", "L3", "L4"] as const;
@@ -70,6 +74,10 @@ type LimitsDraftRow = {
 
 type ChallengeDraftRow = { code: string; label: string; instruction: string; enabled: boolean; rank: number };
 type InstructionDraftRow = { step: string; locale: string; title: string; body: string; enabled: boolean };
+type StageDraftRow = { code: string; name: string; enabled: boolean; dependsOn: string };
+type ProviderDraftRow = { capability: string; provider: string; priority: number; enabled: boolean };
+type RiskDraftRow = { ruleCode: string; description: string; weight: number; enabled: boolean };
+type ReasonDraftRow = { code: string; label: string; enabled: boolean };
 
 export function AdminKycControlCenter() {
   const [region, setRegion] = useState<Region>("overview");
@@ -87,6 +95,13 @@ export function AdminKycControlCenter() {
   const [captureDraft, setCaptureDraft] = useState<ChallengeDraftRow[]>([]);
   const [instructionDraft, setInstructionDraft] = useState<InstructionDraftRow[]>([]);
   const [captureMessage, setCaptureMessage] = useState("");
+  const [stagesDraft, setStagesDraft] = useState<StageDraftRow[]>([]);
+  const [providersDraft, setProvidersDraft] = useState<ProviderDraftRow[]>([]);
+  const [riskDraft, setRiskDraft] = useState<RiskDraftRow[]>([]);
+  const [reasonsDraft, setReasonsDraft] = useState<ReasonDraftRow[]>([]);
+  const [governanceMessage, setGovernanceMessage] = useState("");
+  const [newProviderCapability, setNewProviderCapability] = useState<string>(KYC_CAPABILITIES[0]);
+  const [newProviderName, setNewProviderName] = useState("");
 
   const dashboard = trpc.adminOperations.kycDashboard.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(15_000, query.state.fetchFailureCount) });
   const customers = trpc.adminOperations.kycCustomers.useQuery({
@@ -98,6 +113,7 @@ export function AdminKycControlCenter() {
   const auditChain = trpc.adminOperations.kycVerifyAudit.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(30_000, query.state.fetchFailureCount) });
   const auditEvents = trpc.adminOperations.kycAuditEvents.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(30_000, query.state.fetchFailureCount) });
   const accessConfig = trpc.adminOperations.kycAccessConfig.useQuery(undefined, { staleTime: 30_000 });
+  const adminConfig = trpc.adminOperations.kycAdminConfig.useQuery(undefined, { staleTime: 30_000 });
 
   useEffect(() => {
     setPage(1);
@@ -112,6 +128,15 @@ export function AdminKycControlCenter() {
     setCaptureDraft(accessConfig.data.challenges.map((row: any) => ({ ...row })));
     setInstructionDraft(accessConfig.data.instructions.map((row: any) => ({ ...row })));
   }, [accessConfig.data]);
+  useEffect(() => {
+    if (!adminConfig.data) return;
+    const depsByStage = new Map<string, string[]>();
+    for (const edge of adminConfig.data.dependencies) depsByStage.set(edge.stageCode, [...(depsByStage.get(edge.stageCode) || []), edge.dependsOnStageCode]);
+    setStagesDraft(adminConfig.data.stages.map((s: any) => ({ code: s.code, name: s.name, enabled: s.enabled, dependsOn: (depsByStage.get(s.code) || []).join(", ") })));
+    setProvidersDraft(adminConfig.data.providerConfigs.map((p: any) => ({ ...p })));
+    setRiskDraft(adminConfig.data.riskRules.map((r: any) => ({ ...r })));
+    setReasonsDraft(adminConfig.data.rejectionReasons.map((r: any) => ({ ...r })));
+  }, [adminConfig.data]);
 
   const savePolicy = trpc.adminOperations.updateKycSettings.useMutation({
     onSuccess: () => { setPolicyMessage("KYC settings saved. Provider-backed identity, SMS, and liveness automation remains unavailable until those services are configured."); void settings.refetch(); void auditChain.refetch(); void auditEvents.refetch(); },
@@ -124,6 +149,22 @@ export function AdminKycControlCenter() {
   const saveCapture = trpc.adminOperations.updateKycCaptureConfig.useMutation({
     onSuccess: () => { setCaptureMessage("Capture configuration saved. The customer camera flow uses these challenges and instructions."); void accessConfig.refetch(); void auditChain.refetch(); void auditEvents.refetch(); },
     onError: error => setCaptureMessage(error.message),
+  });
+  const saveStages = trpc.adminOperations.updateKycStageConfig.useMutation({
+    onSuccess: () => { setGovernanceMessage("Stage workflow saved. New gating applies to the next customer action."); void adminConfig.refetch(); void auditChain.refetch(); void auditEvents.refetch(); },
+    onError: error => setGovernanceMessage(error.message),
+  });
+  const saveProviders = trpc.adminOperations.updateKycProviderStrategies.useMutation({
+    onSuccess: () => { setGovernanceMessage("Provider strategies saved."); void adminConfig.refetch(); void settings.refetch(); void auditChain.refetch(); void auditEvents.refetch(); },
+    onError: error => setGovernanceMessage(error.message),
+  });
+  const saveRisk = trpc.adminOperations.updateKycRiskRules.useMutation({
+    onSuccess: () => { setGovernanceMessage("Risk rule weights saved. They feed the screening and scoring engine."); void adminConfig.refetch(); void auditChain.refetch(); void auditEvents.refetch(); },
+    onError: error => setGovernanceMessage(error.message),
+  });
+  const saveReasons = trpc.adminOperations.updateKycRejectionReasons.useMutation({
+    onSuccess: () => { setGovernanceMessage("Rejection reasons saved."); void adminConfig.refetch(); void auditChain.refetch(); void auditEvents.refetch(); },
+    onError: error => setGovernanceMessage(error.message),
   });
   const decide = trpc.adminOperations.kycDecision.useMutation({
     onSuccess: () => {
@@ -194,6 +235,46 @@ export function AdminKycControlCenter() {
     }));
     setCaptureMessage("");
     saveCapture.mutate({ challenges, instructions });
+  };
+
+  const updateStage = (index: number, patch: Partial<StageDraftRow>) =>
+    setStagesDraft(current => current.map((row, position) => position === index ? { ...row, ...patch } : row));
+  const submitStages = () => {
+    const known = new Set(stagesDraft.map(row => row.code));
+    const dependencies: Array<{ stageCode: string; dependsOnStageCode: string }> = [];
+    for (const row of stagesDraft) {
+      for (const token of row.dependsOn.split(",").map(value => value.trim().toUpperCase()).filter(Boolean)) {
+        if (!known.has(token) || token === row.code) continue;
+        dependencies.push({ stageCode: row.code, dependsOnStageCode: token });
+      }
+    }
+    setGovernanceMessage("");
+    saveStages.mutate({ stages: stagesDraft.map(row => ({ code: row.code, enabled: row.enabled })), dependencies });
+  };
+  const updateProvider = (index: number, patch: Partial<ProviderDraftRow>) =>
+    setProvidersDraft(current => current.map((row, position) => position === index ? { ...row, ...patch } : row));
+  const addProvider = () => {
+    const provider = newProviderName.trim();
+    if (!provider) return;
+    setProvidersDraft(current => [...current, { capability: newProviderCapability, provider, priority: current.filter(row => row.capability === newProviderCapability).length + 1, enabled: true }]);
+    setNewProviderName("");
+  };
+  const removeProvider = (index: number) => setProvidersDraft(current => current.filter((_, position) => position !== index));
+  const submitProviders = () => {
+    setGovernanceMessage("");
+    saveProviders.mutate({ rows: providersDraft.map(row => ({ capability: row.capability, provider: row.provider.trim(), priority: Math.max(1, Math.trunc(Number(row.priority)) || 1), enabled: row.enabled })) });
+  };
+  const updateRisk = (index: number, patch: Partial<RiskDraftRow>) =>
+    setRiskDraft(current => current.map((row, position) => position === index ? { ...row, ...patch } : row));
+  const submitRisk = () => {
+    setGovernanceMessage("");
+    saveRisk.mutate({ rows: riskDraft.map(row => ({ ruleCode: row.ruleCode, weight: Math.min(1, Math.max(0, Number(row.weight) || 0)), enabled: row.enabled })) });
+  };
+  const updateReason = (index: number, patch: Partial<ReasonDraftRow>) =>
+    setReasonsDraft(current => current.map((row, position) => position === index ? { ...row, ...patch } : row));
+  const submitReasons = () => {
+    setGovernanceMessage("");
+    saveReasons.mutate({ rows: reasonsDraft.map(row => ({ code: row.code, label: row.label.trim(), enabled: row.enabled })) });
   };
 
   const submitDecision = (item: any, decision: "APPROVE" | "REJECT") => {
@@ -339,6 +420,19 @@ export function AdminKycControlCenter() {
         </div>
       </>}
     </section>
+    <section className="kyc-admin-panel">
+      <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Live preview</span><h2>What each level unlocks</h2><p>The <strong>*</strong> fallback ceilings each verification level currently unlocks, in minor units. A 0 means no ceiling for that window.</p></div></div>
+      <div className="kyc-admin-limit-preview">
+        {KYC_LEVEL_CODES.map(level => {
+          const row = limitsDraft.find(item => item.levelCode === level && item.currency === FALLBACK_CURRENCY && item.enabled) || limitsDraft.find(item => item.levelCode === level && item.enabled);
+          return <div className="kyc-admin-limit-preview-row" key={level}>
+            <span className="kyc-admin-pill neutral">{level}</span>
+            <span className="kyc-admin-governance-name">{KYC_LEVEL_LABELS[level]}</span>
+            <span className="kyc-admin-limit-preview-values">{row ? `per tx ${row.perTransactionMinor || "∞"} · daily ${row.dailyMinor || "∞"} · monthly ${row.monthlyMinor || "∞"}` : "not configured"}</span>
+          </div>;
+        })}
+      </div>
+    </section>
   </>;
 
   const renderCapture = () => <>
@@ -365,6 +459,63 @@ export function AdminKycControlCenter() {
       </div>
       <div className="kyc-admin-limits-add"><span className="kyc-admin-action-spacer" /><button className="kyc-admin-primary" onClick={submitCapture} disabled={saveCapture.isPending}><Save size={14} />{saveCapture.isPending ? "Saving…" : "Save capture configuration"}</button></div>
     </section>
+  </>;
+
+  const renderGovernance = () => <>
+    <div className="kyc-admin-safety-note"><ListChecks size={17} /><div><strong>Stage workflow, providers and risk</strong><span>Every gate here is enforced server-side on the next customer action. A disabled stage stops blocking; a dependency change re-shapes the journey immediately.</span></div></div>
+    {governanceMessage && <div className="kyc-admin-message" role="status">{governanceMessage}</div>}
+    {adminConfig.isLoading ? <div className="kyc-admin-empty">Loading governance configuration…</div> : adminConfig.isError ? <div className="kyc-admin-error">The governance configuration could not be loaded.</div> : <>
+      <section className="kyc-admin-panel">
+        <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Stage builder</span><h2>Enablement &amp; dependencies</h2><p>Toggle a stage on or off, and list the stages it requires (comma-separated codes). A disabled prerequisite never blocks.</p></div><button className="kyc-admin-primary" onClick={submitStages} disabled={saveStages.isPending}><Save size={14} />{saveStages.isPending ? "Saving…" : "Save stage workflow"}</button></div>
+        <div className="kyc-admin-governance-list">
+          {stagesDraft.map((row, index) => <div className="kyc-admin-governance-row" key={row.code}>
+            <span className="kyc-admin-pill neutral">{row.code}</span>
+            <span className="kyc-admin-governance-name">{row.name}</span>
+            <input className="kyc-admin-depends-input" aria-label={`${row.code} dependencies`} placeholder="depends on (e.g. EMAIL)" value={row.dependsOn} onChange={event => updateStage(index, { dependsOn: event.target.value })} />
+            <label className={`kyc-admin-toggle compact ${row.enabled ? "on" : "off"}`}><input type="checkbox" checked={row.enabled} onChange={event => updateStage(index, { enabled: event.target.checked })} /><span>{row.enabled ? "Active" : "Off"}</span></label>
+          </div>)}
+        </div>
+      </section>
+      <section className="kyc-admin-panel">
+        <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Provider strategies</span><h2>Per-capability providers</h2><p>Choose which provider serves each capability and the priority order. Lower priority numbers are tried first.</p></div><button className="kyc-admin-primary" onClick={submitProviders} disabled={saveProviders.isPending}><Save size={14} />{saveProviders.isPending ? "Saving…" : "Save provider strategies"}</button></div>
+        <div className="kyc-admin-governance-list">
+          {providersDraft.length === 0 && <div className="kyc-admin-empty">No provider strategies configured yet.</div>}
+          {providersDraft.map((row, index) => <div className="kyc-admin-governance-row" key={`${row.capability}-${row.provider}-${index}`}>
+            <select aria-label="Capability" value={row.capability} onChange={event => updateProvider(index, { capability: event.target.value })}>{KYC_CAPABILITIES.map(capability => <option key={capability} value={capability}>{capability}</option>)}</select>
+            <input aria-label="Provider" className="kyc-admin-provider-input" value={row.provider} maxLength={120} onChange={event => updateProvider(index, { provider: event.target.value })} />
+            <input aria-label="Priority" type="number" min={1} value={row.priority} onChange={event => updateProvider(index, { priority: Number(event.target.value) })} />
+            <label className={`kyc-admin-toggle compact ${row.enabled ? "on" : "off"}`}><input type="checkbox" checked={row.enabled} onChange={event => updateProvider(index, { enabled: event.target.checked })} /><span>{row.enabled ? "On" : "Off"}</span></label>
+            <button className="kyc-admin-icon-button danger" aria-label="Remove provider" onClick={() => removeProvider(index)}><Trash2 size={14} /></button>
+          </div>)}
+        </div>
+        <div className="kyc-admin-limits-add">
+          <select aria-label="New provider capability" value={newProviderCapability} onChange={event => setNewProviderCapability(event.target.value)}>{KYC_CAPABILITIES.map(capability => <option key={capability} value={capability}>{capability}</option>)}</select>
+          <input aria-label="New provider name" value={newProviderName} maxLength={120} placeholder="provider name" onChange={event => setNewProviderName(event.target.value)} />
+          <button className="kyc-admin-secondary" onClick={addProvider}><Plus size={14} />Add provider</button>
+        </div>
+      </section>
+      <section className="kyc-admin-panel">
+        <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Risk scoring</span><h2>Risk rule weights</h2><p>Each enabled rule contributes its weight (0–1) to a profile&apos;s risk score during screening.</p></div><button className="kyc-admin-primary" onClick={submitRisk} disabled={saveRisk.isPending}><Save size={14} />{saveRisk.isPending ? "Saving…" : "Save risk weights"}</button></div>
+        <div className="kyc-admin-governance-list">
+          {riskDraft.map((row, index) => <div className="kyc-admin-governance-row" key={row.ruleCode}>
+            <span className="kyc-admin-pill neutral">{row.ruleCode}</span>
+            <span className="kyc-admin-governance-name">{row.description}</span>
+            <input aria-label="Weight" type="number" min={0} max={1} step={0.05} value={row.weight} onChange={event => updateRisk(index, { weight: Number(event.target.value) })} />
+            <label className={`kyc-admin-toggle compact ${row.enabled ? "on" : "off"}`}><input type="checkbox" checked={row.enabled} onChange={event => updateRisk(index, { enabled: event.target.checked })} /><span>{row.enabled ? "On" : "Off"}</span></label>
+          </div>)}
+        </div>
+      </section>
+      <section className="kyc-admin-panel">
+        <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Rejection reasons</span><h2>Reviewer reason catalogue</h2><p>Labels shown to reviewers and customers when a stage is rejected.</p></div><button className="kyc-admin-primary" onClick={submitReasons} disabled={saveReasons.isPending}><Save size={14} />{saveReasons.isPending ? "Saving…" : "Save rejection reasons"}</button></div>
+        <div className="kyc-admin-governance-list">
+          {reasonsDraft.map((row, index) => <div className="kyc-admin-governance-row" key={row.code}>
+            <span className="kyc-admin-pill neutral">{row.code}</span>
+            <input aria-label="Label" className="kyc-admin-reason-input" value={row.label} maxLength={160} onChange={event => updateReason(index, { label: event.target.value })} />
+            <label className={`kyc-admin-toggle compact ${row.enabled ? "on" : "off"}`}><input type="checkbox" checked={row.enabled} onChange={event => updateReason(index, { enabled: event.target.checked })} /><span>{row.enabled ? "On" : "Off"}</span></label>
+          </div>)}
+        </div>
+      </section>
+    </>}
   </>;
 
   const renderCustomers = () => <section className="kyc-admin-panel">
@@ -412,6 +563,7 @@ export function AdminKycControlCenter() {
     {region === "workflow" && renderWorkflow()}
     {region === "access" && renderAccess()}
     {region === "capture" && renderCapture()}
+    {region === "governance" && renderGovernance()}
     {region === "customers" && renderCustomers()}
     {region === "reviews" && renderReviews()}
     {region === "audit" && renderAudit()}
