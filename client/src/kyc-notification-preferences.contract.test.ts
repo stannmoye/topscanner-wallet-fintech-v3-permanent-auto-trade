@@ -3,13 +3,21 @@ import { describe, expect, it } from "vitest";
 
 // Stage S6, items 6 & 7 — customer KYC onboarding stepper and the notification
 // preferences centre. These assertions read the sources directly (the
-// source-contract pattern used across this repo) so the stepper, the
-// drag-and-drop/camera upload zone, the inline rejection rendering, the
-// per-event preference toggles and their LOCKED-ON transactional handling and
-// the wiring into App.tsx / the router cannot silently regress.
+// source-contract pattern used across this repo) so the stepper, the guided
+// live-camera document capture (with an upload fallback), the inline rejection
+// rendering, the per-event preference toggles and their LOCKED-ON transactional
+// handling and the wiring into App.tsx / the router cannot silently regress.
 
 const kyc = readFileSync(new URL("./components/KycCenter.tsx", import.meta.url), "utf8");
 const kycCss = readFileSync(new URL("./customer-kyc.css", import.meta.url), "utf8");
+const documentCapture = readFileSync(
+  new URL("./components/kyc/DocumentCapture.tsx", import.meta.url),
+  "utf8",
+);
+const captureClient = readFileSync(
+  new URL("./components/kyc/capture-client.ts", import.meta.url),
+  "utf8",
+);
 const preferences = readFileSync(
   new URL("./components/CustomerNotificationPreferences.tsx", import.meta.url),
   "utf8",
@@ -37,16 +45,24 @@ describe("customer KYC onboarding stepper (item 6)", () => {
     expect(kycCss).toContain(".kyc-stepper-step.is-current");
   });
 
-  it("provides a drag-and-drop zone with a camera-capture file input and in-browser preview", () => {
-    expect(kyc).toContain("onDragOver={(e) => e.preventDefault()}");
-    expect(kyc).toContain(
-      "onDrop={(e) => { e.preventDefault(); pickDocument(e.dataTransfer.files?.[0]); }}",
-    );
-    expect(kyc).toContain('type="file" accept="image/*" capture="environment"');
-    expect(kyc).toContain("kyc-dropzone-preview");
-    expect(kyc).toContain("URL.createObjectURL(file)");
-    expect(kycCss).toContain(".kyc-dropzone");
-    expect(kycCss).toContain(".kyc-dropzone-input");
+  it("provides a guided live-camera capture with on-screen instructions and an upload fallback", () => {
+    // Live camera capture with document-positioning instructions.
+    expect(documentCapture).toContain("navigator.mediaDevices.getUserMedia");
+    expect(documentCapture).toContain('facingMode: "environment"');
+    expect(documentCapture).toContain('instructionFor(config.data, "DOCUMENT_GUIDE"');
+    expect(documentCapture).toContain('className="kyc-doc-video"');
+    expect(documentCapture).toContain('className="kyc-doc-preview"');
+    // File-upload fallback (image or PDF) and in-browser preview.
+    expect(documentCapture).toContain('accept="image/*,application/pdf"');
+    expect(documentCapture).toContain("URL.createObjectURL");
+    // On-device OCR and the face descriptor come from self-hosted, license-clean assets.
+    expect(captureClient).toContain('import("tesseract.js")');
+    expect(captureClient).toContain('import("@vladmandic/face-api")');
+    expect(captureClient).toContain("/api/kyc/capture/prepare-upload");
+    // The capture component is mounted inside the identity-document stage.
+    expect(kyc).toContain("<DocumentCapture documentType={form.documentType}");
+    expect(kycCss).toContain(".kyc-doc-capture");
+    expect(kycCss).toContain(".kyc-doc-video");
   });
 
   it("renders the server-provided rejection reason inline for the affected stage", () => {

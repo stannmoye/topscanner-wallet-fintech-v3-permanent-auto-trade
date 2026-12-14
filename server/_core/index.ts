@@ -57,6 +57,7 @@ import { purgeCustomerDataRetention } from "../customerDataRetention";
 import { TENDER_INGEST_INTERVAL_MS, runTenderIngestCycle } from "../modules/tender/ingest";
 import { TENDER_BID_DOCUMENT_MAX_BYTES, TENDER_BID_DOCUMENT_MIME, getCustomerTenderBid, isValidTenderBidDocumentStorageKey, tenderBidDocumentStorageKey, validateTenderBidDocumentUpload } from "../modules/tender/bidDocuments";
 import { depositProofUploadPolicy, isAllowedDepositProofUpload, isValidDepositProofStorageKey, sweepExpiredBankDeposits } from "../bankDeposits";
+import { KYC_DOCUMENT_MAX_BYTES, validateDocumentUpload } from "@shared/kyc-document";
 import { runCryptoDepositWatchCycle } from "../cryptoDepositsWatcher";
 import { parse as parseCookieHeader } from "cookie";
 import { ensureIncidentLogSchema, purgeIncidentLog, recordIncident } from "../incident-log";
@@ -668,6 +669,57 @@ async function startServer() {
     } catch (error) {
       console.error("[TenderBidDocumentUpload] Upload failed", error instanceof Error ? error.name : "UnknownError");
       return res.status(400).json({ error: "The document upload was rejected. Only PDF files are accepted." });
+    }
+  });
+  // KYC capture uploads (Phase 2). Two-phase like the other private uploads:
+  // prepare mints a key scoped to the caller's own user id, then the raw-bytes
+  // PUT validates the real document format and writes it. The customer then
+  // submits the storage key to tRPC, where the server re-derives the MRZ and
+  // applies the policy. Images/PDFs only; a selfie can never be a PDF.
+  const KYC_CAPTURE_KINDS = new Set(["DOCUMENT_FRONT", "DOCUMENT_BACK", "SELFIE"]);
+  app.post("/api/kyc/capture/prepare-upload", async (req, res) => {
+    try {
+      const user = await resolveLocalSupportUser(req, res);
+      if (!user) return;
+      const { kind, fileName, mimeType, sizeBytes } = req.body ?? {};
+      if (!KYC_CAPTURE_KINDS.has(String(kind)) || typeof fileName !== "string" || typeof mimeType !== "string" || !Number.isSafeInteger(sizeBytes) || sizeBytes < 1) {
+        return res.status(400).json({ error: "A valid capture file is required" });
+      }
+      if (sizeBytes > KYC_DOCUMENT_MAX_BYTES) {
+        return res.status(400).json({ error: `The capture exceeds the ${Math.round(KYC_DOCUMENT_MAX_BYTES / 1_000_000)} MB maximum` });
+      }
+      const safeName = String(fileName).replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120) || "capture";
+      const key = `kyc/${user.id}/${randomBytes(24).toString("hex")}-${safeName}`;
+      res.set("Cache-Control", "no-store, private");
+      return res.json({ uploadUrl: `/api/kyc/capture/upload?key=${encodeURIComponent(key)}&kind=${encodeURIComponent(String(kind))}`, storageKey: key });
+    } catch (error) {
+      console.error("[KycCaptureUpload] Could not prepare upload", error instanceof Error ? error.name : "UnknownError");
+      return res.status(503).json({ error: "Unable to prepare the capture upload. Please retry." });
+    }
+  });
+  app.put("/api/kyc/capture/upload", express.raw({ type: "*/*", limit: "20mb" }), async (req, res) => {
+    try {
+      const user = await resolveLocalSupportUser(req, res);
+      if (!user) return;
+      const key = typeof req.query.key === "string" ? req.query.key : "";
+      const kind = typeof req.query.kind === "string" ? req.query.kind : "";
+      const match = /^kyc\/([1-9][0-9]*)\/([a-f0-9]{48})-([A-Za-z0-9._-]{1,120})$/.exec(key);
+      if (!match || Number(match[1]) !== user.id || !KYC_CAPTURE_KINDS.has(kind)) {
+        return res.status(400).json({ error: "Invalid capture storage key" });
+      }
+      if (!Buffer.isBuffer(req.body) || req.body.length < 1) return res.status(400).json({ error: "The captured file is empty" });
+      const declaredMimeType = String(req.headers["content-type"] || "application/octet-stream").split(";", 1)[0].trim();
+      const validated = validateDocumentUpload({ declaredMimeType, sizeBytes: req.body.length, content: req.body });
+      if (!validated.accepted || !validated.mimeType) return res.status(400).json({ error: validated.error || "The captured file was rejected" });
+      if (kind === "SELFIE" && validated.mimeType === "application/pdf") return res.status(400).json({ error: "A selfie must be an image, not a PDF" });
+      await writeStorageObject(key, req.body, validated.mimeType);
+      res.set("Cache-Control", "no-store, private");
+      return res.status(201).json({ success: true, storageKey: key, mimeType: validated.mimeType, sizeBytes: req.body.length });
+    } catch (error) {
+      console.error("[KycCaptureUpload] Upload failed", error instanceof Error ? error.name : "UnknownError");
+      const errorCode = error && typeof error === "object" ? (error as NodeJS.ErrnoException).code : undefined;
+      const message = errorCode === "EEXIST" ? "Upload key already exists" : "The capture upload was rejected";
+      return res.status(400).json({ error: message });
     }
   });
   registerProviderOAuthRoutes(app);

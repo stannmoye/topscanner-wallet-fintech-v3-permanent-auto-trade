@@ -11,6 +11,9 @@ import {
   normalizeKycLevel,
 } from "@shared/kyc-withdrawal-limits";
 import { DEFAULT_LIVENESS_THRESHOLDS, evaluateLiveness } from "@shared/kyc-liveness";
+import { parseMrzText } from "@shared/kyc-mrz";
+import { compareDocumentFields, normalizeDocumentNumber, normalizeDocumentType } from "@shared/kyc-document";
+import { DEFAULT_FACE_MATCH_THRESHOLDS, matchFaceDescriptors, type FaceMatchOutcome } from "@shared/kyc-face-match";
 
 const STAGES = ["EMAIL", "PHONE", "ADDRESS", "IDENTITY_DOCUMENT", "FACE_LIVENESS"] as const;
 const stageNames: Record<string, string> = { EMAIL: "Email", PHONE: "Phone", ADDRESS: "Address", IDENTITY_DOCUMENT: "Identity document", FACE_LIVENESS: "Live face & liveness" };
@@ -81,9 +84,106 @@ export async function issuePhone(userId: number, phone: string) { const profile 
 export async function verifyPhone(userId: number, otp: string) { const profile = await profileFor(userId); await assertStageReady(profile.id, "PHONE"); const found = await rows<any>("SELECT * FROM kyc_phone_verifications WHERE profileId=? AND usedAt IS NULL AND expiresAt>NOW() ORDER BY id DESC LIMIT 1", [profile.id]); if (!found[0] || found[0].attempts >= 5) throw new Error("Invalid or expired phone verification code"); const supplied = hmac(`${profile.id}:${otp}`); if (!crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(found[0].otpHmac))) { await exec("UPDATE kyc_phone_verifications SET attempts=attempts+1 WHERE id=?", [found[0].id]); throw new Error("Invalid or expired phone verification code"); } await exec("UPDATE kyc_phone_verifications SET usedAt=NOW() WHERE id=?", [found[0].id]); return transition(profile.id, userId, "PHONE", "VERIFIED", "AUTOMATED"); }
 export async function submitAddress(userId: number, input: any) { const profile = await profileFor(userId); await prepareStage(profile.id, userId, "ADDRESS"); await exec("INSERT INTO kyc_address_verifications (profileId,countryCode,stateProvince,city,district,addressLine,postalCode,method,status) VALUES (?,?,?,?,?,?,?,?,?)", [profile.id,input.countryCode,input.stateProvince || null,input.city,input.district || null,input.addressLine,input.postalCode || null,input.method || "DECLARATION", "MANUAL_REVIEW"]); await transition(profile.id, userId, "ADDRESS", "REVIEW_REQUIRED", "AUTOMATED", "Address declarations require verification"); await audit("ADDRESS_SUBMITTED", profile.id, userId, userId, "CUSTOMER", "REVIEW_REQUIRED"); return getCenter(userId); }
 export async function recordConsent(userId: number, purpose: string, version: string, ip?: string) { const profile = await profileFor(userId); await exec("INSERT INTO kyc_consents (profileId,purpose,version,ipAddress) VALUES (?,?,?,?)", [profile.id,purpose,version,ip || null]); await audit("CONSENT_RECORDED", profile.id, userId, userId, "CUSTOMER", "PASS", undefined, undefined, undefined, undefined, { purpose, version }); return { success: true }; }
-export async function submitDocument(userId: number, input: any) { const profile = await profileFor(userId); await prepareStage(profile.id, userId, "IDENTITY_DOCUMENT"); const numberHash = input.documentNumber ? hmac(String(input.documentNumber).trim().toUpperCase()) : null; const duplicate = numberHash ? await rows<any>("SELECT profileId FROM kyc_documents WHERE documentNumberHash=? AND profileId<>? LIMIT 1", [numberHash, profile.id]) : []; const result = await exec("INSERT INTO kyc_documents (profileId,documentType,countryCode,frontStorageKey,backStorageKey,documentNumberHash,status) VALUES (?,?,?,?,?,?,?)", [profile.id,input.documentType,input.countryCode,input.frontStorageKey,input.backStorageKey || null,numberHash,duplicate[0] ? "REVIEW_REQUIRED" : "PROCESSING"]); const documentId = Number(result.insertId); await exec("INSERT INTO kyc_document_extractions (documentId,fieldsJson,qualityJson,provider,providerVersion,outcome,confidence) VALUES (?,?,?,?,?,?,?)", [documentId, safeJson(input.fields || {}), safeJson({ serverRecheck: "NOT_ATTEMPTED", note: "Provider adapter not configured" }), "LOCAL_FALLBACK", "1.0", duplicate[0] ? "REVIEW_REQUIRED" : "NOT_ATTEMPTED", 0]); if (duplicate[0]) await audit("DUPLICATE_IDENTITY_FLAGGED", profile.id, userId, userId, "SYSTEM", "REVIEW_REQUIRED"); await transition(profile.id, userId, "IDENTITY_DOCUMENT", duplicate[0] ? "REVIEW_REQUIRED" : "REVIEW_REQUIRED", "AUTOMATED", duplicate[0] ? "Duplicate identity detected" : "Document queued for provider/manual review"); return { documentId, outcome: duplicate[0] ? "REVIEW_REQUIRED" : "REVIEW_REQUIRED", note: "OCR and authenticity are provider signals; this upload is not automatically authentic." }; }
+const DOCUMENT_OCR_PROVIDER = "ON_DEVICE_TESSERACT";
+const DOCUMENT_OCR_PROVIDER_VERSION = "tesseract-7";
+
+export type DocumentCaptureInput = {
+  documentType: string;
+  countryCode: string;
+  frontStorageKey: string;
+  backStorageKey?: string;
+  captureMode?: string;
+  /** Raw OCR text from the on-device tesseract.js worker; parsed server-side. */
+  ocrText?: string;
+  documentNumber?: string;
+  /** The on-device face-api 128-D descriptor of the document portrait. */
+  portraitDescriptor?: unknown;
+  quality?: unknown;
+  fields?: Record<string, unknown>;
+};
+
+export async function submitDocument(userId: number, input: DocumentCaptureInput) {
+  const profile = await profileFor(userId);
+  await prepareStage(profile.id, userId, "IDENTITY_DOCUMENT");
+  const documentType = normalizeDocumentType(input.documentType) || String(input.documentType || "").trim().toUpperCase().slice(0, 80);
+  const countryCode = String(input.countryCode || "").trim().toUpperCase().slice(0, 8);
+  const captureMode = String(input.captureMode || "UPLOAD").trim().toUpperCase() === "CAMERA" ? "CAMERA" : "UPLOAD";
+
+  // The server never trusts a client reading: it re-derives the MRZ (including
+  // every ICAO 9303 check digit) from the raw OCR text it was given.
+  const mrz = parseMrzText(input.ocrText);
+  const mrzNumber = normalizeDocumentNumber(mrz.documentNumber);
+  const declaredNumber = normalizeDocumentNumber(input.documentNumber);
+  const numberForHash = mrzNumber || declaredNumber;
+  const numberHash = numberForHash ? hmac(numberForHash) : null;
+  const duplicate = numberHash
+    ? await rows<any>("SELECT profileId FROM kyc_documents WHERE documentNumberHash=? AND profileId<>? LIMIT 1", [numberHash, profile.id])
+    : [];
+
+  const comparison = compareDocumentFields({
+    mrz: {
+      parsed: mrz.parsed,
+      checkDigitsValid: mrz.checkDigitsValid,
+      documentNumber: mrz.documentNumber,
+      issuingState: mrz.issuingState,
+      nationality: mrz.nationality,
+      dateOfExpiry: mrz.dateOfExpiry,
+      format: mrz.format,
+    },
+    declared: { documentType, countryCode, documentNumber: input.documentNumber },
+  });
+
+  const portraitDescriptor = Array.isArray(input.portraitDescriptor) ? input.portraitDescriptor : null;
+  const quality = input.quality && typeof input.quality === "object" ? input.quality : {};
+  const flagged = duplicate.length > 0 || !comparison.consistent;
+  const status = flagged ? "REVIEW_REQUIRED" : "PROCESSING";
+
+  const result = await exec(
+    "INSERT INTO kyc_documents (profileId,documentType,countryCode,frontStorageKey,backStorageKey,documentNumberHash,status,captureMode,ocrJson,mrzJson,qualityJson,portraitDescriptorJson) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+    [profile.id, documentType, countryCode, input.frontStorageKey, input.backStorageKey || null, numberHash, status, captureMode,
+      safeJson({ text: String(input.ocrText || "").slice(0, 20000) }), safeJson(mrz), safeJson(quality),
+      portraitDescriptor ? safeJson(portraitDescriptor) : null],
+  );
+  const documentId = Number(result.insertId);
+
+  await exec(
+    "INSERT INTO kyc_document_extractions (documentId,fieldsJson,mrzJson,qualityJson,provider,providerVersion,outcome,confidence) VALUES (?,?,?,?,?,?,?,?)",
+    [documentId,
+      safeJson({ declared: { documentType, countryCode, documentNumber: declaredNumber }, mrzNumber, fields: input.fields || {} }),
+      safeJson(mrz),
+      safeJson({ captureMode, ...quality }),
+      DOCUMENT_OCR_PROVIDER, DOCUMENT_OCR_PROVIDER_VERSION,
+      flagged ? "REVIEW_REQUIRED" : mrz.valid ? "EXTRACTED" : "EXTRACTED_PARTIAL",
+      mrz.valid ? 0.9 : null],
+  );
+
+  if (comparison.codes.length === 0) {
+    await exec("INSERT INTO kyc_consistency_results (documentId,checkCode,outcome,score,details) VALUES (?,?,?,?,?)", [documentId, "DOCUMENT_CONSISTENCY", "PASS", null, safeJson({ mismatches: [] })]);
+  } else {
+    for (const code of comparison.codes) {
+      const outcome = code === "MRZ_UNAVAILABLE" ? "REVIEW_REQUIRED" : "MISMATCH";
+      await exec("INSERT INTO kyc_consistency_results (documentId,checkCode,outcome,score,details) VALUES (?,?,?,?,?)", [documentId, code, outcome, null, safeJson({ mismatches: comparison.mismatches })]);
+    }
+  }
+
+  if (duplicate.length) await audit("DUPLICATE_IDENTITY_FLAGGED", profile.id, userId, userId, "SYSTEM", "REVIEW_REQUIRED");
+  await transition(profile.id, userId, "IDENTITY_DOCUMENT", "REVIEW_REQUIRED", "AUTOMATED",
+    duplicate.length ? "Duplicate identity detected" : flagged ? "Document data could not be fully reconciled" : "Document queued for manual review");
+  await audit("DOCUMENT_SUBMITTED", profile.id, userId, userId, "CUSTOMER", "REVIEW_REQUIRED", undefined, undefined,
+    DOCUMENT_OCR_PROVIDER, DOCUMENT_OCR_PROVIDER_VERSION,
+    { documentType, captureMode, mrzParsed: mrz.parsed, mrzFormat: mrz.format, mrzValid: mrz.valid, codes: comparison.codes, duplicate: duplicate.length > 0 });
+  return {
+    documentId,
+    outcome: "REVIEW_REQUIRED",
+    mrz: { parsed: mrz.parsed, format: mrz.format, valid: mrz.valid, checkDigitsValid: mrz.checkDigitsValid, documentNumber: mrzNumber },
+    consistency: { consistent: comparison.consistent, codes: comparison.codes, mismatches: comparison.mismatches },
+    note: "A valid machine-readable zone is one signal among capture quality, duplicate checks and manual review; this upload is not automatically authentic.",
+  };
+}
 const LIVENESS_PROVIDER = "ON_DEVICE_MEDIAPIPE";
 const LIVENESS_PROVIDER_VERSION = "tasks-vision-1.4";
+const FACE_MATCH_PROVIDER = "ON_DEVICE_FACEAPI";
+const FACE_MATCH_PROVIDER_VERSION = "face-api-1.7";
 
 type LivenessResultInput = {
   code: string;
@@ -93,7 +193,33 @@ type LivenessResultInput = {
   metrics?: unknown;
 };
 
-export async function submitLiveness(userId: number, input: { sessionId: string; singleFace: boolean; results: LivenessResultInput[] }) {
+type FaceMatchInput = {
+  /** The on-device 128-D descriptor of the live selfie. */
+  selfieDescriptor?: unknown;
+  /** Storage key of the captured selfie, retained per the raw-capture policy. */
+  selfieStorageKey?: string;
+};
+
+async function faceMatchThresholds() {
+  const settingRows = await rows<any>("SELECT settingKey,settingValue FROM kyc_settings WHERE settingKey IN ('face_match_pass_threshold','face_match_review_threshold')");
+  const raw = Object.fromEntries(settingRows.map((row: any) => [String(row.settingKey), row.settingValue]));
+  return {
+    pass: Number(raw.face_match_pass_threshold ?? DEFAULT_FACE_MATCH_THRESHOLDS.pass),
+    review: Number(raw.face_match_review_threshold ?? DEFAULT_FACE_MATCH_THRESHOLDS.review),
+  };
+}
+
+// The liveness verdict and the optional 1:1 face match combine into one stage
+// outcome. A missing descriptor (UNAVAILABLE) is never a silent pass: it routes
+// to manual review, because identity is exactly what could not be proven.
+function combineLivenessAndFace(liveness: string, face: FaceMatchOutcome | null): "PASS" | "FAIL" | "REVIEW" {
+  if (liveness === "FAIL" || face === "FAIL") return "FAIL";
+  if (liveness === "REVIEW") return "REVIEW";
+  if (face === "REVIEW_REQUIRED" || face === "UNAVAILABLE") return "REVIEW";
+  return "PASS";
+}
+
+export async function submitLiveness(userId: number, input: { sessionId: string; singleFace: boolean; results: LivenessResultInput[]; faceMatch?: FaceMatchInput }) {
   const profile = await profileFor(userId);
   await assertStageReady(profile.id, "FACE_LIVENESS");
   const session = await rows<any>("SELECT * FROM kyc_verification_sessions WHERE id=? AND profileId=? AND status='ACTIVE' AND expiresAt>NOW()", [input.sessionId, profile.id]);
@@ -119,14 +245,35 @@ export async function submitLiveness(userId: number, input: { sessionId: string;
     safeJson({ requiredChallenges, code: verdict.code, reasons: verdict.reasons, detail: verdict.detail, submitted: input.results }),
     verdict.outcome, LIVENESS_PROVIDER, LIVENESS_PROVIDER_VERSION, verdict.confidence,
   ]);
+  // 1:1 face match. The browser derives both 128-D descriptors on-device; the
+  // server recomputes the similarity and applies the admin-configured thresholds
+  // so a client verdict is never trusted.
+  let faceOutcome: FaceMatchOutcome | null = null;
+  let faceSimilarity: number | null = null;
+  if (input.faceMatch) {
+    const documentRow = (await rows<any>("SELECT id,portraitDescriptorJson FROM kyc_documents WHERE profileId=? ORDER BY id DESC LIMIT 1", [profile.id]))[0];
+    let reference: unknown = null;
+    if (documentRow?.portraitDescriptorJson) {
+      try { reference = JSON.parse(documentRow.portraitDescriptorJson); } catch { reference = null; }
+    }
+    const faceVerdict = matchFaceDescriptors({ reference, probe: input.faceMatch.selfieDescriptor, thresholds: await faceMatchThresholds() });
+    faceOutcome = faceVerdict.outcome;
+    faceSimilarity = faceVerdict.similarity;
+    await exec(
+      "INSERT INTO kyc_face_verifications (profileId,sessionId,documentId,similarity,thresholdUsed,outcome,provider,providerVersion,selfieStorageKey) VALUES (?,?,?,?,?,?,?,?,?)",
+      [profile.id, input.sessionId, documentRow?.id ?? null, faceVerdict.similarity, faceVerdict.thresholdUsed, faceVerdict.outcome, FACE_MATCH_PROVIDER, FACE_MATCH_PROVIDER_VERSION, input.faceMatch.selfieStorageKey || null],
+    );
+    await audit("FACE_MATCH_COMPLETED", profile.id, userId, userId, "CUSTOMER", faceVerdict.outcome, faceVerdict.code, input.sessionId, FACE_MATCH_PROVIDER, FACE_MATCH_PROVIDER_VERSION, { similarity: faceVerdict.similarity, thresholdUsed: faceVerdict.thresholdUsed });
+  }
   await exec("UPDATE kyc_verification_sessions SET status='COMPLETE' WHERE id=?", [input.sessionId]);
+  const finalOutcome = combineLivenessAndFace(verdict.outcome, faceOutcome);
   const current = (await rows<any>("SELECT state FROM kyc_stage_states WHERE profileId=? AND stageCode='FACE_LIVENESS'", [profile.id]))[0];
   if (current?.state === "IN_PROGRESS") await transition(profile.id, userId, "FACE_LIVENESS", "PROCESSING", "AUTOMATED");
-  if (verdict.outcome === "PASS") await transition(profile.id, userId, "FACE_LIVENESS", "VERIFIED", "PROVIDER", undefined, input.sessionId);
-  else if (verdict.outcome === "FAIL") await transition(profile.id, userId, "FACE_LIVENESS", "FAILED", "PROVIDER", verdict.reasons.join(" ") || "Liveness challenge failed", input.sessionId);
-  else await transition(profile.id, userId, "FACE_LIVENESS", "REVIEW_REQUIRED", "PROVIDER", verdict.reasons.join(" ") || "Liveness requires manual review", input.sessionId);
-  await audit("FACE_LIVENESS_COMPLETED", profile.id, userId, userId, "CUSTOMER", verdict.outcome, verdict.code, input.sessionId, LIVENESS_PROVIDER, LIVENESS_PROVIDER_VERSION, { confidence: verdict.confidence, passedRequired: verdict.passedRequired, requiredTotal: verdict.requiredTotal });
-  return { outcome: verdict.outcome, code: verdict.code, reasons: verdict.reasons, center: await getCenter(userId) };
+  if (finalOutcome === "PASS") await transition(profile.id, userId, "FACE_LIVENESS", "VERIFIED", "PROVIDER", undefined, input.sessionId);
+  else if (finalOutcome === "FAIL") await transition(profile.id, userId, "FACE_LIVENESS", "FAILED", "PROVIDER", "Liveness or face match failed", input.sessionId);
+  else await transition(profile.id, userId, "FACE_LIVENESS", "REVIEW_REQUIRED", "PROVIDER", verdict.reasons.join(" ") || "Liveness or face match requires manual review", input.sessionId);
+  await audit("FACE_LIVENESS_COMPLETED", profile.id, userId, userId, "CUSTOMER", finalOutcome, verdict.code, input.sessionId, LIVENESS_PROVIDER, LIVENESS_PROVIDER_VERSION, { confidence: verdict.confidence, passedRequired: verdict.passedRequired, requiredTotal: verdict.requiredTotal, faceOutcome, faceSimilarity });
+  return { outcome: finalOutcome, code: verdict.code, livenessOutcome: verdict.outcome, faceMatchOutcome: faceOutcome, reasons: verdict.reasons, center: await getCenter(userId) };
 }
 const CORE_STAGES = ["EMAIL", "PHONE", "ADDRESS", "IDENTITY_DOCUMENT"] as const;
 

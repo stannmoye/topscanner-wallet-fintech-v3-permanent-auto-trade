@@ -487,6 +487,42 @@ async function reconcileKycAccessSchema(connection, root) {
   return { repaired: true };
 }
 
+// The Phase 2 capture columns are introduced only by the main journal migration
+// drizzle/0156_kyc_document_capture.sql. The file is entirely additive
+// (ALTER TABLE ... ADD COLUMN IF NOT EXISTS + INSERT IGNORE), so replay it here
+// so a host that boots with a partially applied journal still self-heals real
+// document capture and the 1:1 face-match reference selfie.
+const KYC_DOCUMENT_CAPTURE_REQUIRED_COLUMNS = [
+  ["kyc_documents", "captureMode"],
+  ["kyc_documents", "ocrJson"],
+  ["kyc_documents", "mrzJson"],
+  ["kyc_documents", "qualityJson"],
+  ["kyc_documents", "portraitDescriptorJson"],
+  ["kyc_face_verifications", "selfieStorageKey"],
+];
+
+async function reconcileKycDocumentCaptureSchema(connection, root) {
+  const readColumns = async () => {
+    const [rows] = await connection.query(
+      "SELECT table_name AS tableName, column_name AS columnName FROM information_schema.columns WHERE table_schema=DATABASE()",
+    );
+    return new Set(rows.map((row) =>
+      String(row.tableName ?? row.TABLE_NAME ?? "") + "." + String(row.columnName ?? row.COLUMN_NAME ?? "")));
+  };
+
+  let columns = await readColumns();
+  if (KYC_DOCUMENT_CAPTURE_REQUIRED_COLUMNS.every(([table, column]) => columns.has(table + "." + column))) return { repaired: false };
+
+  const sql = await readFile(resolve(root, "drizzle", "0156_kyc_document_capture.sql"), "utf8");
+  await executeCompatibleMigrationSql(connection, sql);
+
+  columns = await readColumns();
+  const missing = KYC_DOCUMENT_CAPTURE_REQUIRED_COLUMNS.filter(([table, column]) => !columns.has(table + "." + column));
+  if (missing.length) throw new Error("KYC document-capture schema verification failed after additive repair: missing " + missing.map(([table, column]) => table + "." + column).join(", "));
+  console.log("[main-migrate] Reconciled KYC document-capture schema using the idempotent 0156 repair.");
+  return { repaired: true };
+}
+
 // The advanced support-ticket columns and side tables are introduced only by the
 // legacy portal migration chain (0056_support_ticket_assignment.sql adds
 // support_tickets.assignedAdminId; 0147_support_ticket_advanced.sql adds the
@@ -776,6 +812,11 @@ async function main() {
     const kycAccessSchema = await reconcileKycAccessSchema(connection, root);
     console.log("[main-migrate] KYC capture/withdrawal-limit schema " +
       (kycAccessSchema.repaired ? "reconciled using the idempotent 0155 repair." : "verified."));
+    currentMigration = "kyc-document-capture-schema-reconciliation";
+    currentStatement = { index: null, label: "KYC document-capture columns verification and additive repair" };
+    const kycDocumentCaptureSchema = await reconcileKycDocumentCaptureSchema(connection, root);
+    console.log("[main-migrate] KYC document-capture schema " +
+      (kycDocumentCaptureSchema.repaired ? "reconciled using the idempotent 0156 repair." : "verified."));
     currentMigration = "support-ticket-schema-reconciliation";
     currentStatement = { index: null, label: "advanced support-ticket schema verification and additive repair" };
     const supportTicketSchema = await reconcileSupportTicketSchema(connection, root);

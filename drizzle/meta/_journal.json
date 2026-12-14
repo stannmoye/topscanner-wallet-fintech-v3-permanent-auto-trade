@@ -785,6 +785,13 @@
       "when": 1794484800029,
       "tag": "0155_kyc_capture_and_withdrawal_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1794484800030,
+      "tag": "0156_kyc_document_capture",
+      "breakpoints": true
     }
   ]
 }

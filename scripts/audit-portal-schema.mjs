@@ -64,6 +64,10 @@ const migrations = [
     tables: ["kyc_withdrawal_limits","kyc_liveness_challenges","kyc_capture_instructions"],
     columns: [["kyc_withdrawal_limits","levelCode","varchar"],["kyc_withdrawal_limits","currency","varchar"],["kyc_withdrawal_limits","perTransactionMinor","bigint"],["kyc_withdrawal_limits","dailyMinor","bigint"],["kyc_withdrawal_limits","monthlyMinor","bigint"],["kyc_liveness_challenges","code","varchar"],["kyc_liveness_challenges","instruction","varchar"],["kyc_capture_instructions","step","varchar"],["kyc_capture_instructions","title","varchar"],["kyc_capture_instructions","body","varchar"]],
     data: [{table:"kyc_liveness_challenges",column:"code",value:"BLINK",label:"Default liveness challenge seed"},{table:"kyc_capture_instructions",column:"step",value:"FACE_GUIDE",label:"Default capture instruction seed"}] },
+  { file: "0156_kyc_document_capture.sql",
+    tables: ["kyc_documents","kyc_face_verifications"],
+    columns: [["kyc_documents","captureMode","varchar"],["kyc_documents","ocrJson","text"],["kyc_documents","mrzJson","text"],["kyc_documents","qualityJson","text"],["kyc_documents","portraitDescriptorJson","text"],["kyc_face_verifications","selfieStorageKey","varchar"]],
+    data: [{table:"kyc_retention_policies",column:"dataType",value:"selfie_capture",label:"Short-lived raw selfie retention seed"}] },
 ];
 
 const url = new URL(rawDatabaseUrl);

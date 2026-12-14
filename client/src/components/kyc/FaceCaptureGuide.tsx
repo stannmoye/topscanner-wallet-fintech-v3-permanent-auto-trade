@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Camera, Check, Loader2, RotateCcw, ShieldCheck } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { deriveFaceDescriptor, snapshotVideo, uploadCapture } from "./capture-client";
 import {
   blendshapesToMap,
   evaluateChallenge,
@@ -84,12 +85,28 @@ export function FaceCaptureGuide({ sessionId, onSubmitted }: Props) {
 
   useEffect(() => stopCamera, [stopCamera]);
 
-  const finish = useCallback((results: LivenessChallengeResult[], singleFace: boolean) => {
+  const finish = useCallback(async (results: LivenessChallengeResult[], singleFace: boolean) => {
     runningRef.current = false;
     setStatus("submitting");
-    setGuidance("Submitting your result for a server-side decision…");
+    setGuidance("Capturing your selfie and submitting for a server-side decision…");
+    // Best-effort 1:1 face match: grab a still selfie frame, derive its 128-D
+    // descriptor on-device and store the image under the raw-capture retention
+    // policy. If any of this fails the liveness result still submits — the
+    // server then records the face match as unavailable and routes to review.
+    let faceMatch: { selfieDescriptor?: number[]; selfieStorageKey?: string } | undefined;
+    const video = videoRef.current;
+    if (video && video.videoWidth > 0) {
+      try {
+        const frame = await snapshotVideo(video);
+        const descriptor = await deriveFaceDescriptor(video);
+        const uploaded = await uploadCapture(frame, `selfie-${Date.now()}.jpg`, "SELFIE");
+        faceMatch = { selfieDescriptor: descriptor || undefined, selfieStorageKey: uploaded.storageKey };
+      } catch {
+        faceMatch = undefined;
+      }
+    }
     submit.mutate(
-      { sessionId, singleFace, results },
+      { sessionId, singleFace, results, faceMatch },
       {
         onSuccess: (data: any) => {
           setStatus("done");
@@ -268,7 +285,7 @@ export function FaceCaptureGuide({ sessionId, onSubmitted }: Props) {
           {status === "submitting" && <button type="button" className="kyc-primary-action" disabled><Loader2 size={15} className="spin" /> Submitting…</button>}
           {status === "error" && <button type="button" className="kyc-secondary-action" onClick={retry}><RotateCcw size={14} /> Retry</button>}
         </div>
-        <small className="kyc-face-note">MediaPipe Face Landmarker runs entirely on your device. Only the challenge metrics and verdict are sent to the server; the video never leaves your browser.</small>
+        <small className="kyc-face-note">MediaPipe Face Landmarker and the face-api descriptors run entirely on your device. A still selfie frame and its on-device descriptor are stored under the configured retention policy; the live video itself never leaves your browser.</small>
       </div>
     </div>
   );

@@ -62,6 +62,7 @@ export default defineConfig({
       "client/src/customer-bid-pagination.contract.test.ts",
       "scripts/customer-controls-schema-repair.test.mjs",
       "scripts/kyc-access-schema.test.mjs",
+      "scripts/kyc-document-capture-schema.test.mjs",
     ],
   },
 });
