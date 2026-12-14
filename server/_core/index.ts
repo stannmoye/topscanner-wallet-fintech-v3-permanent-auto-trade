@@ -54,6 +54,7 @@ import { ensureCustomerTermsSchema } from "../customer-terms/schema";
 import { registerCustomerApiRoutes } from "../customer-api/gateway";
 import { purgeExpiredRevokedApiKeys } from "../customer-api/keys";
 import { purgeCustomerDataRetention } from "../customerDataRetention";
+import { purgeKycRetention } from "../kycRetention";
 import { TENDER_INGEST_INTERVAL_MS, runTenderIngestCycle } from "../modules/tender/ingest";
 import { TENDER_BID_DOCUMENT_MAX_BYTES, TENDER_BID_DOCUMENT_MIME, getCustomerTenderBid, isValidTenderBidDocumentStorageKey, tenderBidDocumentStorageKey, validateTenderBidDocumentUpload } from "../modules/tender/bidDocuments";
 import { depositProofUploadPolicy, isAllowedDepositProofUpload, isValidDepositProofStorageKey, sweepExpiredBankDeposits } from "../bankDeposits";
@@ -76,6 +77,11 @@ const settlementEvidenceUploadRateLimit = createAuthRateLimiter({ windowMs: 60_0
 const depositProofUploadRateLimit = createAuthRateLimiter({ windowMs: 60_000, max: 30, message: "Too many deposit proof upload requests. Try again shortly.", store: configuredAuthRateLimitStore, scope: "deposit-proof-upload" });
 const tenderBidDocumentPrepareUploadRateLimit = createAuthRateLimiter({ windowMs: 60_000, max: 20, message: "Too many bid document requests. Try again shortly.", store: configuredAuthRateLimitStore, scope: "tender-bid-document-prepare-upload" });
 const tenderBidDocumentUploadRateLimit = createAuthRateLimiter({ windowMs: 60_000, max: 30, message: "Too many bid document upload requests. Try again shortly.", store: configuredAuthRateLimitStore, scope: "tender-bid-document-upload" });
+// KYC Phase 6 (hardening): the guided capture upload endpoints are the only KYC
+// step that streams bytes, so they get their own IP-scoped limit in addition to
+// the per-account tRPC limiter (see customerKycRateLimit.ts).
+const kycCapturePrepareUploadRateLimit = createAuthRateLimiter({ windowMs: 60_000, max: 20, message: "Too many KYC capture requests. Try again shortly.", store: configuredAuthRateLimitStore, scope: "kyc-capture-prepare-upload" });
+const kycCaptureUploadRateLimit = createAuthRateLimiter({ windowMs: 60_000, max: 30, message: "Too many KYC capture uploads. Try again shortly.", store: configuredAuthRateLimitStore, scope: "kyc-capture-upload" });
 const passwordResetRequestRateLimit = createAuthRateLimiter({ windowMs: 15 * 60_000, max: 5, message: "Too many password-reset requests. Try again later.", store: configuredAuthRateLimitStore, scope: "password-reset-request" });
 const passwordResetConfirmRateLimit = createAuthRateLimiter({ windowMs: 15 * 60_000, max: 10, message: "Too many password-reset attempts. Try again later.", store: configuredAuthRateLimitStore, scope: "password-reset-confirm" });
 const emailVerificationRequestRateLimit = createAuthRateLimiter({ windowMs: 15 * 60_000, max: 5, message: "Too many email-verification requests. Try again later.", store: configuredAuthRateLimitStore, scope: "email-verification-request" });
@@ -677,7 +683,7 @@ async function startServer() {
   // submits the storage key to tRPC, where the server re-derives the MRZ and
   // applies the policy. Images/PDFs only; a selfie can never be a PDF.
   const KYC_CAPTURE_KINDS = new Set(["DOCUMENT_FRONT", "DOCUMENT_BACK", "SELFIE"]);
-  app.post("/api/kyc/capture/prepare-upload", async (req, res) => {
+  app.post("/api/kyc/capture/prepare-upload", kycCapturePrepareUploadRateLimit, async (req, res) => {
     try {
       const user = await resolveLocalSupportUser(req, res);
       if (!user) return;
@@ -697,7 +703,7 @@ async function startServer() {
       return res.status(503).json({ error: "Unable to prepare the capture upload. Please retry." });
     }
   });
-  app.put("/api/kyc/capture/upload", express.raw({ type: "*/*", limit: "20mb" }), async (req, res) => {
+  app.put("/api/kyc/capture/upload", kycCaptureUploadRateLimit, express.raw({ type: "*/*", limit: "20mb" }), async (req, res) => {
     try {
       const user = await resolveLocalSupportUser(req, res);
       if (!user) return;
@@ -855,6 +861,24 @@ async function startServer() {
       void runCustomerDataRetention("scheduled");
     }, 24 * 60 * 60_000, { jitterMs: 30 * 60_000 });
     customerDataRetentionTimer.unref();
+    // KYC Phase 6 (hardening): delete the short-lived raw selfie/document
+    // captures on the administrator-configured retention schedule, then keep
+    // doing so. Runs on startup and every six hours so the default one-day
+    // window is honoured without carrying raw biometrics indefinitely.
+    const runKycRetention = async (source: "startup" | "scheduled") => {
+      try {
+        const result = await purgeKycRetention();
+        const deleted = result.rawDocuments + result.rawSelfies + result.sessions + result.emailVerifications + result.phoneVerifications;
+        if (deleted > 0) console.info("[KycRetention] Cleared aged KYC captures and expired verification rows", { ...result, source });
+      } catch (error) {
+        console.error("[KycRetention] Capture cleanup failed", error instanceof Error ? error.name : "UnknownError", { source });
+      }
+    };
+    void runKycRetention("startup");
+    const kycRetentionTimer = registerWorkerInterval(() => {
+      void runKycRetention("scheduled");
+    }, 6 * 60 * 60_000, { jitterMs: 30 * 60_000 });
+    kycRetentionTimer.unref();
     // Guarantee the additive incident log and API-health tables exist before
     // serving, so the administrator Diagnostics & Health console works on hosts
     // that run only the guarded main migrations.

@@ -1,6 +1,6 @@
 # KYC Implementation Roadmap
 
-**Status:** Proposed plan (owner-directed). Not yet implemented.
+**Status:** Implemented (owner-directed). Phases 0–6 shipped on `main`; see `progress.md` for per-phase commits and validation. Live-database migration and camera/OCR/liveness acceptance remain manual QA.
 **Scope:** Customer-facing identity verification (KYC) and the administrator controls that configure it, including KYC-gated withdrawal limits.
 **Companion to:** `docs/TRADING_SYSTEM_SPECIFICATION.md`, `docs/TRADING_POPUP_ADMIN_CONFIGURATION_MANUAL.md`, `DATABASE_SOURCE_OF_TRUTH.md`, `AGENTS.md`.
 
@@ -161,7 +161,7 @@ Extend `AdminKycControlCenter.tsx` (new "Access & Limits" and "Capture & Provide
 - **Phase 3 — Withdrawal-limit engine + enforcement.** Tables, admin API, `getCustomerPayoutEligibility`/`createCustomerPayoutRequest` gate, customer UI messaging.
 - **Phase 4 — Admin control plane.** Live settings for stages, providers, challenges, instructions, thresholds, retention, limits, risk, rejection reasons.
 - **Phase 5 — Screening & risk scoring.** Government-list ingestion, `runScreening`, risk weights.
-- **Phase 6 — Hardening.** Rate limits, idempotency, replay/tamper resistance, retention jobs, accessibility, mobile QA, contract tests, docs.
+- **Phase 6 — Hardening.** Rate limits, idempotency, replay/tamper resistance, retention jobs, accessibility, mobile QA, contract tests, docs. *(Implemented — see `progress.md`, 2026-12-15.)*
 
 ---
 

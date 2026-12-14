@@ -244,6 +244,11 @@ export async function submitLiveness(userId: number, input: { sessionId: string;
   await assertStageReady(profile.id, "FACE_LIVENESS");
   const session = await rows<any>("SELECT * FROM kyc_verification_sessions WHERE id=? AND profileId=? AND status='ACTIVE' AND expiresAt>NOW()", [input.sessionId, profile.id]);
   if (!session[0]) throw new Error("Verification session expired");
+  // Phase 6 hardening (anti-replay): consume the session atomically before any
+  // verdict is written. A replayed submission, or two concurrent double-submits,
+  // can therefore never record a second liveness verdict from the same session.
+  const claimed = await exec("UPDATE kyc_verification_sessions SET status='COMPLETE',attemptCount=attemptCount+1 WHERE id=? AND profileId=? AND status='ACTIVE'", [input.sessionId, profile.id]);
+  if (Number(claimed.affectedRows) !== 1) throw new Error("This verification session has already been used. Please start a new live check.");
   // The required challenge set is server-owned: the browser cannot pick or
   // reorder prompts, and an administrator can disable a challenge at any time.
   const challengeRows = await rows<any>("SELECT code FROM kyc_liveness_challenges WHERE enabled=1 ORDER BY rank,code");
@@ -285,7 +290,6 @@ export async function submitLiveness(userId: number, input: { sessionId: string;
     );
     await audit("FACE_MATCH_COMPLETED", profile.id, userId, userId, "CUSTOMER", faceVerdict.outcome, faceVerdict.code, input.sessionId, FACE_MATCH_PROVIDER, FACE_MATCH_PROVIDER_VERSION, { similarity: faceVerdict.similarity, thresholdUsed: faceVerdict.thresholdUsed });
   }
-  await exec("UPDATE kyc_verification_sessions SET status='COMPLETE' WHERE id=?", [input.sessionId]);
   const finalOutcome = combineLivenessAndFace(verdict.outcome, faceOutcome);
   const current = (await rows<any>("SELECT state FROM kyc_stage_states WHERE profileId=? AND stageCode='FACE_LIVENESS'", [profile.id]))[0];
   if (current?.state === "IN_PROGRESS") await transition(profile.id, userId, "FACE_LIVENESS", "PROCESSING", "AUTOMATED");
