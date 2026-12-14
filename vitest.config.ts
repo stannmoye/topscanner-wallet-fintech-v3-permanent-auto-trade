@@ -28,6 +28,7 @@ export default defineConfig({
       "client/src/command-palette.contract.test.ts",
       "client/src/pwa-mobile.contract.test.ts",
       "client/src/kyc-notification-preferences.contract.test.ts",
+      "client/src/kyc-accessibility-mobile.contract.test.ts",
       "client/src/customer-portfolio-timeline.contract.test.ts",
       "client/src/deposit-withdrawal-wizard.contract.test.ts",
       "client/src/admin-crypto-desk-payout-queue.contract.test.ts",

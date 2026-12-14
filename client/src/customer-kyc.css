@@ -890,3 +890,18 @@
   .kyc-doc-capture .spin { animation-duration: 2.4s; }
 }
 
+/* Front/rear camera switch — shown only on devices that expose more than one
+   video input (roadmap §6 "mobile rear/front camera selection"). */
+.kyc-camera-switch { align-items: center; }
+
+/* Reduced-motion mode. The face and document guides set `.kyc-reduced-motion`
+   (and a `data-reduced-motion` attribute) from the useReducedMotion hook, so the
+   motion is stilled even in browsers that do not surface the media query below. */
+.kyc-reduced-motion .kyc-face-progress span { transition: none; }
+.kyc-reduced-motion .spin { animation-duration: 2.4s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kyc-face-guide .spin { animation-duration: 2.4s; }
+  .kyc-face-progress span { transition: none; }
+}
+

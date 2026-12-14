@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Camera, Check, Loader2, RotateCcw, ShieldCheck } from "lucide-react";
+import { AlertCircle, Camera, Check, Loader2, RefreshCw, RotateCcw, ShieldCheck } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { useReducedMotion } from "../MotionFeedback";
+import { cameraSupportsSwitching, describeCameraError, facingLabel, nextFacing, type CameraFacing } from "@/lib/kyc-camera";
 import { deriveFaceDescriptor, snapshotVideo, uploadCapture } from "./capture-client";
 import {
   blendshapesToMap,
@@ -19,6 +21,10 @@ const MODEL_PATH = "/mediapipe/face_landmarker.task";
 // frame cannot pass a prompt.
 const HOLD_MS = 350;
 const CHALLENGE_TIMEOUT_MS = 20_000;
+// Default to the front camera for a selfie; the on-screen control flips to the
+// rear camera on devices that expose one (roadmap §6 "mobile rear/front
+// camera selection").
+const FACE_VIDEO: MediaTrackConstraints = { facingMode: "user", width: 640, height: 480 };
 
 type Status = "idle" | "loading" | "ready" | "running" | "submitting" | "done" | "error";
 
@@ -71,6 +77,9 @@ export function FaceCaptureGuide({ sessionId, onSubmitted }: Props) {
   const [progress, setProgress] = useState(0);
   const [errorMessage, setErrorMessage] = useState("");
   const [currentCode, setCurrentCode] = useState("");
+  const [facing, setFacing] = useState<CameraFacing>("user");
+  const [canSwitch, setCanSwitch] = useState(false);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => { challengesRef.current = challenges; }, [challenges]);
 
@@ -212,7 +221,7 @@ export function FaceCaptureGuide({ sessionId, onSubmitted }: Props) {
     if (runningRef.current) rafRef.current = requestAnimationFrame(tick);
   }, [config.data, recordAndAdvance]);
 
-  const begin = useCallback(async () => {
+  const start = useCallback(async (target: CameraFacing) => {
     setErrorMessage("");
     setStatus("loading");
     setGuidance("Preparing the on-device face model…");
@@ -226,12 +235,13 @@ export function FaceCaptureGuide({ sessionId, onSubmitted }: Props) {
         outputFaceBlendshapes: true,
         outputFacialTransformationMatrixes: true,
       });
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 640, height: 480 } });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { ...FACE_VIDEO, facingMode: target } });
       streamRef.current = stream;
       const video = videoRef.current;
       if (!video) throw new Error("Camera preview is unavailable in this browser.");
       video.srcObject = stream;
       await video.play();
+      setCanSwitch(await cameraSupportsSwitching(navigator.mediaDevices));
       // Reset per-attempt state.
       resultsRef.current = [];
       indexRef.current = 0;
@@ -246,44 +256,75 @@ export function FaceCaptureGuide({ sessionId, onSubmitted }: Props) {
     } catch (error) {
       runningRef.current = false;
       setStatus("error");
-      setErrorMessage(error instanceof Error ? error.message : "We could not start the camera.");
+      setErrorMessage(describeCameraError(error, error instanceof Error ? error.message : "We could not start the camera."));
       setGuidance("Camera access is required for the live check. Check permissions and try again.");
     }
   }, [challenges, tick]);
 
+  const begin = useCallback(() => {
+    void start(facing);
+  }, [start, facing]);
+
+  const switchCamera = useCallback(() => {
+    const target = nextFacing(facing);
+    setFacing(target);
+    stopCamera();
+    void start(target);
+  }, [facing, start, stopCamera]);
+
   const retry = useCallback(() => {
     stopCamera();
-    void begin();
-  }, [begin, stopCamera]);
+    void start(facing);
+  }, [facing, start, stopCamera]);
 
   const badge = status === "done" ? "Complete" : status === "running" ? "Live check" : "Not started";
   const canBegin = status === "idle" || status === "error";
+  const activeChallenge = challenges.find((c) => c.code === currentCode);
+  // A single polite live region announces only stage-level transitions, so a
+  // screen reader is not spammed by the per-frame guidance updates.
+  const liveMessage = useMemo(() => {
+    if (status === "loading") return "Preparing the live face check.";
+    if (status === "running") return `Live check running. Now: ${activeChallenge?.label || currentCode || "follow the prompt"}.`;
+    if (status === "submitting") return "Capturing your selfie and submitting for a decision.";
+    if (status === "done") return guidance;
+    if (status === "error") return errorMessage || "The live check could not be completed.";
+    return "";
+  }, [status, activeChallenge, currentCode, guidance, errorMessage]);
 
   return (
-    <div className="kyc-face-guide" aria-live="polite">
-      <div className="kyc-face-stage">
-        <video ref={videoRef} className="kyc-face-video" playsInline muted aria-label="Live camera preview" />
+    <div className={`kyc-face-guide${reducedMotion ? " kyc-reduced-motion" : ""}`} data-reduced-motion={reducedMotion ? "true" : undefined}>
+      <div className="kyc-face-stage" aria-busy={status === "loading" || status === "submitting"}>
+        <video ref={videoRef} className="kyc-face-video" playsInline muted aria-label="Live camera preview" aria-describedby="kyc-face-instructions" />
         <canvas ref={canvasRef} className="kyc-face-overlay" width={640} height={480} aria-hidden="true" />
         <span className={`kyc-face-badge ${status}`}>{badge}</span>
       </div>
       <div className="kyc-face-copy">
-        <div className="kyc-face-row"><ShieldCheck size={15} /><b>Live face &amp; liveness</b></div>
+        <div className="kyc-face-row"><ShieldCheck size={15} aria-hidden="true" /><b>Live face &amp; liveness</b></div>
+        <p id="kyc-face-instructions" className="sr-only">
+          Position one face inside the oval, keep it well lit, then follow each on-screen prompt. The face analysis runs entirely on your device.
+        </p>
         <p className="kyc-face-guidance">{guidance}</p>
-        {currentCode && status === "running" && <div className="kyc-face-challenge"><span>Now:</span><b>{challenges.find((c) => c.code === currentCode)?.label || currentCode}</b></div>}
-        <div className="kyc-face-progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${progress}%` }} /></div>
-        <ol className="kyc-face-steps">
+        <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{liveMessage}</p>
+        {currentCode && status === "running" && <div className="kyc-face-challenge"><span>Now:</span><b>{activeChallenge?.label || currentCode}</b></div>}
+        <div className="kyc-face-progress" role="progressbar" aria-label="Liveness challenge progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-valuetext={`${progress}% complete`}><span style={{ width: `${progress}%` }} /></div>
+        <ol className="kyc-face-steps" aria-label="Liveness challenges">
           {challenges.map((challenge, index) => (
-            <li key={challenge.code} className={index < indexRef.current ? "done" : index === indexRef.current ? "active" : ""}>
-              {index < indexRef.current ? <Check size={12} /> : index + 1} <span>{challenge.label || challenge.code}</span>
+            <li key={challenge.code} aria-current={index === indexRef.current && status === "running" ? "step" : undefined} className={index < indexRef.current ? "done" : index === indexRef.current ? "active" : ""}>
+              {index < indexRef.current ? <Check size={12} aria-hidden="true" /> : index + 1} <span>{challenge.label || challenge.code}</span>
             </li>
           ))}
         </ol>
-        {errorMessage && <div className="kyc-face-error" role="alert"><AlertCircle size={15} /><span>{errorMessage}</span></div>}
+        {errorMessage && <div className="kyc-face-error" role="alert"><AlertCircle size={15} aria-hidden="true" /><span>{errorMessage}</span></div>}
         <div className="kyc-face-actions">
-          {canBegin && <button type="button" className="kyc-primary-action" onClick={begin}><Camera size={15} /> Start live check</button>}
-          {status === "loading" && <button type="button" className="kyc-primary-action" disabled><Loader2 size={15} className="spin" /> Preparing…</button>}
-          {status === "submitting" && <button type="button" className="kyc-primary-action" disabled><Loader2 size={15} className="spin" /> Submitting…</button>}
-          {status === "error" && <button type="button" className="kyc-secondary-action" onClick={retry}><RotateCcw size={14} /> Retry</button>}
+          {canBegin && <button type="button" className="kyc-primary-action" onClick={begin}><Camera size={15} aria-hidden="true" /> Start live check</button>}
+          {status === "loading" && <button type="button" className="kyc-primary-action" disabled><Loader2 size={15} className="spin" aria-hidden="true" /> Preparing…</button>}
+          {status === "submitting" && <button type="button" className="kyc-primary-action" disabled><Loader2 size={15} className="spin" aria-hidden="true" /> Submitting…</button>}
+          {status === "error" && <button type="button" className="kyc-secondary-action" onClick={retry}><RotateCcw size={14} aria-hidden="true" /> Retry</button>}
+          {status === "running" && canSwitch && (
+            <button type="button" className="kyc-secondary-action kyc-camera-switch" onClick={switchCamera}>
+              <RefreshCw size={14} aria-hidden="true" /> Use {facingLabel(nextFacing(facing))}
+            </button>
+          )}
         </div>
         <small className="kyc-face-note">MediaPipe Face Landmarker and the face-api descriptors run entirely on your device. A still selfie frame and its on-device descriptor are stored under the configured retention policy; the live video itself never leaves your browser.</small>
       </div>
