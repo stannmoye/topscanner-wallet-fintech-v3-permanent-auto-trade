@@ -135,3 +135,29 @@
 .kyc-admin-signal-grid article{display:flex;align-items:flex-start;gap:9px;min-height:74px;padding:11px 12px;border:1px solid #203b49;border-radius:11px;background:#0e1d27;box-shadow:inset 0 1px #ffffff05}.kyc-admin-signal-grid-icon{width:27px;height:27px;display:grid;place-items:center;flex:none;border:1px solid #2b5a50;border-radius:8px;background:#13342e;color:#7dd9b8}.kyc-admin-signal-grid article div{min-width:0}.kyc-admin-signal-grid span,.kyc-admin-signal-grid strong,.kyc-admin-signal-grid small{display:block}.kyc-admin-signal-grid span{color:#78929c;font-size:8px;text-transform:uppercase;letter-spacing:.08em}.kyc-admin-signal-grid strong{margin-top:5px;overflow:hidden;color:#d8e8ea;font-size:10px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}.kyc-admin-signal-grid small{margin-top:4px;overflow:hidden;color:#708994;font-size:8px;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:1100px){.kyc-admin-command-deck{grid-template-columns:1fr}.kyc-admin-signal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.kyc-admin-posture-head{flex-direction:column}.kyc-admin-posture-body{gap:16px}.kyc-admin-dial{width:100px;height:100px}.kyc-admin-dial>div{width:76px;height:76px}.kyc-admin-dial strong{font-size:20px}.kyc-admin-posture-stats{grid-template-columns:1fr}.kyc-admin-posture-stats div{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.kyc-admin-posture-stats strong{margin-top:0}.kyc-admin-signal-grid{grid-template-columns:1fr}.kyc-admin-header-divider,.kyc-admin-header-meta{display:none}}
+
+/* Access & limits + capture editors */
+.kyc-admin-toggle{display:inline-flex;align-items:center;gap:8px;flex:none;padding:6px 11px;border:1px solid #34505e;border-radius:999px;background:#152732;color:#b0c2c9;font-size:10px;font-weight:650;cursor:pointer;user-select:none}
+.kyc-admin-toggle input{width:15px;height:15px;margin:0;accent-color:#65ceb0;cursor:pointer}
+.kyc-admin-toggle.on{border-color:#2b6657;background:#14342d;color:#a0e4c7}
+.kyc-admin-toggle.off{border-color:#5b4043;background:#2c2024;color:#e0b3ae}
+.kyc-admin-toggle.compact{padding:4px 9px;font-size:9px}
+.kyc-admin-limits-table td select,.kyc-admin-limits-table td input{height:33px;padding:0 8px;border:1px solid #2a4657;border-radius:8px;outline:none;background:#0b1923;color:#e0ebef;font-size:10px}
+.kyc-admin-limits-table td select:focus,.kyc-admin-limits-table td input:focus{border-color:#65ceb0;box-shadow:0 0 0 3px #65ceb014}
+.kyc-admin-limits-table td input[type=number]{width:112px}
+.kyc-admin-currency-input{width:78px;text-transform:uppercase}
+.kyc-admin-limits-add{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px}
+.kyc-admin-limits-add select,.kyc-admin-limits-add input{height:33px;padding:0 9px;border:1px solid #2a4657;border-radius:8px;outline:none;background:#0b1923;color:#e0ebef;font-size:10px}
+.kyc-admin-limits-add input{width:110px;text-transform:uppercase}
+.kyc-admin-icon-button.danger{border-color:#7b4445;background:#3d2529;color:#f2b1a9}
+.kyc-admin-capture-list,.kyc-admin-instruction-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kyc-admin-capture-card{padding:13px;border:1px solid #29414e;border-radius:11px;background:#10212b}
+.kyc-admin-capture-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.kyc-admin-capture-top strong{color:#dbe7ea;font-size:10px;letter-spacing:.04em}
+.kyc-admin-capture-card label{display:flex;flex-direction:column;gap:6px;margin-top:9px;color:#8da4ae;font-size:9px;font-weight:600}
+.kyc-admin-capture-card input,.kyc-admin-capture-card textarea{width:100%;padding:8px 10px;border:1px solid #2a4657;border-radius:8px;outline:none;background:#0b1923;color:#e0ebef;font:inherit;font-size:10px;line-height:1.5}
+.kyc-admin-capture-card input{height:35px}
+.kyc-admin-capture-card textarea{min-height:54px;resize:vertical}
+.kyc-admin-capture-card input:focus,.kyc-admin-capture-card textarea:focus{border-color:#65ceb0;box-shadow:0 0 0 3px #65ceb014}
+.kyc-admin-rotate-up,.kyc-admin-rotate-down{transform:rotate(90deg)}
+@media(max-width:760px){.kyc-admin-capture-list,.kyc-admin-instruction-list{grid-template-columns:1fr}}

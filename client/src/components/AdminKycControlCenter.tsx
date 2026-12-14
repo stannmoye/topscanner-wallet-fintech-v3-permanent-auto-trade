@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import {
-  Activity, AlertTriangle, BadgeCheck, BarChart3, Check, ChevronLeft, ChevronRight, ClipboardCheck,
+  Activity, AlertTriangle, BadgeCheck, BarChart3, Camera, Check, ChevronLeft, ChevronRight, ClipboardCheck,
   Clock3, DatabaseZap, FileCheck2, FileText, Fingerprint, Gauge, ListChecks, LockKeyhole, MailCheck,
-  MapPin, Phone, Radio, RefreshCw, Search, Settings2, ShieldAlert, ShieldCheck, TimerReset, Users,
+  MapPin, Phone, Plus, Radio, RefreshCw, Save, Search, Settings2, ShieldAlert, ShieldCheck, TimerReset, Trash2, Users, Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -41,14 +41,35 @@ const DEFAULT_POLICY: KycPolicyDraft = {
   faceMatchPassThreshold: 0.82, faceMatchReviewThreshold: 0.68, reviewSlaHours: 24,
 };
 
-type Region = "overview" | "workflow" | "customers" | "reviews" | "audit";
+type Region = "overview" | "workflow" | "access" | "capture" | "customers" | "reviews" | "audit";
 const REGIONS: Array<{ id: Region; label: string; icon: LucideIcon }> = [
   { id: "overview", label: "Overview", icon: Activity },
   { id: "workflow", label: "Workflow & settings", icon: Settings2 },
+  { id: "access", label: "Access & limits", icon: Wallet },
+  { id: "capture", label: "Capture & providers", icon: Camera },
   { id: "customers", label: "Customers", icon: Users },
   { id: "reviews", label: "Review queue", icon: ClipboardCheck },
   { id: "audit", label: "Audit trail", icon: FileText },
 ];
+
+/** Canonical KYC level codes, in escalation order. Mirrors `KYC_LEVEL_CODES` on the server. */
+const KYC_LEVEL_CODES = ["NONE", "L0", "L1", "L2", "L3", "L4"] as const;
+const KYC_LEVEL_LABELS: Record<string, string> = {
+  NONE: "Unverified (base)", L0: "Level 0", L1: "Level 1", L2: "Level 2", L3: "Level 3", L4: "Level 4",
+};
+const FALLBACK_CURRENCY = "*";
+
+type LimitsDraftRow = {
+  levelCode: string;
+  currency: string;
+  perTransactionMinor: number;
+  dailyMinor: number;
+  monthlyMinor: number;
+  enabled: boolean;
+};
+
+type ChallengeDraftRow = { code: string; label: string; instruction: string; enabled: boolean; rank: number };
+type InstructionDraftRow = { step: string; locale: string; title: string; body: string; enabled: boolean };
 
 export function AdminKycControlCenter() {
   const [region, setRegion] = useState<Region>("overview");
@@ -58,6 +79,14 @@ export function AdminKycControlCenter() {
   const [policy, setPolicy] = useState<KycPolicyDraft>(DEFAULT_POLICY);
   const [policyMessage, setPolicyMessage] = useState("");
   const [reasons, setReasons] = useState<Record<string, string>>({});
+  const [limitsDraft, setLimitsDraft] = useState<LimitsDraftRow[]>([]);
+  const [enforcementEnabled, setEnforcementEnabled] = useState(false);
+  const [limitsMessage, setLimitsMessage] = useState("");
+  const [newLimitLevel, setNewLimitLevel] = useState<string>("NONE");
+  const [newLimitCurrency, setNewLimitCurrency] = useState<string>(FALLBACK_CURRENCY);
+  const [captureDraft, setCaptureDraft] = useState<ChallengeDraftRow[]>([]);
+  const [instructionDraft, setInstructionDraft] = useState<InstructionDraftRow[]>([]);
+  const [captureMessage, setCaptureMessage] = useState("");
 
   const dashboard = trpc.adminOperations.kycDashboard.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(15_000, query.state.fetchFailureCount) });
   const customers = trpc.adminOperations.kycCustomers.useQuery({
@@ -68,6 +97,7 @@ export function AdminKycControlCenter() {
   const settings = trpc.adminOperations.kycSettings.useQuery(undefined, { staleTime: 30_000 });
   const auditChain = trpc.adminOperations.kycVerifyAudit.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(30_000, query.state.fetchFailureCount) });
   const auditEvents = trpc.adminOperations.kycAuditEvents.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(30_000, query.state.fetchFailureCount) });
+  const accessConfig = trpc.adminOperations.kycAccessConfig.useQuery(undefined, { staleTime: 30_000 });
 
   useEffect(() => {
     setPage(1);
@@ -75,10 +105,25 @@ export function AdminKycControlCenter() {
   useEffect(() => {
     if (settings.data?.settings) setPolicy({ ...DEFAULT_POLICY, ...settings.data.settings });
   }, [settings.data]);
+  useEffect(() => {
+    if (!accessConfig.data) return;
+    setEnforcementEnabled(accessConfig.data.enforcementEnabled);
+    setLimitsDraft(accessConfig.data.withdrawalLimits.map((row: any) => ({ ...row })));
+    setCaptureDraft(accessConfig.data.challenges.map((row: any) => ({ ...row })));
+    setInstructionDraft(accessConfig.data.instructions.map((row: any) => ({ ...row })));
+  }, [accessConfig.data]);
 
   const savePolicy = trpc.adminOperations.updateKycSettings.useMutation({
     onSuccess: () => { setPolicyMessage("KYC settings saved. Provider-backed identity, SMS, and liveness automation remains unavailable until those services are configured."); void settings.refetch(); void auditChain.refetch(); void auditEvents.refetch(); },
     onError: error => setPolicyMessage(error.message),
+  });
+  const saveLimits = trpc.adminOperations.updateKycWithdrawalLimits.useMutation({
+    onSuccess: () => { setLimitsMessage("Withdrawal limits saved. Enforcement now follows the configured rows."); void accessConfig.refetch(); void auditChain.refetch(); void auditEvents.refetch(); },
+    onError: error => setLimitsMessage(error.message),
+  });
+  const saveCapture = trpc.adminOperations.updateKycCaptureConfig.useMutation({
+    onSuccess: () => { setCaptureMessage("Capture configuration saved. The customer camera flow uses these challenges and instructions."); void accessConfig.refetch(); void auditChain.refetch(); void auditEvents.refetch(); },
+    onError: error => setCaptureMessage(error.message),
   });
   const decide = trpc.adminOperations.kycDecision.useMutation({
     onSuccess: () => {
@@ -93,6 +138,64 @@ export function AdminKycControlCenter() {
   const reviewItems = queue.data || [];
 
   const changePolicy = (key: keyof KycPolicyDraft, value: number) => setPolicy(current => ({ ...current, [key]: value }));
+
+  const updateLimitRow = (index: number, patch: Partial<LimitsDraftRow>) =>
+    setLimitsDraft(current => current.map((row, position) => position === index ? { ...row, ...patch } : row));
+  const addLimitRow = () => {
+    const currency = newLimitCurrency.trim().toUpperCase() || FALLBACK_CURRENCY;
+    setLimitsDraft(current => [...current, { levelCode: newLimitLevel, currency, perTransactionMinor: 0, dailyMinor: 0, monthlyMinor: 0, enabled: true }]);
+    setNewLimitCurrency(FALLBACK_CURRENCY);
+  };
+  const removeLimitRow = (index: number) => setLimitsDraft(current => current.filter((_, position) => position !== index));
+  const submitLimits = () => {
+    const rows = limitsDraft.map(row => ({
+      levelCode: row.levelCode,
+      currency: (row.currency.trim().toUpperCase() || FALLBACK_CURRENCY).slice(0, 12),
+      perTransactionMinor: Math.max(0, Math.trunc(Number(row.perTransactionMinor)) || 0),
+      dailyMinor: Math.max(0, Math.trunc(Number(row.dailyMinor)) || 0),
+      monthlyMinor: Math.max(0, Math.trunc(Number(row.monthlyMinor)) || 0),
+      enabled: row.enabled,
+    })) as Array<{ levelCode: "NONE" | "L0" | "L1" | "L2" | "L3" | "L4"; currency: string; perTransactionMinor: number; dailyMinor: number; monthlyMinor: number; enabled: boolean }>;
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const key = `${row.levelCode}::${row.currency}`;
+      if (seen.has(key)) { setLimitsMessage(`Duplicate limit row for ${row.levelCode} / ${row.currency}.`); return; }
+      seen.add(key);
+    }
+    setLimitsMessage("");
+    saveLimits.mutate({ enforcementEnabled, rows });
+  };
+
+  const updateChallenge = (index: number, patch: Partial<ChallengeDraftRow>) =>
+    setCaptureDraft(current => current.map((row, position) => position === index ? { ...row, ...patch } : row));
+  const moveChallenge = (index: number, direction: -1 | 1) => setCaptureDraft(current => {
+    const target = index + direction;
+    if (target < 0 || target >= current.length) return current;
+    const next = [...current];
+    [next[index], next[target]] = [next[target], next[index]];
+    return next;
+  });
+  const updateInstruction = (index: number, patch: Partial<InstructionDraftRow>) =>
+    setInstructionDraft(current => current.map((row, position) => position === index ? { ...row, ...patch } : row));
+  const submitCapture = () => {
+    const challenges = captureDraft.map((row, index) => ({
+      code: row.code.trim().toUpperCase(),
+      label: row.label.trim(),
+      instruction: row.instruction.trim(),
+      enabled: row.enabled,
+      rank: index,
+    }));
+    const instructions = instructionDraft.map(row => ({
+      step: row.step.trim().toUpperCase(),
+      locale: (row.locale.trim().toLowerCase() || "en"),
+      title: row.title.trim(),
+      body: row.body.trim(),
+      enabled: row.enabled,
+    }));
+    setCaptureMessage("");
+    saveCapture.mutate({ challenges, instructions });
+  };
+
   const submitDecision = (item: any, decision: "APPROVE" | "REJECT") => {
     const key = `${item.profileId}-${item.stageCode}`;
     const reason = (reasons[key] || "").trim();
@@ -179,20 +282,20 @@ export function AdminKycControlCenter() {
       ["Liveness", providers?.faceLiveness?.label || "Checking", Boolean(providers?.faceLiveness?.configured)],
     ] as Array<[string, string, boolean]>;
     return <>
-      <div className="kyc-admin-safety-note"><LockKeyhole size={17} /><div><strong>Admin design phase · customer enforcement is not enabled here</strong><span>The settings below are saved as a draft for the next customer-portal phase. This sandbox does not collect real identity documents, addresses, or biometrics.</span></div></div>
+      <div className="kyc-admin-safety-note"><LockKeyhole size={17} /><div><strong>Live control plane · changes apply to customers immediately</strong><span>Settings saved here drive the customer verification journey and the withdrawal limits that follow it. Provider-backed identity, SMS, and liveness automation stays unavailable until the matching service is configured.</span></div></div>
       <section className="kyc-admin-panel">
-        <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Workflow map</span><h2>Required stages & gates</h2><p>Core order requested for the KYC journey. The administrator portal does not change customer screens in this phase.</p></div><span className="kyc-admin-pill required">4 core stages</span></div>
+        <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Workflow map</span><h2>Required stages & gates</h2><p>Core order of the KYC journey. Capture prompts, instruction copy, and access limits are configured in their own regions.</p></div><span className="kyc-admin-pill required">4 core stages</span></div>
         <div className="kyc-admin-workflow">
           {CORE_STAGES.map((stage, index) => { const Icon = stage.icon; return <article className="kyc-admin-workflow-step" key={stage.code}><div className="kyc-admin-workflow-num">{String(index + 1).padStart(2, "0")}</div><span className="kyc-admin-workflow-icon"><Icon size={18} /></span><div><h3>{stage.title}</h3><p>{stage.detail}</p><span className="kyc-admin-pill required">Required · sequential</span></div>{index < CORE_STAGES.length - 1 && <ChevronRight className="kyc-admin-workflow-arrow" size={17} />}</article>; })}
         </div>
-        <div className="kyc-admin-optional-stage"><Fingerprint size={17} /><div><strong>Face & liveness</strong><span>Optional extension; not part of the four required launch stages. Keep disabled until a suitable provider, consent flow, and retention controls are configured.</span></div><span className="kyc-admin-pill neutral">Not enabled</span></div>
+        <div className="kyc-admin-optional-stage"><Fingerprint size={17} /><div><strong>Face & liveness</strong><span>Optional extension; not part of the four required launch stages. The camera challenges and positioning instructions are managed in <em>Capture &amp; providers</em>.</span></div><button className="kyc-admin-link-button" onClick={() => setRegion("capture")}>Configure capture <ChevronRight size={14} /></button></div>
       </section>
       <section className="kyc-admin-panel">
         <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Provider readiness</span><h2>Integration status</h2><p>Provider status is informational; no secrets or credentials are shown in the browser.</p></div><span className="kyc-admin-count">{providerCards.filter(item => item[2]).length} / {providerCards.length} ready</span></div>
         <div className="kyc-admin-provider-grid">{providerCards.map(([name, detail, ready]) => <article className="kyc-admin-provider" key={name}><span className={`kyc-admin-provider-led ${ready ? "ready" : "off"}`} /><div><strong>{name}</strong><small>{detail}</small></div><span className={`kyc-admin-pill ${ready ? "verified" : "attention"}`}>{ready ? "Ready" : "Pending"}</span></article>)}</div>
       </section>
       <section className="kyc-admin-panel">
-        <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Policy parameters</span><h2>KYC settings draft</h2><p>Values are persisted for design and review. They will not affect customer verification until that portal phase is connected.</p></div><button className="kyc-admin-primary" onClick={() => savePolicy.mutate(policy)} disabled={savePolicy.isPending || settings.isLoading}><Check size={14} />{savePolicy.isPending ? "Saving…" : "Save draft settings"}</button></div>
+        <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Policy parameters</span><h2>KYC settings</h2><p>Live journey parameters. Code expiry, retention, review SLA, and switch thresholds apply to the customer flow on save.</p></div><button className="kyc-admin-primary" onClick={() => savePolicy.mutate(policy)} disabled={savePolicy.isPending || settings.isLoading}><Check size={14} />{savePolicy.isPending ? "Saving…" : "Save settings"}</button></div>
         {policyMessage && <div className="kyc-admin-message" role="status">{policyMessage}</div>}
         {settings.isError ? <div className="kyc-admin-error">KYC settings could not be loaded.</div> : <div className="kyc-admin-settings-grid">
           <label>Email code expiry (minutes)<input type="number" min={5} max={60} value={policy.emailExpiryMinutes} onChange={event => changePolicy("emailExpiryMinutes", Number(event.target.value))} /></label>
@@ -204,10 +307,65 @@ export function AdminKycControlCenter() {
           <label>Face-match pass threshold<input type="number" min={0.7} max={0.99} step={0.01} value={policy.faceMatchPassThreshold} onChange={event => changePolicy("faceMatchPassThreshold", Number(event.target.value))} /></label>
           <label>Face-match review threshold<input type="number" min={0.5} max={0.98} step={0.01} value={policy.faceMatchReviewThreshold} onChange={event => changePolicy("faceMatchReviewThreshold", Number(event.target.value))} /></label>
         </div>}
-        <p className="kyc-admin-footnote"><ShieldAlert size={13} /> Thresholds are draft-only, not a substitute for provider validation, jurisdiction-specific counsel, or a documented risk policy.</p>
+        <p className="kyc-admin-footnote"><ShieldAlert size={13} /> Thresholds guide automated switching only; they are not a substitute for provider validation, jurisdiction-specific counsel, or a documented risk policy.</p>
       </section>
     </>;
   };
+
+  const renderAccess = () => <>
+    <div className="kyc-admin-safety-note"><Wallet size={17} /><div><strong>KYC opens higher withdrawal ceilings</strong><span>Set what each verification level may withdraw. Enforcement is a live server control: when it is on, a withdrawal that breaches a configured ceiling is blocked before it is created.</span></div></div>
+    <section className="kyc-admin-panel">
+      <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Global enforcement</span><h2>Withdrawal limit enforcement</h2><p>When off, no KYC ceiling is applied and withdrawals behave exactly as before. Turn it on to enforce the rows below.</p></div><label className={`kyc-admin-toggle ${enforcementEnabled ? "on" : "off"}`}><input type="checkbox" checked={enforcementEnabled} onChange={event => setEnforcementEnabled(event.target.checked)} /><span>{enforcementEnabled ? "Enforced" : "Off"}</span></label></div>
+      {limitsMessage && <div className="kyc-admin-message" role="status">{limitsMessage}</div>}
+      {accessConfig.isLoading ? <div className="kyc-admin-empty">Loading withdrawal policy…</div> : accessConfig.isError ? <div className="kyc-admin-error">The withdrawal limit policy could not be loaded.</div> : <>
+        <p className="kyc-admin-footnote"><ShieldAlert size={13} /> Amounts are entered in each currency&apos;s minor unit (for example cents for USD). A stored 0 means no ceiling for that window. The <strong>*</strong> currency row is the fallback applied when a currency has no exact row.</p>
+        <div className="kyc-admin-table-wrap"><table className="kyc-admin-table kyc-admin-limits-table"><thead><tr><th>Level</th><th>Currency</th><th>Per withdrawal</th><th>Daily</th><th>Monthly</th><th>Active</th><th /></tr></thead><tbody>
+          {limitsDraft.map((row, index) => <tr key={`${row.levelCode}-${row.currency}-${index}`}>
+            <td><select aria-label="Level" value={row.levelCode} onChange={event => updateLimitRow(index, { levelCode: event.target.value })}>{KYC_LEVEL_CODES.map(code => <option key={code} value={code}>{KYC_LEVEL_LABELS[code] || code}</option>)}</select></td>
+            <td><input aria-label="Currency" className="kyc-admin-currency-input" value={row.currency} maxLength={12} onChange={event => updateLimitRow(index, { currency: event.target.value.toUpperCase() })} /></td>
+            <td><input aria-label="Per withdrawal minor units" type="number" min={0} value={row.perTransactionMinor} onChange={event => updateLimitRow(index, { perTransactionMinor: Number(event.target.value) })} /></td>
+            <td><input aria-label="Daily minor units" type="number" min={0} value={row.dailyMinor} onChange={event => updateLimitRow(index, { dailyMinor: Number(event.target.value) })} /></td>
+            <td><input aria-label="Monthly minor units" type="number" min={0} value={row.monthlyMinor} onChange={event => updateLimitRow(index, { monthlyMinor: Number(event.target.value) })} /></td>
+            <td><label className={`kyc-admin-toggle compact ${row.enabled ? "on" : "off"}`}><input type="checkbox" checked={row.enabled} onChange={event => updateLimitRow(index, { enabled: event.target.checked })} /><span>{row.enabled ? "On" : "Off"}</span></label></td>
+            <td><button className="kyc-admin-icon-button danger" aria-label="Remove limit row" onClick={() => removeLimitRow(index)}><Trash2 size={14} /></button></td>
+          </tr>)}
+        </tbody></table></div>
+        <div className="kyc-admin-limits-add">
+          <select aria-label="New limit level" value={newLimitLevel} onChange={event => setNewLimitLevel(event.target.value)}>{KYC_LEVEL_CODES.map(code => <option key={code} value={code}>{KYC_LEVEL_LABELS[code] || code}</option>)}</select>
+          <input aria-label="New limit currency" value={newLimitCurrency} maxLength={12} placeholder={FALLBACK_CURRENCY} onChange={event => setNewLimitCurrency(event.target.value.toUpperCase())} />
+          <button className="kyc-admin-secondary" onClick={addLimitRow}><Plus size={14} />Add level / currency row</button>
+          <span className="kyc-admin-action-spacer" />
+          <button className="kyc-admin-primary" onClick={submitLimits} disabled={saveLimits.isPending}><Save size={14} />{saveLimits.isPending ? "Saving…" : "Save withdrawal policy"}</button>
+        </div>
+      </>}
+    </section>
+  </>;
+
+  const renderCapture = () => <>
+    <div className="kyc-admin-safety-note"><Camera size={17} /><div><strong>Live camera capture with guided challenges</strong><span>These settings drive the customer camera: the ordered liveness challenges and the on-screen positioning instructions. Disabled challenges are skipped.</span></div></div>
+    <section className="kyc-admin-panel">
+      <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Liveness challenges</span><h2>Guided face-positioning prompts</h2><p>Reorder, enable, or rewrite the prompts the customer is asked to perform in front of the camera.</p></div><span className="kyc-admin-count">{captureDraft.filter(row => row.enabled).length} / {captureDraft.length} active</span></div>
+      {captureMessage && <div className="kyc-admin-message" role="status">{captureMessage}</div>}
+      {accessConfig.isLoading ? <div className="kyc-admin-empty">Loading capture configuration…</div> : accessConfig.isError ? <div className="kyc-admin-error">The capture configuration could not be loaded.</div> : <div className="kyc-admin-capture-list">
+        {captureDraft.map((row, index) => <article className="kyc-admin-capture-card" key={row.code}>
+          <div className="kyc-admin-capture-top"><span className="kyc-admin-step-number">{String(index + 1).padStart(2, "0")}</span><strong>{row.code}</strong><span className="kyc-admin-action-spacer" /><button className="kyc-admin-icon-button" aria-label="Move challenge up" disabled={index === 0} onClick={() => moveChallenge(index, -1)}><ChevronLeft className="kyc-admin-rotate-up" size={14} /></button><button className="kyc-admin-icon-button" aria-label="Move challenge down" disabled={index === captureDraft.length - 1} onClick={() => moveChallenge(index, 1)}><ChevronRight className="kyc-admin-rotate-down" size={14} /></button><label className={`kyc-admin-toggle compact ${row.enabled ? "on" : "off"}`}><input type="checkbox" checked={row.enabled} onChange={event => updateChallenge(index, { enabled: event.target.checked })} /><span>{row.enabled ? "On" : "Off"}</span></label></div>
+          <label>Label<input value={row.label} maxLength={120} onChange={event => updateChallenge(index, { label: event.target.value })} /></label>
+          <label>Camera instruction<textarea value={row.instruction} maxLength={240} onChange={event => updateChallenge(index, { instruction: event.target.value })} /></label>
+        </article>)}
+      </div>}
+    </section>
+    <section className="kyc-admin-panel">
+      <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Camera instruction copy</span><h2>Positioning guidance</h2><p>Edit the title and body the customer sees while the camera is active (for example &quot;Move closer&quot; or &quot;Hold still&quot;).</p></div><span className="kyc-admin-count">{instructionDraft.filter(row => row.enabled).length} / {instructionDraft.length} active</span></div>
+      <div className="kyc-admin-instruction-list">
+        {instructionDraft.map((row, index) => <article className="kyc-admin-capture-card" key={`${row.step}-${row.locale}`}>
+          <div className="kyc-admin-capture-top"><strong>{row.step}</strong><span className="kyc-admin-pill neutral">{row.locale}</span><span className="kyc-admin-action-spacer" /><label className={`kyc-admin-toggle compact ${row.enabled ? "on" : "off"}`}><input type="checkbox" checked={row.enabled} onChange={event => updateInstruction(index, { enabled: event.target.checked })} /><span>{row.enabled ? "On" : "Off"}</span></label></div>
+          <label>Title<input value={row.title} maxLength={160} onChange={event => updateInstruction(index, { title: event.target.value })} /></label>
+          <label>Body<textarea value={row.body} maxLength={400} onChange={event => updateInstruction(index, { body: event.target.value })} /></label>
+        </article>)}
+      </div>
+      <div className="kyc-admin-limits-add"><span className="kyc-admin-action-spacer" /><button className="kyc-admin-primary" onClick={submitCapture} disabled={saveCapture.isPending}><Save size={14} />{saveCapture.isPending ? "Saving…" : "Save capture configuration"}</button></div>
+    </section>
+  </>;
 
   const renderCustomers = () => <section className="kyc-admin-panel">
     <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Customer KYC directory</span><h2>Stage-by-stage completion</h2><p>Only the minimum account and stage-status information is shown here. No document numbers or raw identity data.</p></div><span className="kyc-admin-count">{Number(customers.data?.total || 0).toLocaleString()} customers</span></div>
@@ -247,11 +405,13 @@ export function AdminKycControlCenter() {
   const activeRegion = REGIONS.find(item => item.id === region)!;
   const ActiveIcon = activeRegion.icon;
   return <div className="portal-page kyc-admin-page arb-page">
-    <header className="kyc-admin-header"><div><div className="kyc-admin-overline"><ShieldCheck size={14} /> Compliance operations · Administrator <span className="kyc-admin-header-divider">/</span> control plane 02</div><h1>KYC Control Center</h1><p>Configure the staged verification policy, review customer progress, and record evidence-based decisions from one workspace.</p></div><div className="kyc-admin-header-status"><span className={`kyc-admin-pill ${auditChain.data?.valid ? "verified" : "neutral"}`}><span className="kyc-admin-status-dot" />{auditChain.data?.valid ? "Audit chain valid" : "Audit check pending"}</span><span className="kyc-admin-pill neutral">Admin phase · customer flow pending</span><span className="kyc-admin-header-meta"><span>REFRESH</span> 15s · minimal-data view</span></div></header>
+    <header className="kyc-admin-header"><div><div className="kyc-admin-overline"><ShieldCheck size={14} /> Compliance operations · Administrator <span className="kyc-admin-header-divider">/</span> control plane 02</div><h1>KYC Control Center</h1><p>Configure the staged verification policy, review customer progress, and record evidence-based decisions from one workspace.</p></div><div className="kyc-admin-header-status"><span className={`kyc-admin-pill ${auditChain.data?.valid ? "verified" : "neutral"}`}><span className="kyc-admin-status-dot" />{auditChain.data?.valid ? "Audit chain valid" : "Audit check pending"}</span><span className={`kyc-admin-pill ${enforcementEnabled ? "verified" : "neutral"}`}>Withdrawal limits {enforcementEnabled ? "enforced" : "off"}</span><span className="kyc-admin-header-meta"><span>REFRESH</span> 15s · minimal-data view</span></div></header>
     <nav className="kyc-admin-tabs" aria-label="KYC control regions">{REGIONS.map(item => { const Icon = item.icon; return <button key={item.id} type="button" className={region === item.id ? "active" : ""} aria-current={region === item.id ? "page" : undefined} onClick={() => setRegion(item.id)}><Icon size={15} />{item.label}{item.id === "reviews" && reviewItems.length > 0 ? <span className="kyc-admin-tab-count">{reviewItems.length}</span> : null}</button>; })}</nav>
     <div className="kyc-admin-region-heading"><span className="kyc-admin-region-icon"><ActiveIcon size={17} /></span><div><span className="kyc-admin-kicker">KYC Control Center</span><h2>{activeRegion.label}</h2></div></div>
     {region === "overview" && renderOverview()}
     {region === "workflow" && renderWorkflow()}
+    {region === "access" && renderAccess()}
+    {region === "capture" && renderCapture()}
     {region === "customers" && renderCustomers()}
     {region === "reviews" && renderReviews()}
     {region === "audit" && renderAudit()}
