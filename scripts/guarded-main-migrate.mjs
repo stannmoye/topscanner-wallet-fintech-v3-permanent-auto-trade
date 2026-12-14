@@ -523,6 +523,33 @@ async function reconcileKycDocumentCaptureSchema(connection, root) {
   return { repaired: true };
 }
 
+// The Phase 5 screening entries table is introduced only by the main journal
+// migration drizzle/0158_kyc_screening_entries.sql. The file is additive
+// (CREATE TABLE IF NOT EXISTS), so replay it here so a host that boots with a
+// partially applied journal still self-heals the offline screening engine.
+const KYC_SCREENING_REQUIRED_TABLES = ["kyc_screening_entries"];
+
+async function reconcileKycScreeningSchema(connection, root) {
+  const readTables = async () => {
+    const [rows] = await connection.query(
+      "SELECT table_name AS tableName FROM information_schema.tables WHERE table_schema=DATABASE()",
+    );
+    return new Set(rows.map((row) => String(row.tableName ?? row.TABLE_NAME ?? "")));
+  };
+
+  let tables = await readTables();
+  if (KYC_SCREENING_REQUIRED_TABLES.every((table) => tables.has(table))) return { repaired: false };
+
+  const sql = await readFile(resolve(root, "drizzle", "0158_kyc_screening_entries.sql"), "utf8");
+  await executeCompatibleMigrationSql(connection, sql);
+
+  tables = await readTables();
+  const missing = KYC_SCREENING_REQUIRED_TABLES.filter((table) => !tables.has(table));
+  if (missing.length) throw new Error("KYC screening schema verification failed after additive repair: missing " + missing.join(", "));
+  console.log("[main-migrate] Reconciled KYC screening schema using the idempotent 0158 repair.");
+  return { repaired: true };
+}
+
 // The advanced support-ticket columns and side tables are introduced only by the
 // legacy portal migration chain (0056_support_ticket_assignment.sql adds
 // support_tickets.assignedAdminId; 0147_support_ticket_advanced.sql adds the
@@ -817,6 +844,11 @@ async function main() {
     const kycDocumentCaptureSchema = await reconcileKycDocumentCaptureSchema(connection, root);
     console.log("[main-migrate] KYC document-capture schema " +
       (kycDocumentCaptureSchema.repaired ? "reconciled using the idempotent 0156 repair." : "verified."));
+    currentMigration = "kyc-screening-schema-reconciliation";
+    currentStatement = { index: null, label: "KYC screening entries table verification and additive repair" };
+    const kycScreeningSchema = await reconcileKycScreeningSchema(connection, root);
+    console.log("[main-migrate] KYC screening schema " +
+      (kycScreeningSchema.repaired ? "reconciled using the idempotent 0158 repair." : "verified."));
     currentMigration = "support-ticket-schema-reconciliation";
     currentStatement = { index: null, label: "advanced support-ticket schema verification and additive repair" };
     const supportTicketSchema = await reconcileSupportTicketSchema(connection, root);

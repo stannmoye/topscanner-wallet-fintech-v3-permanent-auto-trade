@@ -141,6 +141,25 @@ export const kycCaptureInstructions = mysqlTable("kyc_capture_instructions", {
   stepLocaleUnique: uniqueIndex("kyc_capture_instructions_step_locale_unique").on(table.step, table.locale),
 }));
 
+// Administrator-imported watchlist rows (public government sanctions/PEP lists)
+// that the offline screening matcher compares customers against. The matcher is
+// deterministic and runs server-side; no external screening API is called, so
+// there is no quota or commercial licence restriction.
+export const kycScreeningEntries = mysqlTable("kyc_screening_entries", {
+  id: int("id").autoincrement().primaryKey(),
+  listCode: varchar("listCode", { length: 80 }).notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  dateOfBirth: varchar("dateOfBirth", { length: 16 }),
+  countryCode: varchar("countryCode", { length: 8 }),
+  source: varchar("source", { length: 255 }),
+  enabled: boolean("enabled").default(true).notNull(),
+  updatedBy: int("updatedBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  lookupIdx: index("kyc_screening_lookup").on(table.listCode, table.name),
+}));
+
 export const payoutRequests = mysqlTable("payout_requests", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),

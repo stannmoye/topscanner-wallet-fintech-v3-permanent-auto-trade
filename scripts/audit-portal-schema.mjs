@@ -71,6 +71,9 @@ const migrations = [
   { file: "0157_kyc_single_limit_source.sql",
     tables: ["kyc_stage_requirements"],
     absentColumns: [["kyc_stage_requirements","transactionLimitMinor"]] },
+  { file: "0158_kyc_screening_entries.sql",
+    tables: ["kyc_screening_entries"],
+    columns: [["kyc_screening_entries","listCode","varchar"],["kyc_screening_entries","name","varchar"],["kyc_screening_entries","dateOfBirth","varchar"],["kyc_screening_entries","countryCode","varchar"],["kyc_screening_entries","source","varchar"],["kyc_screening_entries","enabled","tinyint"]] },
 ];
 
 const url = new URL(rawDatabaseUrl);

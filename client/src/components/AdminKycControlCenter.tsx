@@ -41,13 +41,14 @@ const DEFAULT_POLICY: KycPolicyDraft = {
   faceMatchPassThreshold: 0.82, faceMatchReviewThreshold: 0.68, reviewSlaHours: 24,
 };
 
-type Region = "overview" | "workflow" | "access" | "capture" | "governance" | "customers" | "reviews" | "audit";
+type Region = "overview" | "workflow" | "access" | "capture" | "governance" | "screening" | "customers" | "reviews" | "audit";
 const REGIONS: Array<{ id: Region; label: string; icon: LucideIcon }> = [
   { id: "overview", label: "Overview", icon: Activity },
   { id: "workflow", label: "Workflow & settings", icon: Settings2 },
   { id: "access", label: "Access & limits", icon: Wallet },
   { id: "capture", label: "Capture & providers", icon: Camera },
   { id: "governance", label: "Stages, providers & risk", icon: ListChecks },
+  { id: "screening", label: "Screening & risk", icon: ShieldAlert },
   { id: "customers", label: "Customers", icon: Users },
   { id: "reviews", label: "Review queue", icon: ClipboardCheck },
   { id: "audit", label: "Audit trail", icon: FileText },
@@ -78,6 +79,7 @@ type StageDraftRow = { code: string; name: string; enabled: boolean; dependsOn: 
 type ProviderDraftRow = { capability: string; provider: string; priority: number; enabled: boolean };
 type RiskDraftRow = { ruleCode: string; description: string; weight: number; enabled: boolean };
 type ReasonDraftRow = { code: string; label: string; enabled: boolean };
+type ScreeningDraftRow = { listCode: string; name: string; dateOfBirth: string; countryCode: string; source: string; enabled: boolean };
 
 export function AdminKycControlCenter() {
   const [region, setRegion] = useState<Region>("overview");
@@ -100,6 +102,9 @@ export function AdminKycControlCenter() {
   const [riskDraft, setRiskDraft] = useState<RiskDraftRow[]>([]);
   const [reasonsDraft, setReasonsDraft] = useState<ReasonDraftRow[]>([]);
   const [governanceMessage, setGovernanceMessage] = useState("");
+  const [screeningDraft, setScreeningDraft] = useState<ScreeningDraftRow[]>([]);
+  const [screeningMessage, setScreeningMessage] = useState("");
+  const [runProfileId, setRunProfileId] = useState("");
   const [newProviderCapability, setNewProviderCapability] = useState<string>(KYC_CAPABILITIES[0]);
   const [newProviderName, setNewProviderName] = useState("");
 
@@ -114,6 +119,7 @@ export function AdminKycControlCenter() {
   const auditEvents = trpc.adminOperations.kycAuditEvents.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(30_000, query.state.fetchFailureCount) });
   const accessConfig = trpc.adminOperations.kycAccessConfig.useQuery(undefined, { staleTime: 30_000 });
   const adminConfig = trpc.adminOperations.kycAdminConfig.useQuery(undefined, { staleTime: 30_000 });
+  const screeningConfig = trpc.adminOperations.kycScreeningConfig.useQuery(undefined, { staleTime: 30_000 });
 
   useEffect(() => {
     setPage(1);
@@ -137,6 +143,10 @@ export function AdminKycControlCenter() {
     setRiskDraft(adminConfig.data.riskRules.map((r: any) => ({ ...r })));
     setReasonsDraft(adminConfig.data.rejectionReasons.map((r: any) => ({ ...r })));
   }, [adminConfig.data]);
+  useEffect(() => {
+    if (!screeningConfig.data) return;
+    setScreeningDraft(screeningConfig.data.entries.map((row: any) => ({ ...row })));
+  }, [screeningConfig.data]);
 
   const savePolicy = trpc.adminOperations.updateKycSettings.useMutation({
     onSuccess: () => { setPolicyMessage("KYC settings saved. Provider-backed identity, SMS, and liveness automation remains unavailable until those services are configured."); void settings.refetch(); void auditChain.refetch(); void auditEvents.refetch(); },
@@ -165,6 +175,14 @@ export function AdminKycControlCenter() {
   const saveReasons = trpc.adminOperations.updateKycRejectionReasons.useMutation({
     onSuccess: () => { setGovernanceMessage("Rejection reasons saved."); void adminConfig.refetch(); void auditChain.refetch(); void auditEvents.refetch(); },
     onError: error => setGovernanceMessage(error.message),
+  });
+  const saveScreening = trpc.adminOperations.updateKycScreeningConfig.useMutation({
+    onSuccess: () => { setScreeningMessage("Watchlist entries saved. The next screening run uses the updated lists."); void screeningConfig.refetch(); void auditChain.refetch(); void auditEvents.refetch(); },
+    onError: error => setScreeningMessage(error.message),
+  });
+  const runScreening = trpc.adminOperations.runKycScreening.useMutation({
+    onSuccess: (result: any) => { setScreeningMessage(`Screening complete: ${result.outcome} · ${result.riskLevel} (score ${result.score}).`); void screeningConfig.refetch(); void auditChain.refetch(); void auditEvents.refetch(); },
+    onError: error => setScreeningMessage(error.message),
   });
   const decide = trpc.adminOperations.kycDecision.useMutation({
     onSuccess: () => {
@@ -275,6 +293,27 @@ export function AdminKycControlCenter() {
   const submitReasons = () => {
     setGovernanceMessage("");
     saveReasons.mutate({ rows: reasonsDraft.map(row => ({ code: row.code, label: row.label.trim(), enabled: row.enabled })) });
+  };
+  const updateScreeningRow = (index: number, patch: Partial<ScreeningDraftRow>) =>
+    setScreeningDraft(current => current.map((row, position) => position === index ? { ...row, ...patch } : row));
+  const addScreeningRow = () => setScreeningDraft(current => [...current, { listCode: "OFAC_SDN", name: "", dateOfBirth: "", countryCode: "", source: "", enabled: true }]);
+  const removeScreeningRow = (index: number) => setScreeningDraft(current => current.filter((_, position) => position !== index));
+  const submitScreening = () => {
+    setScreeningMessage("");
+    saveScreening.mutate({ entries: screeningDraft.map(row => ({
+      listCode: row.listCode.trim().toUpperCase(),
+      name: row.name.trim(),
+      dateOfBirth: row.dateOfBirth.trim(),
+      countryCode: row.countryCode.trim().toUpperCase(),
+      source: row.source.trim(),
+      enabled: row.enabled,
+    })) });
+  };
+  const submitRunScreening = () => {
+    const profileId = Math.trunc(Number(runProfileId));
+    if (!Number.isFinite(profileId) || profileId <= 0) { setScreeningMessage("Enter a valid KYC profile ID."); return; }
+    setScreeningMessage("");
+    runScreening.mutate({ profileId });
   };
 
   const submitDecision = (item: any, decision: "APPROVE" | "REJECT") => {
@@ -518,6 +557,44 @@ export function AdminKycControlCenter() {
     </>}
   </>;
 
+  const renderScreening = () => <>
+    <div className="kyc-admin-safety-note"><ShieldAlert size={17} /><div><strong>Screening &amp; risk scoring</strong><span>Screening runs offline against the administrator-imported public watchlist. The risk score is a transparent sum of the enabled rule weights — no external API, quota or licence is required.</span></div></div>
+    {screeningMessage && <div className="kyc-admin-message" role="status">{screeningMessage}</div>}
+    <section className="kyc-admin-panel">
+      <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Manual screening</span><h2>Screen a profile now</h2><p>Re-run screening and risk scoring for a profile. Each run appends a new, explainable result rather than overwriting history.</p></div>
+        <div className="kyc-admin-limits-add"><input aria-label="KYC profile ID" type="number" min={1} placeholder="profile ID" value={runProfileId} onChange={event => setRunProfileId(event.target.value)} /><button className="kyc-admin-primary" onClick={submitRunScreening} disabled={runScreening.isPending}><ShieldAlert size={14} />{runScreening.isPending ? "Screening…" : "Run screening"}</button></div>
+      </div>
+    </section>
+    <section className="kyc-admin-panel">
+      <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Watchlist entries</span><h2>Imported public lists</h2><p>Rows imported from public government lists (for example OFAC SDN, EU consolidated, UN). Names are matched on a normalised, order-insensitive basis.</p></div><span className="kyc-admin-count">{screeningDraft.filter(row => row.enabled).length} / {screeningDraft.length} active</span></div>
+      {screeningConfig.isLoading ? <div className="kyc-admin-empty">Loading watchlist entries…</div> : screeningConfig.isError ? <div className="kyc-admin-error">The screening configuration could not be loaded.</div> : <>
+        <div className="kyc-admin-governance-list">
+          {screeningDraft.length === 0 && <div className="kyc-admin-empty">No watchlist entries imported yet.</div>}
+          {screeningDraft.map((row, index) => <div className="kyc-admin-governance-row" key={index}>
+            <input aria-label="List code" className="kyc-admin-depends-input" value={row.listCode} maxLength={80} placeholder="list code" onChange={event => updateScreeningRow(index, { listCode: event.target.value })} />
+            <input aria-label="Full name" className="kyc-admin-provider-input" value={row.name} maxLength={255} placeholder="full name" onChange={event => updateScreeningRow(index, { name: event.target.value })} />
+            <input aria-label="Date of birth" value={row.dateOfBirth} maxLength={16} placeholder="YYYY-MM-DD" onChange={event => updateScreeningRow(index, { dateOfBirth: event.target.value })} />
+            <input aria-label="Country code" value={row.countryCode} maxLength={8} placeholder="country" onChange={event => updateScreeningRow(index, { countryCode: event.target.value })} />
+            <input aria-label="Source" className="kyc-admin-provider-input" value={row.source} maxLength={255} placeholder="source" onChange={event => updateScreeningRow(index, { source: event.target.value })} />
+            <label className={`kyc-admin-toggle compact ${row.enabled ? "on" : "off"}`}><input type="checkbox" checked={row.enabled} onChange={event => updateScreeningRow(index, { enabled: event.target.checked })} /><span>{row.enabled ? "On" : "Off"}</span></label>
+            <button className="kyc-admin-icon-button danger" aria-label="Remove entry" onClick={() => removeScreeningRow(index)}><Trash2 size={14} /></button>
+          </div>)}
+        </div>
+        <div className="kyc-admin-limits-add">
+          <button className="kyc-admin-secondary" onClick={addScreeningRow}><Plus size={14} />Add entry</button>
+          <span className="kyc-admin-action-spacer" />
+          <button className="kyc-admin-primary" onClick={submitScreening} disabled={saveScreening.isPending}><Save size={14} />{saveScreening.isPending ? "Saving…" : "Save watchlist"}</button>
+        </div>
+      </>}
+    </section>
+    <section className="kyc-admin-panel">
+      <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Recent screening results</span><h2>Explainable outcomes</h2><p>Each row records the outcome and the matched list entry. A score is never stored without its named factors, so a reviewer can always see why a profile was flagged.</p></div><span className="kyc-admin-count">{screeningConfig.data?.results?.length || 0} results</span></div>
+      {!screeningConfig.data?.results?.length ? <div className="kyc-admin-empty"><ShieldAlert size={20} /><strong>No screening results yet</strong><span>Run screening against a profile to record the first outcome.</span></div> : <div className="kyc-admin-table-wrap"><table className="kyc-admin-table"><thead><tr><th>Time</th><th>Customer</th><th>Outcome</th><th>Matches</th><th>Provider</th></tr></thead><tbody>
+        {screeningConfig.data.results.map((result: any) => <tr key={result.id}><td>{dateLabel(result.createdAt)}</td><td><strong>{result.customerName || "Customer"}</strong><small>{result.email || `Profile ${result.profileId}`}</small></td><td><span className={`kyc-admin-pill ${statusClass(result.outcome)}`}>{result.outcome}</span></td><td>{Array.isArray(result.matches) ? result.matches.length : 0}</td><td>{result.provider}</td></tr>)}
+      </tbody></table></div>}
+    </section>
+  </>;
+
   const renderCustomers = () => <section className="kyc-admin-panel">
     <div className="kyc-admin-panel-head"><div><span className="kyc-admin-kicker">Customer KYC directory</span><h2>Stage-by-stage completion</h2><p>Only the minimum account and stage-status information is shown here. No document numbers or raw identity data.</p></div><span className="kyc-admin-count">{Number(customers.data?.total || 0).toLocaleString()} customers</span></div>
     <div className="kyc-admin-directory-tools"><label className="kyc-admin-search"><Search size={15} /><input aria-label="Search customers" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name or email" /></label><select aria-label="Filter by KYC status" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="ALL">All KYC statuses</option><option value="NOT_STARTED">Not started</option><option value="IN_PROGRESS">In progress</option><option value="REVIEW_REQUIRED">In review</option><option value="VERIFIED">Verified</option><option value="RETRY_AVAILABLE">Retry required</option><option value="REJECTED">Rejected</option></select><button className="kyc-admin-icon-button" onClick={() => void customers.refetch()} disabled={customers.isFetching} aria-label="Refresh customers"><RefreshCw size={14} /></button></div>
@@ -564,6 +641,7 @@ export function AdminKycControlCenter() {
     {region === "access" && renderAccess()}
     {region === "capture" && renderCapture()}
     {region === "governance" && renderGovernance()}
+    {region === "screening" && renderScreening()}
     {region === "customers" && renderCustomers()}
     {region === "reviews" && renderReviews()}
     {region === "audit" && renderAudit()}

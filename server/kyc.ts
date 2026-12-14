@@ -14,6 +14,7 @@ import { DEFAULT_LIVENESS_THRESHOLDS, evaluateLiveness } from "@shared/kyc-liven
 import { parseMrzText } from "@shared/kyc-mrz";
 import { compareDocumentFields, normalizeDocumentNumber, normalizeDocumentType } from "@shared/kyc-document";
 import { DEFAULT_FACE_MATCH_THRESHOLDS, matchFaceDescriptors, type FaceMatchOutcome } from "@shared/kyc-face-match";
+import { screenAgainstLists, scoreRisk, type RiskRuleWeight, type RiskSignal, type ScreeningEntry } from "@shared/kyc-screening";
 
 const STAGES = ["EMAIL", "PHONE", "ADDRESS", "IDENTITY_DOCUMENT", "FACE_LIVENESS"] as const;
 const stageNames: Record<string, string> = { EMAIL: "Email", PHONE: "Phone", ADDRESS: "Address", IDENTITY_DOCUMENT: "Identity document", FACE_LIVENESS: "Live face & liveness" };
@@ -27,6 +28,7 @@ function hmac(value: string) { return crypto.createHmac("sha256", process.env.PA
 function hash(value: string) { return crypto.createHash("sha256").update(value).digest("hex"); }
 function id() { return crypto.randomBytes(24).toString("hex"); }
 function safeJson(value: unknown) { return JSON.stringify(value).slice(0, 100000); }
+function parseJson<T = unknown>(value: unknown, fallback: T): T { try { return value ? JSON.parse(String(value)) as T : fallback; } catch { return fallback; } }
 async function audit(event: string, profileId: number | null, customerId: number | null, actorId: number | null, actorType: string, result?: string, reason?: string, sessionId?: string, provider?: string, providerVersion?: string, payload?: unknown) {
   const connection = await db().getConnection();
   try {
@@ -807,6 +809,140 @@ export async function updateKycRejectionReasons(adminId: number, input: {
   }
   await audit("KYC_REJECTION_REASONS_UPDATED", null, null, adminId, "ADMIN", "SAVED", "Saved KYC rejection reasons", undefined, undefined, undefined, { rows: rowsIn.length });
   return getKycAdminConfig();
+}
+
+// --- Screening & risk scoring (Phase 5) --------------------------------------
+
+const SCREENING_PROVIDER = "GOVERNMENT_LIST_OFFLINE";
+const SCREENING_LIST_CODE = /^[A-Z0-9_]{2,80}$/;
+
+type ScreeningEntryInput = {
+  listCode: string;
+  name: string;
+  dateOfBirth?: string;
+  countryCode?: string;
+  source?: string;
+  enabled: boolean;
+};
+
+/** Watchlist entries plus the most recent screening outcomes, for the admin portal. */
+export async function getKycScreeningConfig() {
+  const [entryRows, resultRows] = await Promise.all([
+    rows<any>("SELECT listCode,name,dateOfBirth,countryCode,source,enabled FROM kyc_screening_entries ORDER BY listCode,name LIMIT 20000"),
+    rows<any>(`SELECT r.id,r.profileId,r.provider,r.outcome,r.matchesJson,r.createdAt,u.email,u.name customerName
+      FROM kyc_screening_results r
+      LEFT JOIN kyc_profiles p ON p.id=r.profileId
+      LEFT JOIN users u ON u.id=p.userId
+      ORDER BY r.id DESC LIMIT 100`),
+  ]);
+  return {
+    provider: SCREENING_PROVIDER,
+    entries: entryRows.map((row: any) => ({
+      listCode: String(row.listCode),
+      name: String(row.name),
+      dateOfBirth: row.dateOfBirth ? String(row.dateOfBirth) : "",
+      countryCode: row.countryCode ? String(row.countryCode) : "",
+      source: row.source ? String(row.source) : "",
+      enabled: Boolean(row.enabled),
+    })),
+    results: resultRows.map((row: any) => ({
+      id: Number(row.id),
+      profileId: Number(row.profileId),
+      provider: String(row.provider),
+      outcome: String(row.outcome),
+      matches: parseJson<unknown[]>(row.matchesJson, []),
+      customerName: row.customerName ? String(row.customerName) : null,
+      email: row.email ? String(row.email) : null,
+      createdAt: row.createdAt,
+    })),
+  };
+}
+
+export async function updateKycScreeningConfig(adminId: number, input: { entries: ScreeningEntryInput[] }) {
+  const entries = (input.entries || []).map((row) => ({
+    listCode: String(row.listCode ?? "").trim().toUpperCase(),
+    name: String(row.name ?? "").trim(),
+    dateOfBirth: String(row.dateOfBirth ?? "").trim(),
+    countryCode: String(row.countryCode ?? "").trim().toUpperCase(),
+    source: String(row.source ?? "").trim(),
+    enabled: Boolean(row.enabled),
+  }));
+  for (const row of entries) {
+    if (!SCREENING_LIST_CODE.test(row.listCode)) throw new Error(`Invalid screening list code "${row.listCode}".`);
+    if (!row.name || row.name.length > 255) throw new Error(`Screening entry on ${row.listCode} needs a name of 1–255 characters.`);
+    if (row.dateOfBirth.length > 16) throw new Error("Screening entry date of birth must be 16 characters or fewer.");
+    if (row.countryCode.length > 8) throw new Error("Screening entry country code must be 8 characters or fewer.");
+    if (row.source.length > 255) throw new Error("Screening entry source must be 255 characters or fewer.");
+  }
+  const connection = await db().getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.execute("DELETE FROM kyc_screening_entries");
+    for (const row of entries) {
+      await connection.execute(
+        "INSERT INTO kyc_screening_entries (listCode,name,dateOfBirth,countryCode,source,enabled,updatedBy) VALUES (?,?,?,?,?,?,?)",
+        [row.listCode, row.name, row.dateOfBirth || null, row.countryCode || null, row.source || null, row.enabled ? 1 : 0, adminId],
+      );
+    }
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+  await audit("KYC_SCREENING_ENTRIES_UPDATED", null, null, adminId, "ADMIN", "SAVED", "Replaced the screening watchlist entries", undefined, SCREENING_PROVIDER, undefined, { entries: entries.length });
+  return getKycScreeningConfig();
+}
+
+/** Build the explainable risk signals that feed the administrator-configured rules. */
+async function riskSignalsFor(profileId: number, screening: { outcome: string; matches: unknown[] }): Promise<RiskSignal[]> {
+  const [failedRows, duplicateRows, deviceRows, manualRows] = await Promise.all([
+    rows<any>("SELECT COUNT(*) total FROM kyc_stage_states WHERE profileId=? AND state IN ('FAILED','RETRY_AVAILABLE')", [profileId]),
+    rows<any>("SELECT COUNT(*) total FROM kyc_documents d JOIN kyc_documents o ON o.documentNumberHash=d.documentNumberHash AND o.profileId<>d.profileId WHERE d.profileId=? AND d.documentNumberHash IS NOT NULL", [profileId]),
+    rows<any>("SELECT COUNT(DISTINCT deviceMetadata) total FROM kyc_verification_sessions WHERE profileId=? AND deviceMetadata IS NOT NULL AND deviceMetadata<>''", [profileId]),
+    rows<any>("SELECT COUNT(*) total FROM kyc_manual_reviews WHERE profileId=? AND status='REJECTED'", [profileId]),
+  ]);
+  const failed = Number(failedRows[0]?.total || 0);
+  const duplicate = Number(duplicateRows[0]?.total || 0);
+  const devices = Number(deviceRows[0]?.total || 0);
+  const manual = Number(manualRows[0]?.total || 0);
+  const signals: RiskSignal[] = [];
+  if (screening.outcome !== "CLEAR") signals.push({ ruleCode: "SCREENING_HIT", triggered: true, detail: `${screening.outcome}: ${screening.matches.length} candidate match(es)` });
+  if (duplicate > 0) signals.push({ ruleCode: "DUPLICATE_IDENTITY", triggered: true, detail: `${duplicate} document(s) shared with another profile` });
+  if (failed >= 2) signals.push({ ruleCode: "FAILED_ATTEMPTS", triggered: true, detail: `${failed} failed verification attempt(s)` });
+  if (devices > 2) signals.push({ ruleCode: "DEVICE_CHANGES", triggered: true, detail: `${devices} distinct device signature(s)` });
+  if (manual > 0) signals.push({ ruleCode: "MANUAL_HISTORY", triggered: true, detail: `${manual} rejected manual review(s)` });
+  return signals;
+}
+
+/**
+ * Screen a profile against the administrator-imported watchlist entries and
+ * re-derive its risk score from the administrator-configured rule weights. The
+ * match and the score are fully explainable: every stored factor names the rule
+ * that fired and its weight. Each run appends a new result row, so the history
+ * is preserved rather than overwritten.
+ */
+export async function runScreening(profileId: number, actorId: number | null = null) {
+  const profileRows = await rows<any>("SELECT p.id,p.userId,u.name FROM kyc_profiles p JOIN users u ON u.id=p.userId WHERE p.id=? LIMIT 1", [profileId]);
+  const profile = profileRows[0];
+  if (!profile) throw new Error("KYC profile not found");
+  const [entryRows, ruleRows, documentRows] = await Promise.all([
+    rows<any>("SELECT listCode,name,dateOfBirth,countryCode,source FROM kyc_screening_entries WHERE enabled=1"),
+    rows<any>("SELECT ruleCode,weight,enabled FROM kyc_risk_rules"),
+    rows<any>("SELECT countryCode FROM kyc_documents WHERE profileId=? ORDER BY id DESC LIMIT 1", [profileId]),
+  ]);
+  const entries: ScreeningEntry[] = entryRows.map((row: any) => ({ listCode: String(row.listCode), name: String(row.name), dateOfBirth: row.dateOfBirth || null, countryCode: row.countryCode || null, source: row.source || null }));
+  const subject = { name: String(profile.name || ""), dateOfBirth: null, countryCode: documentRows[0]?.countryCode || null };
+  const screening = screenAgainstLists(subject, entries);
+  await exec("INSERT INTO kyc_screening_results (profileId,provider,outcome,matchesJson) VALUES (?,?,?,?)", [profileId, SCREENING_PROVIDER, screening.outcome, safeJson(screening.matches)]);
+  const signals = await riskSignalsFor(profileId, screening);
+  const rules: RiskRuleWeight[] = ruleRows.map((row: any) => ({ ruleCode: String(row.ruleCode), weight: Number(row.weight) || 0, enabled: Boolean(row.enabled) }));
+  const scored = scoreRisk(rules, signals);
+  await exec("INSERT INTO kyc_risk_scores (profileId,riskLevel,score,factorsJson) VALUES (?,?,?,?)", [profileId, scored.riskLevel, scored.score, safeJson(scored.factors)]);
+  await exec("UPDATE kyc_profiles SET riskLevel=? WHERE id=?", [scored.riskLevel, profileId]);
+  await audit("SCREENING_COMPLETED", profileId, Number(profile.userId), actorId, actorId ? "ADMIN" : "SYSTEM", screening.outcome, undefined, undefined, SCREENING_PROVIDER, undefined, { outcome: screening.outcome, matches: screening.matches.length, riskLevel: scored.riskLevel, score: scored.score });
+  return { profileId, outcome: screening.outcome, matches: screening.matches, riskLevel: scored.riskLevel, score: scored.score, factors: scored.factors };
 }
 
 export async function adminAuditEvents() {

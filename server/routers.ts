@@ -68,7 +68,7 @@ import { enqueueAdminMessage, getCustomerEmailPreferences, updateCustomerEmailPr
 import { isEmailDeliveryConfigured } from "./email";
 import { ensureCustomerControls } from "./db";
 import { changeCustomerPassword } from "./db";
-import { adminAuditEvents, adminCustomerDirectory, adminDashboard, adminDecision, adminOverride, adminQueue, getAdminKycSettings, getCenter, getCustomerCaptureConfig, getKycAccessConfig, getKycAdminConfig, issueEmail, issuePhone, recordConsent, startStage, submitAddress, submitDocument, submitLiveness, updateAdminKycSettings, updateKycCaptureConfig, updateKycProviderStrategies, updateKycRejectionReasons, updateKycRiskRules, updateKycStageConfig, updateKycWithdrawalLimits, verifyAuditChain, verifyEmail, verifyPhone } from "./kyc";
+import { adminAuditEvents, adminCustomerDirectory, adminDashboard, adminDecision, adminOverride, adminQueue, getAdminKycSettings, getCenter, getCustomerCaptureConfig, getKycAccessConfig, getKycAdminConfig, getKycScreeningConfig, issueEmail, issuePhone, recordConsent, runScreening, startStage, submitAddress, submitDocument, submitLiveness, updateAdminKycSettings, updateKycCaptureConfig, updateKycProviderStrategies, updateKycRejectionReasons, updateKycRiskRules, updateKycScreeningConfig, updateKycStageConfig, updateKycWithdrawalLimits, verifyAuditChain, verifyEmail, verifyPhone } from "./kyc";
 import { isEmailAdminConfigured, listEmailRecipients, publicEmailConfig, runDailyEmailReports, saveEmailConfig, sendAdminComposedEmail, sendCustomerBroadcast, testEmailConnection } from "./emailAdmin";
 import { listWhatsAppRecipients, publicWhatsAppConfig, saveWhatsAppConfig, sendWhatsAppBroadcast, sendWhatsAppTest } from "./whatsappAdmin";
 import * as mining from "./mining";
@@ -2297,6 +2297,11 @@ export const appRouter = router({
     updateKycProviderStrategies: adminProcedure.input(z.object({ rows: z.array(z.object({ capability: z.string().trim().min(2).max(80), provider: z.string().trim().min(1).max(120), priority: z.number().int().min(1).max(1000), enabled: z.boolean() })).max(200) })).mutation(({ ctx, input }) => updateKycProviderStrategies(ctx.user.id, input)),
     updateKycRiskRules: adminProcedure.input(z.object({ rows: z.array(z.object({ ruleCode: z.string().trim().min(2).max(80), weight: z.number().min(0).max(1), enabled: z.boolean() })).max(200) })).mutation(({ ctx, input }) => updateKycRiskRules(ctx.user.id, input)),
     updateKycRejectionReasons: adminProcedure.input(z.object({ rows: z.array(z.object({ code: z.string().trim().min(2).max(80), label: z.string().trim().min(1).max(160), enabled: z.boolean() })).max(200) })).mutation(({ ctx, input }) => updateKycRejectionReasons(ctx.user.id, input)),
+    // Screening & risk scoring (Phase 5). The watchlist is administrator-imported
+    // from public government lists, so screening runs offline with no external API.
+    kycScreeningConfig: adminProcedure.query(() => getKycScreeningConfig()),
+    updateKycScreeningConfig: adminProcedure.input(z.object({ entries: z.array(z.object({ listCode: z.string().trim().min(2).max(80), name: z.string().trim().min(1).max(255), dateOfBirth: z.string().trim().max(16).optional().default(""), countryCode: z.string().trim().max(8).optional().default(""), source: z.string().trim().max(255).optional().default(""), enabled: z.boolean() })).max(20000) })).mutation(({ ctx, input }) => updateKycScreeningConfig(ctx.user.id, input)),
+    runKycScreening: adminProcedure.input(z.object({ profileId: z.number().int().positive() })).mutation(({ ctx, input }) => runScreening(input.profileId, ctx.user.id)),
     emailAdminConfig: adminProcedure.query(async () => ({ email: { smtp: await publicEmailConfig(), smtpReady: await isEmailAdminConfigured(), dailyCloseHourUtc: Number(await getAppSetting("email.dailyCloseHourUtc", "23")), dailyCloseMinuteUtc: Number(await getAppSetting("email.dailyCloseMinuteUtc", "59")) } })),
     emailRecipients: adminProcedure.query(() => listEmailRecipients()),
     testEmail: adminProcedure.input(z.object({ to: z.string().email() })).mutation(({ input }) => testEmailConnection(input.to)),
