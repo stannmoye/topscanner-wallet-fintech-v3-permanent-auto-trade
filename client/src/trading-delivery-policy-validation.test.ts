@@ -43,15 +43,12 @@ const baseRow: TradingDeliveryPolicyRow = {
   maxPendingDeliveries: 3,
   maxTradeAttemptsPerDay: 5,
   tradeRetryDelaySeconds: 30,
-  maxSuccessfulTradesPerDay: 2,
-  maxConcurrentActiveTrades: 2,
   requirePreviousSettlement: true,
   minSettlementDelaySeconds: 0,
   maxSettlementDelaySeconds: 300,
   minimumRewardBps: 0,
   maxDailyRewardMinor: 0,
   maxRewardPerTradeMinor: 0,
-  closePolicy: "after_completion",
 };
 
 const row = (overrides: Partial<TradingDeliveryPolicyRow> = {}): TradingDeliveryPolicyRow => ({ ...baseRow, ...overrides });
@@ -78,7 +75,6 @@ describe("per-tier policy validation (item 32)", () => {
     expect(errorFields(row({ minimumTradeUnits: 0 }))).toContain("minimumTradeUnits");
     expect(errorFields(row({ marketInfluenceBps: 10_001 }))).toContain("marketInfluenceBps");
     expect(errorFields(row({ tradeRetryDelaySeconds: 4 }))).toContain("tradeRetryDelaySeconds");
-    expect(errorFields(row({ maxConcurrentActiveTrades: 1001 }))).toContain("maxConcurrentActiveTrades");
     expect(errorFields(row({ completionDisplaySeconds: 3601 }))).toContain("completionDisplaySeconds");
     expect(validateTradingPolicyRow(row({ marketInfluenceBps: 10_001 }))[0].message).toContain("between 0 and 10000");
   });
@@ -115,7 +111,6 @@ describe("per-tier policy validation (item 32)", () => {
   it("rejects an unknown enum value and an over-long string", () => {
     expect(errorFields(row({ badgeStyle: "rainbow" as TradingDeliveryPolicyRow["badgeStyle"] }))).toContain("badgeStyle");
     expect(errorFields(row({ schedulingPeriod: "week" as TradingDeliveryPolicyRow["schedulingPeriod"] }))).toContain("schedulingPeriod");
-    expect(errorFields(row({ closePolicy: "whenever" as TradingDeliveryPolicyRow["closePolicy"] }))).toContain("closePolicy");
     expect(errorFields(row({ badgeLabel: "x".repeat(41) }))).toContain("badgeLabel");
     expect(errorFields(row({ companyRotationCountryNames: "y".repeat(2001) }))).toContain("companyRotationCountryNames");
   });

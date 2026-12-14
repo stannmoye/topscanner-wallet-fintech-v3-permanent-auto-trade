@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, like, l
 import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
 import { createPool, type Pool } from "mysql2/promise";
 import { ENV } from "./_core/env";
-import { InsertUser, appSettings, authEmailTokens, customerBalances, customerEmailPreferences, customerNotifications, customerPackageSubscriptions, packages, customerSessions, customerTotpAuthenticators, customerWalletPreferences, customerPersonalDetails, currencyRegistry, fxRateSnapshots, customerControls, adminPermissions, emailOutbox, kycProfiles, payoutRequests, notificationCampaigns, notificationCampaignDeliveries, customerOpportunityRules, opportunityDeliveryEvents, opportunityDeliveryIdempotency, opportunityOffers, opportunityPackagePolicies, opportunityPopupEvents, opportunityGenerationTemplates, opportunityGenerationAssignments, opportunityGenerationBatches, balanceLedger, tradingTierQualificationJobs, tradingPackageFeePolicyVersions, adminWalletAdjustmentIdempotency, stakePositions, tradePositions, tradePublicIds, tradeRewardReservations, tradeSettlementReferenceClaims, tradeLifecycleEvents, settlementEvidenceRecords, settlementEvidenceAuditEvents, users, v5AuditEvents, v5Wallets, missedOpportunities, opportunityPopupDaily, opportunityDeliveryHistory, tradeSettlementRecoveryCases, marketSnapshots, promotionalBanners, bonusCampaigns, bonusRedemptions, customerTimezoneHistory } from "../drizzle/schema";
+import { InsertUser, appSettings, authEmailTokens, customerBalances, customerEmailPreferences, customerNotifications, customerPackageSubscriptions, packages, customerSessions, customerTotpAuthenticators, customerWalletPreferences, customerPersonalDetails, currencyRegistry, fxRateSnapshots, customerControls, adminPermissions, emailOutbox, kycProfiles, payoutRequests, notificationCampaigns, notificationCampaignDeliveries, opportunityDeliveryEvents, opportunityDeliveryIdempotency, opportunityOffers, opportunityPackagePolicies, opportunityPopupEvents, opportunityGenerationTemplates, opportunityGenerationAssignments, opportunityGenerationBatches, balanceLedger, tradingTierQualificationJobs, tradingPackageFeePolicyVersions, adminWalletAdjustmentIdempotency, stakePositions, tradePositions, tradePublicIds, tradeRewardReservations, tradeSettlementReferenceClaims, tradeLifecycleEvents, settlementEvidenceRecords, settlementEvidenceAuditEvents, users, v5AuditEvents, v5Wallets, missedOpportunities, opportunityPopupDaily, opportunityDeliveryHistory, tradeSettlementRecoveryCases, marketSnapshots, promotionalBanners, bonusCampaigns, bonusRedemptions, customerTimezoneHistory } from "../drizzle/schema";
 import { consumeTotpRecoveryCode, decryptTotpSecret, encryptTotpSecret, generateTotpRecoveryCodes, generateTotpSecret, hashTotpRecoveryCode, totpProvisioningUri, verifyTotpCode } from "./modules/totp";
 import { calculateTradeSettlement } from "./modules/trade-settlement";
 import { calculateAutomaticTradeDebit, calculateAutomaticTradeCredit } from "./modules/automatic-trade-lifecycle-math";
@@ -35,7 +35,6 @@ import { decideTradeExecutionRetry, MAX_TRANSIENT_ATTEMPTS_PER_OPPORTUNITY } fro
 import { normalizeTicketUploadPolicy } from "./modules/ticket-upload-policy";
 import { isAllowedAttachmentRequest, isSupportAttachmentStorageKeyForTicket, isValidSupportAttachmentStorageKey } from "./_core/attachmentPolicy";
 import { assertNotificationPayloadMatches, buildNotificationEventKey, buildTradeSettlementNotices, filterNotificationCategories, filterVisibleNotificationEventCursor, normalizeBroadcastTargetUserId, normalizeNotificationHref, normalizeNotificationText, partitionNotificationRecipients, NOTIFICATION_CATEGORIES, type AdminBroadcastCategory, type NotificationCategory, type NotificationPriority } from "./modules/notification-events";
-import { isCustomerOpportunityAllowed, isWithinQuietHours } from "./opportunityEligibility";
 import { deliveryAdmissionLockKey } from "./modules/opportunity-delivery-lifecycle";
 import { assertExactlyOneAffectedRow } from "./db-mutation-guards";
 import { isValidSettlementEvidenceReference, isValidSettlementEvidenceStorageKey, type SettlementEvidenceType } from "./settlement-evidence";
@@ -2347,8 +2346,6 @@ export async function getCustomerWalletPreferences(userId:number) { const db=awa
 export async function updateCustomerWalletPreferences(userId:number,input:{tradingCurrency?:string;swapCurrency?:string;autoTopUpEnabled?:boolean;withdrawalWhitelistEnabled?:boolean}) { const db=await getDb(); if(!db) throw new Error("Database is not available"); await getCustomerWalletPreferences(userId); const values:any={...input}; if(values.tradingCurrency) values.tradingCurrency=values.tradingCurrency.toUpperCase(); if(values.swapCurrency) values.swapCurrency=values.swapCurrency.toUpperCase(); await db.update(customerWalletPreferences).set(values).where(eq(customerWalletPreferences.userId,userId)); return getCustomerWalletPreferences(userId); }
 export async function getCustomerPersonalDetails(userId:number) { const db=await getDb(); if(!db) throw new Error("Database is not available"); let row=(await db.select().from(customerPersonalDetails).where(eq(customerPersonalDetails.userId,userId)).limit(1))[0]; if(!row){await db.insert(customerPersonalDetails).values({userId}); row=(await db.select().from(customerPersonalDetails).where(eq(customerPersonalDetails.userId,userId)).limit(1))[0];} return row; }
 export async function updateCustomerPersonalDetails(userId:number,input:{firstName?:string;lastName?:string;gender?:string;country?:string;state?:string;address?:string;telephone?:string}) { const db=await getDb(); if(!db) throw new Error("Database is not available"); await getCustomerPersonalDetails(userId); const values:any={}; for(const key of ["firstName","lastName","gender","country","state","address","telephone"] as const){ if(input[key]!==undefined) values[key]=input[key]; } if(Object.keys(values).length) await db.update(customerPersonalDetails).set(values).where(eq(customerPersonalDetails.userId,userId)); return getCustomerPersonalDetails(userId); }
-export async function getCustomerOpportunityRules(userId:number) { const db=await getDb(); if(!db) throw new Error("Database is not available"); let row=(await db.select().from(customerOpportunityRules).where(eq(customerOpportunityRules.userId,userId)).limit(1))[0]; if(!row){await db.insert(customerOpportunityRules).values({userId}); row=(await db.select().from(customerOpportunityRules).where(eq(customerOpportunityRules.userId,userId)).limit(1))[0];} return row; }
-export async function updateCustomerOpportunityRules(userId:number,input:{enabled?:boolean;minimumRewardBps?:number;maxDailyAllocationMinor?:number;allowedAssets?:string;quietHoursStart?:string;quietHoursEnd?:string}) { const db=await getDb(); if(!db) throw new Error("Database is not available"); await getCustomerOpportunityRules(userId); const values:any={...input}; if(values.allowedAssets) values.allowedAssets=values.allowedAssets.toUpperCase().replace(/\s+/g,""); await db.update(customerOpportunityRules).set(values).where(eq(customerOpportunityRules.userId,userId)); return getCustomerOpportunityRules(userId); }
 
 function isValidIanaTimeZone(timeZone:string):boolean{
   try{ new Intl.DateTimeFormat("en-GB",{timeZone}).format(new Date()); return true; }catch{ return false; }
@@ -3803,7 +3800,6 @@ export async function applyAccountClosureDecision(adminId: number, input: { tick
     await tx.delete(customerTotpAuthenticators).where(eq(customerTotpAuthenticators.userId, user.id));
     await tx.delete(customerSessions).where(eq(customerSessions.userId, user.id));
     await tx.delete(customerWalletPreferences).where(eq(customerWalletPreferences.userId, user.id));
-    await tx.delete(customerOpportunityRules).where(eq(customerOpportunityRules.userId, user.id));
     await tx.delete(customerEmailPreferences).where(eq(customerEmailPreferences.userId, user.id));
     await tx.delete(authEmailTokens).where(eq(authEmailTokens.userId, user.id));
     await tx.delete(customerNotifications).where(eq(customerNotifications.userId, user.id));
@@ -3896,7 +3892,6 @@ const CUSTOMER_OWNED_TABLE_COLUMNS: ReadonlyArray<{ table: string; column: strin
   { table: "customer_wallet_preferences", column: "userId" },
   { table: "customer_personal_details", column: "userId" },
   { table: "customer_social_identities", column: "userId" },
-  { table: "customer_opportunity_rules", column: "userId" },
   { table: "stake_positions", column: "userId" },
   { table: "stake_transactions", column: "userId" },
   { table: "stake_rewards", column: "userId" },
@@ -5290,7 +5285,7 @@ async function generateAutomaticCustomerOpportunity(input:AutomaticOpportunityGe
       configuredProfitRateBps:terms.configuredPayoutRateBps,configuredDurationSeconds:terms.tradeDurationSeconds,minimumMinor,
       symbol:terms.symbol,venueFrom:terms.venueFrom,venueTo:terms.venueTo,currency:terms.currency,
       currencyRateUsd:Number(packageCurrencyRate.rateUsdPerUnit),currencyRateUpdatedAt:packageCurrencyRate.fetchedAt.toISOString(),
-      popupDisplayTargetSeconds:displaySeconds,completionDisplaySeconds,badgeLabel:selectedPolicy.badgeLabel??null,
+      completionDisplaySeconds,badgeLabel:selectedPolicy.badgeLabel??null,
       badgeStyle:["neutral","blue","purple","gold","green"].includes(String((selectedPolicy as any).badgeStyle))?String((selectedPolicy as any).badgeStyle):"neutral",
       companyRotationEnabled:Boolean(input.companyRotationEnabled),companyRotationCountryNames:String(selectedPolicy.companyRotationCountryNames||""),
       companyRotationRepeatPolicy:selectedPolicy.companyRotationRepeatPolicy==="allow_repeats"?"allow_repeats":"avoid_until_exhausted",
@@ -5577,19 +5572,15 @@ export async function updateOpportunityPackagePolicies(updatedBy:number, policie
         randomizationEnabled:effective.randomizationEnabled,
         completionDisplaySeconds:effective.completionDisplaySeconds,
         postCompletionIntervalSeconds:effective.postCompletionIntervalSeconds,
-        maxDeliveryAttempts:effective.maxDeliveryAttempts,
         automaticTradingEnabled:effective.automaticTradingEnabled,
         maxTradeAttemptsPerDay:effective.maxTradeAttemptsPerDay,
         tradeRetryDelaySeconds:effective.tradeRetryDelaySeconds,
-        maxSuccessfulTradesPerDay:effective.maxSuccessfulTradesPerDay,
-        maxConcurrentActiveTrades:effective.maxConcurrentActiveTrades,
         requirePreviousSettlement:effective.requirePreviousSettlement,
         minSettlementDelaySeconds:effective.minSettlementDelaySeconds,
         maxSettlementDelaySeconds:effective.maxSettlementDelaySeconds,
         minimumRewardBps:effective.minimumRewardBps,
         maxDailyRewardMinor:effective.maxDailyRewardMinor,
         maxRewardPerTradeMinor:effective.maxRewardPerTradeMinor,
-        closePolicy:effective.closePolicy,
       };
       const requiresConfiguredOfferTerms=automation.enabled&&automation.automaticDelivery;
       if(requiresConfiguredOfferTerms&&(minimumPayoutRateBps===null||maximumPayoutRateBps===null||minimumPayoutRateBps<1||minimumTradeDurationSeconds===null||maximumTradeDurationSeconds===null)) throw new Error(`Set valid published reward-rate and duration bounds before enabling delivery for ${policy.packageName}`);

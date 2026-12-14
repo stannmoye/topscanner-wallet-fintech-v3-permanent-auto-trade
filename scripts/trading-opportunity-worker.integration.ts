@@ -87,7 +87,6 @@ try {
     maximumTradeUnits: 250,
     maxTradeAttemptsPerDay: 4,
     requirePreviousSettlement: false,
-    maxConcurrentActiveTrades: 5,
     enabled: true,
     automaticDelivery: true,
     automaticTradingEnabled: true,
@@ -491,7 +490,6 @@ try {
     termsSnapshotJson: JSON.stringify({ opportunitiesPerDay: 5, maxActiveInvestments: 5 }),
   }).where(eq(customerPackageSubscriptions.id, subscriptionId));
   await db.update(opportunityPackagePolicies).set({
-    maxConcurrentActiveTrades: 5,
     maxTradeAttemptsPerDay: 0,
   }).where(eq(opportunityPackagePolicies.packageName, packageName));
 

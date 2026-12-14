@@ -21,7 +21,6 @@ const expectedPolicyOwners: Record<string, string> = {
   minSettlementDelaySeconds: "trade-retries",
   maxSettlementDelaySeconds: "trade-retries",
   completionDisplaySeconds: "trade-daily-delivery-caps",
-  closePolicy: "trade-daily-delivery-caps",
   badgeLabel: "trade-daily-delivery-caps",
   badgeStyle: "trade-daily-delivery-caps",
   minimumPayoutRateBps: "trade-daily-delivery-caps",

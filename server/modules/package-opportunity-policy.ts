@@ -12,12 +12,11 @@ export const PACKAGE_OPPORTUNITY_POLICY_PATCH_KEYS = [
   "schedulingPeriod", "minIntervalSeconds", "maxIntervalSeconds",
   "completionDisplaySeconds", "postCompletionIntervalSeconds",
   "maxTradeAttemptsPerDay",
-  "tradeRetryDelaySeconds", "maxSuccessfulTradesPerDay", "maxConcurrentActiveTrades",
+  "tradeRetryDelaySeconds",
   "minSettlementDelaySeconds", "maxSettlementDelaySeconds", "minimumRewardBps",
   "maxDailyRewardMinor", "maxRewardPerTradeMinor", "badgeLabel", "badgeStyle",
   "minimumPayoutRateBps", "maximumPayoutRateBps", "minimumTradeDurationSeconds",
   "maximumTradeDurationSeconds", "companyRotationCountryNames", "companyRotationRepeatPolicy",
-  "closePolicy",
 ] as const satisfies readonly (keyof OpportunityPackagePolicyRow)[];
 
 export type PackageOpportunityPolicyPatch = Pick<OpportunityPackagePolicyRow, "packageName"> &
@@ -56,13 +55,10 @@ export const DEFAULT_NEW_PACKAGE_OPPORTUNITY_POLICY = {
   minIntervalSeconds: 45,
   maxIntervalSeconds: 3600,
   randomizationEnabled: false,
-  // Legacy compatibility column only; runtime display/expiry uses the selected duration bounds above.
-  popupDisplayTargetSeconds: 300,
   completionDisplaySeconds: 8,
   postCompletionIntervalSeconds: 30,
   maxPendingDeliveries: 3,
   deliveryRetryPolicy: "temporary",
-  maxDeliveryAttempts: 3,
   expiryHandling: "expire",
   duplicatePrevention: true,
   audioEnabled: true,
@@ -70,8 +66,6 @@ export const DEFAULT_NEW_PACKAGE_OPPORTUNITY_POLICY = {
   automaticTradingEnabled: true,
   maxTradeAttemptsPerDay: 0,
   tradeRetryDelaySeconds: 30,
-  maxSuccessfulTradesPerDay: 0,
-  maxConcurrentActiveTrades: 1,
   requirePreviousSettlement: true,
   minSettlementDelaySeconds: 0,
   maxSettlementDelaySeconds: 0,
@@ -86,7 +80,6 @@ export const DEFAULT_NEW_PACKAGE_OPPORTUNITY_POLICY = {
   settlementConfirmationState: "ledger_and_wallet",
   settlementRetryPolicy: "manual",
   maxSettlementAttempts: 3,
-  closePolicy: "after_completion",
   policyVersion: 1,
 } as const satisfies Omit<OpportunityPackagePolicyRow, "id" | "packageName" | "updatedBy" | "updatedAt">;
 

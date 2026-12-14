@@ -46,7 +46,7 @@ describe("item 40 – minimal customer opportunity feed payload", () => {
       packageFeeRateBps: 250,
       packageMinimumTradeUnits: 100,
       packageMaximumTradeUnits: 500,
-      packagePolicy: { minimumTradeUnits: 100, maximumTradeUnits: 500, maxConcurrentActiveTrades: 3, maxDailyRewardMinor: 99999999 },
+      packagePolicy: { minimumTradeUnits: 100, maximumTradeUnits: 500, maxDailyRewardMinor: 99999999 },
       packageFeePolicy: { feeRateBps: 250, roundingMode: "half_up", version: 4 },
     };
     const projected = stripCustomerFeedInternalObjects(rawOffer);

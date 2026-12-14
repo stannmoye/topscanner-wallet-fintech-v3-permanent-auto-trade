@@ -27,8 +27,6 @@ export const TRADING_TIER_POLICY_NUMERIC_BOUNDS = {
   postCompletionIntervalSeconds: { min: 0, max: 604800 },
   maxTradeAttemptsPerDay: { min: 0, max: 10000 },
   tradeRetryDelaySeconds: { min: 5, max: 3600 },
-  maxSuccessfulTradesPerDay: { min: 0, max: 10000 },
-  maxConcurrentActiveTrades: { min: 0, max: 1000 },
   minSettlementDelaySeconds: { min: 0, max: 604800 },
   maxSettlementDelaySeconds: { min: 0, max: 604800 },
   minimumRewardBps: { min: 0, max: 10000 },
@@ -59,7 +57,6 @@ export const TRADING_TIER_POLICY_ENUM_BOUNDS = {
   schedulingPeriod: ["rolling_24h", "calendar_day"],
   badgeStyle: ["neutral", "blue", "purple", "gold", "green"],
   companyRotationRepeatPolicy: ["avoid_until_exhausted", "allow_repeats"],
-  closePolicy: ["after_completion", "after_final_display"],
 } as const;
 
 /** Human-readable field labels reused for field-level validation messages. */
@@ -76,8 +73,6 @@ export const TRADING_TIER_POLICY_FIELD_LABELS: Record<string, string> = {
   postCompletionIntervalSeconds: "Interval after completion",
   maxTradeAttemptsPerDay: "Maximum trade attempts per day",
   tradeRetryDelaySeconds: "Trade retry delay",
-  maxSuccessfulTradesPerDay: "Maximum successful trades per day",
-  maxConcurrentActiveTrades: "Maximum concurrent active trades",
   minSettlementDelaySeconds: "Minimum settlement delay",
   maxSettlementDelaySeconds: "Maximum settlement delay",
   minimumRewardBps: "Minimum eligible reward rate",
@@ -92,7 +87,6 @@ export const TRADING_TIER_POLICY_FIELD_LABELS: Record<string, string> = {
   companyRotationCountryNames: "Country-folder filters",
   companyRotationRepeatPolicy: "Repeat policy",
   schedulingPeriod: "Delivery counting window",
-  closePolicy: "Card close policy",
   // Switch fields carried on the same row (edited in the shared Trading
   // controls panel, not this editor) but validated together with the row.
   enabled: "Tier enabled",

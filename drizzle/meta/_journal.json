@@ -771,6 +771,13 @@
       "when": 1794484800027,
       "tag": "0153_retire_global_popup_timing_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1794484800028,
+      "tag": "0154_retire_dormant_tier_policy_controls",
+      "breakpoints": true
     }
   ]
 }

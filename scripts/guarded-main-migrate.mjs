@@ -208,16 +208,16 @@ async function reconcileTradingPackageSchema(connection, root) {
 async function reconcileTradingPackagePolicySchema(connection, root) {
   const requiredColumns = [
     "automaticDelivery", "dailyPopupTarget", "schedulingPeriod", "minIntervalSeconds",
-    "maxIntervalSeconds", "randomizationEnabled", "popupDisplayTargetSeconds",
+    "maxIntervalSeconds", "randomizationEnabled",
     "completionDisplaySeconds", "postCompletionIntervalSeconds", "maxPendingDeliveries",
-    "deliveryRetryPolicy", "maxDeliveryAttempts", "expiryHandling", "duplicatePrevention",
+    "deliveryRetryPolicy", "expiryHandling", "duplicatePrevention",
     "audioEnabled", "audioSound", "automaticTradingEnabled", "maxTradeAttemptsPerDay",
-    "maxSuccessfulTradesPerDay", "maxConcurrentActiveTrades", "requirePreviousSettlement",
+    "requirePreviousSettlement",
     "minSettlementDelaySeconds", "maxSettlementDelaySeconds", "minimumRewardBps",
     "allowedOpportunityTypes", "maxDailyRewardMinor", "rewardLimitCurrency",
     "dailyRewardWindow", "maxRewardPerTradeMinor", "unsettledRewardPolicy",
     "capReachedPolicy", "settlementConfirmationState", "settlementRetryPolicy",
-    "maxSettlementAttempts", "closePolicy", "policyVersion",
+    "maxSettlementAttempts", "policyVersion",
   ];
   const [columnRows] = await connection.query(
     "SELECT column_name AS columnName FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name IN (" +

@@ -19,7 +19,7 @@ describe("administrator Trading delivery policy controls", () => {
       "completionDisplaySeconds", "postCompletionIntervalSeconds",
       "tradeRetryDelaySeconds",
       "minSettlementDelaySeconds", "maxSettlementDelaySeconds",
-      "minimumRewardBps", "closePolicy",
+      "minimumRewardBps",
     ]) {
       expect(policyEditor).toContain(field);
       expect(router).toContain(field);
@@ -27,11 +27,20 @@ describe("administrator Trading delivery policy controls", () => {
     }
     // The conflicting allocation-cap fields remain persisted (schema/router) and
     // typed for compatibility, but are no longer editable in the tier editor.
-    for (const field of ["maxTradeAttemptsPerDay", "maxSuccessfulTradesPerDay", "maxConcurrentActiveTrades", "maxDailyRewardMinor", "maxRewardPerTradeMinor"]) {
+    for (const field of ["maxTradeAttemptsPerDay", "maxDailyRewardMinor", "maxRewardPerTradeMinor"]) {
       expect(policyEditor).not.toContain(`updateRow(index,"${field}"`);
       expect(policyEditor).not.toContain(`value={row.${field}}`);
       expect(router).toContain(field);
       expect(schema).toContain(field);
+    }
+    // Dead settings with no runtime reader were removed end-to-end: the card
+    // close policy, the per-tier daily successful-trade ceiling and the
+    // concurrent active-trade cap are gone from the editor, the router schema
+    // and the database schema.
+    for (const field of ["closePolicy", "maxSuccessfulTradesPerDay", "maxConcurrentActiveTrades"]) {
+      expect(policyEditor).not.toContain(field);
+      expect(router).not.toContain(field);
+      expect(schema).not.toContain(field);
     }
     expect(app).toContain("trpc.adminOperations.globalTradeControls.useQuery");
     expect(app).toContain("trpc.adminOperations.updateGlobalTradeControl.useMutation");

@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import "./trading-package-card-colors.css";
 
-export type TradingDeliveryPolicyRow={packageName:string;policyVersion?:number;enabled:boolean;automaticDelivery:boolean;automaticTradingEnabled:boolean;badgeLabel:string;badgeStyle:"neutral"|"blue"|"purple"|"gold"|"green";minimumPayoutRateBps:number|null;maximumPayoutRateBps:number|null;minimumTradeDurationSeconds:number|null;maximumTradeDurationSeconds:number|null;companyRotationEnabled:boolean;companyRotationCountryNames:string;companyRotationRepeatPolicy:"avoid_until_exhausted"|"allow_repeats";maxPopupsPerDay:number;maxVisibleOffers:number;minimumTradeUnits:number;maximumTradeUnits:number;minHourlyTarget:number;normalHourlyTarget:number;marketInfluenceBps:number;burstEnabled:boolean;maxBurstSize:number;dailyPopupTarget:number;schedulingPeriod:"rolling_24h"|"calendar_day";minIntervalSeconds:number;maxIntervalSeconds:number;randomizationEnabled:boolean;completionDisplaySeconds:number;postCompletionIntervalSeconds:number;maxPendingDeliveries:number;maxTradeAttemptsPerDay:number;tradeRetryDelaySeconds:number;maxSuccessfulTradesPerDay:number;maxConcurrentActiveTrades:number;requirePreviousSettlement:boolean;minSettlementDelaySeconds:number;maxSettlementDelaySeconds:number;minimumRewardBps:number;maxDailyRewardMinor:number;maxRewardPerTradeMinor:number;closePolicy:"after_completion"|"after_final_display"};
+export type TradingDeliveryPolicyRow={packageName:string;policyVersion?:number;enabled:boolean;automaticDelivery:boolean;automaticTradingEnabled:boolean;badgeLabel:string;badgeStyle:"neutral"|"blue"|"purple"|"gold"|"green";minimumPayoutRateBps:number|null;maximumPayoutRateBps:number|null;minimumTradeDurationSeconds:number|null;maximumTradeDurationSeconds:number|null;companyRotationEnabled:boolean;companyRotationCountryNames:string;companyRotationRepeatPolicy:"avoid_until_exhausted"|"allow_repeats";maxPopupsPerDay:number;maxVisibleOffers:number;minimumTradeUnits:number;maximumTradeUnits:number;minHourlyTarget:number;normalHourlyTarget:number;marketInfluenceBps:number;burstEnabled:boolean;maxBurstSize:number;dailyPopupTarget:number;schedulingPeriod:"rolling_24h"|"calendar_day";minIntervalSeconds:number;maxIntervalSeconds:number;randomizationEnabled:boolean;completionDisplaySeconds:number;postCompletionIntervalSeconds:number;maxPendingDeliveries:number;maxTradeAttemptsPerDay:number;tradeRetryDelaySeconds:number;requirePreviousSettlement:boolean;minSettlementDelaySeconds:number;maxSettlementDelaySeconds:number;minimumRewardBps:number;maxDailyRewardMinor:number;maxRewardPerTradeMinor:number};
 
 type PolicyEditorFocus = "policy" | "quotas" | "delivery" | "display" | "retries" | "rotation" | "all";
 type Props = {
@@ -97,12 +97,6 @@ export default function TradingDeliveryPolicyEditor({ focus, policyRows, policyM
     <p className="policy-help">This is a minimum eligibility constraint, not a generated or guaranteed return.</p>
     <div className="form-two">
       <label>Minimum eligible reward rate (basis points)<input type="number" min="0" max="10000" step="1" value={row.minimumRewardBps} onChange={e=>updateRow(index,"minimumRewardBps",Number(e.target.value))}/><small>Per-tier server eligibility floor: 0–10,000 whole basis points (0%–100%; 100 bps = 1%). It is a minimum check, not the configured return rate, market profit or a display value.</small></label>
-    </div>
-    </>}
-    {show("display")&&<>
-    <div className="eyebrow">Card close policy</div>
-    <div className="form-two">
-      <label>Card close policy<select value={row.closePolicy} onChange={e=>updateRow(index,"closePolicy",e.target.value)}><option value="after_completion">After completion</option><option value="after_final_display">After final status display</option></select><small>Per-tier presentation rule for when a card may close: after completion or after its final status display. Pending, retrying and awaiting-settlement cards remain accessible; this does not settle a trade or change its result.</small></label>
     </div>
     </>}
   </article>})}

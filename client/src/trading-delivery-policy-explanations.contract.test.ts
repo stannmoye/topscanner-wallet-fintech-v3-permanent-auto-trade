@@ -35,7 +35,6 @@ describe("tier policy field explanation contract", () => {
     ["Minimum opportunity / pop-up duration (seconds)", ["10–86,400 whole seconds", "each new opportunity gets one fresh value", "sets the trade duration", "short post-completion delay"]],
     ["Maximum opportunity / pop-up duration (seconds)", ["10–86,400 whole seconds", "at least the minimum", "selected value", "short post-completion delay", "original expiry snapshot"]],
     ["Minimum eligible reward rate (basis points)", ["0–10,000 whole basis points", "0%–100%", "eligibility floor", "not the configured return rate"]],
-    ["Card close policy", ["presentation rule", "after completion", "after its final status display", "Pending, retrying and awaiting-settlement cards remain accessible"]],
   ])("explains %s in plain language", (label, expectedHelp) => {
     const help = fieldHelp(label);
     for (const phrase of expectedHelp) expect(help.toLowerCase()).toContain(phrase.toLowerCase());

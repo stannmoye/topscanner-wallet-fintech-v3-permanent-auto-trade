@@ -10,12 +10,11 @@ export const TRADING_TIER_POLICY_PATCH_KEYS = [
   "schedulingPeriod", "minIntervalSeconds", "maxIntervalSeconds",
   "completionDisplaySeconds", "postCompletionIntervalSeconds",
   "maxTradeAttemptsPerDay",
-  "tradeRetryDelaySeconds", "maxSuccessfulTradesPerDay", "maxConcurrentActiveTrades",
+  "tradeRetryDelaySeconds",
   "minSettlementDelaySeconds", "maxSettlementDelaySeconds", "minimumRewardBps",
   "maxDailyRewardMinor", "maxRewardPerTradeMinor", "badgeLabel", "badgeStyle",
   "minimumPayoutRateBps", "maximumPayoutRateBps", "minimumTradeDurationSeconds",
   "maximumTradeDurationSeconds", "companyRotationCountryNames", "companyRotationRepeatPolicy",
-  "closePolicy",
 ] as const;
 
 /**

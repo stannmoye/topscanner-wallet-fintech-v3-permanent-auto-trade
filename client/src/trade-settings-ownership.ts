@@ -342,12 +342,6 @@ const registryEntries: readonly RegistryEntry[] = [
     customerImpact: "Changes future card presentation only; it does not change trade timing or accounting.",
   }),
   tierPolicyField({
-    field: "closePolicy", key: "trade.policy.cardClosePolicy", section: "display", label: "Card close policy",
-    explanation: "Selects when a card may close after completion/final status display; pending and retrying cards remain accessible.", units: "enum: after completion or after final display",
-    validation: "Must be one of the two supported enum values.", runtimeConsumer: "server/db.ts popup lifecycle response.",
-    customerImpact: "Affects future card dismissal only; never changes the underlying trade lifecycle.",
-  }),
-  tierPolicyField({
     field: "badgeLabel", key: "trade.policy.badgeLabel", section: "policy", label: "Tier badge label",
     explanation: "Optional display label for the package badge.", units: "text; at most 40 characters",
     validation: "String length at most 40; blank removes the badge label.", runtimeConsumer: "server/db.ts popup policy snapshot.",

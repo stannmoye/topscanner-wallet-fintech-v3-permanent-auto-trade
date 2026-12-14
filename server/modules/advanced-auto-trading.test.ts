@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canReserveReward, chooseNextEligibleAt, getWindowKey, remainingRewardAllowance, validatePackageAutomationPolicy, type PackageAutomationPolicy } from "./advanced-auto-trading";
 
-const base: PackageAutomationPolicy = { packageName: "Pro", automaticDelivery: true, dailyPopupTarget: 10, schedulingPeriod: "calendar_day", minIntervalSeconds: 45, maxIntervalSeconds: 3600, randomizationEnabled: true, completionDisplaySeconds: 8, postCompletionIntervalSeconds: 30, maxPendingDeliveries: 3, maxDeliveryAttempts: 3, automaticTradingEnabled: true, maxTradeAttemptsPerDay: 5, tradeRetryDelaySeconds: 30, maxSuccessfulTradesPerDay: 5, maxConcurrentActiveTrades: 1, requirePreviousSettlement: true, minSettlementDelaySeconds: 900, maxSettlementDelaySeconds: 900, minimumRewardBps: 0, maxDailyRewardMinor: 10000, maxRewardPerTradeMinor: 3000, closePolicy: "after_final_display" };
+const base: PackageAutomationPolicy = { packageName: "Pro", automaticDelivery: true, dailyPopupTarget: 10, schedulingPeriod: "calendar_day", minIntervalSeconds: 45, maxIntervalSeconds: 3600, randomizationEnabled: true, completionDisplaySeconds: 8, postCompletionIntervalSeconds: 30, maxPendingDeliveries: 3, automaticTradingEnabled: true, maxTradeAttemptsPerDay: 5, tradeRetryDelaySeconds: 30, requirePreviousSettlement: true, minSettlementDelaySeconds: 900, maxSettlementDelaySeconds: 900, minimumRewardBps: 0, maxDailyRewardMinor: 10000, maxRewardPerTradeMinor: 3000 };
 
 describe("advanced automatic trading policy", () => {
   it("rejects unsafe interval and cap combinations", () => {
@@ -22,7 +22,6 @@ describe("advanced automatic trading policy", () => {
   it("rejects invalid policy enum values and empty package names at runtime", () => {
     expect(() => validatePackageAutomationPolicy({ ...base, packageName: "  " })).toThrow(/package name/);
     expect(() => validatePackageAutomationPolicy({ ...base, schedulingPeriod: "unknown" as any })).toThrow(/scheduling period/);
-    expect(() => validatePackageAutomationPolicy({ ...base, closePolicy: "unknown" as any })).toThrow(/close policy/);
   });
   it("uses the secure bounded sampler and accepts both configured interval endpoints", () => {
     const now = new Date("2026-10-16T10:00:00.000Z");

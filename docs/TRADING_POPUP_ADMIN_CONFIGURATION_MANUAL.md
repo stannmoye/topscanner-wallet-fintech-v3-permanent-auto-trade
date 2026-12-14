@@ -176,7 +176,7 @@ The server owns package entitlement, informational delivery scheduling/quota che
 
 ### Shared delivery retry and carry-forward policy
 
-- **Retries & Carry-Forward** is the single shared administrator owner for delivery retry policy, `maxDeliveryAttempts`, and delivery-specific retry intervals across all tiers. Do not add a second per-tier retry owner or reuse trade-execution timing fields.
+- **Retries & Carry-Forward** is the single shared administrator owner for the delivery retry policy, the maximum delivery attempts (`maxAttempts`), and delivery-specific retry intervals across all tiers. Do not add a second per-tier retry owner or reuse trade-execution timing fields. The former per-tier `maxDeliveryAttempts` column was dormant and has been removed.
 - Each tier's `maxPendingDeliveries` counts only rows whose delivery status is `queued`, `in_progress`, or `retry_wait`. `dismissed` and `expired` are terminal and excluded from the pending count.
 - A maximum of 3 attempts means attempts 1, 2, and 3 total; it is not one initial attempt plus three retries.
 - No retry interval is guessed. Until the administrator saves valid delivery-specific intervals and an explicit policy, delivery uses no-retry/fail-closed behavior. Missing/invalid policy or interval data does not trigger a retry.
@@ -199,7 +199,7 @@ Never interpret a countdown, `settlesAt`, `settlementReviewAt` or `creditAt` as 
 
 ### Previous settlement and delivery-pause controls (removed) — and the revision-3 generation gate
 
-The former per-tier **Require previous settlement** allocation prerequisite and the **Block opportunities until all trades settle** delivery pause were removed as conflicting controls. Neither is an editable switch, and neither blocks a *new allocation* or pauses delivery while a prior trade is outstanding. A customer with enough combined spendable balance has an already-generated opportunity allocate for the whole debit → credit cycle even if an earlier trade is still unsettled. The only allocation-side limits are the per-tier daily opportunity entitlement and the customer's own balance (all-or-nothing funding), together with the administrator **new-allocation pause**, which still blocks new allocations only and never suspends settlement review, confirmed wallet-credit posting or reconciliation. Migration `0152_simplify_trade_allocation_gates.sql` retires the saved values; the former columns are retained for compatibility and audit and are not editable.
+The former per-tier **Require previous settlement** allocation prerequisite and the **Block opportunities until all trades settle** delivery pause were removed as conflicting controls. Neither is an editable switch, and neither blocks a *new allocation* or pauses delivery while a prior trade is outstanding. A customer with enough combined spendable balance has an already-generated opportunity allocate for the whole debit → credit cycle even if an earlier trade is still unsettled. The only allocation-side limits are the per-tier daily opportunity entitlement and the customer's own balance (all-or-nothing funding), together with the administrator **new-allocation pause**, which still blocks new allocations only and never suspends settlement review, confirmed wallet-credit posting or reconciliation. Migration `0152_simplify_trade_allocation_gates.sql` retired the saved values, and migration `0154_retire_dormant_tier_policy_controls.sql` drops the retired columns (`maxSuccessfulTradesPerDay`, `maxConcurrentActiveTrades`) from `opportunity_package_policies` so no stored value can re-introduce a dormant control.
 
 **Owner-approved revision 3 (see §0A of the canonical specification).** Separately from the removed per-tier allocation cap, a single strict-order **generation** gate is enforced: while the customer's previous trade is still on (confirmed but not yet credited), the engine does not create a *new* customer opportunity and reports `PREVIOUS_TRADE_AWAITING_SETTLEMENT`. The gate controls only when the **next** opportunity may be generated; it does not re-introduce the removed delivery pause, so the current opportunity keeps showing until the trade completes and its credit-display window closes, and it does not block settlement review, confirmed credit/debit posting or reconciliation.
 
@@ -210,6 +210,18 @@ The global allocation pause applies only to new allocations. It does not suspend
 ### Global pop-up timing controls (removed)
 
 The former global **inter-trade cooldown**, **formula delay before next pop-up**, **notification gap**, **pre-alert duration**, **pop-up timing jitter** and **pop-up hourly ceiling** controls were persisted and validated but never read by any runtime path: per-tier package policy owns the pop-up display, gap, pre-alert, jitter, hourly-ceiling and next-formula delay values, and the inter-trade cooldown was likewise unused. They are no longer editable and are removed from the **Global Trade Timing & Settlement** page. Migration `0153_retire_global_popup_timing_controls.sql` retires their saved values. Only the settlement-review delay, wallet-credit delay and market-data refresh interval remain editable there.
+
+### Dormant per-tier policy controls (removed)
+
+Several per-tier package-policy controls were persisted, validated and rendered but never read by any runtime path, so they could never change pop-up or trade behaviour. They are no longer editable and are removed end-to-end (editor, administrator API, shared bounds/validation, database schema) by migration `0154_retire_dormant_tier_policy_controls.sql`:
+
+- the per-tier **card close policy** (`closePolicy`) — the registry's claimed consumer did not exist;
+- the per-tier **maximum delivery attempts** (`maxDeliveryAttempts`) — the shared **Retries & Carry-Forward** `maxAttempts` value is the sole authoritative attempts setting;
+- the per-tier **expanded pop-up display duration** (`popupDisplayTargetSeconds`) — a legacy derived column that was written into snapshots but never read;
+- the two retired allocation gates (`maxSuccessfulTradesPerDay`, `maxConcurrentActiveTrades`) whose values `0152` already neutralised; and
+- the per-customer **opportunity gate** table `customer_opportunity_rules`, which had no router or runtime consumer.
+
+Nothing that remains in the per-tier editor is affected; the live timing, reward, quota and capital controls continue to drive the pop-up and trade generation exactly as documented above.
 
 ## 6. Administrator company catalogue and tier-list presentation
 
@@ -277,7 +289,7 @@ Acceptance must cover:
 - No synthetic market quote, fill or external settlement record is fabricated. The configured/contractual return credited at automatic settlement comes from the persisted allocation snapshot and is labelled as a configured return, not market-earned profit.
 - Worker restarts, stale leases, transient failures, duplicate delivery and retry/dead-letter recovery are tested against disposable databases.
 - Per-tier `maxPendingDeliveries` counts exactly `queued`, `in_progress`, and `retry_wait`, excluding terminal `dismissed` and `expired` deliveries.
-- `maxDeliveryAttempts=3` means attempts 1–3 total. Delivery retry and retry intervals come from the single shared **Retries & Carry-Forward** owner, are not borrowed from execution policy, and are not guessed; absent/invalid saved intervals produce no-retry/fail-closed behavior.
+- `maxAttempts=3` means attempts 1–3 total. Delivery retry and retry intervals come from the single shared **Retries & Carry-Forward** owner, are not borrowed from execution policy, and are not guessed; absent/invalid saved intervals produce no-retry/fail-closed behavior.
 - Dismissed and expired deliveries are terminal; neither is retried or re-delivered. Delivery retry and carry-forward bookkeeping create no allocation, execution, result determination, wallet change or ledger entry of their own; allocation and settlement are performed by the guarded internal-ledger steps.
 - Package-fee baseline migration creates append-only version 1 for every existing package using the current valid legacy global rate and rounding exactly, with migration-baseline reason/provenance. Missing, invalid or unsupported source data fails closed without fallback, guessed defaults or a partial migration.
 - Fee saves append package-specific versions. A new allocation snapshots package ID, fee rate, version, rounding rule and effective time; changes affect future allocations only; historical trades, settlements and ledger entries are never rewritten. The existing administrator-confirmed posting worker remains active and uses saved snapshots.
