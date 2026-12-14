@@ -59,6 +59,7 @@ const IDEMPOTENT_RECONCILIATION_STEPS = new Set([
   "customer-controls-schema-reconciliation",
   "admin-permissions-schema-reconciliation",
   "kyc-schema-reconciliation",
+  "kyc-access-schema-reconciliation",
   "support-ticket-schema-reconciliation",
   "delivery-diagnostics-schema-reconciliation",
   "mining-customer-package-schema-reconciliation",
@@ -456,6 +457,36 @@ async function reconcileKycSchema(connection, root) {
   return { repaired: true };
 }
 
+// The KYC capture and withdrawal-limit tables are introduced only by the main
+// journal migration drizzle/0155_kyc_capture_and_withdrawal_limits.sql. The file
+// is entirely additive (CREATE TABLE IF NOT EXISTS + INSERT IGNORE), so replay it
+// here so a host that boots with a partially applied journal still self-heals
+// the admin access/limits editor and the customer capture guide.
+const KYC_ACCESS_REQUIRED_TABLES = [
+  "kyc_withdrawal_limits", "kyc_liveness_challenges", "kyc_capture_instructions",
+];
+
+async function reconcileKycAccessSchema(connection, root) {
+  const readTables = async () => {
+    const [rows] = await connection.query(
+      "SELECT table_name AS tableName FROM information_schema.tables WHERE table_schema=DATABASE()",
+    );
+    return new Set(rows.map((row) => String(row.tableName ?? row.TABLE_NAME ?? "")));
+  };
+
+  let tables = await readTables();
+  if (KYC_ACCESS_REQUIRED_TABLES.every((table) => tables.has(table))) return { repaired: false };
+
+  const sql = await readFile(resolve(root, "drizzle", "0155_kyc_capture_and_withdrawal_limits.sql"), "utf8");
+  await executeCompatibleMigrationSql(connection, sql);
+
+  tables = await readTables();
+  const missing = KYC_ACCESS_REQUIRED_TABLES.filter((table) => !tables.has(table));
+  if (missing.length) throw new Error("KYC access/limits schema verification failed after additive repair: missing " + missing.join(", "));
+  console.log("[main-migrate] Reconciled KYC capture and withdrawal-limit schema using the idempotent 0155 repair.");
+  return { repaired: true };
+}
+
 // The advanced support-ticket columns and side tables are introduced only by the
 // legacy portal migration chain (0056_support_ticket_assignment.sql adds
 // support_tickets.assignedAdminId; 0147_support_ticket_advanced.sql adds the
@@ -740,6 +771,11 @@ async function main() {
     const kycSchema = await reconcileKycSchema(connection, root);
     console.log("[main-migrate] KYC v2 schema " +
       (kycSchema.repaired ? "reconciled using the idempotent 0033 portal repair." : "verified."));
+    currentMigration = "kyc-access-schema-reconciliation";
+    currentStatement = { index: null, label: "KYC capture and withdrawal-limit tables verification and additive repair" };
+    const kycAccessSchema = await reconcileKycAccessSchema(connection, root);
+    console.log("[main-migrate] KYC capture/withdrawal-limit schema " +
+      (kycAccessSchema.repaired ? "reconciled using the idempotent 0155 repair." : "verified."));
     currentMigration = "support-ticket-schema-reconciliation";
     currentStatement = { index: null, label: "advanced support-ticket schema verification and additive repair" };
     const supportTicketSchema = await reconcileSupportTicketSchema(connection, root);

@@ -778,6 +778,13 @@
       "when": 1794484800028,
       "tag": "0154_retire_dormant_tier_policy_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1794484800029,
+      "tag": "0155_kyc_capture_and_withdrawal_limits",
+      "breakpoints": true
     }
   ]
 }

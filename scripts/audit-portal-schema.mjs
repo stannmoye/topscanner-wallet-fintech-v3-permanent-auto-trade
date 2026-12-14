@@ -60,6 +60,10 @@ const migrations = [
     data: [{table:"packages",column:"name",value:"Aureate Capital",label:"Canonical trading package catalogue"}] },
   { file: "0070_local_scheduled_jobs.sql", tables: ["local_scheduled_jobs"],
     columns: [["local_scheduled_jobs","taskUid","varchar"],["local_scheduled_jobs","ownerUserId","int"],["local_scheduled_jobs","cronExpression","varchar"],["local_scheduled_jobs","callbackPath","varchar"],["local_scheduled_jobs","nextExecutionAt","timestamp"],["local_scheduled_jobs","lockedUntil","timestamp"]] },
+  { file: "0155_kyc_capture_and_withdrawal_limits.sql",
+    tables: ["kyc_withdrawal_limits","kyc_liveness_challenges","kyc_capture_instructions"],
+    columns: [["kyc_withdrawal_limits","levelCode","varchar"],["kyc_withdrawal_limits","currency","varchar"],["kyc_withdrawal_limits","perTransactionMinor","bigint"],["kyc_withdrawal_limits","dailyMinor","bigint"],["kyc_withdrawal_limits","monthlyMinor","bigint"],["kyc_liveness_challenges","code","varchar"],["kyc_liveness_challenges","instruction","varchar"],["kyc_capture_instructions","step","varchar"],["kyc_capture_instructions","title","varchar"],["kyc_capture_instructions","body","varchar"]],
+    data: [{table:"kyc_liveness_challenges",column:"code",value:"BLINK",label:"Default liveness challenge seed"},{table:"kyc_capture_instructions",column:"step",value:"FACE_GUIDE",label:"Default capture instruction seed"}] },
 ];
 
 const url = new URL(rawDatabaseUrl);

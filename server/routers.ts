@@ -68,7 +68,7 @@ import { enqueueAdminMessage, getCustomerEmailPreferences, updateCustomerEmailPr
 import { isEmailDeliveryConfigured } from "./email";
 import { ensureCustomerControls } from "./db";
 import { changeCustomerPassword } from "./db";
-import { adminAuditEvents, adminCustomerDirectory, adminDashboard, adminDecision, adminOverride, adminQueue, getAdminKycSettings, getCenter, issueEmail, issuePhone, recordConsent, recordFace as recordFaceVerification, startStage, submitAddress, submitDocument, updateAdminKycSettings, verifyAuditChain, verifyEmail, verifyPhone } from "./kyc";
+import { adminAuditEvents, adminCustomerDirectory, adminDashboard, adminDecision, adminOverride, adminQueue, getAdminKycSettings, getCenter, getKycAccessConfig, issueEmail, issuePhone, recordConsent, recordFace as recordFaceVerification, startStage, submitAddress, submitDocument, updateAdminKycSettings, updateKycCaptureConfig, updateKycWithdrawalLimits, verifyAuditChain, verifyEmail, verifyPhone } from "./kyc";
 import { isEmailAdminConfigured, listEmailRecipients, publicEmailConfig, runDailyEmailReports, saveEmailConfig, sendAdminComposedEmail, sendCustomerBroadcast, testEmailConnection } from "./emailAdmin";
 import { listWhatsAppRecipients, publicWhatsAppConfig, saveWhatsAppConfig, sendWhatsAppBroadcast, sendWhatsAppTest } from "./whatsappAdmin";
 import * as mining from "./mining";
@@ -2287,6 +2287,9 @@ export const appRouter = router({
     kycOverride: adminProcedure.input(z.object({ profileId: z.number().int().positive(), stage: z.enum(["EMAIL", "PHONE", "ADDRESS", "IDENTITY_DOCUMENT", "FACE_LIVENESS"]), reason: z.string().min(5).max(2000) })).mutation(({ ctx, input }) => adminOverride(ctx.user.id, input.profileId, input.stage, input.reason)),
     kycAuditEvents: adminProcedure.query(() => adminAuditEvents()),
     kycVerifyAudit: adminProcedure.query(() => verifyAuditChain()),
+    kycAccessConfig: adminProcedure.query(() => getKycAccessConfig()),
+    updateKycWithdrawalLimits: adminProcedure.input(z.object({ enforcementEnabled: z.boolean(), rows: z.array(z.object({ levelCode: z.enum(["NONE", "L0", "L1", "L2", "L3", "L4"]), currency: z.string().trim().min(1).max(12), perTransactionMinor: z.number().int().min(0), dailyMinor: z.number().int().min(0), monthlyMinor: z.number().int().min(0), enabled: z.boolean() })).max(200) })).mutation(({ ctx, input }) => updateKycWithdrawalLimits(ctx.user.id, input)),
+    updateKycCaptureConfig: adminProcedure.input(z.object({ challenges: z.array(z.object({ code: z.string().trim().min(2).max(32), label: z.string().trim().min(1).max(120), instruction: z.string().trim().min(1).max(240), enabled: z.boolean(), rank: z.number().int().min(0).max(1000) })).max(50), instructions: z.array(z.object({ step: z.string().trim().min(2).max(48), locale: z.string().trim().min(2).max(12), title: z.string().trim().min(1).max(160), body: z.string().trim().min(1).max(400), enabled: z.boolean() })).max(200) })).mutation(({ ctx, input }) => updateKycCaptureConfig(ctx.user.id, input)),
     emailAdminConfig: adminProcedure.query(async () => ({ email: { smtp: await publicEmailConfig(), smtpReady: await isEmailAdminConfigured(), dailyCloseHourUtc: Number(await getAppSetting("email.dailyCloseHourUtc", "23")), dailyCloseMinuteUtc: Number(await getAppSetting("email.dailyCloseMinuteUtc", "59")) } })),
     emailRecipients: adminProcedure.query(() => listEmailRecipients()),
     testEmail: adminProcedure.input(z.object({ to: z.string().email() })).mutation(({ input }) => testEmailConnection(input.to)),

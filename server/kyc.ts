@@ -3,6 +3,13 @@ import { sendRenderedEmail } from "./email";
 import { resolveCustomerPackageNames, createNotification } from "./db";
 import { type RowDataPacket, type ResultSetHeader } from "mysql2/promise";
 import { getSharedMysqlPool } from "./_core/mysql";
+import {
+  KYC_LEVEL_CODES,
+  KYC_LEVEL_LABELS,
+  KYC_WITHDRAWAL_FALLBACK_CURRENCY,
+  assertValidWithdrawalLimitRow,
+  normalizeKycLevel,
+} from "@shared/kyc-withdrawal-limits";
 
 const STAGES = ["EMAIL", "PHONE", "ADDRESS", "IDENTITY_DOCUMENT", "FACE_LIVENESS"] as const;
 const stageNames: Record<string, string> = { EMAIL: "Email", PHONE: "Phone", ADDRESS: "Address", IDENTITY_DOCUMENT: "Identity document", FACE_LIVENESS: "Live face & liveness" };
@@ -62,7 +69,7 @@ async function transition(profileId: number, userId: number, stage: string, next
   await audit(next === "VERIFIED" ? "STAGE_APPROVED" : next === "REJECTED" ? "STAGE_REJECTED" : `${stage}_STATE_CHANGED`, profileId, userId, source === "ADMIN" ? null : userId, source === "ADMIN" ? "ADMIN" : "CUSTOMER", next, reason, sessionId);
   return syncProfile(profileId);
 }
-export async function getCenter(userId: number) { const profile = await profileFor(userId); const current = await syncProfile(profile.id); const consent = await rows<any>("SELECT purpose,version,consentedAt FROM kyc_consents WHERE profileId=? ORDER BY id DESC LIMIT 1", [profile.id]); return { profile: { ...profile, overallStatus: current.status, currentLevel: current.level }, stages: current.stages, consent: consent[0] || null, demoOnly: process.env.NODE_ENV !== "production", customerMessages: { email: "Verify your email address so we can confirm that you control this account.", phone: "Verify your phone number to protect your account and enable secure account recovery.", address: "Provide your residential address so we can establish where you live." } }; }
+export async function getCenter(userId: number) { const profile = await profileFor(userId); const current = await syncProfile(profile.id); const consent = await rows<any>("SELECT purpose,version,consentedAt FROM kyc_consents WHERE profileId=? ORDER BY id DESC LIMIT 1", [profile.id]); return { profile: { ...profile, overallStatus: current.status, currentLevel: current.level }, stages: current.stages, consent: consent[0] || null, customerMessages: { email: "Verify your email address so we can confirm that you control this account.", phone: "Verify your phone number to protect your account and enable secure account recovery.", address: "Provide your residential address so we can establish where you live." } }; }
 export async function startStage(userId: number, stage: string, idempotencyKey: string, deviceMetadata?: unknown) { if (!STAGES.includes(stage as any)) throw new Error("Unknown KYC stage"); const profile = await profileFor(userId); await assertStageReady(profile.id, stage); const prior = await rows<any>("SELECT * FROM kyc_attempts WHERE idempotencyKey=? LIMIT 1", [idempotencyKey]); if (prior[0]) return prior[0]; const sessionId = id(); await exec("INSERT INTO kyc_verification_sessions (id,profileId,expiresAt,deviceMetadata) VALUES (?,?,DATE_ADD(NOW(),INTERVAL 20 MINUTE),?)", [sessionId, profile.id, safeJson(deviceMetadata || {})]); const attempt = await exec("INSERT INTO kyc_attempts (sessionId,profileId,stageCode,idempotencyKey) VALUES (?,?,?,?)", [sessionId, profile.id, stage, idempotencyKey]); const current = (await rows<any>("SELECT state FROM kyc_stage_states WHERE profileId=? AND stageCode=?", [profile.id, stage]))[0]; if (current.state === "NOT_STARTED" || current.state === "RETRY_AVAILABLE") await transition(profile.id, userId, stage, "IN_PROGRESS", "AUTOMATED", undefined, sessionId); await audit("KYC_STAGE_STARTED", profile.id, userId, userId, "CUSTOMER", "PROCESSING", undefined, sessionId); return { sessionId, attemptId: Number(attempt.insertId), stage, expiresInSeconds: 1200 }; }
 export async function issueEmail(userId: number) { const profile = await profileFor(userId); const token = crypto.randomBytes(24).toString("hex"); await exec("UPDATE kyc_email_verifications SET usedAt=NOW() WHERE profileId=? AND usedAt IS NULL", [profile.id]); await exec("INSERT INTO kyc_email_verifications (profileId,tokenHash,expiresAt) VALUES (?,?,DATE_ADD(NOW(),INTERVAL 15 MINUTE))", [profile.id, hash(token)]); const userRows = await rows<any>("SELECT u.email,u.name FROM users u JOIN kyc_profiles p ON p.userId=u.id WHERE p.id=? LIMIT 1", [profile.id]);
   const recipient = userRows[0]?.email;
@@ -209,7 +216,6 @@ export async function getAdminKycSettings(smtpConfigured: boolean) {
   const raw = Object.fromEntries(settingRows.map((item: any) => [item.settingKey, item.settingValue]));
   const numberSetting = (key: string, fallback: number) => Number(raw[key] ?? fallback);
   return {
-    draftOnly: true,
     stages: stages.map((stage: any) => ({ ...stage, required: (CORE_STAGES as readonly string[]).includes(stage.code), enabled: Boolean(stage.enabled) })),
     settings: {
       emailExpiryMinutes: numberSetting("email_expiry_minutes", 15),
@@ -257,8 +263,165 @@ export async function updateAdminKycSettings(adminId: number, input: {
     await exec(`INSERT INTO kyc_settings (settingKey,settingValue,updatedBy) VALUES (?,?,?)
       ON DUPLICATE KEY UPDATE settingValue=VALUES(settingValue),updatedBy=VALUES(updatedBy),updatedAt=NOW()`, [settingKey, String(value), adminId]);
   }
-  await audit("KYC_POLICY_DRAFT_UPDATED", null, null, adminId, "ADMIN", "SAVED", "Saved KYC settings; provider-backed automated verification is not configured", undefined, undefined, undefined, values);
+  await audit("KYC_POLICY_UPDATED", null, null, adminId, "ADMIN", "SAVED", "Saved KYC thresholds and retention policy", undefined, undefined, undefined, values);
   return { success: true };
+}
+
+// --- Administrator KYC access & capture configuration -------------------------
+
+type WithdrawalLimitInput = {
+  levelCode: string;
+  currency: string;
+  perTransactionMinor: number;
+  dailyMinor: number;
+  monthlyMinor: number;
+  enabled: boolean;
+};
+
+function normalizeLimitRow(row: WithdrawalLimitInput) {
+  return {
+    levelCode: normalizeKycLevel(row.levelCode),
+    currency: String(row.currency ?? "").trim().toUpperCase() || KYC_WITHDRAWAL_FALLBACK_CURRENCY,
+    perTransactionMinor: Math.trunc(Number(row.perTransactionMinor)),
+    dailyMinor: Math.trunc(Number(row.dailyMinor)),
+    monthlyMinor: Math.trunc(Number(row.monthlyMinor)),
+    enabled: Boolean(row.enabled),
+  };
+}
+
+export async function getKycAccessConfig() {
+  const [limitRows, challengeRows, instructionRows, settingRows] = await Promise.all([
+    rows<any>("SELECT levelCode,currency,perTransactionMinor,dailyMinor,monthlyMinor,enabled FROM kyc_withdrawal_limits ORDER BY levelCode,currency"),
+    rows<any>("SELECT code,label,instruction,enabled,rank FROM kyc_liveness_challenges ORDER BY rank,code"),
+    rows<any>("SELECT step,locale,title,body,enabled FROM kyc_capture_instructions ORDER BY step,locale"),
+    rows<any>("SELECT settingValue FROM kyc_settings WHERE settingKey='withdrawal_limit_enforced' LIMIT 1"),
+  ]);
+  return {
+    enforcementEnabled: String(settingRows[0]?.settingValue ?? "0") === "1",
+    levels: KYC_LEVEL_CODES.map((code) => ({ code, label: KYC_LEVEL_LABELS[code] })),
+    withdrawalLimits: limitRows.map((row: any) => ({
+      levelCode: normalizeKycLevel(row.levelCode),
+      currency: String(row.currency ?? KYC_WITHDRAWAL_FALLBACK_CURRENCY),
+      perTransactionMinor: Number(row.perTransactionMinor) || 0,
+      dailyMinor: Number(row.dailyMinor) || 0,
+      monthlyMinor: Number(row.monthlyMinor) || 0,
+      enabled: Boolean(row.enabled),
+    })),
+    challenges: challengeRows.map((row: any) => ({ code: row.code, label: row.label, instruction: row.instruction, enabled: Boolean(row.enabled), rank: Number(row.rank) || 0 })),
+    instructions: instructionRows.map((row: any) => ({ step: row.step, locale: row.locale, title: row.title, body: row.body, enabled: Boolean(row.enabled) })),
+  };
+}
+
+export async function updateKycWithdrawalLimits(
+  adminId: number,
+  input: { enforcementEnabled?: boolean; rows?: WithdrawalLimitInput[] },
+) {
+  const enforcementEnabled = Boolean(input.enforcementEnabled);
+  const normalized = (input.rows || []).map(normalizeLimitRow);
+  const seen = new Set<string>();
+  for (const row of normalized) {
+    assertValidWithdrawalLimitRow(row);
+    const key = `${row.levelCode}::${row.currency}`;
+    if (seen.has(key)) throw new Error(`Duplicate limit row for ${row.levelCode} / ${row.currency}.`);
+    seen.add(key);
+  }
+  const connection = await db().getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.execute("DELETE FROM kyc_withdrawal_limits");
+    for (const row of normalized) {
+      await connection.execute(
+        "INSERT INTO kyc_withdrawal_limits (levelCode,currency,perTransactionMinor,dailyMinor,monthlyMinor,enabled,updatedBy) VALUES (?,?,?,?,?,?,?)",
+        [row.levelCode, row.currency, row.perTransactionMinor, row.dailyMinor, row.monthlyMinor, row.enabled ? 1 : 0, adminId],
+      );
+    }
+    await connection.execute(
+      "INSERT INTO kyc_settings (settingKey,settingValue,updatedBy) VALUES ('withdrawal_limit_enforced',?,?) ON DUPLICATE KEY UPDATE settingValue=VALUES(settingValue),updatedBy=VALUES(updatedBy),updatedAt=NOW()",
+      [enforcementEnabled ? "1" : "0", adminId],
+    );
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+  await audit("KYC_WITHDRAWAL_LIMITS_UPDATED", null, null, adminId, "ADMIN", "SAVED",
+    enforcementEnabled ? "Withdrawal limits enforced" : "Withdrawal limits disabled", undefined, undefined, undefined,
+    { enforcementEnabled, rows: normalized });
+  return getKycAccessConfig();
+}
+
+const CHALLENGE_CODE = /^[A-Z0-9_]{2,32}$/;
+const INSTRUCTION_STEP = /^[A-Z0-9_]{2,48}$/;
+
+export async function updateKycCaptureConfig(
+  adminId: number,
+  input: {
+    challenges?: Array<{ code: string; label: string; instruction: string; enabled: boolean; rank: number }>;
+    instructions?: Array<{ step: string; locale: string; title: string; body: string; enabled: boolean }>;
+  },
+) {
+  const challenges = (input.challenges || []).map((row) => ({
+    code: String(row.code ?? "").trim().toUpperCase(),
+    label: String(row.label ?? "").trim(),
+    instruction: String(row.instruction ?? "").trim(),
+    enabled: Boolean(row.enabled),
+    rank: Math.trunc(Number(row.rank)) || 0,
+  }));
+  const instructions = (input.instructions || []).map((row) => ({
+    step: String(row.step ?? "").trim().toUpperCase(),
+    locale: (String(row.locale ?? "").trim() || "en").toLowerCase(),
+    title: String(row.title ?? "").trim(),
+    body: String(row.body ?? "").trim(),
+    enabled: Boolean(row.enabled),
+  }));
+  const seenChallenge = new Set<string>();
+  for (const row of challenges) {
+    if (!CHALLENGE_CODE.test(row.code)) throw new Error(`Invalid liveness challenge code "${row.code}".`);
+    if (!row.label || row.label.length > 120) throw new Error(`Challenge ${row.code} needs a label of 1–120 characters.`);
+    if (!row.instruction || row.instruction.length > 240) throw new Error(`Challenge ${row.code} needs an instruction of 1–240 characters.`);
+    if (seenChallenge.has(row.code)) throw new Error(`Duplicate liveness challenge ${row.code}.`);
+    seenChallenge.add(row.code);
+  }
+  const seenInstruction = new Set<string>();
+  for (const row of instructions) {
+    if (!INSTRUCTION_STEP.test(row.step)) throw new Error(`Invalid capture instruction step "${row.step}".`);
+    if (!row.locale || row.locale.length > 12) throw new Error(`Instruction ${row.step} needs a locale of 1–12 characters.`);
+    if (!row.title || row.title.length > 160) throw new Error(`Instruction ${row.step} needs a title of 1–160 characters.`);
+    if (!row.body || row.body.length > 400) throw new Error(`Instruction ${row.step} needs a body of 1–400 characters.`);
+    const key = `${row.step}::${row.locale}`;
+    if (seenInstruction.has(key)) throw new Error(`Duplicate capture instruction ${row.step} / ${row.locale}.`);
+    seenInstruction.add(key);
+  }
+  const connection = await db().getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.execute("DELETE FROM kyc_liveness_challenges");
+    for (const row of challenges) {
+      await connection.execute(
+        "INSERT INTO kyc_liveness_challenges (code,label,instruction,enabled,rank,updatedBy) VALUES (?,?,?,?,?,?)",
+        [row.code, row.label, row.instruction, row.enabled ? 1 : 0, row.rank, adminId],
+      );
+    }
+    await connection.execute("DELETE FROM kyc_capture_instructions");
+    for (const row of instructions) {
+      await connection.execute(
+        "INSERT INTO kyc_capture_instructions (step,locale,title,body,enabled,updatedBy) VALUES (?,?,?,?,?,?)",
+        [row.step, row.locale, row.title, row.body, row.enabled ? 1 : 0, adminId],
+      );
+    }
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+  await audit("KYC_CAPTURE_CONFIG_UPDATED", null, null, adminId, "ADMIN", "SAVED",
+    "Saved liveness challenges and capture instructions", undefined, undefined, undefined,
+    { challenges: challenges.length, instructions: instructions.length });
+  return getKycAccessConfig();
 }
 
 export async function adminAuditEvents() {

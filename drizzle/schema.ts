@@ -88,6 +88,59 @@ export const kycProfiles = mysqlTable("kyc_profiles", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+// KYC-gated withdrawal limits. One row per KYC level (or the unverified "NONE"
+// base tier) per currency; a `*` currency is the fallback applied when the
+// requested currency has no explicit row. A stored 0 means "no ceiling" for that
+// dimension. Every dimension is administrator-editable (server/kyc.ts).
+export const kycWithdrawalLimits = mysqlTable("kyc_withdrawal_limits", {
+  id: int("id").autoincrement().primaryKey(),
+  levelCode: varchar("levelCode", { length: 16 }).notNull(),
+  currency: varchar("currency", { length: 12 }).default("*").notNull(),
+  perTransactionMinor: bigint("perTransactionMinor", { mode: "number" }).default(0).notNull(),
+  dailyMinor: bigint("dailyMinor", { mode: "number" }).default(0).notNull(),
+  monthlyMinor: bigint("monthlyMinor", { mode: "number" }).default(0).notNull(),
+  enabled: boolean("enabled").default(true).notNull(),
+  updatedBy: int("updatedBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  levelCurrencyUnique: uniqueIndex("kyc_withdrawal_limits_level_currency_unique").on(table.levelCode, table.currency),
+}));
+
+// Administrator-editable catalogue of active-liveness prompts. The customer
+// capture component draws a randomised subset; the server re-checks every
+// required prompt before it accepts a liveness verdict.
+export const kycLivenessChallenges = mysqlTable("kyc_liveness_challenges", {
+  id: int("id").autoincrement().primaryKey(),
+  code: varchar("code", { length: 32 }).notNull(),
+  label: varchar("label", { length: 120 }).notNull(),
+  instruction: varchar("instruction", { length: 240 }).notNull(),
+  enabled: boolean("enabled").default(true).notNull(),
+  rank: int("rank").default(0).notNull(),
+  updatedBy: int("updatedBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  codeUnique: uniqueIndex("kyc_liveness_challenges_code_unique").on(table.code),
+}));
+
+// Administrator-editable on-screen copy for the camera capture guide, keyed by
+// step/condition and locale so the live positioning instructions are fully
+// controllable from the admin portal.
+export const kycCaptureInstructions = mysqlTable("kyc_capture_instructions", {
+  id: int("id").autoincrement().primaryKey(),
+  step: varchar("step", { length: 48 }).notNull(),
+  locale: varchar("locale", { length: 12 }).default("en").notNull(),
+  title: varchar("title", { length: 160 }).notNull(),
+  body: varchar("body", { length: 400 }).notNull(),
+  enabled: boolean("enabled").default(true).notNull(),
+  updatedBy: int("updatedBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  stepLocaleUnique: uniqueIndex("kyc_capture_instructions_step_locale_unique").on(table.step, table.locale),
+}));
+
 export const payoutRequests = mysqlTable("payout_requests", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
