@@ -5000,3 +5000,98 @@
   box-shadow:0 0 16px rgba(63,214,150,.28),inset 0 1px rgba(255,255,255,.45) !important;
   text-shadow:none !important;
 }
+
+/* ==========================================================================
+   CLEAN LIGHT — PASS 3 (reference-dashboard palette & textures, 2026-12-15)
+   Align the White theme to the owner's reference dashboard screenshot: a deep
+   navy-black shell, a dark navy chrome with a gold hairline, crisp white cards
+   with a soft lift, a BRIGHT yellow-gold accent for actions and active items,
+   green for positive figures, blue for secondary actions and a violet accent,
+   with gold section-heading pills and coloured metric badges.
+   Supersedes the PASS 2 paints where they differ. Customer portal only; paint only.
+   ========================================================================== */
+
+/* 28 — reference palette (single source of truth for this pass). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal{
+  --ref-gold:#f5c518;--ref-gold-hi:#ffe27a;--ref-gold-lo:#d9a400;
+  --ref-navy:#0d1826;--ref-void:#050a12;
+  --ref-card:#ffffff;--ref-line:#e7eaf0;--ref-ink:#15181d;--ref-muted:#5b6470;
+  --ref-green:#16a34a;--ref-blue:#2563eb;--ref-violet:#7c3aed;--ref-red:#ef4444;
+  --ref-on-gold:#1a1204;
+}
+
+/* 29 — shell: deep navy-black page + dark navy chrome, gold hairline. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body:has(.customer-portal){background:#050a12!important;}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal,
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-main,.portal-content,.portal-page,.portal-body,.portal-workspace){background-color:#050a12!important;}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-header,.customer-primary-rail,.customer-top-workspace-menu){
+  background:linear-gradient(180deg,#0d1826 0%,#050a12 100%)!important;
+  border-color:rgba(245,197,24,.5)!important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .brand-lockup span{
+  color:#f5c518!important;-webkit-text-fill-color:#f5c518!important;letter-spacing:.16em!important;
+}
+
+/* 30 — cards: crisp white with a hairline and a soft lift (reference texture). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(
+  .customer-metric-grid>div,.customer-quick-feature,.customer-quick-tile,.customer-panel,
+  [class*="customer-"][class*="-card"]
+){
+  background:#ffffff!important;background-image:none!important;color:#15181d!important;
+  border:1px solid #e7eaf0!important;border-radius:14px!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.3)!important;
+}
+
+/* 31 — coloured metric badges (blue default, green variant). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-metric-grid .metric-icon{
+  background:linear-gradient(180deg,#3d8bfd,#1d63d2)!important;color:#f4f9ff!important;border:0!important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-metric-grid .metric-icon.green{
+  background:linear-gradient(180deg,#34d399,#12996b)!important;color:#06281a!important;
+}
+
+/* 32 — bright yellow-gold actions (buttons + active workspace tab). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.primary-button,.portal-action.primary,.customer-workspace-categories>button.active):not(:disabled):not([aria-disabled="true"]){
+  background:linear-gradient(180deg,#ffe27a 0%,#f7cf2e 46%,#e0b100 100%)!important;
+  background-image:linear-gradient(180deg,#ffe27a 0%,#f7cf2e 46%,#e0b100 100%)!important;
+  color:#1a1204!important;border-color:#ffe89a!important;
+  box-shadow:0 0 16px rgba(245,197,24,.32),inset 0 1px rgba(255,255,255,.82),inset 0 -2px rgba(122,84,0,.3)!important;
+  text-shadow:0 1px rgba(255,255,255,.28)!important;
+}
+
+/* 33 — gold section-heading pills (reference style). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-ledger-heading,.customer-workspace-heading) h2{
+  width:fit-content!important;display:inline-block!important;
+  background:linear-gradient(120deg,#ffe27a,#f5c518 55%,#d9a400)!important;
+  color:#1a1204!important;-webkit-text-fill-color:#1a1204!important;
+  padding:.34em .85em!important;border-radius:999px!important;
+}
+
+/* 34 — blue secondary actions + green positive note (reference accents). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.secondary-button,.portal-action.secondary):not(:disabled):not([aria-disabled="true"]){
+  background:linear-gradient(180deg,#3d8bfd,#1d63d2)!important;background-image:linear-gradient(180deg,#3d8bfd,#1d63d2)!important;
+  color:#f4f9ff!important;border-color:#7fb4ff!important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-protected-note{
+  background:linear-gradient(180deg,#3fcf8f,#12996b)!important;background-image:linear-gradient(180deg,#3fcf8f,#12996b)!important;
+  color:#04251a!important;border-color:#7defb6!important;
+}
+
+/* 35 — active navigation: SOLID bright-gold pill with dark ink (reference).
+   Supersedes the earlier translucent-gold active tint by source order. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) :is(nav button.active,.customer-rail-group button.active){
+  background:linear-gradient(180deg,#ffe27a 0%,#f7cf2e 46%,#e0b100 100%)!important;
+  background-image:linear-gradient(180deg,#ffe27a 0%,#f7cf2e 46%,#e0b100 100%)!important;
+  color:#1a1204!important;border-color:#ffe89a!important;
+  box-shadow:0 0 16px rgba(245,197,24,.34),inset 0 1px rgba(255,255,255,.82)!important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) :is(nav button.active,.customer-rail-group button.active) :is(span,strong,small,em){color:#1a1204!important;}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) :is(nav button.active,.customer-rail-group button.active) svg{color:#1a1204!important;}
+
+/* 36 — multi-colour metric badges (reference: blue · green · gold · violet). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-metric-grid>div:nth-child(3) .metric-icon{
+  background:linear-gradient(180deg,#ffd770,#e0a417)!important;color:#2a1c02!important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-metric-grid>div:nth-child(4) .metric-icon{
+  background:linear-gradient(180deg,#a78bfa,#7c3aed)!important;color:#f6f2ff!important;
+}
