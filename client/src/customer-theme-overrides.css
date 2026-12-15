@@ -5212,3 +5212,64 @@
   background-image:linear-gradient(135deg,#0a1220 0%,#050a12 100%) !important;
   border-color:rgba(245,197,24,.5) !important;
 }
+
+/* ==========================================================================
+   CLEAN LIGHT — PASS 6 (owner correction, 2026-12-15):
+     · LEFT menu — the WHOLE left menu, everything in it, black background.
+     · RIGHT containers — tinted white MIXED WITH BLUE (blended regions),
+       not pure white.
+   Customer portal only; paint only.
+   ========================================================================== */
+
+/* 46 — LEFT menu: pure black, every surface inside it (menus, sections, group,
+   logout, notes). Promo artwork images are left intact so the cards still read. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail),
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) *:not(img):not(svg):not(path):not([class*="promo-image"]):not([class*="promo-slide"]){
+  background-color:#000000 !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail){
+  border-color:rgba(255,255,255,.09) !important;
+}
+/* The mobile side menu is the same navigation, portaled — it goes black too. */
+:root[data-arb-theme="clean-light"][data-arb-theme] .customer-slide-portal .admin-slide-drawer,
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-slide-drawer{
+  background:#000000 !important;background-image:none !important;
+}
+
+/* 47 — LEFT menu copy on black: light, with a gold section label (readable). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(nav button,.customer-rail-group button,.customer-rail-logout,.customer-rail-note){
+  color:#e3e9f2 !important;-webkit-text-fill-color:#e3e9f2 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(nav button svg,.customer-rail-group button svg,.customer-rail-logout svg){
+  color:#e3e9f2 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) .eyebrow{
+  color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;
+}
+
+/* 48 — LEFT menu active item: bright metallic-gold pill (as in the reference). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail nav button.active,
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-rail-group button.active{
+  background:linear-gradient(180deg,#ffe27a 0%,#f7cf2e 55%,#e0b100 100%) !important;
+  background-image:linear-gradient(180deg,#ffe27a 0%,#f7cf2e 55%,#e0b100 100%) !important;
+  color:#1a1204 !important;-webkit-text-fill-color:#1a1204 !important;
+  border-color:#ffe89a !important;box-shadow:0 0 14px rgba(245,197,24,.35) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail nav button.active svg,
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-rail-group button.active svg{
+  color:#1a1204 !important;
+}
+
+/* 49 — RIGHT containers: white blended with blue (two mixed regions), instead
+   of flat pure white. Supersedes the flat-white §39 paint by source order. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(
+  .customer-metric-grid>div,.customer-quick-feature,.customer-quick-tile,.customer-panel,
+  .customer-workspace-card,.customer-ledger-panel,.customer-workspace-menu,.customer-daily-offer-record
+){
+  background:
+    radial-gradient(120% 95% at 8% 4%, #ffffff 0%, rgba(255,255,255,0) 60%),
+    linear-gradient(135deg,#e8f1ff 0%,#ffffff 38%,#d9e9ff 74%,#ffffff 100%) !important;
+  background-image:
+    radial-gradient(120% 95% at 8% 4%, #ffffff 0%, rgba(255,255,255,0) 60%),
+    linear-gradient(135deg,#e8f1ff 0%,#ffffff 38%,#d9e9ff 74%,#ffffff 100%) !important;
+}

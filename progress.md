@@ -1,3 +1,14 @@
+## 2026-12-15 (main) — Clean Light PASS 6: whole left menu black · right containers white-mixed-with-blue
+
+- **Ask** — owner correction: *"the whole left menu everything there is supposed to be black background, while the right containers can be tinted white but not pure white — it should be white mixed with blue, like one part white and another region blue mixing up like when you mix colours together."*
+- **Scope** — customer portal only (`data-arb-theme="clean-light"`); admin and other themes untouched. CSS paint only. Appended to the last-loaded stylesheet [customer-theme-overrides.css](file:///workspace/repo/client/src/customer-theme-overrides.css#L5216-L5275): **§46–§49**.
+- **§46 left menu black** — `.portal-rail` / `.customer-primary-rail` **and every surface inside it** (`*:not(img):not(svg):not(path)`, promo artwork images excluded) → `#000000`; the portaled mobile side menu (`.customer-slide-portal .admin-slide-drawer`) goes black too.
+- **§47 left-menu copy** — nav buttons / rail group / logout / note text → light `#e3e9f2` (readable on black); section `.eyebrow` → champagne gold `#f5c518`.
+- **§48 left-menu active item** — `.active` nav button → bright metallic-gold pill (`#ffe27a→#f7cf2e→#e0b100`, ink `#1a1204`), matching the reference's gold "Dashboard" tab.
+- **§49 right containers** — `.customer-panel`, `.customer-workspace-card`, `.customer-ledger-panel`, `.customer-workspace-menu`, `.customer-daily-offer-record`, metric cells, quick tiles → **white blended with blue** via two mixed regions (`radial` white top-left + `linear-gradient(135deg,#e8f1ff,#ffffff,#d9e9ff,#ffffff)`), superseding the flat-white §39 paint by source order.
+- **Tests** — [design-system-contract.test.ts](file:///workspace/repo/server/design-system-contract.test.ts) (29), [welcome-hero-all-themes.contract.test.ts](file:///workspace/repo/client/src/welcome-hero-all-themes.contract.test.ts) (6) and [gold-luxe-customer-reference.contract.test.ts](file:///workspace/repo/client/src/gold-luxe-customer-reference.contract.test.ts) (18) all pass unchanged.
+- **Validation** — PostCSS parse OK (5276 lines); `tsc --noEmit` clean; `vitest run` **323 files passed / 10 skipped, 2910 tests passed / 45 skipped**; `vite build` exit 0. Visual device QA remains manual.
+
 ## 2026-12-15 (main) — Clean Light PASS 5: light-mode palette (white/silver canvas · midnight-navy chrome)
 
 - **Ask** — owner design brief: *"Background: clean white/light silver for light mode and deep midnight navy for dark mode. Primary accent: champagne gold + bright metallic yellow. Secondary accent: electric blue for actions and important information. Success: emerald green for profits and positive trading activity. Text: deep navy/black on light and crisp white on dark. Cards: subtle borders, soft shadows, rounded corners and improved contrast."*
