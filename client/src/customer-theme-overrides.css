@@ -4931,3 +4931,72 @@
 :root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-trade-presence__card strong { color:#15181d !important; }
 :root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-trade-presence__card small { color:#5b6470 !important; }
 :root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-trade-presence__more { color:#5b6470 !important; }
+
+/* ==========================================================================
+   CLEAN LIGHT — PASS 2 (owner feedback, 2026-12-15):
+   INNER WHITE / OUTER DARK + GOLD·BLUE·GREEN BUTTONS.
+   The owner refined the black-page/white-container split: the INNER container —
+   the inner wrapper that holds the content — stays WHITE, while the OTHER
+   (outer, framing) containers take the dark background, so the theme reads like
+   Gold Luxe with white inner panels sitting on top. Buttons now use the
+   gold / blue / green accent set. Paint only, customer portal only.
+   ========================================================================== */
+
+/* 10a — Outer framing containers: back to the Gold Luxe dark-navy surface so
+   the white inner cards / panels / tiles read as the elevated layer on top. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(
+  .customer-ledger-panel,.customer-workspace-menu
+) {
+  background:linear-gradient(145deg,rgba(14,31,47,.97) 0%,rgba(5,12,20,.99) 72%,rgba(18,25,31,.97) 100%) !important;
+  background-image:linear-gradient(145deg,rgba(14,31,47,.97) 0%,rgba(5,12,20,.99) 72%,rgba(18,25,31,.97) 100%) !important;
+  border:1px solid rgba(255,195,35,.5) !important;
+  color:#f5f8ff !important;
+  box-shadow:0 0 0 1px rgba(255,195,35,.1), 0 16px 34px rgba(0,0,0,.44) !important;
+}
+/* "Today's trade record" band is an outer frame too; its tiles stay white. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record {
+  color:#f5f8ff !important;
+  background:linear-gradient(150deg,rgba(14,31,47,.97) 0%,rgba(5,12,20,.99) 60%,rgba(18,25,31,.97) 100%) !important;
+  border:1px solid rgba(255,195,41,.55) !important;
+  border-radius:18px !important;
+  box-shadow:0 0 0 1px rgba(255,195,35,.12), 0 14px 32px rgba(0,0,0,.44) !important;
+}
+
+/* 10b — Copy sitting directly on those dark outer frames turns light; copy
+   inside the white inner cards/panels keeps its dark charcoal. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-ledger-heading,.customer-workspace-heading) :is(h1,h2,h3,h4,strong,b) { color:#fffdf5 !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-ledger-heading,.customer-workspace-heading) p { color:#c0c8d2 !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-workspace-heading .eyebrow { color:#ffe47a !important; -webkit-text-fill-color:#ffe47a !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-workspace-online { color:#ffe38a !important; border-color:rgba(255,195,35,.5) !important; background:rgba(255,195,35,.12) !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-workspace-online i { background:#ffc329 !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record__head :is(h1,h2,h3,strong,span,small) { color:#e7edf6 !important; -webkit-text-fill-color:#e7edf6 !important; }
+/* Keep the gold eyebrow pill legible on the dark band (overrides the rule above). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record__head .eyebrow,
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record__head .eyebrow :is(svg,span) { color:#171006 !important; -webkit-text-fill-color:#171006 !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-fx-indicator { color:#c0c8d2 !important; }
+
+/* 10c — Buttons: gold (primary), blue (secondary), green (selected/positive). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.primary-button,.portal-action.primary):not(:disabled):not([aria-disabled="true"]) {
+  background:linear-gradient(180deg,#fff0a0 0%,#ffdc58 23%,#ffc21c 62%,#d98d00 100%) !important;
+  background-image:linear-gradient(180deg,#fff0a0 0%,#ffdc58 23%,#ffc21c 62%,#d98d00 100%) !important;
+  color:#171006 !important;
+  border-color:#fff0a0 !important;
+  box-shadow:0 0 18px rgba(255,190,30,.34),inset 0 1px rgba(255,255,255,.82),inset 0 -2px rgba(126,74,0,.34) !important;
+  text-shadow:0 1px rgba(255,255,255,.25) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.secondary-button,.portal-action.secondary):not(:disabled):not([aria-disabled="true"]) {
+  background:linear-gradient(180deg,#3f92e6 0%,#1f68c2 100%) !important;
+  background-image:linear-gradient(180deg,#3f92e6 0%,#1f68c2 100%) !important;
+  color:#f4f9ff !important;
+  border-color:#7fbaff !important;
+  box-shadow:0 0 16px rgba(63,146,230,.26),inset 0 1px rgba(255,255,255,.4) !important;
+  text-shadow:0 1px rgba(9,32,64,.4) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.secondary-button.selected,.customer-protected-note) {
+  background:linear-gradient(180deg,#4fd99a 0%,#1f9c66 100%) !important;
+  background-image:linear-gradient(180deg,#4fd99a 0%,#1f9c66 100%) !important;
+  color:#04220f !important;
+  border-color:#8ff0c0 !important;
+  box-shadow:0 0 16px rgba(63,214,150,.28),inset 0 1px rgba(255,255,255,.45) !important;
+  text-shadow:none !important;
+}
