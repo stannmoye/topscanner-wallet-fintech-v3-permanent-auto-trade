@@ -3708,27 +3708,26 @@
 }
 
 /* ==========================================================================
-   CLEAN LIGHT — WHITE / BLACK / SILVER / CHAMPAGNE HERO ARTWORK.
-   The generic "VISIBLE ON EVERY THEME" block above paints a dark navy scrim with
-   the gold candlesticks, globe and bull. That reads correctly on the five dark
-   themes but is wrong for the white Clean Light identity: the dark scrim sits
-   under the dark #15181d hero copy and tanks its legibility, and the gold
-   artwork clashes with the monochrome palette. Swap in a light silver-platinum
-   scrim (the candlesticks and globe are desaturated to silver) and the
-   silver/black metallic bull. Same specificity as the generic block and
-   declared later, so it wins for Clean Light only — every other theme keeps the
-   gold treatment untouched. */
+   CLEAN LIGHT — GOLD-BULL HERO ARTWORK (Gold Luxe parity).
+   The customer hero is now a WHITE paper container (black page, white
+   containers). The generic "VISIBLE ON EVERY THEME" block above paints a dark
+   navy scrim with the gold candlesticks, globe and gold bull, which would make
+   the dark #15181d hero copy illegible on the white card. Clean Light therefore
+   keeps a light scrim — but with the Gold Luxe GOLD artwork (golden bull, gold
+   candlesticks, gold globe), so the imagery matches Gold Luxe exactly. Declared
+   at the generic block's specificity and later, so it wins for Clean Light only
+   — every other theme keeps the standard dark-optimised treatment. */
 :root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-market-hero::before {
   background-image:
-    linear-gradient(100deg, rgba(247, 248, 250, .94) 0%, rgba(247, 248, 250, .64) 34%, rgba(247, 248, 250, .18) 62%, rgba(247, 248, 250, 0) 100%),
+    linear-gradient(100deg, rgba(247, 248, 250, .92) 0%, rgba(247, 248, 250, .62) 34%, rgba(247, 248, 250, .16) 62%, rgba(247, 248, 250, 0) 100%),
     url(/gold-market-candlesticks.svg),
     url(/gold-globe.svg) !important;
-  filter: grayscale(1) brightness(1.08) drop-shadow(0 0 8px rgba(21, 24, 29, .10)) !important;
+  filter: drop-shadow(0 0 8px rgba(255, 195, 41, .18)) !important;
   opacity: .96 !important;
 }
 :root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-market-hero::after {
-  background: url(/silver-bull.png) right center / contain no-repeat !important;
-  filter: drop-shadow(0 12px 28px rgba(21, 24, 29, .30)) !important;
+  background: url(/gold-bull.png) right center / contain no-repeat !important;
+  filter: drop-shadow(0 0 16px rgba(255, 195, 41, .36)) drop-shadow(0 12px 28px rgba(0, 0, 0, .28)) !important;
 }
 
 /* ==========================================================================
@@ -3741,18 +3740,18 @@
 @media (max-width: 900px) {
   /* Today's Trade Record: keep two tiles per row on phones instead of one
      oversized full-width tile. */
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record__grid {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-daily-offer-record__grid {
     grid-template-columns: repeat(2,minmax(0,1fr)) !important;
     gap: 8px !important;
   }
 }
 @media (max-width: 760px) {
   /* Workspace shortcuts: three compact tiles per row, as in the reference. */
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-workspace-categories {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-workspace-categories {
     grid-template-columns: repeat(3,minmax(0,1fr)) !important;
     gap: 5px !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-workspace-categories button {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-workspace-categories button {
     min-height: 35px !important;
     padding: 6px !important;
     gap: 7px !important;
@@ -3761,22 +3760,22 @@
   /* Quick actions: the base mobile rule makes this a horizontal swipe row, so
      shrink each tile instead of setting grid columns (which a flex row ignores).
      Smaller tiles mean more of them share the viewport. */
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-quick-actions {
     gap: 6px !important;
     margin: 8px 0 !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions .customer-quick-feature {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-quick-actions .customer-quick-feature {
     flex: 0 0 clamp(122px, 40vw, 158px) !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions .customer-quick-tile {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-quick-actions .customer-quick-tile {
     flex: 0 0 clamp(74px, 21vw, 98px) !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions :is(.customer-quick-feature, .customer-quick-tile) {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-quick-actions :is(.customer-quick-feature, .customer-quick-tile) {
     padding: 7px !important;
     gap: 6px !important;
   }
   /* Primary rail and slide navigation back to the compact reference hit area. */
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal :is(
     .customer-primary-rail nav button,
     .customer-slide-menu nav button
   ) {
@@ -3788,20 +3787,20 @@
 @media (max-width: 420px) {
   /* Keep three workspace tiles per row on small phones (the reference fitted
      two only because its tiles were oversized; the compact tiles fit three). */
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-workspace-categories {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-workspace-categories {
     grid-template-columns: repeat(3,minmax(0,1fr)) !important;
   }
   /* The quick actions are a swipe row here, so shrink the tiles for density. */
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions .customer-quick-feature {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-quick-actions .customer-quick-feature {
     flex: 0 0 clamp(112px, 38vw, 144px) !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions .customer-quick-tile {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-quick-actions .customer-quick-tile {
     flex: 0 0 clamp(68px, 20vw, 90px) !important;
   }
 }
 @media (max-width: 380px) {
   /* Only the very narrowest phones fall back to a single trade-record column. */
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record__grid {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-daily-offer-record__grid {
     grid-template-columns: minmax(0,1fr) !important;
   }
 }
@@ -3817,14 +3816,14 @@
 @media (max-width: 760px) {
   /* Page frame: the default phone padding (28px top / 55px bottom / 15px sides)
      is far larger than the reference, so reclaim it. */
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .portal-page {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .portal-page {
     padding: 12px 9px 40px !important;
     padding-top: 14px !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .portal-main {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .portal-main {
     padding-inline: 0 !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal :is(
     .portal-body,
     .portal-main,
     .portal-content,
@@ -3833,18 +3832,18 @@
   ) {
     gap: 10px !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band,
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-welcome-band {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band,
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-welcome-band {
     padding-inline: 8px !important;
     padding-bottom: 8px !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-balance-ribbon {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-balance-ribbon {
     padding: 8px !important;
     margin-bottom: 8px !important;
   }
 
   /* Every customer container gets the same compact padding and gutter. */
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal :is(
     .customer-welcome-shell,
     .customer-workspace-card,
     .customer-ledger-panel,
@@ -3875,7 +3874,7 @@
 
   /* Desk pages (mining, tender, treasury, co-operate, litigation, the royalty
      desks, agro, carbon, green energy and lending): compact frame + blocks. */
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal :is(
     .lend-page,
     .tb-page,
     .tb-desk,
@@ -3890,7 +3889,7 @@
     padding: 10px !important;
     gap: 8px !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal :is(
     .lend-page,
     .tb-page,
     .tb-desk,
@@ -3905,7 +3904,7 @@
     padding: 9px !important;
     gap: 8px !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal :is(
     .lend-page,
     .tb-page,
     .tb-desk,
@@ -3921,18 +3920,18 @@
   }
 
   /* More items sharing a row: widen the standard customer grids. */
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-metric-grid {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-metric-grid {
     grid-template-columns: repeat(3,minmax(0,1fr)) !important;
     gap: 7px !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal :is(
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal :is(
     .customer-kpi-grid,
     .customer-card-grid
   ) {
     grid-template-columns: repeat(2,minmax(0,1fr)) !important;
     gap: 7px !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record__grid {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-daily-offer-record__grid {
     gap: 7px !important;
   }
 }
@@ -3953,12 +3952,12 @@
    very large deposit. Blinking chevrons on the ribbon edges tell the customer
    the container swipes left and right. */
 @media (max-width: 760px) {
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-cards > .customer-balance-card {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-cards > .customer-balance-card {
     flex: 0 0 calc((100% - 8px) / 2) !important;
     width: calc((100% - 8px) / 2) !important;
     max-width: calc((100% - 8px) / 2) !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-trigger {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-trigger {
     display: grid !important;
     grid-template-columns: 26px minmax(0, 1fr) !important;
     align-items: center !important;
@@ -3966,20 +3965,20 @@
     row-gap: 3px !important;
     padding: 9px 11px !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-icon {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-icon {
     grid-column: 1 !important;
     grid-row: 1 / span 2 !important;
     width: 26px !important;
     height: 26px !important;
     align-self: center !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-name {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-name {
     grid-column: 2 !important;
     grid-row: 1 !important;
     min-width: 0 !important;
     overflow: hidden !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-name strong {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-name strong {
     display: block !important;
     font-size: 11px !important;
     font-weight: 720 !important;
@@ -3988,13 +3987,13 @@
     overflow: hidden !important;
     text-overflow: ellipsis !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-name small {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-name small {
     display: block !important;
     font-size: 8px !important;
     letter-spacing: .1em !important;
     line-height: 1.25 !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-value {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-value {
     grid-column: 2 !important;
     grid-row: 2 !important;
     min-width: 0 !important;
@@ -4009,17 +4008,17 @@
   }
   /* A live locked/processing/delta badge drops to its own full-width row so it
      never crowds the name or the balance. */
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-trigger > .customer-balance-badge {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-trigger > .customer-balance-badge {
     grid-column: 1 / -1 !important;
     grid-row: 3 !important;
     justify-self: start !important;
   }
   /* Blinking swipe hint: one chevron on each edge of the ribbon. */
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon {
     position: relative !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::before,
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::after {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::before,
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::after {
     content: "" !important;
     position: absolute !important;
     top: 44% !important;
@@ -4033,11 +4032,11 @@
     filter: drop-shadow(0 0 6px rgba(255, 195, 41, .85)) !important;
     animation: gl-wallet-swipe-hint 1.35s ease-in-out infinite !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::before {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::before {
     left: 1px !important;
     transform: rotate(-135deg) !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::after {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::after {
     right: 1px !important;
     transform: rotate(45deg) !important;
   }
@@ -4047,8 +4046,8 @@
   50% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::before,
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::after {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::before,
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::after {
     animation: none !important;
     opacity: .75 !important;
   }
@@ -4095,30 +4094,30 @@
    Profit" pairs with "Next Offers", and the tiles are shorter so each pair
    reads at a glance. */
 @media (max-width: 760px) {
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__grid {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 7px !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__tile {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__tile {
     padding: 9px 10px !important;
     gap: 3px !important;
     min-height: 0 !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__tile strong {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__tile strong {
     font-size: 17px !important;
     line-height: 1.1 !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__label {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__label {
     font-size: 9px !important;
     letter-spacing: .04em !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__tile small {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__tile small {
     font-size: 8px !important;
     line-height: 1.3 !important;
   }
 }
 @media (max-width: 330px) {
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__grid {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__grid {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
@@ -4130,14 +4129,14 @@
    three-column grid: every tile carries its own complete border and three fit
    per row, so more of the menu is visible at once. */
 @media (max-width: 760px) {
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-workspace-menu .customer-workspace-categories {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-workspace-menu .customer-workspace-categories {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 6px !important;
     overflow: visible !important;
     padding: 0 !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-workspace-menu .customer-workspace-categories > button {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-workspace-menu .customer-workspace-categories > button {
     flex: none !important;
     width: auto !important;
     min-width: 0 !important;
@@ -4149,7 +4148,7 @@
     border-radius: 9px !important;
     font-size: 9px !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-workspace-menu .customer-menu-label {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-workspace-menu .customer-menu-label {
     margin-bottom: 7px !important;
     font-size: 9px !important;
   }
@@ -4160,26 +4159,26 @@
    "Trade Calculator" and "Stake & Earn" share one line at half width each, so
    the workspace card stays short instead of stacking two oversized blocks. */
 @media (max-width: 760px) {
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-workspace-featured {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-workspace-featured {
     flex-wrap: nowrap !important;
     gap: 7px !important;
     padding-bottom: 8px !important;
     margin-bottom: 7px !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-workspace-featured button {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-workspace-featured button {
     flex: 1 1 0 !important;
     min-width: 0 !important;
     min-height: 40px !important;
     padding: 8px 9px !important;
     gap: 7px !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-workspace-featured button strong {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-workspace-featured button strong {
     font-size: 10px !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-top-workspace-menu .customer-protected-note {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-top-workspace-menu .customer-protected-note {
     min-height: 40px !important;
     padding: 8px 9px !important;
   }
@@ -4375,7 +4374,7 @@
 /* The quick-action tiles must stay wide enough for "Trade & Earn" + the BOT
    pill to share the title line on the narrowest phones. */
 @media (max-width: 420px) {
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-quick-actions .customer-quick-feature {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-quick-actions .customer-quick-feature {
     flex: 0 0 clamp(128px, 46vw, 172px) !important;
   }
 }
@@ -4398,7 +4397,7 @@
       stays fully legible. Android keeps the original solid treatment. */
 
 /* 1) Left-rail section caps: deeper, thicker gold under white copy. */
-:root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-rail-group-heading {
+:is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-rail-group-heading {
   color: #fffdf5 !important;
   -webkit-text-fill-color: #fffdf5 !important;
   background: linear-gradient(180deg,#9a6408 0%,#7d5006 52%,#5c3b02 100%) !important;
@@ -4408,7 +4407,7 @@
   text-shadow: 0 1px 2px rgba(40,22,0,.72) !important;
   box-shadow: 0 4px 12px rgba(0,0,0,.44),inset 0 1px rgba(255,224,152,.26) !important;
 }
-:root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-rail-group-heading :is(span,strong,b,small,label,em) {
+:is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-rail-group-heading :is(span,strong,b,small,label,em) {
   color: #fffdf5 !important;
   -webkit-text-fill-color: #fffdf5 !important;
 }
@@ -4423,7 +4422,7 @@
 :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-bonus-manual > svg {
   color: #4d2c00 !important;
 }
-:root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-rail-bonus-manual button {
+:is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-rail-bonus-manual button {
   background: linear-gradient(180deg,#8a5904,#6d4602 58%,#4f3201) !important;
   color: #fffdf5 !important;
   -webkit-text-fill-color: #fffdf5 !important;
@@ -4436,11 +4435,11 @@
       instead of the whole panel being recoloured; the eligible-offer card turns
       translucent so the bull shows through it too. */
 @media (min-width: 761px) {
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero .customer-hero-copy {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-market-hero .customer-hero-copy {
     background: linear-gradient(90deg,rgba(4,14,26,.95) 0%,rgba(4,14,26,.93) 62%,rgba(4,14,26,0) 100%) !important;
     background-image: linear-gradient(90deg,rgba(4,14,26,.95) 0%,rgba(4,14,26,.93) 62%,rgba(4,14,26,0) 100%) !important;
   }
-  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero .customer-hero-opportunity {
+  :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal .customer-market-hero .customer-hero-opportunity {
     background: linear-gradient(150deg,rgba(8,22,38,.6),rgba(2,8,16,.42)) !important;
     -webkit-backdrop-filter: blur(5px) saturate(150%) !important;
     backdrop-filter: blur(5px) saturate(150%) !important;
@@ -4587,3 +4586,348 @@
   :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus{padding:10px 11px!important}
   :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual{padding:8px 9px!important;gap:7px!important}
 }
+
+/* ==========================================================================
+   CLEAN LIGHT — GOLD-LUXE PARITY: BLACK PAGE + WHITE CONTAINERS (2026-12-15).
+   Owner request: the White theme must match the Gold Luxe theme completely —
+   container sizes, type sizes, text colours, positions, logo and imagery, on
+   every device view — with exactly two deliberate exceptions for this theme:
+     • the PAGE is deep black (the same #020306 black Gold Luxe already uses);
+     • CONTAINERS (cards, panels, tiles, heroes) are white.
+   Chrome — the top header and the left account-centre rail — keeps the Gold
+   Luxe dark/gold treatment with light copy, and the metallic-gold accents
+   (#ffc329) and gold-bull hero art are used throughout. This layer is scoped
+   to the customer portal, is loaded last, and is visual paint only: no DOM,
+   routing, layout or behaviour changes. The canonical theme tokens in
+   theme-system.css (and the WCAG contract test that reads them) are untouched;
+   the override tokens below are re-declared on the portal element itself.
+   ========================================================================== */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal {
+  --gl-gold: #ffc329;
+  --gl-gold-light: #ffd45c;
+  --gl-gold-pale: #ffe88a;
+  --gl-gold-deep: #d99a08;
+  --gl-gold-dark: #956000;
+  --gl-ink: #100b02;
+  --gl-navy: #020306;
+  --gl-surface: #ffffff;
+  --gl-surface-2: #ffffff;
+  --gl-line: rgba(255,195,35,.72);
+  --gl-line-soft: rgba(255,195,35,.42);
+  --gl-text: #15181d;
+  --gl-muted: #4a505a;
+  --gl-focus: #fff0a6;
+  --arb-color-canvas: #020306;
+  --arb-color-surface: #ffffff;
+  --arb-color-surface-raised: #ffffff;
+  --arb-color-surface-sunken: #f0f2f5;
+  --arb-color-border: rgba(217,154,8,.42);
+  --arb-color-border-strong: rgba(217,154,8,.72);
+  --arb-color-text: #15181d;
+  --arb-color-text-soft: #363d47;
+  --arb-color-text-muted: #69717c;
+  --arb-color-accent: #ffc329;
+  --arb-color-accent-soft: rgba(255,195,35,.17);
+  --arb-color-gold: #ffc329;
+  --arb-focus-ring: #ffc329;
+  --trade-canvas: #020306;
+  --trade-surface: #ffffff;
+  --trade-raised: #ffffff;
+  --trade-accent: #ffc329;
+  --trade-accent-strong: #ffd45c;
+  --trade-border: rgba(217,154,8,.42);
+}
+
+/* 2 — The black page (the single background exception). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body:has(.customer-portal) { background:#020306 !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal,
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-body,.portal-content,.portal-page,.portal-workspace) {
+  background-color:#020306 !important;
+  color:#15181d !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .portal-main {
+  background-color:#020306 !important;
+  background-image:
+    radial-gradient(ellipse at 86% 0%, rgba(255,190,30,.12), transparent 34%),
+    radial-gradient(ellipse at 10% 100%, rgba(166,104,0,.08), transparent 38%) !important;
+  color:#15181d !important;
+}
+
+/* 3 — Chrome: dark gold header and rail with light copy (Gold Luxe parity). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .portal-header,
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) {
+  background:linear-gradient(180deg,#101a26 0%,#050a11 100%) !important;
+  background-image:linear-gradient(180deg,#101a26 0%,#050a11 100%) !important;
+  color:#fffdf5 !important;
+  border-color:rgba(255,195,35,.7) !important;
+  box-shadow:0 0 18px rgba(255,177,0,.12), inset 0 1px rgba(255,232,155,.12) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .portal-header :is(strong,.brand-lockup strong) { color:#fffdf5 !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .portal-header :is(span,small,.portal-header-context,.brand-lockup span) { color:#c0c8d2 !important; }
+/* Gold Luxe paints the brand tagline gold with wide tracking; keep that parity. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .brand-lockup span { color:#ffc329 !important; letter-spacing:.16em !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) :is(h1,h2,h3,h4,h5,h6,strong,b,label,.customer-rail-brand-note strong) { color:#fffdf5 !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) :is(p,small,span,.customer-rail-brand-note span,[class*="-description"],[class*="-note"],[class*="-detail"]) { color:#c0c8d2 !important; }
+
+/* Rail navigation: light copy on the dark rail; metallic gold when active. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) :is(nav button,.customer-rail-group button,.customer-rail-logout):not(.active) {
+  background-color:transparent !important;
+  color:#e5e8ed !important;
+  border-color:rgba(255,195,35,.3) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) :is(nav button,.customer-rail-group button,.customer-rail-logout) svg { color:#e5e8ed !important; filter:none !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) :is(nav button,.customer-rail-group button):not(.active):hover {
+  background-color:rgba(255,195,35,.12) !important;
+  color:#ffe88a !important;
+  border-color:rgba(255,195,35,.6) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) :is(nav button.active,.customer-rail-group button.active) {
+  background:linear-gradient(100deg,rgba(255,194,28,.30),rgba(217,137,0,.20)) !important;
+  background-image:linear-gradient(100deg,rgba(255,194,28,.30),rgba(217,137,0,.20)) !important;
+  border-color:#ffc329 !important;
+  color:#fff4c2 !important;
+  box-shadow:inset 3px 0 #ffc329, 0 0 14px rgba(255,185,0,.16) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) :is(nav button.active,.customer-rail-group button.active) :is(span,strong,small,em) { color:#fff4c2 !important; }
+/* Rail utility band: light copy on the dark rail; the theme control keeps a
+   white pill (a container) so its label stays dark. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-rail-tools-heading { color:#c0c8d2 !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-rail-tools .arb-theme-selector-trigger { color:#15181d !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-rail-brand-note { background:rgba(255,195,35,.1) !important; border-color:rgba(255,195,35,.5) !important; color:#fffdf5 !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-rail-brand-note svg { color:#ffd45c !important; }
+
+/* 4 — White containers with dark charcoal copy and gold edges. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(
+  .customer-metric-grid>div,.customer-quick-feature,.customer-quick-tile,
+  [class*="customer-"][class*="-card"]
+) {
+  background:#ffffff !important;
+  background-image:none !important;
+  color:#15181d !important;
+  border-color:rgba(217,154,8,.42) !important;
+  box-shadow:0 0 0 1px rgba(255,195,35,.12), 0 10px 26px rgba(0,0,0,.34) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-metric-grid>div :is(strong,b,h2,h3,h4,p,span,small,label) { color:#15181d !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-metric-grid>div svg { color:#d99408 !important; }
+
+/* 5 — Metallic-gold primary actions. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-action.primary,.customer-primary-action,.customer-quick-actions button.primary,.customer-balance-actions button.primary,.customer-quick-tile .primary):not(:disabled):not([aria-disabled="true"]) {
+  background:linear-gradient(180deg,#fff0a0 0%,#ffdc58 23%,#ffc21c 62%,#d98d00 100%) !important;
+  color:#171006 !important;
+  border-color:#fff0a0 !important;
+  box-shadow:0 0 18px rgba(255,190,30,.34), inset 0 1px rgba(255,255,255,.82), inset 0 -2px rgba(126,74,0,.34) !important;
+  text-shadow:0 1px rgba(255,255,255,.25) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-workspace-categories>button.active {
+  background:linear-gradient(180deg,#fff0a0 0%,#ffdc58 23%,#ffc21c 62%,#d98d00 100%) !important;
+  background-image:linear-gradient(180deg,#fff0a0 0%,#ffdc58 23%,#ffc21c 62%,#d98d00 100%) !important;
+  color:#171006 !important;
+  border-color:#ffc329 !important;
+  box-shadow:0 4px 13px rgba(217,148,8,.42) !important;
+}
+
+/* 6 — Hero containers: white paper with a soft gold wash (Gold Luxe palette). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-market-hero,.customer-resource-hero,.customer-welcome-panel,.customer-hero-panel,.customer-console-panel) {
+  background:
+    radial-gradient(ellipse at 78% 110%,rgba(255,190,25,.16),transparent 48%),
+    radial-gradient(ellipse at 96% 12%,rgba(255,215,90,.12),transparent 34%),
+    linear-gradient(112deg,#ffffff 0%,#fff9ea 55%,#ffffff 100%) !important;
+  border-color:rgba(217,154,8,.6) !important;
+  color:#15181d !important;
+  box-shadow:0 0 0 1px rgba(255,195,35,.18), 0 14px 30px rgba(0,0,0,.4) !important;
+}
+
+/* 7 — Gold status chips, progress meter and table headers (dark text on gold). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-market-status,.customer-hero-opportunity,.customer-hero-lightning) {
+  border-color:rgba(217,154,8,.6) !important;
+  background-color:rgba(255,195,35,.14) !important;
+  color:#6a4a06 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .trade-progress-track { background:#f0f2f5 !important; border-color:rgba(217,154,8,.5) !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .trade-progress-track>i { background:linear-gradient(90deg,#b97808,#ffc329 58%,#fff0a0) !important; box-shadow:0 0 16px rgba(255,195,35,.55) !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(th,thead th) {
+  background:linear-gradient(180deg,rgba(255,195,35,.22),rgba(255,195,35,.08)) !important;
+  color:#6a4a06 !important;
+  border-color:rgba(217,154,8,.5) !important;
+}
+
+/* 8 — Rail group headings and the promo-code block: the same metallic-gold
+   fill with dark text that Gold Luxe uses. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-group-heading{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:2px!important;
+  margin:2px 0 4px!important;padding:9px 12px!important;border:1px solid rgba(255,236,168,.85)!important;border-radius:11px!important;
+  background:linear-gradient(120deg,#ffd45c,#ffc329 52%,#d99408)!important;
+  box-shadow:0 10px 20px -8px rgba(217,148,8,.55),inset 0 1px rgba(255,255,255,.55)!important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-group-heading span{
+  color:#1a1204!important;-webkit-text-fill-color:#1a1204!important;text-shadow:none!important;font-size:9.5px!important;line-height:1.25!important;letter-spacing:.1em!important;white-space:normal!important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-group-heading small{
+  color:#5a4106!important;-webkit-text-fill-color:#5a4106!important;text-shadow:none!important;font-size:8px!important;line-height:1.3!important;white-space:normal!important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus{
+  padding:12px 13px!important;border:1px solid rgba(255,236,168,.85)!important;border-radius:12px!important;
+  background:linear-gradient(120deg,#ffd45c,#ffc329 52%,#d99408)!important;
+  box-shadow:0 10px 20px -8px rgba(217,148,8,.55),inset 0 1px rgba(255,255,255,.5)!important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus.is-blocked{opacity:.7!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-type{color:#5a4106!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-remaining{background:rgba(26,18,4,.16)!important;color:#1a1204!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-remaining.is-empty{background:rgba(122,26,26,.2)!important;color:#5c0d0d!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-remaining.is-open{background:rgba(26,18,4,.14)!important;color:#1a1204!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-value{color:#1a1204!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-name{color:#2f2306!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-desc{color:#4a3a12!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-code{background:rgba(26,18,4,.9)!important;border:1px dashed rgba(255,226,120,.7)!important;color:#ffe08a!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-note{color:#5c4a10!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-expiry{color:#4a3a12!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-claim{border:1px solid rgba(26,18,4,.5)!important;background:linear-gradient(140deg,#1c1503,#3a2a06)!important;color:#ffe08a!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-claim:disabled{background:rgba(26,18,4,.28)!important;color:#7a6a44!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-manual{
+  padding:9px 10px!important;border:1px solid rgba(255,236,168,.9)!important;border-radius:12px!important;
+  background:linear-gradient(120deg,#ffe07a,#ffc329 56%,#d99408)!important;color:#1a1204!important;
+  box-shadow:0 10px 20px -8px rgba(217,148,8,.55),inset 0 1px rgba(255,255,255,.5)!important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-manual:focus-within{border-color:#1a1204!important;box-shadow:0 0 0 3px rgba(26,18,4,.18)!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-manual>svg{color:#1a1204!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-manual input{background:transparent!important;border:0!important;box-shadow:none!important;color:#1a1204!important;-webkit-text-fill-color:#1a1204!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-manual input::placeholder{color:#6a5416!important;opacity:1!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-manual button{border:1px solid rgba(26,18,4,.4)!important;background:linear-gradient(140deg,#1c1503,#3a2a06)!important;color:#ffe08a!important}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-manual button:disabled{background:rgba(26,18,4,.28)!important;color:#7a6a44!important;opacity:1!important}
+/* Phones and Android desktop-site mode: tighter, even spacing so the stacked
+   gold headings and the promo-code block stay comfortable in the narrow rail. */
+@media (max-width:760px){
+  :root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-group-heading{padding:8px 10px!important;margin:1px 0 3px!important}
+  :root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-group-heading span{font-size:9px!important}
+  :root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-group-heading small{font-size:7.5px!important}
+  :root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus{padding:10px 11px!important}
+  :root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-bonus-manual{padding:8px 9px!important;gap:7px!important}
+}
+
+/* 9 — Remaining widgets that were hard-coded dark in the shared stylesheets.
+   They sit directly on the black page, so they now read as white containers
+   with dark charcoal copy and gold accents. Sizes, positions, states and the
+   multi-colour accents are otherwise unchanged (Gold Luxe parity). */
+
+/* 9a — "Today's trade record" dashboard band. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record {
+  color:#15181d !important;
+  background:
+    radial-gradient(ellipse at 82% 108%,rgba(255,190,25,.16),transparent 52%),
+    linear-gradient(150deg,#ffffff 0%,#fff9ec 58%,#ffffff 100%) !important;
+  border:1px solid rgba(217,154,8,.55) !important;
+  border-radius:18px !important;
+  box-shadow:0 0 0 1px rgba(255,195,35,.14), 0 14px 32px rgba(0,0,0,.42) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record__head .eyebrow {
+  color:#171006 !important;
+  -webkit-text-fill-color:#171006 !important;
+  background:linear-gradient(180deg,#fff0a5 0%,#ffd95a 48%,#e9a914 100%) !important;
+  border:1px solid #fff0a5 !important;
+  text-shadow:none !important;
+  box-shadow:0 5px 15px rgba(255,195,41,.22),inset 0 1px rgba(255,255,255,.72) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record__head .eyebrow :is(svg,span) {
+  color:#171006 !important;
+  -webkit-text-fill-color:#171006 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record__live {
+  color:#5b6470 !important;
+  -webkit-text-fill-color:#5b6470 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__tile {
+  color:#15181d !important;
+  background:linear-gradient(150deg,#ffffff 0%,#fdf6e6 70%,#ffffff 100%) !important;
+  border:1px solid rgba(217,154,8,.42) !important;
+  border-radius:15px !important;
+  box-shadow:0 9px 22px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.7) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__tile :is(.customer-daily-offer-record__label,small) {
+  color:#5b6470 !important;
+  -webkit-text-fill-color:#5b6470 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__tile strong {
+  color:#15181d !important;
+  -webkit-text-fill-color:#15181d !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__tile.tone-gold strong {
+  color:#a8680a !important;
+  -webkit-text-fill-color:#a8680a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__money {
+  color:#a8680a !important;
+  text-shadow:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record__meter {
+  background:#e9ecf0 !important;
+  box-shadow:inset 0 1px 2px rgba(21,24,29,.18) !important;
+}
+/* The compact variant lives inside the dark header chrome, so it keeps the
+   Gold Luxe dark-navy strip with light copy rather than becoming a white card. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record--header {
+  color:#f5f8ff !important;
+  background:linear-gradient(145deg,#0b2036 0%,#061527 62%,#020b16 100%) !important;
+  border:1px solid rgba(255,195,41,.62) !important;
+  box-shadow:0 8px 20px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.05) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record--header .customer-daily-offer-record__tile {
+  color:#f5f8ff !important;
+  background:rgba(13,35,56,.82) !important;
+  border:1px solid rgba(255,195,41,.22) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record--header .customer-daily-offer-record__label {
+  color:#cbd6e4 !important;
+  -webkit-text-fill-color:#cbd6e4 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record--header .customer-daily-offer-record__tile strong {
+  color:#fffdf5 !important;
+  -webkit-text-fill-color:#fffdf5 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record--header .customer-daily-offer-record__tile.tone-gold strong {
+  color:#ffe17b !important;
+  -webkit-text-fill-color:#ffe17b !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record--header .customer-daily-offer-record__icon {
+  color:#ffd45c !important;
+  background:rgba(255,195,41,.13) !important;
+}
+
+/* 9b — Persistent trade-progress banner: a white container on the black page. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .trade-progress-banner {
+  background:linear-gradient(90deg,#ffffff,#fdf7ea) !important;
+  background-image:linear-gradient(90deg,#ffffff,#fdf7ea) !important;
+  border-color:rgba(217,154,8,.45) !important;
+  box-shadow:0 8px 22px rgba(0,0,0,.28) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .trade-progress-banner.trade-progress-complete {
+  background:linear-gradient(90deg,#fffdf4,#fbeed0) !important;
+  background-image:linear-gradient(90deg,#fffdf4,#fbeed0) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .trade-progress-icon {
+  color:#a8680a !important;
+  background:rgba(255,195,35,.16) !important;
+  border:1px solid rgba(217,154,8,.45) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .trade-progress-copy strong { color:#15181d !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .trade-progress-copy span { color:#5b6470 !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .trade-progress-copy small { color:#8a6412 !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .trade-progress-state {
+  color:#6a4a06 !important;
+  background:rgba(255,195,35,.16) !important;
+  border:1px solid rgba(217,154,8,.5) !important;
+}
+
+/* 9c — Persistent trade-presence markers: white pills/cards with dark copy. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-trade-presence__chip {
+  border:1px solid rgba(217,154,8,.45) !important;
+  background:#ffffff !important;
+  color:#15181d !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-trade-presence__chip small { color:#5b6470 !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-trade-presence__card {
+  border:1px solid rgba(217,154,8,.38) !important;
+  background:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-trade-presence__card strong { color:#15181d !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-trade-presence__card small { color:#5b6470 !important; }
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-trade-presence__more { color:#5b6470 !important; }
