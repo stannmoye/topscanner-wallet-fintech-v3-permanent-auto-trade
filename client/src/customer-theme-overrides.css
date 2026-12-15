@@ -5095,3 +5095,74 @@
 :root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-metric-grid>div:nth-child(4) .metric-icon{
   background:linear-gradient(180deg,#a78bfa,#7c3aed)!important;color:#f6f2ff!important;
 }
+
+/* ==========================================================================
+   CLEAN LIGHT — PASS 4 (owner feedback, 2026-12-15):
+   SIDE MENUS TOTALLY BLACK · MIDDLE CONTAINERS CLEAR WHITE.
+   The owner corrected PASS 2: the LEFT menu (account-centre rail) and the
+   RIGHT menu (the "main menu" drawer) must be TOTALLY BLACK, while the MIDDLE
+   containers must read as CLEAR white — pure #ffffff with a soft neutral edge
+   and no orange/cream/gold wash or gold border tint. Supersedes PASS 1
+   §6 / §9a / §9b creams, the PASS 2 §10a dark frames and the PASS 2 §10b light
+   copy by source order at equal-or-higher specificity. Paint only; customer
+   portal only; the dark page stays the single background exception.
+   ========================================================================== */
+
+/* 37 — LEFT menu: the account-centre rail is totally black. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail){
+  background:#000000 !important;background-image:none !important;
+  border-color:rgba(255,255,255,.10) !important;
+  box-shadow:none !important;
+}
+
+/* 38 — RIGHT menu: the portaled customer "main menu" drawer is totally black. */
+:root[data-arb-theme="clean-light"][data-arb-theme] .customer-slide-portal .admin-slide-drawer,
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-slide-drawer{
+  background:#000000 !important;background-image:none !important;
+  border-color:rgba(255,255,255,.12) !important;color:#f5f7fa !important;
+  box-shadow:0 30px 90px rgba(0,0,0,.62) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] .customer-slide-portal .admin-slide-drawer :is(h1,h2,h3,h4,strong,b,label){color:#ffffff !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme] .customer-slide-portal .admin-slide-drawer :is(p,small,.eyebrow){color:#a9b2be !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme] .customer-slide-portal :is(.admin-slide-item,.admin-slide-drawer-topline,.admin-slide-current,.admin-slide-group-title,.quick-actions-search){
+  background-color:transparent !important;border-color:rgba(255,255,255,.12) !important;color:#f5f7fa !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] .customer-slide-portal :is(.admin-slide-item:hover,.admin-slide-item.is-active){
+  background:rgba(245,197,24,.15) !important;border-color:rgba(245,197,24,.6) !important;color:#ffe89a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] .customer-slide-portal .admin-slide-drawer :is(input,textarea,select){
+  background-color:#0c1016 !important;border-color:rgba(255,255,255,.14) !important;color:#ffffff !important;
+}
+
+/* 39 — MIDDLE containers: clear pure white, no orange/cream/gold wash. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(
+  .customer-ledger-panel,.customer-workspace-menu,.customer-daily-offer-record,
+  .customer-welcome-panel,.customer-hero-panel,.customer-console-panel,
+  .customer-panel,.customer-workspace-card,.customer-metric-grid>div,
+  .customer-quick-feature,.customer-quick-tile,.trade-progress-banner,
+  [class*="customer-"][class*="-card"],[class*="customer-"][class*="-panel"]
+){
+  background:#ffffff !important;background-image:none !important;color:#15181d !important;
+  border:1px solid #e7eaf0 !important;
+  box-shadow:0 6px 18px rgba(0,0,0,.10) !important;
+}
+/* The market hero keeps its gold-bull artwork; it only loses the cream band. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-market-hero{
+  background-color:#ffffff !important;background-image:none !important;
+}
+
+/* 40 — Copy on the (now white) middle frames turns back to dark charcoal. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-ledger-heading,.customer-workspace-heading) :is(h1,h2,h3,h4,strong,b){color:#15181d !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.customer-ledger-heading,.customer-workspace-heading) p{color:#5b6470 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-workspace-heading .eyebrow{color:#8a6412 !important;-webkit-text-fill-color:#8a6412 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-workspace-online{color:#7a5a10 !important;border-color:#e7eaf0 !important;background:#f6f7f9 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-workspace-online i{background:#16a34a !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-daily-offer-record__head :is(h1,h2,h3,strong,span,small){color:#15181d !important;-webkit-text-fill-color:#15181d !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-fx-indicator{color:#5b6470 !important;}
+
+/* 41 — The dark page behind the containers loses its orange glow so only the
+   clear-white containers carry the light; the page stays the single dark
+   exception (no colour cast bleeding onto the cards). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .portal-main{
+  background-color:#020306 !important;background-image:none !important;
+}
