@@ -115,12 +115,12 @@ export const THEME_COLOR_DEFAULTS: Record<ArbitradeThemeId, Record<string, strin
     "focus-ring": "#c7b7ff",
   },
   "clean-light": {
-    canvas: "#f6f8fc", surface: "#ffffff", "surface-raised": "#ffffff", "surface-sunken": "#f1f5f9",
-    border: "#e2e8f0", "border-strong": "#cbd5e1",
-    text: "#172033", "text-soft": "#334155", "text-muted": "#5b6b80",
-    accent: "#2563eb", "accent-soft": "#dbeafe", gold: "#b8892e",
-    info: "#1d4ed8", warning: "#b45309", danger: "#b91c1c", decorative: "#14243d",
-    "focus-ring": "#2563eb",
+    canvas: "#f7f8fa", surface: "#ffffff", "surface-raised": "#ffffff", "surface-sunken": "#f0f2f5",
+    border: "#e4e7eb", "border-strong": "#c7ccd2",
+    text: "#15181d", "text-soft": "#363d47", "text-muted": "#69717c",
+    accent: "#20252e", "accent-soft": "#f0e6d8", gold: "#a98a68",
+    info: "#4a5568", warning: "#8a5a12", danger: "#b23a3a", decorative: "#15181d",
+    "focus-ring": "#20252e",
   },
   "emerald-finance": {
     canvas: "#061711", surface: "#0c241b", "surface-raised": "#123428", "surface-sunken": null,
