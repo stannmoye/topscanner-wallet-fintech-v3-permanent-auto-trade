@@ -5261,15 +5261,162 @@
 }
 
 /* 49 — RIGHT containers: white blended with blue (two mixed regions), instead
-   of flat pure white. Supersedes the flat-white §39 paint by source order. */
-:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(
+   of flat pure white.
+   NOTE ON SPECIFICITY: §39's `:is(…,[class*="customer-"][class*="-card"],…)`
+   resolves `:is()` to its most specific argument — two attribute selectors —
+   giving §39 a specificity of (0,6,1). A plain double-attribute selector only
+   reaches (0,5,1) and therefore SILENTLY LOSES to §39 even though it is later in
+   the file. The extra `[data-arb-theme]` below lifts this rule to (0,6,2) so the
+   blend definitively wins over the flat-white paint. Verified in-browser via
+   CDP `CSS.getMatchedStylesForNode`.*/
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal :is(
   .customer-metric-grid>div,.customer-quick-feature,.customer-quick-tile,.customer-panel,
   .customer-workspace-card,.customer-ledger-panel,.customer-workspace-menu,.customer-daily-offer-record
 ){
   background:
-    radial-gradient(120% 95% at 8% 4%, #ffffff 0%, rgba(255,255,255,0) 60%),
-    linear-gradient(135deg,#e8f1ff 0%,#ffffff 38%,#d9e9ff 74%,#ffffff 100%) !important;
+    radial-gradient(120% 96% at 8% 3%, #ffffff 0%, rgba(255,255,255,0) 58%),
+    linear-gradient(135deg,#e6f0ff 0%,#ffffff 40%,#cfe2ff 72%,#ffffff 100%) !important;
   background-image:
-    radial-gradient(120% 95% at 8% 4%, #ffffff 0%, rgba(255,255,255,0) 60%),
-    linear-gradient(135deg,#e8f1ff 0%,#ffffff 38%,#d9e9ff 74%,#ffffff 100%) !important;
+    radial-gradient(120% 96% at 8% 3%, #ffffff 0%, rgba(255,255,255,0) 58%),
+    linear-gradient(135deg,#e6f0ff 0%,#ffffff 40%,#cfe2ff 72%,#ffffff 100%) !important;
+  background-color:#ffffff !important;
 }
+
+/* ==========================================================================
+   CLEAN LIGHT — PASS 7 (owner correction): make the whole right column read
+   clearly, and finish the "white mixed with blue" containers.
+
+   PASS 1 set `--arb-color-canvas:#020306` back when the White theme's page was
+   black. PASS 5 (§42) turned the page LIGHT, but that token was left behind, so
+   every token-driven inner surface — the transaction-timeline rows (.ctt) and
+   the live-price panels (.cpc) — stayed near-black UNDER near-black copy. That
+   is why the lower half of the page read as a dim, muddy block. The canvas
+   token is re-pointed to a light value on the portal only, and those two
+   containers are given the same white+blue blend as §49 so the column is one
+   consistent, high-contrast surface from top to bottom.
+   ========================================================================== */
+
+/* 50 — Portal surfaces: light again (the page has been light since §42). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal{
+  --arb-color-canvas:#eef4ff;
+  --trade-canvas:#eef4ff;
+  --arb-color-surface-sunken:#eef4ff;
+}
+
+/* 51 — Transaction timeline (.ctt) + live prices (.cpc): the same white+blue
+   blend the other right-hand containers use (§49) — uniform, not flat white. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal :is(.ctt,.cpc){
+  background:
+    radial-gradient(120% 96% at 8% 3%, #ffffff 0%, rgba(255,255,255,0) 58%),
+    linear-gradient(135deg,#e6f0ff 0%,#ffffff 40%,#cfe2ff 72%,#ffffff 100%) !important;
+  background-image:
+    radial-gradient(120% 96% at 8% 3%, #ffffff 0%, rgba(255,255,255,0) 58%),
+    linear-gradient(135deg,#e6f0ff 0%,#ffffff 40%,#cfe2ff 72%,#ffffff 100%) !important;
+  border-color:#dbe6f5 !important;color:#15181d !important;
+}
+
+/* 52 — Timeline figures: emerald credits / red debits, on a light row. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .ctt-item.is-credit .ctt-amount{color:#0f9d58 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .ctt-item.is-debit .ctt-amount{color:#d1453b !important;}
+
+/* ==========================================================================
+   CLEAN LIGHT — PASS 8 (owner: "log in, look at every container and button,
+   one by one, make it beautiful and very clear").
+
+   Verified in the live customer portal via element-level screenshots. Every
+   rule below fixes a specific unreadable pair that was measured in the browser:
+
+   • left rail (solid #000) carried DARK-brown group headings/subtitles
+   • the navy hero carried near-black copy ("Welcome back.", the paragraph,
+     the "Trading offers" chip)
+   • the "1 trade still on…" line was pale blue on pale blue
+   • the trading-package eyebrows / metric labels / notes were pale on white
+   • the timeline's active filter was gold-on-pale-gold; the figures need more
+     weight; the price-chart "waiting" line was gold-on-pale.
+
+   Each selector is scoped to the portal under clean-light, so no other theme
+   or surface is touched.
+   ========================================================================== */
+
+/* 53 — LEFT RAIL (black): all rail text must read light on the black menu.
+   The group headings were dark-brown (#1a1204) and their subtitles (#5a4106),
+   i.e. dark-on-black — invisible. Force a warm light title + muted-gold note. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-primary-rail,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-group{color:#e8edf5 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group-heading span{color:#f6f1e7 !important;-webkit-text-fill-color:#f6f1e7 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group-heading small{color:#cdb681 !important;-webkit-text-fill-color:#cdb681 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group-heading svg,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group-heading i{color:#ffd45c !important;}
+/* rail item labels + their muted captions on black */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group button span,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-primary-rail .customer-rail-group button{color:#eef2f8 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group button small{color:#a7b4c8 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group button:hover,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group button:hover span{color:#ffffff !important;}
+
+/* 54 — HERO (navy gradient): the copy inside was near-black. Make it read as a
+   premium dark banner — crisp white headline, gold eyebrow, soft body, and a
+   gold "offers" chip so the status pops instead of disappearing. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-market-hero,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-welcome-shell,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-hero-copy{color:#eef3fb !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-hero-copy h1{color:#ffffff !important;text-shadow:0 2px 14px rgba(0,0,0,.45) !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-hero-copy .eyebrow,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-hero-copy .customer-hero-eyebrow{color:#ffd45c !important;opacity:1 !important;letter-spacing:.16em !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-hero-copy p{color:#c8d4e6 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-hero-copy strong{color:#ffffff !important;}
+/* the "Trading offers · N eligible" chip -> solid gold, dark text */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-market-status,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-market-status span,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-market-status strong{color:#171100 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-market-status{background:linear-gradient(135deg,#ffd45c,#ffc329) !important;border-color:#e0a800 !important;box-shadow:0 6px 16px rgba(224,168,0,.35) !important;}
+/* the right-hand hero opportunity card: light copy, gold figure */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-hero-opportunity{color:#eef3fb !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-hero-opportunity strong{color:#ffd45c !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-hero-opportunity small{color:#c8d4e6 !important;}
+
+/* 55 — NOTIFICATION PANEL: the "1 trade still on…" waiting line was pale blue
+   on pale blue (invisible). Give it real contrast; keep the muted meta readable. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-next-opportunity,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-next-opportunity span,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-next-opportunity strong,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-next-opportunity.is-waiting span{color:#3c4757 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-opportunity em,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .missed-opportunity-row em{color:#5b6472 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-opportunity small,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-opportunity span{color:#4a5568 !important;}
+
+/* 56 — TRADING PACKAGE PANEL (white): eyebrows/kickers and metric labels were
+   pale mint/blue on white. Strong teal for the kickers, slate for the labels. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal :is(.trading-journey-eyebrow,.trading-tier-kicker,.trading-threshold-unit){color:#0e7c66 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal :is(
+  .trading-tier-metric-label,.trading-threshold-label,.trading-progress-caption,
+  .trading-progress-note,.trading-total-allowance-note,.trading-status-message
+){color:#57606f !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .trading-tier-metric,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .trading-tier-metric-value{color:#15181d !important;}
+
+/* 57 — TIMELINE: active filter pill was gold-on-pale-gold. Make it solid gold
+   with near-black text; give the credit/debit figures deeper, clearer colour. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .ctt-filter .active,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .ctt-filter button.is-active{background:linear-gradient(135deg,#ffd45c,#ffc329) !important;color:#171100 !important;border-color:#e0a800 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .ctt-item.is-credit .ctt-amount{color:#0b7a45 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .ctt-item.is-debit .ctt-amount{color:#c0342b !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .ctt-row strong{color:#15181d !important;}
+
+/* 58 — PRICE CHARTS: the "waiting for a second sample" line was gold-on-pale.
+   Use a clear emerald for the up/waiting state and a clear red for down. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .cpc-spot-change.is-up{color:#0b7a45 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .cpc-spot-change.is-down{color:#c0342b !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal :is(.cpc-eyebrow,.cpc-spot-label,.cpc-spot-meta,.cpc-single p,.cpc-chart-legend){color:#5b6472 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .cpc-single-value{color:#15181d !important;}
+
+/* 59 — Quick-feature accent words ("Earn") were pale mint/blue on white. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-feature.trade .trade-word-accent{color:#0b7a45 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-feature.stake .stake-word-accent{color:#1e5fbe !important;}
+
+/* 60 — Small status chips: protected-note on green, live chip, risk badge. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-protected-note{color:#06281b !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-protected-note small{color:#0a4a30 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-panel-head .admin-live-chip{color:#0b7a45 !important;background:#e2f6ec !important;border-color:#a9e3c6 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] body .customer-portal .customer-risk{color:#eafff6 !important;}
