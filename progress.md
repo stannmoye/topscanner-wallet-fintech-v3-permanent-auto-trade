@@ -1,3 +1,14 @@
+## 2026-12-15 (main) — Gold Luxe: gold customer-rail section headings + promo-code block
+
+- **Ask** — owner: change the background of the customer left-rail menu headings (Account Preferences, Security & Access, Developer Settings, Privacy & Account) and the promo-code block to the same gold used by the sign-in page "Start trading" button, with **black text instead of white** and well-designed margin/padding for desktop, Android and other devices. Clarified scope on the follow-up: **headline + promo code, for the Gold Luxe theme only.**
+- **Colour source** — copied exactly from the sign-in CTA ([customer-auth.css](file:///workspace/repo/client/src/customer-auth.css#L133-L143)): `background:linear-gradient(120deg,#ffd45c,#ffc329 52%,#d99408)` with `color:#1a1204`.
+- **Implementation** — appended a new **theme-scoped** block to the last-loaded stylesheet ([customer-theme-overrides.css](file:///workspace/repo/client/src/customer-theme-overrides.css) — loaded *after* `gold-luxe-theme.css`/`customer-reference.css`), so the override wins the cascade. Every selector is prefixed `:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail …` (customer portal + Gold Luxe only; other themes are untouched):
+  - `.customer-rail-group-heading` → gold gradient bar, dark `#1a1204` label + dark-brown detail, switched to a stacked (label over detail) layout with even padding and margin so it reads cleanly in the narrow rail.
+  - Promo-code surfaces → `.customer-rail-bonus` (published offer cards), `.customer-rail-bonus-code`, `.customer-rail-bonus-claim` and the `.customer-rail-bonus-manual` "Enter a promo code" row all take the gold fill with dark text; the code chip and claim/redeem buttons keep a midnight pill for contrast; the manual input is reset to transparent so Gold Luxe's global dark `input` background can't punch a dark box into the gold row.
+  - A `@media (max-width:760px)` block tightens the heading/block padding for phones and Android desktop-site mode. No markup, routing or logic changed — CSS-only.
+- **Tests** — the existing Gold Luxe source-contract suite ([gold-luxe-customer-reference.contract.test.ts](file:///workspace/repo/client/src/gold-luxe-customer-reference.contract.test.ts), 18 cases) still passes (customer-only scope, balanced comments, palette, contrast ratios). No test referenced the rail group/bonus selectors, so none needed changes.
+- **Validation** — `tsc --noEmit` clean; `vitest run` **323 files passed / 10 skipped, 2910 tests passed / 45 skipped**; `vite build` exit 0.
+
 ## 2026-12-15 (main) — KYC discoverability: "KYC Verification" in the customer left rail and a left-rail admin menu with submenu
 
 - **Ask** — owner: "We need to put the customer KYC menu on the left of the page where we have the left menus, we can call it KYC Verification. Make sure I can also find it in the admin portal easily and everything in a main menu with its sub menu below if needed."

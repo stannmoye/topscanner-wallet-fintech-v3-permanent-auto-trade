@@ -4467,3 +4467,99 @@
   -webkit-text-fill-color: currentColor !important;
   text-shadow: 0 1px 8px rgba(2,9,22,.7) !important;
 }
+
+/* GOLD LUXE — CUSTOMER RAIL GOLD HEADINGS & PROMO CODE (2026-12-15)
+   Owner request: in the Gold Luxe theme only, the left account-centre menu
+   headings (Account Preferences, Security & Access, Developer Settings,
+   Privacy & Account) and the promo-code block should use the same metallic-gold
+   fill as the sign-in page "Start trading" button, with dark (near-black) text
+   instead of the light copy, and calmer, more even spacing. Scope is strictly
+   the customer portal and only the gold-luxe theme, so every other theme keeps
+   the existing navy/teal rail look. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-group-heading{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  gap:2px!important;
+  margin:2px 0 4px!important;
+  padding:9px 12px!important;
+  border:1px solid rgba(255,236,168,.85)!important;
+  border-radius:11px!important;
+  background:linear-gradient(120deg,#ffd45c,#ffc329 52%,#d99408)!important;
+  box-shadow:0 10px 20px -8px rgba(217,148,8,.55),inset 0 1px rgba(255,255,255,.55)!important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-group-heading span{
+  color:#1a1204!important;
+  -webkit-text-fill-color:#1a1204!important;
+  text-shadow:none!important;
+  font-size:9.5px!important;
+  line-height:1.25!important;
+  letter-spacing:.1em!important;
+  white-space:normal!important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-group-heading small{
+  color:#5a4106!important;
+  -webkit-text-fill-color:#5a4106!important;
+  text-shadow:none!important;
+  font-size:8px!important;
+  line-height:1.3!important;
+  white-space:normal!important;
+}
+/* Promo-code block: the published offer cards and the manual "Enter a promo
+   code" entry row share the gold fill so the code surfaces read as one set. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus{
+  padding:12px 13px!important;
+  border:1px solid rgba(255,236,168,.85)!important;
+  border-radius:12px!important;
+  background:linear-gradient(120deg,#ffd45c,#ffc329 52%,#d99408)!important;
+  box-shadow:0 10px 20px -8px rgba(217,148,8,.55),inset 0 1px rgba(255,255,255,.5)!important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus.is-blocked{opacity:.7!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-type{color:#5a4106!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-remaining{background:rgba(26,18,4,.16)!important;color:#1a1204!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-remaining.is-empty{background:rgba(122,26,26,.2)!important;color:#5c0d0d!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-remaining.is-open{background:rgba(26,18,4,.14)!important;color:#1a1204!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-value{color:#1a1204!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-name{color:#2f2306!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-desc{color:#4a3a12!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-code{
+  background:rgba(26,18,4,.9)!important;
+  border:1px dashed rgba(255,226,120,.7)!important;
+  color:#ffe08a!important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-note{color:#5c4a10!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-expiry{color:#4a3a12!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-claim{
+  border:1px solid rgba(26,18,4,.5)!important;
+  background:linear-gradient(140deg,#1c1503,#3a2a06)!important;
+  color:#ffe08a!important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-claim:disabled{background:rgba(26,18,4,.28)!important;color:#7a6a44!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual{
+  padding:9px 10px!important;
+  border:1px solid rgba(255,236,168,.9)!important;
+  border-radius:12px!important;
+  background:linear-gradient(120deg,#ffe07a,#ffc329 56%,#d99408)!important;
+  color:#1a1204!important;
+  box-shadow:0 10px 20px -8px rgba(217,148,8,.55),inset 0 1px rgba(255,255,255,.5)!important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual:focus-within{border-color:#1a1204!important;box-shadow:0 0 0 3px rgba(26,18,4,.18)!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual>svg{color:#1a1204!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual input{background:transparent!important;border:0!important;box-shadow:none!important;color:#1a1204!important;-webkit-text-fill-color:#1a1204!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual input::placeholder{color:#6a5416!important;opacity:1!important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual button{
+  border:1px solid rgba(26,18,4,.4)!important;
+  background:linear-gradient(140deg,#1c1503,#3a2a06)!important;
+  color:#ffe08a!important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual button:disabled{background:rgba(26,18,4,.28)!important;color:#7a6a44!important;opacity:1!important}
+/* Phones and Android desktop-site mode: tighter, even spacing so the stacked
+   gold headings and the promo-code block stay comfortable in the narrow rail. */
+@media (max-width:760px){
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-group-heading{padding:8px 10px!important;margin:1px 0 3px!important}
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-group-heading span{font-size:9px!important}
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-group-heading small{font-size:7.5px!important}
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus{padding:10px 11px!important}
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual{padding:8px 9px!important;gap:7px!important}
+}
