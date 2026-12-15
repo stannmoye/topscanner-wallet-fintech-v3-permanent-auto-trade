@@ -5166,3 +5166,49 @@
 :root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .portal-main{
   background-color:#020306 !important;background-image:none !important;
 }
+
+/* ==========================================================================
+   CLEAN LIGHT — PASS 5 (owner design brief, 2026-12-15): LIGHT-MODE PALETTE.
+   Background : clean white / light silver (light mode) · deep midnight navy (dark chrome).
+   Accent 1   : champagne gold + bright metallic yellow (primary).
+   Accent 2   : electric blue (actions / important information).
+   Success    : emerald green (profits / positive trading activity).
+   Text       : deep navy/black on light · crisp white on dark.
+   Cards      : subtle borders, soft shadows, rounded corners, improved contrast.
+   This supersedes the earlier all-black page (PASS 1/2 §6/§9/§41): light mode
+   is now light. Customer portal only; paint only.
+   ========================================================================== */
+
+/* 42 — light-mode canvas: clean white / light silver page + content. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body:has(.customer-portal){background:#eef2f6 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal,
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-main,.portal-content,.portal-page,.portal-body,.portal-workspace){
+  background-color:#eef2f6 !important;background-image:none !important;color:#0f172a !important;
+}
+
+/* 43 — dark chrome: header, left rail, right drawer, workspace strip = deep
+   midnight navy (the dark-mode surface), with the gold hairline. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(.portal-header,.portal-rail,.customer-primary-rail,.customer-top-workspace-menu){
+  background:linear-gradient(180deg,#0a1220 0%,#060b14 100%) !important;
+  background-image:linear-gradient(180deg,#0a1220 0%,#060b14 100%) !important;
+  border-color:rgba(245,197,24,.45) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme] .customer-slide-portal .admin-slide-drawer,
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-slide-drawer{
+  background:#0a1220 !important;background-image:none !important;
+}
+
+/* 44 — text on the light containers: deep navy (inherited base, accents kept). */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal :is(
+  .customer-ledger-panel,.customer-workspace-menu,.customer-daily-offer-record,
+  .customer-panel,.customer-workspace-card,.customer-metric-grid>div,
+  .customer-quick-feature,.customer-quick-tile
+){color:#0f172a !important;}
+
+/* 45 — the gold-bull hero stays a dark midnight-navy banner so the champagne
+   gold artwork reads correctly against the now-light canvas. */
+:root[data-arb-theme="clean-light"][data-arb-theme] body .customer-portal .customer-market-hero{
+  background:linear-gradient(135deg,#0a1220 0%,#050a12 100%) !important;
+  background-image:linear-gradient(135deg,#0a1220 0%,#050a12 100%) !important;
+  border-color:rgba(245,197,24,.5) !important;
+}

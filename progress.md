@@ -1,3 +1,15 @@
+## 2026-12-15 (main) — Clean Light PASS 5: light-mode palette (white/silver canvas · midnight-navy chrome)
+
+- **Ask** — owner design brief: *"Background: clean white/light silver for light mode and deep midnight navy for dark mode. Primary accent: champagne gold + bright metallic yellow. Secondary accent: electric blue for actions and important information. Success: emerald green for profits and positive trading activity. Text: deep navy/black on light and crisp white on dark. Cards: subtle borders, soft shadows, rounded corners and improved contrast."*
+- **Scope** — customer portal only (`data-arb-theme="clean-light"`); admin and other themes untouched. CSS paint only. Appended to the last-loaded stylesheet [customer-theme-overrides.css](file:///workspace/repo/client/src/customer-theme-overrides.css#L5170-L5214): **§42–§45**.
+- **§42 light canvas** — page + `.portal-main` / `.portal-content` / `.portal-page` / `.portal-body` / `.portal-workspace` → clean **white / light silver `#eef2f6`**, `background-image:none`, base text `#0f172a`. Supersedes the earlier all-black page (PASS 1/2 §6/§9/§41) — light mode is now light.
+- **§43 midnight-navy chrome** — `.portal-header`, `.portal-rail` / `.customer-primary-rail`, `.customer-top-workspace-menu` and the portaled right drawer `.customer-slide-portal .admin-slide-drawer` → deep midnight navy `linear-gradient(180deg,#0a1220,#060b14)` with the gold hairline `rgba(245,197,24,.45)`.
+- **§44 navy text on light** — the light containers inherit `#0f172a` (deep navy); leaf accents (gold / green / blue) keep their own colours.
+- **§45 dark bull hero** — `.customer-market-hero` stays a dark midnight-navy banner so the champagne-gold artwork reads correctly against the now-light canvas.
+- **Accents** — unchanged from PASS 3/4: champagne gold + bright metallic yellow actions/active nav; electric-blue secondary actions; emerald-green positives; white cards with subtle `#e7eaf0` borders, soft shadows and rounded corners.
+- **Tests** — [design-system-contract.test.ts](file:///workspace/repo/server/design-system-contract.test.ts) (29), [welcome-hero-all-themes.contract.test.ts](file:///workspace/repo/client/src/welcome-hero-all-themes.contract.test.ts) (6) and [gold-luxe-customer-reference.contract.test.ts](file:///workspace/repo/client/src/gold-luxe-customer-reference.contract.test.ts) (18) all pass unchanged.
+- **Validation** — PostCSS parse OK (5215 lines); `tsc --noEmit` clean; `vitest run` **323 files passed / 10 skipped, 2910 tests passed / 45 skipped**; `vite build` exit 0. Visual device QA remains manual.
+
 ## 2026-12-15 (main) — Clean Light PASS 4: side menus totally black · middle containers clear white
 
 - **Ask** — owner correction: *"the left side menu and right side menu was totally black theme, while the middle container was white but not clear white — white mixed with orange."* So the two **side menus must be TOTALLY BLACK**, and the **middle containers must read as CLEAR white** (pure white, no orange/cream/gold wash or gold edges).
