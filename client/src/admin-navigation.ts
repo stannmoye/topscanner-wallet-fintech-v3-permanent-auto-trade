@@ -278,7 +278,13 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
     { id: "lending", target: "lendingDossiers", label: "Lending", detail: "Run the two-sided lending desk — publish loans with their amount, tenure range, starting interest and repayment terms, post each lender's reserve, control the live borrower auction countdown and disburse and settle", icon: HandCoins },
   ]},
   { id: "verification-risk", label: "Verification & Risk", detail: "KYC review, risk and access oversight", items: [
-    { id: "kyc-overview", target: "kycCenter", label: "KYC Overview", detail: "Stages, metrics, settings, the signed audit chain and review posture", icon: ShieldCheck },
+    { id: "kyc-overview", target: "kycCenter", label: "KYC Verification", detail: "Stages, metrics, settings, the signed audit chain and review posture", icon: ShieldCheck, children: [
+      { label: "Review queue", detail: "Every customer awaiting a human verification decision" },
+      { label: "Workflow & stages", detail: "Stage builder, capture requirements and provider strategies" },
+      { label: "Access & limits", detail: "Per-level withdrawal limits and the enforcement switches" },
+      { label: "Risk & rejection rules", detail: "Explainable risk weights and administrator rejection reasons" },
+      { label: "Screening & audit", detail: "Offline sanctions/PEP screening and the signed audit chain" },
+    ] },
     { id: "verification-queue", target: "verificationOversight", label: "Verification Queue", detail: "Searchable customer verification directory with human decisions and status", icon: FileCheck2 },
     { id: "risk-watchlist", target: "riskWatchlist", label: "Risk Watchlist", detail: "Risk tiers, governed alerts and customer sessions in one register", icon: ShieldAlert },
     { id: "risk-console", target: "riskConsole", label: "Fraud & Risk Console", detail: "Advisory rule-based risk scoring, transparent flags and a review queue over stored account controls and device records", icon: ShieldAlert },
@@ -414,7 +420,6 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
 
 /** Groups shown in the right-side secondary navigation drawer. */
 export const adminSecondaryNavigationGroupIds = [
-  "verification-risk",
   "email-smtp",
   "whatsapp",
   "support-tickets",

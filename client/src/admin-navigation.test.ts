@@ -70,7 +70,6 @@ describe("Trading administrator navigation", () => {
   it("gives each right-drawer function its own dedicated menu and keeps every submenu entry there", () => {
     expect(adminSecondaryNavigationGroups.map((item) => item.id)).toEqual([...adminSecondaryNavigationGroupIds]);
     expect(adminSecondaryNavigationGroups.map((item) => item.label)).toEqual([
-      "Verification & Risk",
       "Email & SMTP",
       "WhatsApp",
       "Support Tickets",

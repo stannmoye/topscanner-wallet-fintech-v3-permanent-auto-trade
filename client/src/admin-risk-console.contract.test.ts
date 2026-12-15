@@ -47,9 +47,10 @@ describe("admin fraud/risk console (Stage 9, item 10)", () => {
 });
 
 describe("admin navigation registry — Fraud & Risk Console item", () => {
-  it("adds exactly one item into the existing verification-risk group", () => {
+  it("adds exactly one item into the verification-risk group, now surfaced in the admin left rail", () => {
     expect(navigation).toContain('id: "risk-console", target: "riskConsole", label: "Fraud & Risk Console"');
-    expect([...adminSecondaryNavigationGroupIds]).toContain("verification-risk");
+    // The KYC / risk group is a primary left-rail menu with its own submenu, not a right-drawer group.
+    expect([...adminSecondaryNavigationGroupIds]).not.toContain("verification-risk");
     expect([...adminSecondaryNavigationGroupIds]).not.toContain("riskConsole");
     const group = adminNavigationGroups.find((entry) => entry.id === "verification-risk");
     expect(group?.items.map((item) => item.target)).toContain("riskConsole");

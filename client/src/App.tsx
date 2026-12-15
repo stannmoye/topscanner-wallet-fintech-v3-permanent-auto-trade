@@ -689,6 +689,9 @@ function CustomerWelcomePanel({delivery,availableOffers}:{delivery?:{pausedUntil
 type CustomerPreferenceItem = { id: string; label: string; icon: typeof UserRound; description: string };
 type CustomerPreferenceGroup = { id: string; label: string; detail: string; items: CustomerPreferenceItem[] };
 const customerPreferenceGroups: CustomerPreferenceGroup[] = [
+  { id: "identity-verification", label: "Identity Verification", detail: "Verify who you are", items: [
+    { id: "kyc", label: "KYC Verification", icon: Fingerprint, description: "Complete identity verification, track every stage and raise your withdrawal limits." },
+  ] },
   { id: "account-preferences", label: "Account Preferences", detail: "Personalize your workspace", items: [
     { id: "personal-details", label: "Personal Details", icon: UserRound, description: "Review the name, email, and identity details attached to your account." },
     { id: "language-region", label: "Language & time", icon: Globe2, description: "Choose your language, region, and number formats plus the timezone and date/time display used across your workspace." },
