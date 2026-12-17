@@ -7259,3 +7259,135 @@
 :root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .console-page .portal-page-top .eyebrow{
   color:#475569 !important;-webkit-text-fill-color:#475569 !important;
 }
+
+/* ==========================================================================
+   PASS 18 — Clean Light polish requested by the owner:
+     · every icon brighter / more pronounced,
+     · the Workspace & Investments menu tiles get a visible (brighter) edge,
+     · "Trade & Earn" / "Stake & Earn" become rich branded tiles that stand
+       out from the plain white utility tiles.
+   Same 12x specificity ladder; loaded LAST; clean-light only.
+   ========================================================================== */
+
+/* 136 — Workspace & Investments menu: the #e4e7eb hairline + pale glyphs made the
+   4-up menu read as one flat blob. Give every tile a clear blue edge, a bright
+   blue icon and a hover lift; the active tile keeps a deep navy fill + vivid rim. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-categories > button{
+  border-color:#8fb0dc !important;
+  background:#ffffff !important;background-image:none !important;
+  box-shadow:0 2px 7px rgba(37,99,235,.09) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-categories > button:hover{
+  border-color:#3b82f6 !important;
+  background:#eef4fd !important;background-image:none !important;
+  box-shadow:0 7px 17px rgba(37,99,235,.20) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-categories > button svg{
+  color:#2563eb !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-categories > button.active,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-categories > button.is-active{
+  border-color:#3b82f6 !important;
+  background:linear-gradient(135deg,#1e293b,#0f172a) !important;
+  background-image:linear-gradient(135deg,#1e293b,#0f172a) !important;
+  color:#ffffff !important;
+  box-shadow:0 7px 18px rgba(30,58,138,.40) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-categories > button.active svg,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-categories > button.is-active svg{
+  color:#93c5fd !important;
+}
+
+/* 137 — Icon chips: lift the grey/pale glyphs to a bright brand blue; keep the
+   semantic green/amber, just in their brighter shade. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(
+  .customer-quick-icon,.customer-quick-tile-icon,.metric-icon,.feature-medal,
+  .customer-daily-offer-record__icon,.trading-tier-metric-icon,.trading-package-emblem,.customer-coin
+){
+  color:#2563eb !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.metric-icon.green,.customer-metric-grid > div .metric-icon.green){
+  color:#059669 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-metric-grid > div:first-child :is(.metric-icon,svg,i){
+  color:#fbbf24 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-actions > .wallet .customer-quick-tile-icon{color:#7c3aed !important}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-actions > .kyc .customer-quick-tile-icon{color:#d97706 !important}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-actions > .support .customer-quick-tile-icon{color:#0891b2 !important}
+
+/* 138 — Left rail / slide menu icons: brighter sky-blue on the dark rail. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.customer-primary-rail,.customer-slide-menu,.customer-slide-drawer) :is(nav button,.customer-rail-group button,.customer-rail-logout,.customer-rail-group-heading) :is(svg,i){
+  color:#93c5fd !important;filter:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-brand-note svg{
+  color:#60a5fa !important;
+}
+
+/* 139 — Page-top utility + section-heading icons: brand blue instead of grey. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-page-top,.customer-workspace-heading,.customer-ledger-heading) :is(svg,i){
+  color:#2563eb !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.customer-header-bell,.customer-console-launch) :is(svg,i){
+  color:#2563eb !important;
+}
+
+/* 140 — "Trade & Earn": rich emerald→teal tile so it stands out from the plain
+   white utility tiles — bright mint icon, mint accent word. The tile is kept
+   deep enough that the vivid mint accent (#6ee7b7) clears 4.5:1 on every stop. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-feature.trade{
+  border-color:#0d9488 !important;
+  background:linear-gradient(135deg,#0a5a52,#043d2e) !important;
+  background-image:linear-gradient(135deg,#0a5a52,#043d2e) !important;
+  color:#f0fdfa !important;
+  box-shadow:0 9px 22px rgba(13,148,136,.30) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-feature.trade :is(strong,small){
+  color:#ecfdf5 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-feature.trade .trade-word-accent{
+  color:#6ee7b7 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-feature.trade .customer-quick-icon{
+  border-color:rgba(255,255,255,.42) !important;
+  background:rgba(255,255,255,.16) !important;background-image:none !important;
+  color:#5eead4 !important;box-shadow:none !important;
+}
+
+/* 141 — "Stake & Earn": rich indigo→blue tile with a bright sky icon + accent. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-feature.stake{
+  border-color:#2563eb !important;
+  background:linear-gradient(135deg,#1d4ed8,#3730a3) !important;
+  background-image:linear-gradient(135deg,#1d4ed8,#3730a3) !important;
+  color:#eef2ff !important;
+  box-shadow:0 9px 22px rgba(37,99,235,.32) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-feature.stake :is(strong,small){
+  color:#eef2ff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-feature.stake .stake-word-accent{
+  color:#bfdbfe !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-feature.stake .customer-quick-icon{
+  border-color:rgba(255,255,255,.42) !important;
+  background:rgba(255,255,255,.16) !important;background-image:none !important;
+  color:#bfdbfe !important;box-shadow:none !important;
+}
+
+/* 142 — The BOT badge on the two rich tiles: a near-solid white chip with the
+   tile's own deep brand colour as the glyph/text, so it stays legible (>4.5:1)
+   on the coloured fill instead of white-on-white. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-feature.trade .customer-bot-badge{
+  background:rgba(255,255,255,.92) !important;color:#0a5a52 !important;
+  border-color:rgba(255,255,255,.7) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-quick-feature.stake .customer-bot-badge{
+  background:rgba(255,255,255,.92) !important;color:#1e3a8a !important;
+  border-color:rgba(255,255,255,.7) !important;
+}
+
+/* 143 — Console "report" empty note (slate-400 #94a3b8 on the dark #344456
+   panel) measured 3.86:1; lift it to slate-300 for the clean-light theme. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.console-report-empty,.console-report-block p){
+  color:#cbd5e1 !important;
+}
