@@ -7109,3 +7109,153 @@
 :root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal{
   --arb-color-text-muted:#475569 !important;
 }
+
+/* ==========================================================================
+   CLEAN LIGHT — PASS 16: live-verified residual repair (phone · tablet · desktop).
+
+   A Chromium audit of Clean Light (repo stylesheets injected over the live DOM,
+   all sections) found the last invisible-text pockets PASS 14/15 did not reach,
+   plus a few dull-but-technical near-misses:
+
+     (a) The Wallet currency container is a LIGHT surface (a pale canvas with a
+         soft teal wash) — not the dark navy slab §116b assumed — so §116b pinned
+         its chrome to #cbd5e1 (1.17:1, invisible). Its base colour is also
+         inherited near-white (#eef4fb), and customer-reference.css forces the
+         container's h2/strong/b to #f3f5ff!important (1.43:1). Re-pin the whole
+         container to dark ink.
+     (b) The Mining goal-meter track (.cm-analytics-goal-meter) and the un-classed
+         inner cells of .cm-analytics-goal-facts kept a dark navy fill (#061524 /
+         #061625) beneath dark copy — 1.0–2.4:1.
+     (c) The deposit reference <summary> and the wallet-settings note fell back to
+         the pale --muted-text default (#8ba0b4 — 2.7:1).
+     (d) Portal-wide secondary ink (hero subtitles, the daily-limit helper line,
+         the "Offers used today" widget) resolved to #64748b / #69717c on a light
+         canvas — 4.2–4.4:1, a hair under AA and visibly dull.
+     (e) The treasury curve value sat at 4.46:1.
+
+   Same 12x [data-arb-theme] specificity ladder as PASS 14/15; loaded LAST; scoped
+   to clean-light only. No other theme, admin surface or public page is matched.
+   ========================================================================== */
+
+/* 124 — Wallet container CHROME sits on the DARK navy gradient surface (the
+   currency CARD is the only white surface — handled by §116/§125). Restore
+   light ink on the dark chrome; brighten the LIVE accent. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-container :is(.wallet-overview-kicker,.wallet-overview-title,.wallet-estimated-total,.wallet-summary-strip,.wallet-group-heading) :is(h1,h2,h3,h4,strong,b){
+  color:#f3f5ff !important;-webkit-text-fill-color:#f3f5ff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-container :is(.wallet-overview-kicker,.wallet-overview-title,.wallet-estimated-total,.wallet-summary-strip,.wallet-group-heading) :is(span,small,p,em,label,dt,dd,li){
+  color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-container :is(.wallet-overview-kicker,.wallet-overview-title,.wallet-estimated-total,.wallet-summary-strip,.wallet-group-heading){
+  color:#cbd5e1 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-container .wallet-overview-kicker>span{
+  color:#34d399 !important;-webkit-text-fill-color:#34d399 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-container .wallet-live-dot{
+  background:#34d399 !important;
+}
+
+/* 125 — Wallet settings panel: pale-teal note copy on the white panel. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .wallet-settings-panel :is(span,p,small,em,label){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+
+/* 126 — Mining reward-goal tracker: the meter track and the fact cells stayed
+   dark navy beneath dark copy. Repaint them light. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-analytics-goal-meter{
+  background:#e2e8f0 !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-analytics-goal-meter .cm-analytics-goal-meter-label{
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-analytics-goal-facts>div{
+  background:#f1f5f9 !important;background-image:none !important;border-color:#e2e8f0 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-analytics-goal-facts>div :is(small,span,em){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-analytics-goal-facts>div :is(b,strong){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+
+/* 127 — Deposit reference history <summary> stayed on the pale --muted-text
+   default (2.7:1). */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .bank-deposit-panel :is(summary,summary>span,summary>small){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+
+/* 128 — Portal-wide secondary ink: page hero subtitles and the daily-limit
+   helper line (4.2–4.4:1 -> AA). NOTE: the intelligence/power-tools rail
+   buttons paint a DARK gradient, so their ink must stay light (see §124 for the
+   same reasoning) — no dark-ink override is applied to the rail. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-page-top p{
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.pi-hero,.pt-hero,.tb-hero,.privacy-hero,.tb-education) p{
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-daily-limit-alert__why{
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-daily-limit-alert__stats :is(span,small,em){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+
+/* 129 — Intelligence / power-tools muted token: pin the local token so every
+   derived helper line sharpens in one step. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .pi-page{
+  --pi-muted:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .pt-page{
+  --pt-muted:#475569 !important;
+}
+
+/* 130 — Treasury curve value was 4.46:1 (a hair under AA); step both amber
+   accents to a deeper, still-honest brown. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .tb-curve-value{
+  color:#92400e !important;-webkit-text-fill-color:#92400e !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .tb-source-chip.is-degraded{
+  color:#92400e !important;-webkit-text-fill-color:#92400e !important;
+}
+
+/* 131 — Portal muted defaults: the deposit / withdraw / linked-wallet / payout
+   summaries read var(--muted-text)/var(--ux-muted), which is undeclared in Clean
+   Light and fell back to the pale #8ba0b4. Declare them at the portal scope. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal{
+  --muted-text:#475569 !important;
+  --ux-muted:#475569 !important;
+  --arb-color-text-muted:#475569 !important;
+}
+
+/* ==========================================================================
+   PASS 17 — residual Clean Light contrast (residuals left by PASS 16).
+   Same 12x specificity ladder; loaded LAST; clean-light only.
+   ========================================================================== */
+
+/* 132 — Daily-limit alert "why" panel: the helper <p>/<span> children still read
+   the 4.24:1 slate because the parent class rule did not reach them. Sharpen the
+   whole subtree; emphasis <strong> keeps its own darker ink. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-daily-limit-alert__why :is(p,span,small,em,div,li){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+
+/* 133 — Treasury-bond catalogue-head copy is a direct .tb-page <p> (not a hero
+   <p>), so it stayed on the 4.23:1 slate. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .tb-page p,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .tb-catalogue-head p{
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+
+/* 134 — Notification preferences helper copy (4.23:1). The icon div keeps its
+   accent colour; only the copy is sharpened. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .notification-preferences :is(p,span,small,em){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+
+/* 135 — Console page-top eyebrow ("Live transaction monitoring") stayed on the
+   local #69717c (4.39:1). */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .console-page .portal-page-top .eyebrow{
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
