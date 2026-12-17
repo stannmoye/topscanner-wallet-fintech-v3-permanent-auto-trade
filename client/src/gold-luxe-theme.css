@@ -213,19 +213,29 @@
   clip-path: none !important;
   background: url(/gold-bull.png) right center / contain no-repeat !important;
   filter: drop-shadow(0 0 16px rgba(255,195,35,.48)) drop-shadow(0 14px 30px rgba(0,0,0,.42)) !important;
-}
+}:root[data-arb-theme="clean-light"] body .customer-portal .customer-market-hero::after{
+  right: 2%;
+  top: 0;
+  bottom: 0;
+  width: min(50%, 430px);
+  height: auto;
+  clip-path: none !important}
 @media (max-width: 760px) {
   :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
     right: -6%;
     width: min(64%, 300px);
     opacity: .5;
-  }
+  }:root[data-arb-theme="clean-light"] body .customer-portal .customer-market-hero::after{
+    right: -6%;
+    width: min(64%, 300px)}
 }
 @media (max-width: 420px) {
   :root[data-arb-theme="gold-luxe"] body .customer-portal .customer-market-hero::after {
     right: -10%;
     width: min(78%, 250px);
     opacity: .34;
-  }
+  }:root[data-arb-theme="clean-light"] body .customer-portal .customer-market-hero::after{
+    right: -10%;
+    width: min(78%, 250px)}
 }
 
