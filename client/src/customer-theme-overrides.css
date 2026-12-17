@@ -7682,3 +7682,62 @@
 :root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-container .wallet-summary-strip strong,
 :root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-container .wallet-summary-strip b{ color:var(--p20-ink) !important; -webkit-text-fill-color:var(--p20-ink) !important; }
 :root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-container .wallet-summary-strip small{ color:#475569 !important; -webkit-text-fill-color:#475569 !important; }
+
+/* ==========================================================================
+   PASS 21 — Clean Light: LEFT MENU border correction (owner, 2026-12-18).
+
+   The portal-wide bright-blue border sweep (PASS 19 §144/§145) also re-tinted
+   the customer LEFT menu — the left-rail frame, its group containers/headings
+   and every left-rail menu button — replacing the subtle white hairline edges
+   the owner asked for in PASS 13 with the bright blue #8fb0dc rim. The owner
+   did NOT ask for that on the left menu: "I did not ask you to add more border
+   color to the left menus items remove it."
+
+   This layer RE-ASSERTS the PASS 13 left-menu edges (faint white hairlines on
+   the black rail, transparent group containers) at the SAME 12x specificity as
+   §145 and loads LAST, so the blue rim can never reach the left menu. It is
+   border-colour ONLY and rail-scoped: every other portal surface keeps the
+   blue edge, and no layout (width/style) changes. clean-light + customer
+   portal only.
+   ========================================================================== */
+
+/* 152 — LEFT rail frame: back to the faint white hairline (was §98 6x). */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail){
+  border-color:rgba(255,255,255,.14) !important;
+}
+
+/* 153 — rail group containers: the blue rim is removed; inside the black rail
+   they carried border-colour:transparent (the PASS 19 sweep is what made them
+   blue). */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group{
+  border-color:transparent !important;
+}
+
+/* 154 — group headings: faint white hairline (was §98 6x). */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group-heading{
+  border-color:rgba(255,255,255,.18) !important;
+}
+
+/* 155 — every LEFT-rail menu button: the faint white hairline across rest,
+   hover and active (the blue sweep flattened all three states to #8fb0dc). */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(nav button,.customer-rail-group button){
+  border-color:rgba(255,255,255,.22) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(nav button,.customer-rail-group button):hover{
+  border-color:rgba(255,255,255,.55) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(
+  nav button.active,nav button.is-active,nav button[aria-current="page"],
+  .customer-rail-group button.active,.customer-rail-group button.is-active,.customer-rail-group button[aria-current="page"]
+){
+  border-color:#ffffff !important;
+}
+
+/* 156 — logout row, the rail's sound toggles/hint and the tools select/theme
+   trigger: faint white hairlines, never the blue rim. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(.customer-rail-logout,.customer-rail-sound-toggle,.customer-rail-sound-hint){
+  border-color:rgba(255,255,255,.22) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(.customer-rail-tools select,.customer-rail-tools .arb-theme-selector-trigger){
+  border-color:rgba(255,255,255,.22) !important;
+}
