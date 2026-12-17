@@ -6591,3 +6591,521 @@
 :root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal .quick-actions-search input::placeholder{
   color:#94a3b8 !important;opacity:1 !important;
 }
+
+/* ==========================================================================
+   CLEAN LIGHT — PASS 14: FULL CONTRAST REPAIR (phone · tablet · desktop).
+
+   Owner feedback (2026-12-18): on the WHITE theme several containers kept a
+   BLACK fill while the copy inside them was never switched to white, so the
+   text was invisible; a few LIGHT pills/panels kept white-or-pale copy on a
+   white/cream fill; and several muted greys were too dull/faint to read.
+
+   This final layer repeats [data-arb-theme] twelve times — the strongest
+   specificity used in this file — and loads last, so it outranks every
+   earlier PASS on every viewport (phone / tablet / desktop / wide).
+   Scope: the customer portal under clean-light ONLY. No other theme and no
+   admin / public surface is matched.
+   ========================================================================== */
+
+/* 102 — BLACK section-heading pills: the fill stays black, but the copy and
+   the marker dot must be white (they were left dark -> invisible). */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.customer-workspace-heading,.customer-ledger-heading) h2{
+  background:var(--cl-solid) !important;background-image:none !important;
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;text-shadow:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.customer-workspace-heading,.customer-ledger-heading) h2 :is(span,i,svg,em){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.customer-workspace-heading,.customer-ledger-heading) h2 .pulse{
+  background:#ffffff !important;box-shadow:0 0 0 3px rgba(255,255,255,.22) !important;
+}
+
+/* 103 — BLACK left-rail "Workspace tools" heading: its own text node was still
+   dark inside the black cluster. Force crisp white on the heading + children. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-tools-heading,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-tools-heading :is(span,strong,b,em,small,i,svg){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+
+/* 104 — BLACK promo slide: the copy was a dull grey; brighten it to white and
+   lift the CTA to the vivid blue accent so it reads as an action. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.customer-rail-promo-copy,.customer-rail-promo-copy strong){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-promo-cta,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-promo-cta svg{
+  color:#93c5fd !important;-webkit-text-fill-color:#93c5fd !important;
+}
+
+/* 105 — Compact header trade strip: the CREAM "tone-gold" tile kept WHITE copy,
+   so the profit figure was invisible. Restore dark ink on the cream fill and
+   make the tile icons a readable slate (they were pale blue on white). */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-daily-offer-record--header .customer-daily-offer-record__tile.tone-gold :is(strong,b,.customer-daily-offer-record__money){
+  color:var(--cl-ink) !important;-webkit-text-fill-color:currentColor !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-daily-offer-record--header .customer-daily-offer-record__label{
+  color:var(--cl-ink-2) !important;-webkit-text-fill-color:currentColor !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-daily-offer-record--header .customer-daily-offer-record__icon{
+  color:#334155 !important;background:transparent !important;-webkit-text-fill-color:currentColor !important;
+}
+
+/* 106 — Scanner status ("SCANNING") on the pale header chip was 1.7:1. Deepen
+   the status, icon and title copy so the chip is legible. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-header-scanner :is(.customer-exchange-scanner__compact-status,.customer-exchange-scanner__compact-icon){
+  color:#1f2937 !important;-webkit-text-fill-color:#1f2937 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-header-scanner .customer-exchange-scanner__compact-status i{
+  background:#1f2937 !important;box-shadow:0 0 0 2px rgba(31,41,55,.14) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-header-scanner :is(.customer-exchange-scanner__compact-title,.customer-exchange-scanner__compact-count){
+  color:#334155 !important;-webkit-text-fill-color:#334155 !important;
+}
+
+/* 107 — Header unread badge: white on the soft pink was 3.6:1. Deepen the fill
+   so the white count is crisply legible. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-session .customer-header-bell i{
+  background:#dc2626 !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+
+/* 108 — Disabled bonus "Redeem" button on the black rail was 2.6:1. Lift the
+   copy and the hairline edge so a disabled control is still readable. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.customer-rail-bonus-manual,.customer-rail-bonus) button:disabled{
+  background:#000000 !important;background-image:none !important;color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;
+  border-color:rgba(255,255,255,.26) !important;opacity:1 !important;
+}
+
+/* 109 — Muted helper copy on light card/panel fills read 4.4–4.6:1 — faint and
+   dull. Step it to a sharper slate (7.5:1 on white) for every line. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(
+  .trading-threshold-label,.trading-threshold-unit,.trading-progress-caption span,
+  .trading-progress-note,.trading-total-allowance-note,.trading-total-allowance-label,
+  .trading-tier-metric-label,.customer-progress-note,
+  .customer-opportunity.missed-opportunity-row em,.customer-balance-trigger small
+){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+
+/* 110 — Empty-state chips inside the ledger/panels inherited a DARK translucent
+   fill (from the base dark stylesheet) which made their dark copy invisible on
+   the white theme. Restore a light chip with crisp ink. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .empty-state{
+  background:#f1f5f9 !important;background-image:none !important;
+  border-color:var(--cl-line) !important;color:var(--cl-ink) !important;-webkit-text-fill-color:currentColor !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .empty-state :is(strong,b){color:var(--cl-ink) !important;-webkit-text-fill-color:currentColor !important}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .empty-state :is(span,p,small,em){color:var(--cl-ink-2) !important;-webkit-text-fill-color:currentColor !important}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .empty-state svg{color:var(--cl-primary) !important}
+
+/* 111 — Right "main menu" drawer (portaled outside .customer-portal): the
+   "current section" strip kept a pale gradient behind light copy. Pin it to
+   the black drawer surface with light copy. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal .admin-slide-current{
+  background:transparent !important;background-image:none !important;
+  border-color:rgba(255,255,255,.20) !important;color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal .admin-slide-current :is(span,strong,b,small,em,i){
+  color:#e2e8f0 !important;-webkit-text-fill-color:#e2e8f0 !important;
+}
+
+/* ==========================================================================
+   CLEAN LIGHT — PASS 15: RESIDUAL CONTRAST REPAIR (phone · tablet · desktop).
+
+   Owner feedback (2026-12-18): a second sweep of the WHITE theme found the
+   containers PASS 14 did not reach. Two failure shapes remain in Clean Light:
+
+     (a) DARK fills whose copy was still DARK  -> invisible. Sources:
+         `.console-report` (index.css — no theme bridge at all);
+         the Mining top bar / header chips / asset chips and the flow-panel
+         remnants the theme-system bridge omitted while still forcing dark ink.
+     (b) LIGHT/white fills whose copy was still PALE -> invisible. Sources:
+         the Wallet currency cards (white cards, near-white copy);
+         Mining flow-panel accents (mint/gold on a white panel);
+         the linked-wallet notice.
+     (c) The deposit / withdraw / linked-wallet panels fell back to dark local
+         vars (--panel-bg / --card-bg / --muted-text / --input-bg) that are
+         never declared in Clean Light, so they painted dark with washed copy.
+     (d) Shared secondary ink (--arb-color-text-muted) was 4.23:1 on the page
+         canvas — dull and just under AA.
+
+   Same 12x [data-arb-theme] specificity ladder as PASS 14; loads last; scoped
+   to clean-light only. No other theme and no public surface is matched.
+   ========================================================================== */
+
+/* 112 — Console "session execution report": a deliberate dark slab (its KPI
+   cards are white). Keep the slab dark and flip the panel's own copy to light;
+   the h2, eyebrow, stamp and the dark "movement/breakdown" blocks were left
+   dark on dark. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .console-report{
+  color:#e2e8f0 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .console-report :is(h1,h2,h3,h4){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .console-report :is(.eyebrow,.console-report-stamp,.console-report-empty){
+  color:#94a3b8 !important;-webkit-text-fill-color:#94a3b8 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .console-report-card{
+  color:#0f172a !important;border-color:#e2e8f0 !important;background:#ffffff !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .console-report-card :is(strong,b){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .console-report-card :is(span,small,p){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .console-report-block{
+  color:#cbd5e1 !important;border-color:rgba(255,255,255,.16) !important;background:rgba(255,255,255,.06) !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .console-report-block>strong{
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .console-report-block :is(span,small,p,em){
+  color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .console-report-block li>b{
+  color:#e2e8f0 !important;-webkit-text-fill-color:#e2e8f0 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .console-report-block li>b.is-credit{
+  color:#6ee7b7 !important;-webkit-text-fill-color:#6ee7b7 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .console-report-block li>b.is-debit{
+  color:#fcd34d !important;-webkit-text-fill-color:#fcd34d !important;
+}
+
+/* 113 — Mining top bar, header summary chips and asset chips: the bar keeps its
+   dark navy fill, but every label/value inside was left dark (1.0–1.2:1). Force
+   crisp light copy on the dark strip. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .cm-dashboard-frame .cm-topbar,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .cm-dashboard-frame .cm-header-summary,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .cm-dashboard-frame .cm-asset-chip{
+  color:#e2e8f0 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .cm-dashboard-frame :is(.cm-topbar,.cm-header-summary,.cm-asset-chip) :is(strong,b){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .cm-dashboard-frame .cm-topbar :is(small,span,em){
+  color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .cm-dashboard-frame .cm-header-summary :is(span,small,em){
+  color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .cm-dashboard-frame .cm-asset-chip small{
+  color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;
+}
+
+/* 114 — Mining flow panel / analytics: the panel is white, but several accents
+   were pale mint, cyan or gold on the white fill (1.4–2.5:1). Deepen them. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-flow-kicker{
+  color:#1d4ed8 !important;-webkit-text-fill-color:#1d4ed8 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-flow-status-badge{
+  color:#047857 !important;-webkit-text-fill-color:#047857 !important;background:#dcfce7 !important;background-image:none !important;border-color:#86efac !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame :is(.cm-flow-stage-note,.cm-queue-note){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-flow-projector-note{
+  color:#92400e !important;-webkit-text-fill-color:#92400e !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-flow-projector-note b{
+  color:#b45309 !important;-webkit-text-fill-color:#b45309 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-analytics-chart-total{
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-analytics-pill{
+  color:#1d4ed8 !important;-webkit-text-fill-color:#1d4ed8 !important;background:#dbeafe !important;background-image:none !important;border-color:#bfdbfe !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-analytics-goal :is(span,small){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-empty{
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;background:#f1f5f9 !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-packages-toolbar :is(.cm-package-search,.cm-package-sort)>span{
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-packages-toolbar :is(input,select){
+  color:#0f172a !important;background:#ffffff !important;border-color:#cbd5e1 !important;
+}
+
+/* 115 — Mining dark relics the theme bridge omitted while still forcing dark
+   ink: finish the light remap so the dark copy lands on a light surface. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-flow-sensor{
+  color:#0f172a !important;border-color:#e2e8f0 !important;background:#f1f5f9 !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-flow-sensor :is(strong,b){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-flow-sensor :is(span,small,em){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-analytics-goal-facts{
+  color:#0f172a !important;border-color:#e2e8f0 !important;background:#f8fafc !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-analytics-goal-facts :is(strong,b){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-analytics-goal-facts :is(span,small){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-disclaimer{
+  color:#475569 !important;border-color:#e2e8f0 !important;background:#f1f5f9 !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .cm-disclaimer :is(strong,b){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .offline{
+  color:#92400e !important;-webkit-text-fill-color:#92400e !important;background:#fef3c7 !important;background-image:none !important;border-color:#fcd34d !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .cm-dashboard-frame .offline :is(strong,b,span){
+  color:#92400e !important;-webkit-text-fill-color:#92400e !important;
+}
+
+/* 116 — Wallet currency cards are WHITE (a light card per the live render), but
+   their copy was left near-white (1.12:1) and the "Fiat" badge 1.01:1. Pin the
+   card to a light surface with crisp dark ink. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-card{
+  color:#0f172a !important;border-color:#e2e8f0 !important;background:#ffffff !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-card :is(.wallet-currency-name strong,.wallet-currency-name b,.wallet-card-top strong,.wallet-card-top b){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-card :is(.wallet-currency-name small,.wallet-card-top small){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-card .wallet-card-value-label{
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-card .wallet-card-balance{
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-card :is(.wallet-card-equivalent,.wallet-card-equivalent span,.wallet-card-meta){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-card :is(.wallet-card-equivalent strong,.wallet-card-meta>b){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-card .wallet-card-footnote{
+  color:#5b21b6 !important;-webkit-text-fill-color:#5b21b6 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-card .wallet-asset-badge{
+  color:#1d4ed8 !important;-webkit-text-fill-color:#1d4ed8 !important;background:#dbeafe !important;background-image:none !important;border-color:#bfdbfe !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-card .wallet-card-divider{
+  background:linear-gradient(90deg,rgba(100,116,139,.30),rgba(100,116,139,.06) 75%,transparent) !important;
+}
+
+/* 116b — Wallet container chrome sits on the dark navy slab; brighten the muted
+   kicker / group labels / "Indicative total" caption so they read crisply. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-container .wallet-overview-kicker,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-container .wallet-overview-title p,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-currency-container .wallet-group-heading>div>span,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-summary-strip :is(span,small,em){
+  color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-estimated-total>span,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .portal-main .wallet-estimated-total>small{
+  color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;
+}
+
+/* 117 — Deposit (bank transfer) panel painted dark because its local vars
+   (--card-bg / --panel-bg / --muted-text / --input-bg) are never declared in
+   Clean Light. Rebuild it as a light surface with crisp ink. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .bank-deposit-panel{
+  color:#0f172a !important;border-color:#e2e8f0 !important;background:#ffffff !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .bank-deposit-panel :is(span,small,p,em,li){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .bank-deposit-panel :is(strong,b,h2,h3,dt,dd){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.bank-deposit-eyebrow,.bank-deposit-panel .bank-deposit-eyebrow){
+  color:#1d4ed8 !important;-webkit-text-fill-color:#1d4ed8 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .bank-detail-grid{
+  border-color:#e2e8f0 !important;background:#f8fafc !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .bank-detail-label{
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .bank-detail-copy{
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .bank-deposit-form{
+  border-color:#e2e8f0 !important;background:#f8fafc !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .bank-deposit-form :is(input,select,textarea){
+  color:#0f172a !important;background:#ffffff !important;border-color:#cbd5e1 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .bank-deposit-submit{
+  color:#ffffff !important;background:#1d4ed8 !important;background-image:none !important;
+}
+
+/* 118 — Withdraw (payout) panel: same dark local-var fallback. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .payout-request-panel{
+  color:#0f172a !important;border-color:#e2e8f0 !important;background:#ffffff !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .payout-request-panel :is(span,small,p,em,dt){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .payout-request-panel :is(strong,b,h2,h3,dd){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.payout-request-panel .payout-request-eyebrow,.payout-fee-preview .payout-request-eyebrow){
+  color:#1d4ed8 !important;-webkit-text-fill-color:#1d4ed8 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .payout-request-form{
+  border-color:#e2e8f0 !important;background:#f8fafc !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .payout-request-form :is(input,select,textarea){
+  color:#0f172a !important;background:#ffffff !important;border-color:#cbd5e1 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .payout-summary{
+  color:#0f172a !important;border-color:#e2e8f0 !important;background:#f8fafc !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .payout-summary :is(strong,b,h2,h3,dd){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .payout-summary-grid :is(dt,span,small){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .payout-destination-type{
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;background:#ffffff !important;background-image:none !important;border-color:#cbd5e1 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .payout-submit{
+  color:#ffffff !important;background:#1d4ed8 !important;background-image:none !important;
+}
+
+/* 119 — Linked external wallets: same dark local-var fallback + pale notice. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .xw-panel{
+  color:#0f172a !important;border-color:#e2e8f0 !important;background:#ffffff !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .xw-panel :is(span,small,p,em){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .xw-panel :is(strong,b,h2,h3){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .xw-count{
+  color:#334155 !important;-webkit-text-fill-color:#334155 !important;border-color:#cbd5e1 !important;background:#f1f5f9 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .xw-card{
+  border-color:#e2e8f0 !important;background:#f8fafc !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .xw-linked-label{
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .xw-linked-id{
+  color:#1d4ed8 !important;-webkit-text-fill-color:#1d4ed8 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .xw-link-button{
+  color:#1d4ed8 !important;-webkit-text-fill-color:#1d4ed8 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .xw-notice{
+  color:#047857 !important;-webkit-text-fill-color:#047857 !important;background:#dcfce7 !important;background-image:none !important;border-color:#86efac !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .xw-flash{
+  color:#92400e !important;background:#fef3c7 !important;border-color:#fcd34d !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .xw-error{
+  color:#b91c1c !important;background:#fee2e2 !important;border-color:#fecaca !important;
+}
+
+/* 120 — Wallet "Deposit / Withdraw" control buttons kept dark ink on a dark
+   fill (1.2:1). Make them light cards with crisp ink. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .wallet-control-grid :is(button,a){
+  color:#0f172a !important;border-color:#e2e8f0 !important;background:#ffffff !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .wallet-control-grid :is(button,a) :is(strong,b){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .wallet-control-grid :is(button,a) :is(span,small,em){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+
+/* 121 — Notices / notes / rows that stayed dark-on-dark or pale-on-white. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.test-notice,.settings-note,.admin-policy-note,.modal-footnote){
+  color:#475569 !important;border-color:#e2e8f0 !important;background:#f1f5f9 !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.test-notice,.settings-note,.admin-policy-note,.modal-footnote) :is(strong,b){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-activity-row :is(span,p,small,em){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-activity-row :is(strong,b){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-table-row{
+  color:#334155 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-table-row :is(span,small,em,p){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .settings-toggle-row.enabled{
+  border-color:#86efac !important;background:#dcfce7 !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .settings-toggle-row.enabled :is(span,strong,b,label,em,small){
+  color:#065f46 !important;-webkit-text-fill-color:#065f46 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.pi-hero-chips,.pt-hero-chips) span{
+  color:#065f46 !important;-webkit-text-fill-color:#065f46 !important;border-color:#86efac !important;background:#dcfce7 !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.pi-hero-chips,.pt-hero-chips) span svg{
+  color:#047857 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .preference-status{
+  color:#065f46 !important;-webkit-text-fill-color:#065f46 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .kyc-current-step-number{
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .mini-button{
+  color:#1d4ed8 !important;border-color:#bfdbfe !important;background:#dbeafe !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .yield-card-metrics :is(span,small,dt,label,em){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-opportunity-history__status{
+  color:#047857 !important;-webkit-text-fill-color:#047857 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .inbox-item :is(span,small,p,em){
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .trading-milestone-ring :is(span,strong,b,em){
+  color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;
+}
+
+/* 122 — Treasury-bond / analysis accents that were dull gold or red on the
+   light canvas (below AA). Step them to a sharper, still-honest shade. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .tb-curve-value{
+  color:#b45309 !important;-webkit-text-fill-color:#b45309 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .tb-source-chip{
+  color:#065f46 !important;-webkit-text-fill-color:#065f46 !important;border-color:#86efac !important;background:#dcfce7 !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .tb-source-chip.is-degraded{
+  color:#b45309 !important;-webkit-text-fill-color:#b45309 !important;border-color:#fcd34d !important;background:#fef3c7 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .tb-source-pill{
+  color:#334155 !important;border-color:#cbd5e1 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .tb-source-pill.is-down{
+  color:#b91c1c !important;-webkit-text-fill-color:#b91c1c !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .tb-source-strip-label{
+  color:#475569 !important;-webkit-text-fill-color:#475569 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .admin-live-chip{
+  color:#0b7a45 !important;-webkit-text-fill-color:#0b7a45 !important;border-color:#a9e3c6 !important;background:#e2f6ec !important;
+}
+
+/* 123 — Global secondary-ink lift: the shared muted token was 4.23:1 on the
+   page canvas (dull and just under AA). Raising it to #475569 sharpens every
+   helper line, subtitle and caption in one step. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal{
+  --arb-color-text-muted:#475569 !important;
+}
