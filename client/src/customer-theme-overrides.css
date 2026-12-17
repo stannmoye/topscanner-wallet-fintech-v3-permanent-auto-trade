@@ -5958,3 +5958,199 @@
 :root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-icon svg text{
   fill:#ffffff !important;color:#ffffff !important;
 }
+
+/* ==========================================================================
+   CLEAN LIGHT — PASS 12: WHITE + BLACK ONLY (every gold background removed).
+
+   Owner request (2026-12-17): "wherever we used a gold background colour on a
+   container or button, change it to black so the theme is white and black only,
+   and give the copy a colour that blends in well."
+
+   PASS 9/10/11 already re-pointed the semantic tokens to a Slate + Blue palette,
+   but the earlier gold layers still paint literal gold hex on a handful of
+   surfaces. Two reasons they survive: (a) they target the bare `.active` class
+   while the redesign matched `.is-active` / `[aria-current="page"]`, and (b) a
+   few sit in PASS 8 with enough specificity to win. This final layer repaints
+   every one of them black with readable copy. It repeats [data-arb-theme] six
+   times (the highest specificity already used in this file) and is loaded last,
+   so it outranks every earlier pass by specificity and source order.
+
+   Scope: the customer portal under clean-light ONLY. Gold Luxe and the other
+   five themes are never matched. The blue action accent and the R/A/G status
+   colours are deliberately left untouched.
+   ========================================================================== */
+
+/* 83 — Solid-black tokens, plus a safety net that re-points any gold token the
+   earlier passes still leave on the portal element. The blue --arb-color-accent
+   is intentionally not changed. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal{
+  --cl-solid:#0f172a; --cl-solid-2:#1e293b; --cl-on-solid:#ffffff;
+  --gl-gold:#0f172a; --gl-gold-light:#1e293b; --gl-gold-pale:#334155;
+  --gl-gold-deep:#0f172a; --gl-gold-dark:#0f172a;
+  --gl-line:rgba(15,23,42,.16); --gl-line-soft:rgba(15,23,42,.10); --gl-focus:#2563eb;
+  --ref-gold:#0f172a; --ref-gold-hi:#1e293b; --ref-gold-lo:#0f172a; --ref-on-gold:#ffffff;
+}
+
+/* 84 — Primary actions: the metallic-gold buttons become solid black. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(
+  .portal-action.primary,.customer-primary-action,.primary-button,
+  .customer-quick-actions button.primary,.customer-balance-actions button.primary,
+  .customer-quick-tile .primary
+):not(:disabled):not([aria-disabled="true"]){
+  background:var(--cl-solid) !important;background-image:none !important;
+  color:var(--cl-on-solid) !important;-webkit-text-fill-color:var(--cl-on-solid) !important;
+  border-color:#111c33 !important;
+  box-shadow:0 1px 2px rgba(15,23,42,.30),0 8px 18px rgba(15,23,42,.22) !important;
+  text-shadow:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(
+  .portal-action.primary,.customer-primary-action,.primary-button
+) :is(svg,span,strong,b){
+  color:var(--cl-on-solid) !important;-webkit-text-fill-color:var(--cl-on-solid) !important;
+}
+
+/* 85 — Active item in the black left rail: a raised black pill with a white
+   marker (was a solid gold pill). */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(
+  .customer-primary-rail,.customer-slide-menu,.customer-slide-drawer
+) :is(
+  nav button.active,.customer-rail-group button.active,
+  nav button.is-active,.customer-rail-group button.is-active,
+  nav button[aria-current="page"],.customer-rail-group button[aria-current="page"]
+){
+  background:var(--cl-solid-2) !important;background-image:none !important;
+  color:var(--cl-on-solid) !important;-webkit-text-fill-color:var(--cl-on-solid) !important;
+  border-color:transparent !important;
+  box-shadow:inset 3px 0 0 #ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(
+  .customer-primary-rail,.customer-slide-menu,.customer-slide-drawer
+) :is(
+  nav button.active,.customer-rail-group button.active,
+  nav button.is-active,.customer-rail-group button.is-active
+) :is(span,strong,small,em,svg){
+  color:var(--cl-on-solid) !important;-webkit-text-fill-color:var(--cl-on-solid) !important;
+}
+
+/* 86 — Active workspace tab on the white panel: a solid black pill. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-categories>button.active,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-categories button.is-active,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-categories button[aria-current="page"]{
+  background:var(--cl-solid) !important;background-image:none !important;
+  color:var(--cl-on-solid) !important;-webkit-text-fill-color:var(--cl-on-solid) !important;
+  border-color:#111c33 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-categories>button.active :is(span,strong,b,svg),
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-categories button.is-active :is(span,strong,b,svg){
+  color:var(--cl-on-solid) !important;-webkit-text-fill-color:var(--cl-on-solid) !important;
+}
+
+/* 87 — Left-rail group headings and the promo-code blocks: the gold fill becomes
+   a raised black card with light copy. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group-heading{
+  background:var(--cl-solid-2) !important;background-image:none !important;
+  border:1px solid rgba(148,163,184,.22) !important;border-radius:11px !important;box-shadow:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group-heading span{color:#e2e8f0 !important;-webkit-text-fill-color:#e2e8f0 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group-heading small{color:#94a3b8 !important;-webkit-text-fill-color:#94a3b8 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group-heading :is(svg,i){color:#93c5fd !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus{
+  background:var(--cl-solid-2) !important;background-image:none !important;
+  border:1px solid rgba(148,163,184,.22) !important;border-radius:12px !important;box-shadow:none !important;color:#e2e8f0 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-type{color:#cbd5e1 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-name{color:#e2e8f0 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-desc{color:#94a3b8 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-value{color:#ffffff !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-remaining{background:rgba(255,255,255,.08) !important;color:#e2e8f0 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-remaining.is-empty{background:rgba(220,38,38,.20) !important;color:#fecaca !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-remaining.is-open{background:rgba(255,255,255,.10) !important;color:#e2e8f0 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-code{background:#0b1220 !important;border:1px dashed rgba(148,163,184,.45) !important;color:#e2e8f0 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-note{color:#94a3b8 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-expiry{color:#94a3b8 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-claim{border:1px solid #ffffff !important;background:#ffffff !important;color:#0f172a !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-claim:disabled{background:rgba(255,255,255,.16) !important;color:#94a3b8 !important;border-color:transparent !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-manual{
+  background:var(--cl-solid-2) !important;background-image:none !important;
+  border:1px solid rgba(148,163,184,.30) !important;border-radius:12px !important;box-shadow:none !important;color:#e2e8f0 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-manual>svg{color:#94a3b8 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-manual input{background:transparent !important;border:0 !important;box-shadow:none !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-manual input::placeholder{color:#94a3b8 !important;opacity:1 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-manual button{border:1px solid #ffffff !important;background:#ffffff !important;color:#0f172a !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-manual button:disabled{background:rgba(255,255,255,.18) !important;color:#94a3b8 !important;border-color:transparent !important;opacity:1 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-brand-note{background:var(--cl-solid-2) !important;border-color:rgba(148,163,184,.22) !important;color:#e2e8f0 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-brand-note svg{color:#93c5fd !important;}
+
+/* 88 — Gold text accents on light and chrome surfaces become slate / white. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .brand-lockup span{color:var(--cl-ink-3) !important;-webkit-text-fill-color:currentColor !important;letter-spacing:.16em !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) .eyebrow{color:#93c5fd !important;-webkit-text-fill-color:#93c5fd !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-heading .eyebrow{color:var(--cl-ink-3) !important;-webkit-text-fill-color:var(--cl-ink-3) !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-online{color:var(--cl-success-strong) !important;border-color:var(--cl-line) !important;background:#f1f5f9 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-workspace-online i{background:var(--cl-success) !important;}
+
+/* 89 — The last gold-washed hero panel becomes a plain white card. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-resource-hero{
+  background:#ffffff !important;background-image:none !important;
+  border-color:var(--cl-line) !important;box-shadow:var(--cl-sh) !important;color:var(--cl-ink) !important;
+}
+
+/* 90 — Metric icons: the gold glyph and the gold badge become black. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-metric-grid>div svg{color:var(--cl-ink-3) !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-metric-grid .metric-icon{color:#ffffff !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-metric-grid>div:nth-child(3) .metric-icon{background:var(--cl-solid) !important;background-image:none !important;color:#ffffff !important;border:0 !important;}
+
+/* 91 — Table headers, progress meter and status chips (gold tint) become black. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(th,thead th){
+  background:var(--cl-solid) !important;background-image:none !important;
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;border-color:var(--cl-line) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .trade-progress-track{background:#eef2f7 !important;border-color:var(--cl-line) !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .trade-progress-track>i{background:var(--cl-solid) !important;background-image:none !important;box-shadow:none !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .trade-progress-icon{color:#ffffff !important;background:var(--cl-solid) !important;border-color:#111c33 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .trade-progress-state{color:#ffffff !important;background:var(--cl-solid) !important;border-color:#111c33 !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .trade-progress-copy small{color:var(--cl-ink-3) !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-hero-lightning{color:#ffffff !important;background:var(--cl-solid) !important;border-color:#111c33 !important;}
+
+/* 92 — Daily-offer eyebrow pill (gold) becomes black; gold figures become ink. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-daily-offer-record__head .eyebrow,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-daily-offer-record__head .eyebrow :is(svg,span){
+  background:var(--cl-solid) !important;background-image:none !important;
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;border:1px solid #111c33 !important;
+  box-shadow:none !important;text-shadow:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__tile.tone-gold strong,
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-daily-offer-record .customer-daily-offer-record__money{
+  color:var(--cl-ink) !important;-webkit-text-fill-color:currentColor !important;
+}
+
+/* 93 — Section-heading pills in the ledger / workspace (gold) become black. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.customer-ledger-heading,.customer-workspace-heading) h2{
+  background:var(--cl-solid) !important;background-image:none !important;
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+
+/* 94 — Timeline active filter (gold) becomes black. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.ctt-filter .active,.ctt-filter button.is-active){
+  background:var(--cl-solid) !important;background-image:none !important;
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;border-color:#111c33 !important;
+}
+
+/* 95 — Compact header trade-record strip: the remaining gold accents -> light. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-daily-offer-record--header .customer-daily-offer-record__tile.tone-gold strong{color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-daily-offer-record--header .customer-daily-offer-record__icon{color:#93c5fd !important;background:rgba(255,255,255,.10) !important;}
+
+/* 96 — Focus ring: the gold focus token becomes the blue action accent. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(a,button,input,select,textarea,[tabindex]):focus-visible{outline-color:var(--cl-primary) !important;}
+
+/* 97 — Right "main menu" drawer: it is portaled OUTSIDE .customer-portal, so the
+   tokens above do not reach it; its gold hover/active tint (PASS 4) becomes a
+   neutral slate marker with white copy. Literal values are used because the
+   drawer does not inherit the .customer-portal custom properties. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] .customer-slide-portal :is(.admin-slide-item:hover,.admin-slide-item.is-active,.admin-slide-item[aria-current="page"]){
+  background:#1e293b !important;background-image:none !important;
+  border-color:rgba(148,163,184,.30) !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] .customer-slide-portal :is(.admin-slide-item:hover,.admin-slide-item.is-active) :is(span,strong,b,small,svg,i,em){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
