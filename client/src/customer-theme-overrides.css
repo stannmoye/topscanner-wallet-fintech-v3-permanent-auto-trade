@@ -4463,11 +4463,20 @@
        (`@supports` block above) is disabled here so the heading can never
        render transparent over the bull,
      - a light body paragraph,
-     - and a soft dark text-shadow on all three for legibility over the art.
+     - a soft dark text-shadow on all three for legibility over the art,
+     - and, exactly as on Gold Luxe, a TRANSPARENT copy container: its facet
+       fill, border and shadow are removed so the golden bull shows completely
+       behind the welcome message. The left-to-right scrim painted by the
+       "VISIBLE ON EVERY THEME" block keeps the copy readable without it.
    Clean Light is intentionally excluded: its hero is a bright white panel with
    its own dark text palette, so this dark-optimised copy treatment would not
    be readable there. */
 :root[data-arb-theme][data-arb-theme]:not([data-arb-theme="clean-light"]) body .customer-portal .customer-market-hero .customer-hero-copy {
+  background: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  clip-path: none !important;
   text-shadow: 0 2px 12px rgba(2,9,22,.78),0 1px 2px rgba(2,9,22,.7) !important;
 }
 :root[data-arb-theme][data-arb-theme]:not([data-arb-theme="clean-light"]) body .customer-portal .customer-market-hero .customer-hero-copy .eyebrow {
