@@ -6163,3 +6163,179 @@
 :root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme] .customer-slide-portal :is(.admin-slide-item:hover,.admin-slide-item.is-active) :is(span,strong,b,small,svg,i,em){
   color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
 }
+
+/* ==========================================================================
+   CLEAN LIGHT — PASS 13: LEFT MENU — BLACK ONLY + WHITE BUTTON EDGES.
+
+   Owner feedback (2026-12-17): on the LEFT menu the rows still showed TWO
+   background colours — the rail itself was painted navy (#0f172a) while the
+   group headings, the promo slide and the bonus blocks were slate-2
+   (#1e293b), the active row carried a blue tint, and a few text nodes were
+   left dark-on-dark. The owner asked for:
+     · the LEFT menu in BLACK ONLY (one fill colour), and
+     · a tiny WHITE border on each menu button so the rows are still told
+       apart without a second fill colour, and
+     · a clear container-to-container, content-to-content contrast pass.
+
+   This final layer paints every left-rail surface — the rail, its groups,
+   headings, brand note, promo + bonus blocks, the workspace-tools cluster
+   and the logout row — pure black, edges every rail button with a 1px white
+   hairline (solid white + a white marker when active), and re-asserts white
+   copy on every text node inside the black rail and the black "main menu"
+   drawer. It repeats [data-arb-theme] six times (the strongest specificity
+   used in this file) and loads last, so it outranks PASS 3/4/6/8/9/12.
+
+   Scope: the customer portal under clean-light ONLY — no other theme is
+   matched, and the admin / public surfaces are never touched.
+   ========================================================================== */
+
+/* 98 — LEFT rail: ONE colour, pure black. The rail element and every panel
+   inside it lose the navy / slate-2 fills that produced the two-colour look. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail){
+  background:#000000 !important;background-image:none !important;
+  border-color:rgba(255,255,255,.14) !important;box-shadow:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(
+  .customer-rail-section,.customer-preferences-nav,.customer-rail-group,.customer-rail-group-heading,
+  .customer-rail-brand-note,.customer-rail-promo-slide,.customer-rail-bonus-stack,.customer-rail-bonus,
+  .customer-rail-bonus-manual,.customer-rail-bonus-hint,.customer-rail-tools,.customer-rail-logout
+){
+  background:#000000 !important;background-image:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-group-heading{
+  border:1px solid rgba(255,255,255,.18) !important;
+}
+
+/* 99 — Every LEFT-rail menu button: black fill + a 1px white hairline edge so
+   the rows are told apart by their border, never by a second fill colour.
+   Overrides the PASS 3 §35 / PASS 6 §48 gold pill and the PASS 9 §64 blue
+   tint, and clears the inherited mint marker from the base dark stylesheet. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(nav button,.customer-rail-group button){
+  background:#000000 !important;background-image:none !important;
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+  border:1px solid rgba(255,255,255,.22) !important;border-radius:10px !important;box-shadow:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(nav button,.customer-rail-group button) :is(span,strong,b,small,em){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(nav button,.customer-rail-group button) svg{
+  color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(nav button,.customer-rail-group button):hover{
+  background:#000000 !important;background-image:none !important;border-color:rgba(255,255,255,.55) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(
+  nav button.active,nav button.is-active,nav button[aria-current="page"],
+  .customer-rail-group button.active,.customer-rail-group button.is-active,.customer-rail-group button[aria-current="page"]
+){
+  background:#000000 !important;background-image:none !important;
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+  border-color:#ffffff !important;box-shadow:inset 3px 0 0 #ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(
+  nav button.active,nav button.is-active,nav button[aria-current="page"],
+  .customer-rail-group button.active,.customer-rail-group button.is-active,.customer-rail-group button[aria-current="page"]
+) :is(span,strong,b,small,em,svg){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+
+/* 100 — LEFT-rail headings, chrome and the workspace-tools cluster: crisp
+   white copy, tiny white edges, no gold / blue text accents left behind. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(
+  .customer-rail-brand-note,.customer-rail-tools-heading,.customer-rail-group-heading
+) :is(strong,b,span){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(
+  .customer-rail-brand-note,.customer-rail-tools-heading,.customer-rail-group-heading
+) small{
+  color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(
+  .customer-rail-brand-note,.customer-rail-tools-heading,.customer-rail-group-heading
+) :is(svg,i){
+  color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) .eyebrow{
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(.customer-rail-logout,.customer-rail-sound-toggle,.customer-rail-sound-hint){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+  border:1px solid rgba(255,255,255,.22) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(.customer-rail-logout,.customer-rail-sound-toggle,.customer-rail-sound-hint) :is(strong,b,span,small,i){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.portal-rail,.customer-primary-rail) :is(.customer-rail-logout,.customer-rail-sound-toggle,.customer-rail-sound-hint) svg{
+  color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-promo-cta{
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.customer-rail-promo-dots>i,.customer-rail-promo-dots>i.is-active){
+  background:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-bonus-code{
+  background:#000000 !important;border:1px dashed rgba(255,255,255,.35) !important;color:#e2e8f0 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.customer-rail-tools select,.customer-rail-tools .arb-theme-selector-trigger){
+  background:#000000 !important;background-image:none !important;
+  border:1px solid rgba(255,255,255,.22) !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal .customer-rail-tools :is(.arb-theme-selector-trigger-label,.arb-theme-selector-chevron){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+
+/* 101 — RIGHT "main menu" drawer (portaled OUTSIDE .customer-portal): a black
+   surface with white-hairline rows and white copy — the leftover navy /
+   slate-2 / mint values never survive. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal .admin-slide-drawer.customer-slide-drawer{
+  background:#000000 !important;background-image:none !important;
+  border-color:rgba(255,255,255,.14) !important;color:#f5f7fa !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal .admin-slide-drawer :is(h1,h2,h3,h4,strong,b,label){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal .admin-slide-drawer :is(p,small,.eyebrow){
+  color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal .admin-slide-item{
+  background:#000000 !important;background-image:none !important;
+  border:1px solid rgba(255,255,255,.20) !important;border-radius:12px !important;
+  color:#e2e8f0 !important;box-shadow:none !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal :is(.admin-slide-item:hover,.admin-slide-item.is-active,.admin-slide-item[aria-current="page"]){
+  background:#000000 !important;background-image:none !important;
+  border-color:#ffffff !important;color:#ffffff !important;box-shadow:inset 3px 0 0 #ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal .admin-slide-item :is(.admin-slide-item-copy strong,.admin-slide-item-copy b){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal .admin-slide-item :is(.admin-slide-item-copy small,.admin-slide-item-copy em){
+  color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal :is(.admin-slide-item-icon,.admin-slide-item-arrow){
+  color:#ffffff !important;background:rgba(255,255,255,.05) !important;border-color:rgba(255,255,255,.20) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal .admin-slide-item :is(svg,i){
+  color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal :is(.admin-slide-drawer-topline,.admin-slide-count,.admin-slide-group-title,.admin-slide-current,.admin-slide-footer-note,.quick-actions-status){
+  color:#e2e8f0 !important;-webkit-text-fill-color:#e2e8f0 !important;background-color:transparent !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal :is(.admin-slide-drawer-topline,.admin-slide-count,.admin-slide-group-title,.admin-slide-current,.admin-slide-footer-note,.quick-actions-status) :is(span,strong,b,small,i,em){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal .admin-slide-close{
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;background:rgba(255,255,255,.06) !important;border-color:rgba(255,255,255,.20) !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal .quick-actions-search{
+  background:#000000 !important;background-image:none !important;
+  border:1px solid rgba(255,255,255,.22) !important;color:#ffffff !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal .quick-actions-search :is(input,svg){
+  color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;background:transparent !important;
+}
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] .customer-slide-portal .quick-actions-search input::placeholder{
+  color:#94a3b8 !important;opacity:1 !important;
+}
