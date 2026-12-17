@@ -7391,3 +7391,53 @@
 :root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(.console-report-empty,.console-report-block p){
   color:#cbd5e1 !important;
 }
+
+/* ==========================================================================
+   PASS 19 — Clean Light: carry the same bright blue edge from the workspace
+   menu to EVERY part of the customer portal (the owner asked for the border
+   colour to be applied portal-wide). White theme only.
+   Border-*colour* only — never width/style — so only elements that already
+   draw a border are re-tinted and no layout shifts.
+   ========================================================================== */
+
+/* 144 — Re-point every neutral border token at the bright brand blue. The bulk
+   of the portal (~410 declarations) paints its borders from these tokens, so
+   this one rule re-tints the panels, cards, tables, rails and inputs together. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal{
+  --arb-color-border:#8fb0dc!important;
+  --arb-color-border-strong:#5b8fd4!important;
+  --line:#8fb0dc!important;
+  --ux-line:#8fb0dc!important;
+  --ux-line-strong:#5b8fd4!important;
+  --cl-line:#8fb0dc!important;
+  --cl-line-soft:#b9d0ec!important;
+  --cl-line-strong:#5b8fd4!important;
+  --ref-line:#8fb0dc!important;
+  --panel-border:#8fb0dc!important;
+  --card-border:#8fb0dc!important;
+  --border-color:#8fb0dc!important;
+}
+
+/* 145 — Hard-coded neutral hairlines (#e4e7eb / #c7ccd2 / #e2e8f0 …) that never
+   read a token: re-tint every bordered surface, control and separator to the
+   same bright blue. Only affects elements that already have a border. */
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(
+  [class*="-card"],[class*="-panel"],[class*="-tile"],[class*="-container"],[class*="-wrapper"],
+  [class*="-box"],[class*="-group"],[class*="-item"],[class*="-row"],[class*="-list"],
+  [class*="-table"],[class*="-header"],[class*="-menu"],[class*="-nav"],[class*="-drawer"],
+  [class*="-modal"],[class*="-dialog"],[class*="-segment"],[class*="-tab"],[class*="-accordion"],
+  [class*="-summary"],[class*="-notice"],[class*="-alert"],[class*="-banner"],[class*="-chip"],
+  [class*="-pill"],[class*="-badge"],[class*="-field"],[class*="-input"],[class*="-select"],
+  [class*="-control"],[class*="-toolbar"],[class*="-step"],[class*="-meter"],[class*="-progress"],
+  [class*="-stat"],[class*="-metric"],[class*="-section"],[class*="-block"],[class*="-strip"],
+  [class*="-ribbon"],[class*="-hero"],[class*="-form"],[class*="-settings"],[class*="-option"],
+  [class*="-record"],[class*="-entry"],[class*="-cell"],[class*="-thumb"],[class*="-avatar"],
+  [class*="-head"],[class*="-body"],[class*="-foot"],[class*="-footer"],[class*="-bar"],
+  [class*="-shell"],[class*="-frame"],[class*="-well"],[class*="-deck"],[class*="-slab"]
+),
+:root[data-arb-theme="clean-light"][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(
+  button,input,select,textarea,summary,fieldset,table,thead,tbody,tr,td,th,hr,
+  .portal-header,.portal-rail,.customer-primary-rail,.customer-header,.customer-footer
+){
+  border-color:#8fb0dc !important;
+}
