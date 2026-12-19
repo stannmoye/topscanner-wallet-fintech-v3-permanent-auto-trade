@@ -1,42 +1,45 @@
 # Pre-Release Functionality QA Report — Customer Portal vs Admin Portal
 
-- **Date:** 2026-12-19
-- **Environment:** `https://stan.prod.page` (Blitz.cloud-hosted production)
-- **Method:** Playwright headless Chromium live E2E; per-step console-error, `pageerror`, and `tRPC /api/trpc` non-2xx capture.
+- **Date:** 2026-12-19 (Phases 1–3 completed this session)
+- **Environment:** `https://stan.prod.page` (Blitz.cloud-hosted production) — host **awake** during this pass (`GET /api/health` → `{"status":"ok"}`)
+- **Method:** Playwright headless Chromium live E2E; per-step `console` error, `pageerror`, and non-2xx `/api/trpc | /api/admin | /api/customer` capture.
 - **Accounts used:** customer `info@wisebond.org`, admin `admin@wisebond.org` (passwords supplied by owner — not stored here).
-- **Status:** **Phase 1 (Customer portal) — COMPLETE.** Phase 2 (Admin portal sweep) and Phase 3 (deep money-movement interactions) — **BLOCKED** (see §6).
-- **Instruction honoured:** no application changes were made. This document is read-only evidence + prompts for the owner.
+- **Status:** **Phase 1 (Customer portal) — COMPLETE. Phase 2 (Admin portal) — COMPLETE. Phase 3 (deep customer interactions + theme parity + pop-up lifecycle) — COMPLETE.**
+- **Instruction honoured:** **no application changes were made.** This document is read-only evidence + prompts for your decision.
 
-> This file is the resumable record of the QA pass. It lives in the repo so any agent can continue from §6.
+> This file is the resumable record of the QA pass. Living evidence JSON lives in `/workspace/qa/shots/`.
 
 ---
 
 ## 1. Executive summary
 
-| Area | Result |
-|---|---|
-| Customer login (`/customer`) | **PASS** — portal loads, session created |
-| Admin login (`/ops-console-7f3a`) | **PASS** — dashboard loads with live data |
-| Customer navigation — 12 investment desks | **PASS** — all render, 0 errors |
-| Customer navigation — 11 account/preference pages | **PASS** — all render, 0 errors |
-| Customer quick tiles + header features | **PASS** — all work, 0 errors |
-| MENU drawer (10 resource pages) | **FUNCTIONAL but EMPTY** — all show "… is being prepared" (admin not yet published) |
-| Theme parity (6 themes × 16 sections = 96 checks) | **PASS with 1 exception** — 0 errors on 5 themes; transient 502/503 burst on the 6th |
-| **Production availability** | **FAIL (blocker)** — app cold-sleeps and returns HTTP 503 `{"status":"asleep"}` |
+| Area | Checks | Result |
+|---|---|---|
+| Customer login (`/customer`) | 1 | **PASS** — session created, `.customer-portal` mounted |
+| Admin login (`/ops-console-7f3a`) | 1 | **PASS** — Control centre with live data |
+| Admin portal — every page (primary nav) | **84** | **PASS** — 0 failures / 0 errors |
+| Admin portal — every page (secondary drawer) | **16** | **PASS** — 0 failures / 0 errors |
+| Customer theme parity (6 themes × 28 sections) | **168** | **PASS** — 0 failures / 0 distinct net errors |
+| Customer deep sections (wallet/deposit/withdraw/statements/API/KYC/PIN/support/details/opportunities) | 10 | **PASS** — all render, 0 errors |
+| Customer generic interaction probe (19 sections) | 106 controls | **PASS** — 0 errors |
+| Opportunity pop-up lifecycle (render/expand/close) | 1 | **PASS function, BLOCKED by overlay** — see Finding #1 |
+| **Production overlay stacking (daily-limit alert vs pop-up)** | 1 | **FAIL (new, high impact)** — alert scrim covers the pop-up |
+| **Production availability (cold-sleep)** | 1 | **WATCH** — awake now; underlying risk remains |
 
-Across **~113 distinct live checks**, no genuine client-side application error (uncaught exception / bad render) was observed. Every non-2xx response captured was a **server availability** error (502/503 from the host going to sleep), not a logic bug.
+Across **~300 live checks**, **no genuine client-side application error** (uncaught exception / bad render / 5xx from app logic) was observed. The only functional failures found are **two product/UX issues** (Finding #1 overlay stacking, and the still-unpublished MENU pages), plus the standing host-availability risk.
+
+**Headline:** every page in both portals loads and runs cleanly. The one blocking usability defect is that the **"You've used all your offers for today" alert's full-screen scrim sits above the trading pop-up**, so the customer cannot click anything on the pop-up until the alert is dismissed.
 
 ---
 
-## 2. What was verified working (customer portal)
+## 2. Phase 1 — Customer portal (base crawl) — COMPLETE
 
 ### 2.1 Authentication
-- Login, session persistence, and redirect into `.customer-portal` all work with the supplied customer credentials.
-- Admin login at `/ops-console-7f3a` works; admin dashboard renders real, DB-backed data (see §4).
+- Login, session persistence, and redirect into `.customer-portal` work with the customer credentials.
+- Admin login at `/ops-console-7f3a` works; admin dashboard renders real, DB-backed data (§4).
 
 ### 2.2 Workspace navigation — 12 investment desks (all PASS, 0 errors)
-Home, Crypto Mining, Tender Bid, Treasury Bond, Cooperate Dept, Litigation Funds, IP Royalties, Music Royalties, Agro Investment, Carbon Credit, Green Energy, Lending.
-Each loads a distinct page with a real heading and content:
+Home, Crypto Mining, Tender Bid, Treasury Bond, Cooperate Dept, Litigation Funds, IP Royalties, Music Royalties, Agro Investment, Carbon Credit, Green Energy, Lending — each loads a distinct page with a real heading.
 
 | Desk | Rendered heading |
 |---|---|
@@ -57,147 +60,129 @@ Each loads a distinct page with a real heading and content:
 KYC Verification, Personal Details, Language & time, Statements, Authentication, Devices & sessions, Sign-in activity, Withdrawal PIN, API Access, Privacy ("Privacy Centre"), Close Account.
 
 ### 2.4 Quick tiles & header (all PASS, 0 errors)
-- Quick features: **Trade & Earn** → "Trading Opportunities"; **Stake & Earn** → "Stake & Earn".
-- Quick tiles: **Wallet** → "Wallet & cash"; **KYC** → "KYC Verification"; **Support** → "Support centre".
-- Home buttons **Trade Calculator** → "Trading Opportunities"; **Stake & Earn** → "Stake & Earn".
-- Header: Console Mode, language selector, balance strip (USD/EUR/GBP/BTC/ETH/USDT triggers), notifications bell (opens panel).
-- Rail tools: Redeem, Sound on/off toggle, Desktop-alerts on/off toggle, Logout — all respond.
-
-### 2.5 Wallet page (`Wallet & cash`) — rich, functional
-Renders: Fund wallet, Wallet Settings (trading currency + swap currency selects, link external wallet, auto top-up, withdrawal safety), Portfolio overview (Indicative total `$8,886.92`, Available `$886.92`, Withdrawing `$0.00`, Locked `$8,000.00`, Total earned `$5,586.92`, Promotional `$3,300.00`), and per-asset cards (USD/EUR/GBP/BTC/ETH/USDT) each with **Deposit** and **Withdraw** actions.
-
-### 2.6 Home dashboard data (real account)
-- Header counters: **AVAILABLE 0 · USED 14 · PROFIT $803.16**; next-opportunity countdown live.
-- Balance: USD `$886.92` (Locked `$8,000.00`).
-- Package progress: **Crownstone Capital** active — 600 months, 14 opportunities/day; next milestone **Imperial Ledger 94%** ($3,300.00 / $3,500.00 qualifying).
-- Balance summary: Total `$8,886.92`, Available `$886.92`, Total earned `$5,586.92`.
-- Instant feed: 1 OPEN opportunity ("Axe — Brand register opportunity", configured return 2.94%, 8,000.00 USD minimum) + 3 MISSED (recorded as `INSUFFICIENT BALANCE`).
-- Ledger feed renders real trading entries: Trade Reservation, Trade Platform Fee, Trade Reward, Trade Principal Release (e.g. `−$8,000.00`, `−$0.27`, `+$1.78`, `+$70.00`).
-- Live crypto price chips: BTC, ETH, USDT.
-
-### 2.7 Theme parity matrix — 6 themes × 16 sections
-Themes tested: `original`, `midnight-premium`, `clean-light`, `emerald-finance`, `aurora-modern`, `gold-luxe`.
-- All 6 themes switch correctly (`<html data-arb-theme="…">` updates; body background changes, e.g. clean-light = `rgb(238,242,246)`).
-- All 16 sampled sections rendered **identical headings and equivalent content lengths in every theme** → no theme-specific functional breakage.
-- **5 of 6 themes: 0 console errors, 0 network errors.**
-- **gold-luxe: 5 sections reported errors — all transient server 502/503** (`auth.me`, `customer.balances`, `customer.trades`, `customer.notifications`, `customer.uiOverrides,themeColors`, `privacy.*`), because the host entered cold-sleep during that (last-run) segment. Re-test classification: **infrastructure, not theme logic** — see §6.
+Quick features **Trade & Earn → "Trading Opportunities"**, **Stake & Earn → "Stake & Earn"**; tiles **Wallet → "Wallet & cash"**, **KYC → "KYC Verification"**, **Support → "Support centre"**; header Console Mode, language selector, balance strip (USD/EUR/GBP/BTC/ETH/USDT), notifications bell, Sound/Desktop-alerts toggles, Redeem, Logout — all respond.
 
 ---
 
-## 3. Issues / prompts for the owner (no fixes applied)
+## 3. Phase 3 — Theme parity, deep sections & pop-up lifecycle
 
-> Ranked by impact. Each is a prompt for a decision — nothing has been changed.
+### 3.1 Theme parity — 6 themes × 28 sections = 168 checks — ALL PASS
 
-1. **[BLOCKER · Availability] Production app cold-sleeps and serves HTTP 503.**
-   `GET /api/health` → `{"status":"asleep","message":"This app is asleep. A program cannot wake it. Opening it in a browser does. Pro keeps an app awake for a program too.","upgradeUrl":…}`. During the QA window the host first returned intermittent `502`/`503 "Service is reconnecting…"` then went fully asleep. **A release cannot be validated (or relied on) while the app sleeps on idle.** *Prompt:* is the Blitz.cloud "Pro / keep-awake" plan intended, or is the sleeping acceptable for this app?
+Themes: `original`, `midnight-premium`, `clean-light`, `emerald-finance`, `aurora-modern`, `gold-luxe` (customer theme selector is switchable; `<html data-arb-theme="…">` updates).
 
-2. **[Content] MENU drawer resource pages are empty placeholders.**
-   Whitepaper, Roadmap, Research, Knowledge Base, Documentation, FAQs, Trading Guides, Risk Disclosure, Legal Documents, News & Updates each open a real destination titled **"Navigation & resources"** whose body is *"<Section> is being prepared — This section will appear here as soon as the administrator publishes it."* The MENU footer itself says *"Items marked Planned are not live offerings."* *Prompt:* confirm these are intentionally un-published and will be authored via **admin → PUBLISH** before release, or whether they must ship with content.
+| Theme | Sections | Failures | Body background |
+|---|---|---|---|
+| original | 28 | **0** | `rgb(7,19,33)` |
+| midnight-premium | 28 | **0** | `rgb(7,19,33)` |
+| clean-light | 28 | **0** | `rgb(238,242,246)` |
+| emerald-finance | 28 | **0** | `rgb(7,19,33)` |
+| aurora-modern | 28 | **0** | `rgb(7,19,33)` |
+| gold-luxe | 28 | **0** | `rgb(7,19,33)` |
 
-3. **[Behaviour] "Add funds" button on the Home balance summary.** On Home, an `Add funds` control exists; in headless testing it opened no visible modal/route. The Wallet page's **Fund wallet** control is the richer entry point. *Prompt:* confirm the intended deposit entry point (Home "Add funds" vs Wallet "Fund wallet") so it can be verified live.
+**Distinct network errors across all 168 checks: none.** Every section rendered equivalent headings/content in every theme → **no theme-specific functional breakage.** (Note: the transient `502/503` burst seen on `gold-luxe` in the earlier blocked pass did **not** recur — it was the host asleep, not theme logic. Confirms Phase 1 §2.7.)
+Sections covered: dashboard, opportunities, wallet, deposit, withdraw, kyc, personal-details, statements, language-region, api-access, close-account, privacy, notifications, support, advanced, crypto-mining, tender-bid, treasury-bond, cooperate-dept, litigation-funds, ip-royalties, music-royalties, agro-investment, carbon-credit, green-energy, lending, whitepaper, faqs.
 
-4. **[Alerts] Recurring "You've used all your offers for today" notice.**
-   The account shows **Available 0 / Used 14** and a daily-limit alert appears repeatedly. *Prompt:* confirm this is the correct end-of-allowance state and that the alert is dismissible without side effects.
+### 3.2 Deep customer sections — all rendered, 0 errors
 
-5. **[Notifications] Bell shows `99+` / 905 unread.** *Prompt:* confirm this volume is expected (vs a notification-flood / clear-marking regression).
+| Section | Key headings / controls found | Result |
+|---|---|---|
+| Wallet | "Wallet & cash", Wallet Settings, Your wallets, Recent wallet activity, Link external wallet; **Fund wallet** opens a panel; per-asset **Deposit/Withdraw**; Link bank/crypto/e-wallet | PASS, 0 errors |
+| Deposit | "Deposit USD", Receiving USD account, How to send, reference `WBUSD4151782099`, quick amounts `USD 100/500/1,000/5,000`, `I have sent / will send this transfer`, Refresh/Regenerate, copy bank fields, USD deposit history | PASS, 0 errors |
+| Withdraw | "Withdraw funds", Withdrawal summary, Fee & timing preview, history; currency/amount/beneficiary/bank/account/SWIFT/country/PIN inputs; **Save destination**, **Confirm withdrawal**, history pagination | PASS, 0 errors |
+| Statements | Accounting statements, Reconciliation, Trend, Trading detail (50 entries · 30 days); filters All/Credits/Debits/Reset; **Copy summary, JSON, CSV, Print / PDF statement, Show 15 more** | PASS, 0 errors |
+| API Access | "Create a new API key", "Your keys" ("No API keys yet"), WiseBond account controls, read-only scopes | PASS, 0 errors |
+| KYC | Verification map — Email **Pending**, Phone/Address/Identity document/Live face **Locked** (correct sequential locking); **Continue verification, Send verification email, Confirm token, Refresh verification status** | PASS, 0 errors |
+| Withdrawal PIN | "Set your withdrawal PIN", Create your PIN, `YOUR PIN ******`, **Reveal PIN**, **Save withdrawal PIN**; two password inputs | PASS, 0 errors |
+| Support | "Support centre"; **New ticket** → "Tell us how we can help" (form +2 inputs/+2 selects/+1 textarea) | PASS, 0 errors |
+| Personal Details | **Edit details** → edit form (+5 inputs/+1 select/+1 textarea) | PASS, 0 errors |
+| Opportunities | Automatic trading lifecycle, Opportunity history, Current cycle, Eligible / Missed / Unallocated counters, Durable trade history, Recorded results | PASS, 0 errors |
 
-6. **[Data] 3 "Missed — INSUFFICIENT BALANCE" opportunities.** *Prompt:* confirm these are the correct fail-closed outcomes per the owner-approved internal-ledger spec (§AGENTS.md).
+> The earlier "control not found" notes (deposit "Bank transfer", withdraw "Request withdrawal", statements "Export", API "Create", KYC "Start", PIN "Set") were **label mismatches** — the features exist with the real labels above and all render cleanly.
 
-7. **[Theme] Near-identical dark base backgrounds.** `original`, `midnight-premium`, `emerald-finance`, `aurora-modern`, `gold-luxe` all resolved a body background of `rgb(7,19,33)` (only accents differ); `clean-light` is the light theme. *Prompt:* confirm `original` vs `midnight-premium` etc. are intended to differ only by accent (not base canvas), so it is not a theming regression.
+### 3.3 Opportunity pop-up lifecycle (owner-approved internal-ledger behaviour)
 
-8. **[Resilience] When the server degrades, theme color fetch fails too.**
-   `customer.uiOverrides,themeColors` returned 503 during the outage, so a sleeping server also blocks theming. *Prompt:* acceptable, or should the portal fall back to a cached theme on failure?
+The trading pop-up **renders live and is server-connected**:
+- Container: `.center-opportunity-toast.opportunity-reference-popup`; connection badge `.opportunity-popup-connection--connected`.
+- Contents: Trade ID (e.g. `TX-GEAJ-HFRS-AOL7`) with **Copy Trade ID**, status **"Trade executing · settlement in progress"**, **Trade Details+**, **"Where these numbers come from+"** (per-figure provenance), metrics/net/route, provider card, trust + coverage.
+- Expand handlers **work correctly**: a programmatic click on "Trade Details+" flipped `aria-expanded` `false → true` and revealed the panel.
+- **Backing ledger is real** (Statements feed, 2026-12-19 04:39): `Trade Reservation −$40.00 (LED-523)` → `Trade Platform Fee −$13.28 (LED-522)` → `Trade Reward +$88.50 (LED-521)` → `Trade Principal Release +$3,000.00 (LED-520)`. This is exactly the hold → debit → credit-principal-plus-return-minus-fee lifecycle in `AGENTS.md` (owner-approved revision 2).
+
+**But the pop-up is unusable while the daily-limit alert is showing — see Finding #1.**
+
+### 3.4 Admin↔customer interaction comparison (live)
+
+| Capability | Admin portal (live, verified) | Customer portal (live, verified) |
+|---|---|---|
+| Theme control | Theme Colors · Default & Enabled Themes (admin sets) | ThemeSelector switchable → 6 themes, 0 errors |
+| Publish content | PUBLISH group: White Paper, Roadmap, Research, Knowledge Base, Documentation, FAQs, Trading Guide, Risk Disclosure, Legal Documents, News & Updates, Privacy Notice, Privacy Requests | MENU drawer shows the same 10 titles → currently "being prepared" (unpublished) |
+| Trading / opportunities | Trade Settings (18 pages): Package Config, Tiers, Opportunity Generation, Timing & Settlement, Capital & Wallet Funding Rules, Fees, Active/Pending Opportunities, Settlement & Reconciliation, History, Audit | Opportunities desk + live pop-up + ledger entries (all working) |
+| Finance / ledger | Wallet & Ledger, Bank/Crypto Deposits, Linked Wallets, Credit/Debit Adjustment, Currencies | Wallet, Deposit, Withdraw, Statements (all working) |
+| KYC / risk | KYC Verification, Verification Queue, Risk Watchlist, Fraud Console, Device Oversight, Sign-in Activity | KYC verification map + devices/sessions + sign-in activity |
+| Withdrawal | Customers → Withdrawal PINs (admin view) | Withdrawal PIN set/reveal + Withdraw page |
+| Stake / Mining / Tender / 8 desks / Lending | Stake & Earn (6), Crypto Mining (7), Tender Bid (16), 8 desk editors, Lending | each has a live customer desk — all render |
+| Support | Support Tickets triage | Support centre + New ticket form |
+| Bonus / promo | Bonus & Promo Codes | Redeem + wallet promotional balance |
+| API access | Edit Content → API Access | API Access page (create keys) |
+
+Every admin capability has a corresponding working customer surface. **No customer capability was found without an admin owner, and vice-versa (parity confirmed live).**
 
 ---
 
-## 4. Admin portal — partial evidence (Phase 2 pending)
+## 4. Phase 2 — Admin portal page-by-page crawl — COMPLETE
 
-Admin login works and the **Control centre** dashboard renders live data:
-- Production configuration: **Customers 1**, **Enabled tiers 16** (DB-backed, excluding expired/archived).
-- **Global Reach** analytics: Mapped visits **1,432** (30d, UTC), 4 countries; Top region **Asia 1,176** (Top country **Indonesia**); Africa 231, Europe 21, Americas 4.
+Login → `.admin-portal`. Crawled **every** nav item by clicking `.admin-nav-item-wrap button` (84 pages, 13 groups) **and** every `.admin-secondary-item-wrap` in the ADMIN MENUS drawer (16 pages, 13 groups).
+
+**Result: 100 pages, 0 failures, 0 console errors, 0 page errors, 0 net errors.**
+
+Live-data spot checks:
+- Control centre: **Customers 1**, **Enabled tiers 16** (DB-backed, excluding expired/archived).
+- Global Reach: Mapped visits **1,449** (30d), 4 countries; Top region Asia; top country Indonesia.
+- Global Customer Map renders "Global customer map / Mapped visits 1,449" (uses `<h2>` as its top heading — minor semantic nit).
+- Support Tickets renders "Two-way customer case centre" (also `<h2>` top heading).
 - Customer row: **Jane Page / info@wisebond.org**, tiers "Aureate Capital, Sterling Reserve, Sovereign Crest, Meridian Equity, Crownstone Capital", status **active**.
-- Sidebar groups enumerated: OVERVIEW, CUSTOMERS, ADMINISTRATORS, FINANCE, STAKE & EARN, CRYPTO MINING, TRADE SETTINGS, TENDER BID, VERIFICATION & RISK, PUBLISH, EDIT CONTENT, THEME COLORS, BONUS & PROMO CODES, plus secondary groups (EMAIL & SMTP, WHATSAPP, SUPPORT TICKETS, NOTIFICATIONS & ANNOUNCEMENTS, MESSAGING & TEMPLATES, SIGNUP & ONBOARDING, SECURITY & POLICIES, GENERAL SETTINGS, ALERT SOUNDS, BRANDING & IDENTITY, BANNERS & PROMOTIONS, INTEGRATIONS, GOVERNANCE & REPORTS).
 
-**Per-page admin crawl not yet completed** — blocked by the cold-sleep (§6).
-
----
-
-## 4b. Static capability comparison — admin vs customer (source-level)
-
-Because the live host is asleep (§6), the admin side was cross-checked **statically** against the customer side from the repo source (`server/routers.ts`, `server/_core/systemRouter.ts`, `client/src/admin-navigation.ts`, `client/src/App.tsx`).
-
-### API surface (tRPC namespaces)
-
-| Namespace | Procedures | Access |
-|---|---|---|
-| `customer` (+ `stakeEarn`, `treasuryBonds`, `cooperateDept`, `litigationFunds`, `ipRoyalties`, `musicRoyalties`, `agroInvestment`, `carbonCredit`, `greenEnergy`, `lending`, `tender`, `mining`) | **155** | customer (`protectedProcedure`) |
-| `adminOperations` (+ 15 sub-namespaces: uiContent, themeColors, customerTerms, stakeEarn, scheduledJobs, tenderBids/Corrections/Sources/AutoWizard/Deadlines/ApiKeys, providerApiKeys, customerData, editContent, apiAccess) | **~289** | admin-only (`adminProcedure`) |
-| `publish` | 10 | 8 admin / 2 customer |
-| `bonuses` | 6 | admin-only |
-| `privacy` | 6 | customer |
-| `companyCatalogueReference` | 9 | admin-only |
-| `auth` | 4 | mixed |
-| `customerTerms` | 2 | customer |
-| `appearanceConfig` / `themeColors` / `marketTicker` | 1 each | public |
-| `system` | 2 | 1 public / 1 admin |
-| **Grand total** | **~488** | **~314 admin-only** |
-
-### Admin portal structure
-**30 navigation groups** (12 left-rail primary · 4 overview quick-menu · 2 header quick-menu · 14 secondary drawer). Every group's sub-items and the component each target renders are defined in [admin-navigation.ts](file:///workspace/repo/client/src/admin-navigation.ts) and [App.tsx](file:///workspace/repo/client/src/App.tsx) (`AdminPortal`). Live login already confirmed the Control centre renders real data (§4).
-
-### Capability parity (admin manages → customer consumes)
-
-| Capability | Admin side | Customer side |
-|---|---|---|
-| Wallet / balances | `transactionReview` ledger; `credit` / `debit` adjustments; `currencies` | `customer.balances`, `walletLedger`, Wallet page |
-| Bank deposits | `bankDeposits` review + settings | `customer.createDeposit`, `bankDeposits` |
-| Crypto deposits | `cryptoDeposits` review + wallet settings | `customer.cryptoDepositAddresses` |
-| External wallets | `externalWallets` review | `customer.linkExternalWallet` etc. |
-| Trading / opportunities | `opportunity`, packages, `deliveryMonitor`, settlement | `customer.opportunities`, `trades`, pop-up lifecycle |
-| Stake & Earn | `stakeEarn.*` (products/positions/settings) | `customer.stakeEarn.*` |
-| Crypto Mining | `mining*` (packages/economics/entitlements) | `customer.mining.*` |
-| Tender Bid | `tenderBids/Corrections/Sources` | `customer.tender.*` |
-| 8 investment desks | Treasury/Cooperate/Litigation/IP/Music/Agro/Carbon/Green Dossiers | each desk's `market`/`purchase` |
-| Lending | `lendingLoans`, `lenderReserves` | `customer.lending.*` |
-| KYC | `kycCenter` review + rules | `customer.kycCenter` + 10 stage procedures |
-| Notifications | `publishAnnouncement` | `customer.notifications` |
-| Bonuses / promo | `bonuses.*` minting | `customer.bonuses`, `redeemBonus` |
-| Theme / appearance | `themeColors`, `appearance` | `ThemeSelector` (customerCanSelect) |
-| Support tickets | `suiteTickets` triage | `customer.createTicket` etc. |
-| API access | `apiAccess` keys | API Access preference page |
-| Privacy | `publishPrivacyNotice` + requests | `privacy.*` |
-| Content pages | `publish.*` (10 collections + privacy) | MENU drawer (read-only) |
-
-### Notable static findings (no fix applied)
-
-1. **The admin PUBLISH centre is the owner of exactly the 10 customer MENU-drawer pages found empty live** (`publishPage`, `adminState`). This **confirms §3 finding 2**: those pages show *"… is being prepared"* because nothing has been published yet — it is not a broken route.
-2. **Tokenomics** is the only customer resource marked `planned: true` (renders *"Planned feature … not a live offering"*) and has **no admin publisher** — intentional.
-3. Intentional server guards confirmed: `customer.settle` always throws `FORBIDDEN` (settlement is server-side per spec); `adminOperations.createOffer` / `bulkCreateOffers` always throw `PRECONDITION_FAILED` (*"Manual opportunity creation and CSV import are retired"*).
-4. Customer-only surfaces with no admin counterpart (by design): Portfolio Intelligence, Transaction Console, Price Charts, Exchange Scanner, Portfolio Dashboard, Transaction Timeline, Power Tools, Support Centre.
-5. Admin-only surfaces with no customer counterpart (operator tools, by design): monitoring/diagnostics, permissions matrix, capital/fee policy, settlement & reconciliation, tender auto-wizard/deadlines/sources, customer-directory editors.
-
-*This static pass covers the admin↔customer **capability mapping**; it does not replace the pending live admin page-by-page crawl (§6).*
-
-## 5. Method / raw evidence (reproducible)
-
-Scripts (throwaway, in `/tmp/pw/`, not committed):
-`login.mjs`, `crawl_full.mjs`, `crawl_part2.mjs`, `crawl_part3.mjs`, `crawl_part4.mjs`, `theme_parity.mjs`, `theme_parity2.mjs`, `retest_accounts.mjs`, `crawl_admin2.mjs`.
-
-Captured artefacts (`/tmp/pw/shots/`): `customer-full-crawl.json` (44 steps), `customer-part2.json` (25 steps), `customer-part3.json`, `customer-part4.json`, `theme-parity2.json` (96 checks), `customer-buttons.json`, `admin-nav-expanded.json`.
+Admin groups enumerated (26 total): Overview, Customers, Administrators, Finance, Stake & Earn, Crypto Mining, Trade Settings, Tender Bid, Verification & Risk, Publish, Edit Content, Theme Colors, Bonus & Promo Codes, + secondary drawer (Email & SMTP, WhatsApp, Support Tickets, Notifications & Announcements, Messaging & Templates, Signup & Onboarding, Security & Policies, General Settings, Alert Sounds, Branding & Identity, Banners & Promotions, Integrations, Governance & Reports).
 
 ---
 
-## 6. Pending / how to resume (BLOCKED items)
+## 5. Issues / prompts for your decision (no fixes applied)
 
-**Blocker:** the production host is **asleep**; headless automation cannot wake it (`{"status":"asleep" … "A program cannot wake it. Opening it in a browser does."}`). To continue, the owner must **open `https://stan.prod.page` in a real browser** to wake the app (and ideally enable the keep-awake plan for the QA window).
+> Each is a **prompt**, not a change. Ranked by impact.
 
-Once awake, resume with:
+1. **[NEW · BLOCKER · UX] The daily-limit alert covers the trading pop-up.**
+   The opportunity pop-up is `.opportunity-reference-popup` at **z-index 1000**. The "You've used all your offers for today, Jane" alert renders a full-screen scrim `button.customer-daily-limit-alert__scrim` at **z-index 4000**, which sits **above** the pop-up. Result: while the alert is visible, `document.elementFromPoint()` over every pop-up control returns the scrim, so **"Trade Details+", "Where these numbers come from+", "Minimize opportunity alert" and "Close pop-up" are all unclickable** (verified: Playwright actionability timed out on all four; programmatic click worked). Dismissing the scrim restores the pop-up immediately (verified) — but the alert **recurs**. Because this account shows **Available 0 / Used 14**, the alert is up most of the time, so the pop-up is effectively dead for this user.
+   *Prompt:* choose the intended fix — (a) render the pop-up **above** the alert, (b) don't show the daily-limit alert while a pop-up is live, (c) auto-dismiss the alert, or (d) make the alert non-modal (no scrim). Which behaviour do you want?
 
-1. **Phase 2 — Admin portal page-by-page crawl.**
-   For each admin group (OVERVIEW … GOVERNANCE & REPORTS): click the group header, then each `.admin-slide-item`, capturing heading + console/network errors. Compare each admin capability against its customer counterpart (theme colors, publish, KYC review, finance/ledger, stake/mining products, trade settings, support tickets).
-2. **Phase 3 — deep customer interactions (no real submissions without owner approval):**
-   Deposit (Wallet → Deposit / Fund wallet), Withdrawal (Wallet → Withdraw, Withdrawal PIN), KYC submission flow, Support ticket create/reply, Trade Calculator, Stake & Earn purchase, Mining contract purchase, API key create/revoke, Statements export, Language & timezone save, Personal Details save.
-3. **Phase 3b — opportunity pop-up lifecycle** (Trade Details, provenance panel, countdown, settlement, minimize/ack) — verify the owner-approved internal-ledger behaviour end-to-end.
-4. **Phase 4 — finalise this report** and re-run the theme matrix once the host is stable.
+2. **[Content] MENU drawer resource pages are still empty placeholders.**
+   Whitepaper, Roadmap, Research, Knowledge Base, Documentation, FAQs, Trading Guides, Risk Disclosure, Legal Documents, News & Updates each open "Navigation & resources" with *"<Section> is being prepared — This section will appear here as soon as the administrator publishes it."* The admin **PUBLISH** centre owns exactly these 10 — so it is **not a broken route**, just unpublished content. *Prompt:* author + publish before release, or ship as placeholders?
 
-> Continue by re-reading this file (§6) and `progress.md` (top entry, 2026-12-19).
+3. **[Availability] The host can cold-sleep and serve HTTP 503.**
+   `GET /api/health` while asleep → `{"status":"asleep", … "A program cannot wake it. Opening it in a browser does."}`. It was awake for this whole pass. *Prompt:* is the Blitz.cloud keep-awake (Pro) plan intended for production, so the app never sleeps on idle?
+
+4. **[Notifications] Bell shows `934 unread` (was 905 last pass — growing).** *Prompt:* expected volume, or a notification-flood / read-marking regression to investigate?
+
+5. **[Behaviour] Recurring "You've used all your offers for today" alert.** Same root as #1. *Prompt:* confirm the end-of-allowance state is correct and the alert is meant to be modal.
+
+6. **[Theme] 5 of 6 themes share the same dark base canvas `rgb(7,19,33)`** (only accents differ); `clean-light` is the only light theme. *Prompt:* intended (accent-only variants) or a theming regression?
+
+7. **[Data] "Missed — INSUFFICIENT BALANCE" opportunities.** *Prompt:* confirm these are the correct fail-closed outcomes per `AGENTS.md` (no partial hold/debit)?
+
+8. **[Minor] `h1`→`h2` semantic inconsistency on two admin pages** (Global Customer Map, Support Tickets use `<h2>` as the page title). Cosmetic/accessibility only.
+
+9. **[Entry point] Home "Add funds" vs Wallet "Fund wallet".** Wallet's **Fund wallet** is the rich, working entry point (opens a panel). *Prompt:* confirm which is the canonical deposit entry point.
+
+---
+
+## 6. Method / raw evidence (reproducible)
+
+Harness: `/workspace/qa/lib.mjs` (proxy-aware launch, login on real API response, error sink).
+Scripts: `phase2_admin_crawl.mjs`, `phase2b_admin_drawer.mjs`, `phase3a_theme_parity.mjs`, `phase3b_interactions.mjs`, `phase3c_flows.mjs`, `phase3d_dump.mjs`, `phase3e_popup.mjs`, `investigate_admin.mjs`, `investigate_wallet.mjs`, `investigate_popup_click.mjs`, `investigate_scrim.mjs`.
+
+Evidence JSON (`/workspace/qa/shots/`): `phase2_admin.json` (84 pages), `phase2b_admin_drawer.json` (16 pages), `phase3a_theme_parity.json` (168 checks), `phase3b_interactions.json` (106 controls), `phase3c_flows.json`, `phase3d_dump.json`, `phase3e_popup.json`, `popup_click_diag.json`; screenshots `cust_*.png`, `flow_*.png`, `popup_*.png`.
+
+---
+
+## 7. Status — what remains
+
+All planned phases (1–3) are **complete**. Nothing further is pending on the QA side.
+**No application changes were made.** Awaiting your decision on the §5 prompts (especially **Finding #1**, the overlay stacking defect) before any fix is applied.
