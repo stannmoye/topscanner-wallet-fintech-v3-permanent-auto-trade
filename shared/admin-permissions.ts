@@ -356,6 +356,8 @@ const ADMIN_FLAT_PROCEDURE_GROUPS: Record<string, AdminPermissionGroupId> = {
   opportunityGenerationTemplates: "trade-settings",
   saveOpportunityGenerationTemplate: "trade-settings",
   updateOpportunityGenerationControl: "trade-settings",
+  opportunityDeliveryScheduleStatus: "trade-settings",
+  buildOpportunityDeliverySchedule: "trade-settings",
   opportunityDeliveryCustomer: "trade-settings",
   opportunityDeliveryCustomerSearch: "trade-settings",
   opportunityDeliveryDetails: "trade-settings",

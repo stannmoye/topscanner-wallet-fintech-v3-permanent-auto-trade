@@ -76,6 +76,17 @@ export const WORKER_SCHEMA_CONTRACTS = Object.freeze({
       opportunity_delivery_idempotency_popup_idx: { unique: false, columns: ["popupEventId"] },
     },
   },
+  opportunity_delivery_schedule: {
+    columns: ["id", "userId", "dayKey", "slotIndex", "scheduledAt", "status", "attempts", "lastReason", "lockedUntil", "deliveredAt", "createdAt", "updatedAt"],
+    dataTypes: { id: "bigint", userId: "int", dayKey: "varchar", slotIndex: "int", scheduledAt: "timestamp", status: "enum", attempts: "int", lastReason: "varchar", lockedUntil: "timestamp", deliveredAt: "timestamp", createdAt: "timestamp", updatedAt: "timestamp" },
+    nullable: { lastReason: true, lockedUntil: true, deliveredAt: true },
+    indexes: {
+      PRIMARY: { unique: true, columns: ["id"] },
+      opportunity_delivery_schedule_user_day_slot_uq: { unique: true, columns: ["userId", "dayKey", "slotIndex"] },
+      opportunity_delivery_schedule_due_idx: { unique: false, columns: ["status", "scheduledAt", "id"] },
+      opportunity_delivery_schedule_day_status_idx: { unique: false, columns: ["dayKey", "status"] },
+    },
+  },
   trade_positions: {
     columns: ["walletFundingPlanJson", "settlementReviewAt", "packageIdSnapshot", "packageFeeRateBpsSnapshot", "packageFeeRoundingModeSnapshot", "packageFeePolicyVersionSnapshot", "packageFeeEffectiveAtSnapshot"],
     dataTypes: { walletFundingPlanJson: "text", settlementReviewAt: "timestamp", packageIdSnapshot: "int", packageFeeRateBpsSnapshot: "int", packageFeeRoundingModeSnapshot: "varchar", packageFeePolicyVersionSnapshot: "int", packageFeeEffectiveAtSnapshot: "datetime" },

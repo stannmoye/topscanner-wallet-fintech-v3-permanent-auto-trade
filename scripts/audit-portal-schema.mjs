@@ -74,6 +74,9 @@ const migrations = [
   { file: "0158_kyc_screening_entries.sql",
     tables: ["kyc_screening_entries"],
     columns: [["kyc_screening_entries","listCode","varchar"],["kyc_screening_entries","name","varchar"],["kyc_screening_entries","dateOfBirth","varchar"],["kyc_screening_entries","countryCode","varchar"],["kyc_screening_entries","source","varchar"],["kyc_screening_entries","enabled","tinyint"]] },
+  { file: "0159_opportunity_delivery_schedule.sql",
+    tables: ["opportunity_delivery_schedule"],
+    columns: [["opportunity_delivery_schedule","userId","int"],["opportunity_delivery_schedule","dayKey","varchar"],["opportunity_delivery_schedule","slotIndex","int"],["opportunity_delivery_schedule","scheduledAt","timestamp"],["opportunity_delivery_schedule","status","enum"],["opportunity_delivery_schedule","attempts","int"],["opportunity_delivery_schedule","lockedUntil","timestamp"],["opportunity_delivery_schedule","deliveredAt","timestamp"]] },
 ];
 
 const url = new URL(rawDatabaseUrl);

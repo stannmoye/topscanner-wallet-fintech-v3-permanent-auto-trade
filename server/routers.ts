@@ -101,7 +101,7 @@ import { getPackageFeePolicies, getPackageFeeHistory, updatePackageFeePolicy } f
 import { getDeliveryRetryPolicy, updateDeliveryRetryPolicy, DeliveryRetryPolicyVersionConflictError } from "./db";
 import { closeOpportunityOffer } from "./db";
 import { getWalletFundingPriority, setWalletFundingPriority, WalletFundingPriorityVersionConflictError } from "./db";
-import { getOpportunityGenerationControl, getOpportunityGenerationMonitor, listOpportunityGenerationTemplates, OpportunityGenerationControlVersionConflictError, saveOpportunityGenerationTemplate, setOpportunityGenerationControl } from "./db";
+import { getOpportunityDeliveryScheduleStatus, getOpportunityGenerationControl, getOpportunityGenerationMonitor, listOpportunityGenerationTemplates, OpportunityGenerationControlVersionConflictError, saveOpportunityGenerationTemplate, setOpportunityGenerationControl, startOpportunityDeliveryWizard } from "./db";
 import { getSystemDiagnosticsReport } from "./_core/systemDiagnostics";
 import { getApiHealthReport, probeApiProvider } from "./_core/apiHealth";
 import { getResourceReport } from "./_core/resourceReport";
@@ -2922,6 +2922,9 @@ export const appRouter = router({
       try{return await setOpportunityGenerationControl(input,ctx.user.id);}
       catch(error){if(error instanceof OpportunityGenerationControlVersionConflictError)throw new TRPCError({code:"CONFLICT",message:error.message});throw error;}
     }),
+    opportunityDeliveryScheduleStatus: adminProcedure.query(() => getOpportunityDeliveryScheduleStatus()),
+    buildOpportunityDeliverySchedule: adminProcedure.input(z.object({ reason: z.string().trim().min(5).max(500) }).strict())
+      .mutation(({ ctx, input }) => startOpportunityDeliveryWizard({ reason: input.reason }, ctx.user.id)),
     packagePolicies: adminProcedure.query(() => listPersistedOpportunityPackagePolicies()),
     overviewPackagePolicies: adminProcedure.query(() => listPersistedOpportunityPackagePolicies()),
     popupLifecycleSummary: adminProcedure.query(() => getOpportunityLifecycleSummary()),

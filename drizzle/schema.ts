@@ -1532,6 +1532,35 @@ export const workerHealthRegistry = mysqlTable("worker_health_registry", {
   statusHeartbeatIdx: index("worker_health_status_heartbeat_idx").on(table.status, table.heartbeatAt),
 }));
 
+/**
+ * Per-customer, per-UTC-day opportunity delivery schedule materialised by the
+ * administrator "automatic wizard generator". Each row is one random time at
+ * which that customer's opportunity generation is due, so a due-now worker can
+ * reach every customer inside a day instead of relying on the 30-second
+ * round-robin sweep, which cannot cover a million customers in a day. A slot is
+ * only a trigger: the unchanged per-customer serialisation gate still decides
+ * whether a slot may actually generate, so a slot is deferred (never duplicated)
+ * when the customer already has an open opportunity or an unsettled trade.
+ */
+export const opportunityDeliverySchedule = mysqlTable("opportunity_delivery_schedule", {
+  id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  dayKey: varchar("dayKey", { length: 10 }).notNull(),
+  slotIndex: int("slotIndex").notNull(),
+  scheduledAt: timestamp("scheduledAt").notNull(),
+  status: mysqlEnum("status", ["pending", "processing", "delivered", "cancelled"]).default("pending").notNull(),
+  attempts: int("attempts").default(0).notNull(),
+  lastReason: varchar("lastReason", { length: 64 }),
+  lockedUntil: timestamp("lockedUntil"),
+  deliveredAt: timestamp("deliveredAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  userDaySlotUnique: uniqueIndex("opportunity_delivery_schedule_user_day_slot_uq").on(table.userId, table.dayKey, table.slotIndex),
+  dueIndex: index("opportunity_delivery_schedule_due_idx").on(table.status, table.scheduledAt, table.id),
+  dayStatusIndex: index("opportunity_delivery_schedule_day_status_idx").on(table.dayKey, table.status),
+}));
+
 
 /**
  * Durable queue for qualifying administrator wallet credits. Jobs are inserted

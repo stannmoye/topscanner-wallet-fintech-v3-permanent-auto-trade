@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, like, l
 import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
 import { createPool, type Pool } from "mysql2/promise";
 import { ENV } from "./_core/env";
-import { InsertUser, appSettings, authEmailTokens, customerBalances, customerEmailPreferences, customerNotifications, customerPackageSubscriptions, packages, customerSessions, customerTotpAuthenticators, customerWalletPreferences, customerPersonalDetails, currencyRegistry, fxRateSnapshots, customerControls, adminPermissions, emailOutbox, kycProfiles, payoutRequests, notificationCampaigns, notificationCampaignDeliveries, opportunityDeliveryEvents, opportunityDeliveryIdempotency, opportunityOffers, opportunityPackagePolicies, opportunityPopupEvents, opportunityGenerationTemplates, opportunityGenerationAssignments, opportunityGenerationBatches, balanceLedger, tradingTierQualificationJobs, tradingPackageFeePolicyVersions, adminWalletAdjustmentIdempotency, stakePositions, tradePositions, tradePublicIds, tradeRewardReservations, tradeSettlementReferenceClaims, tradeLifecycleEvents, settlementEvidenceRecords, settlementEvidenceAuditEvents, users, v5AuditEvents, v5Wallets, missedOpportunities, opportunityPopupDaily, opportunityDeliveryHistory, tradeSettlementRecoveryCases, marketSnapshots, promotionalBanners, bonusCampaigns, bonusRedemptions, customerTimezoneHistory } from "../drizzle/schema";
+import { InsertUser, appSettings, authEmailTokens, customerBalances, customerEmailPreferences, customerNotifications, customerPackageSubscriptions, packages, customerSessions, customerTotpAuthenticators, customerWalletPreferences, customerPersonalDetails, currencyRegistry, fxRateSnapshots, customerControls, adminPermissions, emailOutbox, kycProfiles, payoutRequests, notificationCampaigns, notificationCampaignDeliveries, opportunityDeliveryEvents, opportunityDeliveryIdempotency, opportunityDeliverySchedule, opportunityOffers, opportunityPackagePolicies, opportunityPopupEvents, opportunityGenerationTemplates, opportunityGenerationAssignments, opportunityGenerationBatches, balanceLedger, tradingTierQualificationJobs, tradingPackageFeePolicyVersions, adminWalletAdjustmentIdempotency, stakePositions, tradePositions, tradePublicIds, tradeRewardReservations, tradeSettlementReferenceClaims, tradeLifecycleEvents, settlementEvidenceRecords, settlementEvidenceAuditEvents, users, v5AuditEvents, v5Wallets, missedOpportunities, opportunityPopupDaily, opportunityDeliveryHistory, tradeSettlementRecoveryCases, marketSnapshots, promotionalBanners, bonusCampaigns, bonusRedemptions, customerTimezoneHistory } from "../drizzle/schema";
 import { consumeTotpRecoveryCode, decryptTotpSecret, encryptTotpSecret, generateTotpRecoveryCodes, generateTotpSecret, hashTotpRecoveryCode, totpProvisioningUri, verifyTotpCode } from "./modules/totp";
 import { calculateTradeSettlement } from "./modules/trade-settlement";
 import { calculateAutomaticTradeDebit, calculateAutomaticTradeCredit } from "./modules/automatic-trade-lifecycle-math";
@@ -6957,6 +6957,265 @@ export async function runAutoTradeCycle(input:{batchSize?:number}={}){
       generationAttempts,generated,skipped:Math.max(0,customers.length-generated-failures),skippedByReason:generationSkipReasons},
     deliveryDiagnostics:{customersWithDeliveryEnabled,customersWithOpenGeneratedOffers,popupEventsPersistedThisCycle},
   };
+}
+// ---------------------------------------------------------------------------
+// Owner-directed opportunity delivery scheduling at scale.
+//
+// The trading worker above claims customers round-robin (<=250 per 30-second
+// tick). At a million customers a full pass cannot finish inside a day, so the
+// per-customer daily entitlement cannot be honoured by the sweep alone. These
+// functions invert the model: the administrator "automatic wizard generator"
+// materialises, per customer per UTC day, the seeded random times at which that
+// customer's opportunities are due (opportunity_delivery_schedule). A due-now
+// cycle then claims the slots whose scheduledAt has arrived and runs the
+// EXISTING, unchanged generation path (listCustomerOpportunities with
+// workerCycle:true), which still owns the per-customer serialisation gate, the
+// balance gate, the package bounds, FX, holds, debits and settlement.
+//
+// A slot is only a trigger: a slot whose customer already has an open
+// opportunity or an unsettled trade is deferred to a later time, never
+// duplicated. No debit, credit, hold, fee, principal or return is computed or
+// changed here — this code only decides WHEN the already-audited path runs.
+const OPPORTUNITY_SCHEDULE_CURSOR_PREFIX="opportunity.deliverySchedule.cursor.";
+// The largest number of seeded slots a single customer may receive in one day.
+// This bounds the wizard even if an administrator sets an extreme entitlement.
+const OPPORTUNITY_SCHEDULE_MAX_SLOTS=96;
+const OPPORTUNITY_SCHEDULE_DEFER_SECONDS=10*60;
+const OPPORTUNITY_SCHEDULE_MAX_ATTEMPTS=6;
+const OPPORTUNITY_SCHEDULE_LEASE_MS=5*60_000;
+const OPPORTUNITY_SCHEDULE_BUILD_BATCH=1000;
+const OPPORTUNITY_SCHEDULE_WIZARD_BUILD_BATCH=250;
+const OPPORTUNITY_SCHEDULE_DELIVERY_LIMIT=120;
+
+function opportunityScheduleDayKey(now:Date){return now.toISOString().slice(0,10);}
+
+// Deterministic FNV-1a offset so a slot's random time is stable across a worker
+// restart or another instance, matching the seeding used by
+// resolveTradingDeliverySchedule. Rebuilding the same day reproduces the same
+// times instead of rescheduling every customer on every tick.
+function opportunityScheduleSlotOffset(material:string,windowSeconds:number){
+  if(!Number.isSafeInteger(windowSeconds)||windowSeconds<=0)return 0;
+  let hash=2166136261;
+  for(let index=0;index<material.length;index+=1)hash=Math.imul(hash^material.charCodeAt(index),16777619)>>>0;
+  return hash%windowSeconds;
+}
+
+// Per-customer daily slot count for the schedule. The package's configured
+// daily opportunity entitlement is the authoritative figure; an operational
+// package pop-up cap may only reduce it, never increase it. This mirrors the
+// delivery cap resolution used by the customer feed.
+function resolveOpportunityScheduleCustomerCap(quota:unknown,packagePopupCap:unknown){
+  return calculateEffectiveEntitlementQuota({
+    savedEntitlementQuota:resolveCurrentPackageEntitlementQuota(null,quota),
+    packagePopupCap:Number(packagePopupCap),
+  });
+}
+
+/**
+ * Materialise one page of the day's per-customer opportunity schedule. The
+ * wizard calls this with reset:true to (re)start a day; the maintenance worker
+ * calls it without reset to continue a pass. It advances a durable cursor so a
+ * million-customer pass is spread across many ticks instead of one long query.
+ * Idempotent: the (userId, dayKey, slotIndex) unique key makes a re-run a no-op.
+ */
+export async function buildOpportunityDeliveryScheduleBatch(input:{dayKey?:string;batchSize?:number;reset?:boolean}={}){
+  const db=await getDb();if(!db)throw new Error("Database is not available");
+  const now=new Date();
+  const dayKey=String(input.dayKey||opportunityScheduleDayKey(now));
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dayKey))throw new Error("Opportunity schedule day key must be a UTC calendar date.");
+  const requested=Number(input.batchSize??OPPORTUNITY_SCHEDULE_BUILD_BATCH);
+  const batchSize=Number.isSafeInteger(requested)?Math.max(1,Math.min(5000,requested)):OPPORTUNITY_SCHEDULE_BUILD_BATCH;
+  const cursorKey=OPPORTUNITY_SCHEDULE_CURSOR_PREFIX+dayKey;
+  const dayStart=new Date(dayKey+"T00:00:00.000Z");
+  const dayEnd=new Date(dayStart.getTime()+24*60*60*1000);
+  // Distribute the day's slots across the remaining part of the UTC day so a
+  // freshly-built day does not hand the due-now worker every customer's slots at
+  // once. Slots built late in the day are simply compressed into the time left.
+  const windowStart=new Date(Math.max(dayStart.getTime(),now.getTime()));
+  const windowSeconds=Math.max(1,Math.floor((dayEnd.getTime()-windowStart.getTime())/1000));
+  return db.transaction(async tx=>{
+    await tx.insert(appSettings).values({settingKey:cursorKey,settingValue:"0"}).onDuplicateKeyUpdate({set:{settingKey:cursorKey}});
+    const cursorRow=(await tx.select({settingValue:appSettings.settingValue}).from(appSettings).where(eq(appSettings.settingKey,cursorKey)).limit(1).for("update"))[0];
+    const existing=String(cursorRow?.settingValue??"0");
+    if(input.reset===true){
+      await tx.delete(opportunityDeliverySchedule).where(and(eq(opportunityDeliverySchedule.dayKey,dayKey),inArray(opportunityDeliverySchedule.status,["pending","processing"])));
+    }else if(existing==="done"){
+      return {dayKey,processed:0,slots:0,done:true,buildComplete:true};
+    }else if(existing==="0"){
+      // Fresh day: clear any undelivered slots leaked by an earlier day so a
+      // stale row can never occupy the due-now budget forever.
+      await tx.delete(opportunityDeliverySchedule).where(and(inArray(opportunityDeliverySchedule.status,["pending","processing"]),lt(opportunityDeliverySchedule.dayKey,dayKey)));
+    }
+    let cursor=input.reset===true?0:Number(existing);
+    if(!Number.isSafeInteger(cursor)||cursor<0)cursor=0;
+    const activeTierFilter=and(
+      eq(customerPackageSubscriptions.status,"active"),
+      sql`${customerPackageSubscriptions.activationKey} LIKE 'auto-tier:%'`,
+      lte(customerPackageSubscriptions.startsAt,now),
+      or(isNull(customerPackageSubscriptions.expiresAt),gt(customerPackageSubscriptions.expiresAt,now)),
+      eq(packages.enabled,true),
+      or(isNull(packages.startsAt),lte(packages.startsAt,now)),
+      or(isNull(packages.expiresAt),gt(packages.expiresAt,now)),
+    );
+    const scheduleRows=await tx.select({
+      userId:customerPackageSubscriptions.userId,
+      packageQuota:packages.opportunitiesPerDay,
+      packageMaxPopupsPerDay:packages.maxPopupsPerDay,
+      termsSnapshotJson:customerPackageSubscriptions.termsSnapshotJson,
+      minimumQualifyingBalanceUsdMinor:packages.minimumQualifyingBalanceUsdMinor,
+    }).from(customerPackageSubscriptions)
+      .innerJoin(packages,eq(customerPackageSubscriptions.packageId,packages.id))
+      .where(and(activeTierFilter,gt(customerPackageSubscriptions.userId,cursor)))
+      .orderBy(customerPackageSubscriptions.userId)
+      .limit(batchSize);
+    if(!scheduleRows.length){
+      // An empty page after the first means the pass covered every customer.
+      await tx.update(appSettings).set({settingValue:"done"}).where(eq(appSettings.settingKey,cursorKey));
+      return {dayKey,processed:0,slots:0,done:true,buildComplete:true};
+    }
+    // A customer may hold more than one active tier; the schedule follows the
+    // single current (highest-threshold) tier, matching the customer feed.
+    const tiersByUser=new Map<number,Array<(typeof scheduleRows)[number]>>();
+    for(const row of scheduleRows){
+      const list=tiersByUser.get(row.userId);
+      if(list)list.push(row);else tiersByUser.set(row.userId,[row]);
+    }
+    const threshold=(row:(typeof scheduleRows)[number])=>Number(row.minimumQualifyingBalanceUsdMinor)||0;
+    const insertValues:Array<{userId:number;dayKey:string;slotIndex:number;scheduledAt:Date}>=[];
+    for(const [userId,tiers] of tiersByUser){
+      const current=[...tiers].sort((a,b)=>threshold(b)-threshold(a))[0];
+      const cap=Math.min(OPPORTUNITY_SCHEDULE_MAX_SLOTS,resolveOpportunityScheduleCustomerCap(current.packageQuota,current.packageMaxPopupsPerDay));
+      for(let slotIndex=0;slotIndex<cap;slotIndex+=1){
+        const offset=opportunityScheduleSlotOffset(userId+":"+dayKey+":"+slotIndex,windowSeconds);
+        insertValues.push({userId,dayKey,slotIndex,scheduledAt:new Date(windowStart.getTime()+offset*1000)});
+      }
+    }
+    for(let index=0;index<insertValues.length;index+=500){
+      await tx.insert(opportunityDeliverySchedule).values(insertValues.slice(index,index+500))
+        .onDuplicateKeyUpdate({set:{attempts:sql`${opportunityDeliverySchedule.attempts}`}});
+    }
+    const reachedEnd=scheduleRows.length<batchSize;
+    const nextCursor=Number(scheduleRows[scheduleRows.length-1].userId);
+    await tx.update(appSettings).set({settingValue:reachedEnd?"done":String(nextCursor)}).where(eq(appSettings.settingKey,cursorKey));
+    return {dayKey,processed:tiersByUser.size,slots:insertValues.length,done:reachedEnd,buildComplete:reachedEnd};
+  });
+}
+
+/**
+ * Claim and deliver every slot whose scheduledAt has arrived. Each slot is
+ * claimed with one guarded update so two server processes (or two overlapping
+ * ticks) can never deliver the same slot twice; a crashed claim is recovered
+ * after its lease expires. Delivery runs the unchanged generation path, so the
+ * per-customer serialisation gate still decides whether the slot may actually
+ * generate.
+ */
+export async function deliverDueOpportunityScheduleSlots(input:{limit?:number}={}){
+  const db=await getDb();if(!db)throw new Error("Database is not available");
+  const now=new Date();
+  const requested=Number(input.limit??OPPORTUNITY_SCHEDULE_DELIVERY_LIMIT);
+  const limit=Number.isSafeInteger(requested)?Math.max(1,Math.min(1000,requested)):OPPORTUNITY_SCHEDULE_DELIVERY_LIMIT;
+  const todayStart=new Date(opportunityScheduleDayKey(now)+"T00:00:00.000Z");
+  const claimable=()=>or(eq(opportunityDeliverySchedule.status,"pending"),
+    and(eq(opportunityDeliverySchedule.status,"processing"),lte(opportunityDeliverySchedule.lockedUntil,now)));
+  const candidates=await db.select().from(opportunityDeliverySchedule)
+    .where(and(claimable(),lte(opportunityDeliverySchedule.scheduledAt,now),gte(opportunityDeliverySchedule.scheduledAt,todayStart)))
+    .orderBy(opportunityDeliverySchedule.scheduledAt,opportunityDeliverySchedule.id)
+    .limit(limit);
+  const leaseUntil=new Date(now.getTime()+OPPORTUNITY_SCHEDULE_LEASE_MS);
+  const claimed:Array<typeof opportunityDeliverySchedule.$inferSelect>=[];
+  const claimedAttempts=new Map<number,number>();
+  for(const row of candidates){
+    const claim=await db.update(opportunityDeliverySchedule)
+      .set({status:"processing",lockedUntil:leaseUntil,attempts:sql`${opportunityDeliverySchedule.attempts}+1`,updatedAt:new Date()})
+      .where(and(eq(opportunityDeliverySchedule.id,row.id),claimable()));
+    if(Number((claim as any)?.[0]?.affectedRows??0)===1){claimed.push(row);claimedAttempts.set(row.id,Number(row.attempts||0)+1);}
+  }
+  if(!claimed.length)return {claimed:0,generated:0,deferred:0,cancelled:0,failures:0};
+  const generationControl=await getOpportunityGenerationControl();
+  const generationBatchId=crypto.randomUUID();
+  const deferUntil=new Date(Date.now()+OPPORTUNITY_SCHEDULE_DEFER_SECONDS*1000);
+  let generated=0,deferred=0,cancelled=0,failures=0;
+  for(const slot of claimed){
+    const attempt=claimedAttempts.get(slot.id)??1;
+    const finish=async(status:"delivered"|"pending"|"cancelled",reason:string)=>{
+      const values:Partial<typeof opportunityDeliverySchedule.$inferInsert>={status,lockedUntil:null,lastReason:reason.slice(0,64),updatedAt:new Date()};
+      if(status==="delivered"){values.deliveredAt=new Date();}
+      if(status==="pending"){values.scheduledAt=deferUntil;}
+      await db.update(opportunityDeliverySchedule).set(values).where(eq(opportunityDeliverySchedule.id,slot.id));
+    };
+    try{
+      const result=await listCustomerOpportunities(slot.userId,{
+        workerCycle:true,consumeDelivery:false,allowAutomaticExecution:true,
+        generationBatchId,automaticGenerationEnabled:generationControl.available&&generationControl.enabled,
+      });
+      const generatedOfferId=result.generatedOpportunityId;
+      const reason=generatedOfferId?"GENERATED":String((result.generationDiagnostics as {reason?:string}|undefined)?.reason||"GENERATION_REASON_UNAVAILABLE");
+      if(generatedOfferId){
+        generated++;
+        await finish("delivered",reason);
+        // Parity with runAutoTradeCycle: a slot that allocates a trade raises the
+        // same durable allocation notices.
+        for(const trade of result.autoTrades){
+          const notices=[
+            {title:"Automatic trading allocation confirmed",body:trade.symbol+" was allocated from your available "+trade.currency+" balance. Capital locked into trade from available balance.",eventKey:"auto-trade-allocation:"+trade.tradeId,category:"trading",priority:"normal",silent:true},
+            {title:"Balance reserved for trade",body:trade.amountMinor+" minor units of "+trade.currency+" were reserved for the automatic allocation. Capital locked into trade from available balance.",eventKey:"auto-trade-debit:"+trade.tradeId,category:"ledger_debit",priority:"normal",silent:true},
+          ] as const;
+          const outcomes=await Promise.allSettled(notices.map(notice=>createNotification(slot.userId,notice.title,notice.body,{eventKey:notice.eventKey,category:notice.category,priority:notice.priority,silent:notice.silent})));
+          if(outcomes.some(outcome=>outcome.status==="rejected")) console.error("[Notifications] Automatic allocation notice failed after ledger commit.");
+        }
+      }else if(attempt>=OPPORTUNITY_SCHEDULE_MAX_ATTEMPTS){
+        cancelled++;
+        await finish("cancelled",reason);
+      }else{
+        deferred++;
+        await finish("pending",reason);
+      }
+    }catch(error){
+      failures++;
+      const reason=error instanceof Error?error.name:"UnknownError";
+      if(attempt>=OPPORTUNITY_SCHEDULE_MAX_ATTEMPTS){cancelled++;await finish("cancelled",reason);}
+      else{deferred++;await finish("pending",reason);}
+      console.error("[OpportunitySchedule] Slot delivery failed:",error instanceof Error?error.name:"UnknownError");
+    }
+  }
+  return {claimed:claimed.length,generated,deferred,cancelled,failures};
+}
+
+/**
+ * Administrator view of the day's materialised schedule: how many slots are
+ * pending, processing, delivered and cancelled, plus whether the build pass has
+ * finished covering every customer.
+ */
+export async function getOpportunityDeliveryScheduleStatus(dayKeyInput?:string){
+  const db=await getDb();if(!db)throw new Error("Database is not available");
+  const dayKey=String(dayKeyInput||opportunityScheduleDayKey(new Date()));
+  const rows=await db.select({status:opportunityDeliverySchedule.status,count:count()})
+    .from(opportunityDeliverySchedule).where(eq(opportunityDeliverySchedule.dayKey,dayKey))
+    .groupBy(opportunityDeliverySchedule.status);
+  const counts={pending:0,processing:0,delivered:0,cancelled:0};
+  for(const row of rows){const key=String(row.status) as keyof typeof counts;if(key in counts)counts[key]=Number(row.count)||0;}
+  const cursorRow=(await db.select({settingValue:appSettings.settingValue}).from(appSettings).where(eq(appSettings.settingKey,OPPORTUNITY_SCHEDULE_CURSOR_PREFIX+dayKey)).limit(1))[0];
+  const buildComplete=String(cursorRow?.settingValue??"")==="done";
+  return {dayKey,buildComplete,counts,total:counts.pending+counts.processing+counts.delivered+counts.cancelled};
+}
+
+/**
+ * The administrator "automatic wizard generator": (re)start today's schedule,
+ * then immediately run one bounded build page and one delivery page so the
+ * effect is visible. The maintenance worker continues both passes; the whole
+ * day is never built or delivered inside the single request.
+ */
+export async function startOpportunityDeliveryWizard(input:{reason:string},adminId:number){
+  if(!Number.isSafeInteger(adminId)||adminId<1)throw new Error("Authenticated administrator identity is required.");
+  const reason=String(input.reason||"").trim();if(reason.length<5||reason.length>500)throw new Error("Enter a scheduler reason of 5–500 characters.");
+  const db=await getDb();if(!db)throw new Error("Database is not available");
+  const dayKey=opportunityScheduleDayKey(new Date());
+  await db.insert(v5AuditEvents).values({actorUserId:adminId,action:"opportunity_delivery_wizard_started",entityType:"opportunity_delivery_schedule",entityId:dayKey,reason,
+    reference:"opportunity-delivery-schedule:"+dayKey,metadataJson:JSON.stringify({dayKey})});
+  const build=await buildOpportunityDeliveryScheduleBatch({dayKey,reset:true,batchSize:OPPORTUNITY_SCHEDULE_WIZARD_BUILD_BATCH});
+  const delivery=await deliverDueOpportunityScheduleSlots({limit:OPPORTUNITY_SCHEDULE_DELIVERY_LIMIT});
+  const status=await getOpportunityDeliveryScheduleStatus(dayKey);
+  return {dayKey,build,delivery,status};
 }
 // Allocation rejections are business/tier-limit blocks, not transient faults.
 // The attached uppercase code is preserved by decideTradeExecutionRetry and stored

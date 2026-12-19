@@ -189,6 +189,14 @@ async function main() {
     const workerHealthMigration = await readFile(resolve(root, "drizzle/0084_worker_health_registry.sql"), "utf8");
     await executeCompatibleMigrationSql(db, workerHealthMigration);
 
+    // The opportunity delivery schedule table is read directly by the due-now
+    // delivery worker. Apply its idempotent DDL during runtime preflight so a host
+    // that only runs this bridge (for example Blitz) still has the table before the
+    // worker starts, and the verified contract below stays in lockstep with the
+    // journal migration 0159.
+    const opportunityScheduleMigration = await readFile(resolve(root, "drizzle/0159_opportunity_delivery_schedule.sql"), "utf8");
+    await executeCompatibleMigrationSql(db, opportunityScheduleMigration);
+
     // Settlement reconciliation and manual confirmation use the same canonical schema
     // even when an older migration tracker says settlement DDL was already applied.
     const settlementSchemaMigration = await readFile(resolve(root, "drizzle/0085_trade_settlement_schema_reconciliation.sql"), "utf8");

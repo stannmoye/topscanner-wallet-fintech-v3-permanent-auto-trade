@@ -10,6 +10,7 @@ import { recordIncident } from "../incident-log";
 export const WORKER_HEALTH_REGISTRY = [
   { key: "trading-tier-qualification", label: "Trading tier qualification", description: "Assigns or upgrades tiers from committed qualifying admin-credit jobs.", expectedIntervalMs: 5_000, staleAfterMs: 60_000 },
   { key: "trading-opportunities", label: "Trading opportunities and lifecycle", description: "Runs the bounded automatic opportunity and trade lifecycle cycle.", expectedIntervalMs: 30_000, staleAfterMs: 180_000 },
+  { key: "opportunity-delivery-schedule", label: "Opportunity delivery schedule", description: "Seeds each active customer's daily opportunity times and delivers slots whose random time is due, so generation does not depend on a customer login.", expectedIntervalMs: 30_000, staleAfterMs: 180_000 },
   { key: "settlement-reconciliation", label: "Settlement reconciliation", description: "Marks due records for administrator review; elapsed time alone never confirms or credits a trade.", expectedIntervalMs: 30_000, staleAfterMs: 180_000 },
   { key: "automatic-market-settlement", label: "Automatic market settlement", description: "Confirms due trades only from a newer recorded market snapshot and leaves wallet posting to the idempotent credit worker.", expectedIntervalMs: 30_000, staleAfterMs: 180_000 },
   { key: "settlement-credit-posting", label: "Confirmed trade wallet credits", description: "Posts only administrator-confirmed results after their saved wallet-credit time.", expectedIntervalMs: 30_000, staleAfterMs: 180_000 },

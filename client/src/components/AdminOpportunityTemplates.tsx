@@ -24,6 +24,7 @@ export default function AdminOpportunityTemplates() {
   const templates = trpc.adminOperations.opportunityGenerationTemplates.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(15_000, query.state.fetchFailureCount) });
   const monitor = trpc.adminOperations.opportunityGenerationMonitor.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(15_000, query.state.fetchFailureCount) });
   const control = trpc.adminOperations.opportunityGenerationControl.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(15_000, query.state.fetchFailureCount) });
+  const scheduleStatus = trpc.adminOperations.opportunityDeliveryScheduleStatus.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(15_000, query.state.fetchFailureCount) });
   const companyRecords = trpc.companyCatalogueReference.search.useQuery({ offset: 0, limit: 1811 });
   const companySummary = trpc.companyCatalogueReference.summary.useQuery(undefined, { refetchInterval: (query) => visibilityAwareRefetchInterval(60_000, query.state.fetchFailureCount) });
   const companyState = trpc.companyCatalogueReference.adminState.useQuery();
@@ -36,6 +37,7 @@ export default function AdminOpportunityTemplates() {
   const [controlReason, setControlReason] = useState("");
   const [pendingTemplateAction, setPendingTemplateAction] = useState<{ id: number; action: "approve" | "disable" | "archive"; reason: string } | null>(null);
   const [generationTarget, setGenerationTarget] = useState<boolean | null>(null);
+  const [scheduleReason, setScheduleReason] = useState("");
 
   const eligibleCompanies = useMemo(() => (companyRecords.data ?? []).filter((company) =>
     companyState.data?.statusById?.[company.id]?.status === "verified"), [companyRecords.data, companyState.data]);
@@ -53,6 +55,7 @@ export default function AdminOpportunityTemplates() {
       utils.adminOperations.opportunityGenerationTemplates.invalidate(),
       utils.adminOperations.opportunityGenerationMonitor.invalidate(),
       utils.adminOperations.opportunityGenerationControl.invalidate(),
+      utils.adminOperations.opportunityDeliveryScheduleStatus.invalidate(),
     ]);
   };
   const saveTemplate = trpc.adminOperations.saveOpportunityGenerationTemplate.useMutation({
@@ -66,6 +69,15 @@ export default function AdminOpportunityTemplates() {
   });
   const changeControl = trpc.adminOperations.updateOpportunityGenerationControl.useMutation({
     onSuccess: async (saved) => { setControlReason(""); setFeedback(`Automatic generation is ${saved.enabled ? "ON" : "PAUSED"} at control version ${saved.version}.`); setFeedbackIsError(false); await invalidate(); },
+    onError: (error) => { setFeedback(error.message); setFeedbackIsError(true); },
+  });
+  const buildSchedule = trpc.adminOperations.buildOpportunityDeliverySchedule.useMutation({
+    onSuccess: async (result) => {
+      setScheduleReason("");
+      setFeedback(`UTC ${result.dayKey} schedule restarted: ${result.build.slots} slot(s) seeded, ${result.delivery.generated} generated now, ${result.delivery.deferred} deferred. The worker continues the pass.`);
+      setFeedbackIsError(false);
+      await invalidate();
+    },
     onError: (error) => { setFeedback(error.message); setFeedbackIsError(true); },
   });
 
@@ -128,12 +140,22 @@ export default function AdminOpportunityTemplates() {
       setFeedbackIsError(true);
     }
   };
+  const runWizard = () => {
+    const value = scheduleReason.trim();
+    if (value.length < 5 || value.length > 500) { setFeedback("A scheduler reason of 5–500 characters is required."); setFeedbackIsError(true); return; }
+    setFeedback("");
+    setFeedbackIsError(false);
+    buildSchedule.mutate({ reason: value });
+  };
+  const scheduleSummary = scheduleStatus.data
+    ? `${scheduleStatus.data.counts.pending.toLocaleString()} pending · ${scheduleStatus.data.counts.delivered.toLocaleString()} delivered · ${scheduleStatus.data.counts.cancelled.toLocaleString()} cancelled · ${scheduleStatus.data.buildComplete ? "build complete" : "build in progress"}`
+    : "Schedule status unavailable.";
   const statusLabel = control.data?.available ? (control.data.enabled ? "Running · generation enabled" : "Paused · generation disabled") : "Unavailable · fail-closed";
 
   return <section className="settings-card automatic-opportunity-templates" aria-labelledby="automatic-opportunity-heading">
     <div className="panel-heading">
       <div><div className="eyebrow">Automatic opportunity generation</div><h2 id="automatic-opportunity-heading">Automatic company generation & customer assignments</h2></div>
-      <button className="secondary-button" type="button" onClick={() => { void templates.refetch(); void monitor.refetch(); void control.refetch(); void companyRecords.refetch(); void companySummary.refetch(); void companyState.refetch(); }} disabled={templates.isFetching || monitor.isFetching || control.isFetching || companySummary.isFetching}>
+      <button className="secondary-button" type="button" onClick={() => { void templates.refetch(); void monitor.refetch(); void control.refetch(); void scheduleStatus.refetch(); void companyRecords.refetch(); void companySummary.refetch(); void companyState.refetch(); }} disabled={templates.isFetching || monitor.isFetching || control.isFetching || scheduleStatus.isFetching || companySummary.isFetching}>
         <RefreshCw size={14}/> Refresh
       </button>
     </div>
@@ -156,6 +178,16 @@ export default function AdminOpportunityTemplates() {
             <button className="secondary-button" type="button" onClick={() => { setGenerationTarget(null); setControlReason(""); }} disabled={changeControl.isPending}>Cancel</button>
           </div>
         </div>}
+        <div className="opportunity-schedule-wizard" role="group" aria-label="Automatic opportunity schedule wizard">
+          <p><strong>Automatic wizard generator</strong> — seeds today&apos;s UTC opportunity times for every active customer from their saved package daily limit (up to 96/day), so each opportunity fires at its own random time instead of only when a customer logs in. Re-running restarts the day: today&apos;s pending slots are cleared and reseeded, and the worker continues the pass.</p>
+          <label>Scheduler reason
+            <input type="text" value={scheduleReason} maxLength={500} onChange={(event) => setScheduleReason(event.target.value)} />
+          </label>
+          <div className="company-catalogue-bulk-actions">
+            <button className="primary-button" type="button" onClick={runWizard} disabled={buildSchedule.isPending}><Zap size={14}/> {buildSchedule.isPending ? "Seeding…" : "Generate today's opportunity schedule"}</button>
+          </div>
+          <small>{scheduleSummary}</small>
+        </div>
         <small>Default is ON after migration 0103. Saving OFF is preserved across restarts and stops new customer assignments; already-generated offers remain subject to their saved expiry and the independent delivery gates. New generation requires an active qualifying package, valid saved package bounds, enabled delivery, quota, schedule and an eligible company; no template is required.</small>
       </div>
       <div className="settings-card">

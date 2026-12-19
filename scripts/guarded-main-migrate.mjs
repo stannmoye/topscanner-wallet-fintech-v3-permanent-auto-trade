@@ -550,6 +550,34 @@ async function reconcileKycScreeningSchema(connection, root) {
   return { repaired: true };
 }
 
+// The opportunity delivery schedule table is introduced only by the main journal
+// migration drizzle/0159_opportunity_delivery_schedule.sql. The file is additive
+// (CREATE TABLE IF NOT EXISTS), so replay it here so a host that boots with a
+// partially applied journal still self-heals before the due-now delivery worker
+// reads the table. No financial row is written by this repair.
+const OPPORTUNITY_SCHEDULE_REQUIRED_TABLES = ["opportunity_delivery_schedule"];
+
+async function reconcileOpportunityScheduleSchema(connection, root) {
+  const readTables = async () => {
+    const [rows] = await connection.query(
+      "SELECT table_name AS tableName FROM information_schema.tables WHERE table_schema=DATABASE()",
+    );
+    return new Set(rows.map((row) => String(row.tableName ?? row.TABLE_NAME ?? "")));
+  };
+
+  let tables = await readTables();
+  if (OPPORTUNITY_SCHEDULE_REQUIRED_TABLES.every((table) => tables.has(table))) return { repaired: false };
+
+  const sql = await readFile(resolve(root, "drizzle", "0159_opportunity_delivery_schedule.sql"), "utf8");
+  await executeCompatibleMigrationSql(connection, sql);
+
+  tables = await readTables();
+  const missing = OPPORTUNITY_SCHEDULE_REQUIRED_TABLES.filter((table) => !tables.has(table));
+  if (missing.length) throw new Error("Opportunity schedule schema verification failed after additive repair: missing " + missing.join(", "));
+  console.log("[main-migrate] Reconciled opportunity delivery schedule schema using the idempotent 0159 repair.");
+  return { repaired: true };
+}
+
 // The advanced support-ticket columns and side tables are introduced only by the
 // legacy portal migration chain (0056_support_ticket_assignment.sql adds
 // support_tickets.assignedAdminId; 0147_support_ticket_advanced.sql adds the
@@ -854,6 +882,11 @@ async function main() {
     const supportTicketSchema = await reconcileSupportTicketSchema(connection, root);
     console.log("[main-migrate] Advanced support-ticket schema " +
       (supportTicketSchema.repaired ? "reconciled using the idempotent 0056/0147 portal repairs." : "verified."));
+    currentMigration = "opportunity-schedule-schema-reconciliation";
+    currentStatement = { index: null, label: "opportunity delivery schedule table verification and additive repair" };
+    const opportunityScheduleSchema = await reconcileOpportunityScheduleSchema(connection, root);
+    console.log("[main-migrate] Opportunity delivery schedule schema " +
+      (opportunityScheduleSchema.repaired ? "reconciled using the idempotent 0159 repair." : "verified."));
     currentMigration = null;
     currentStatement = null;
 

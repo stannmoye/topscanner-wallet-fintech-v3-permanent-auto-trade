@@ -806,6 +806,13 @@
       "when": 1794484800032,
       "tag": "0158_kyc_screening_entries",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1794484800033,
+      "tag": "0159_opportunity_delivery_schedule",
+      "breakpoints": true
     }
   ]
 }

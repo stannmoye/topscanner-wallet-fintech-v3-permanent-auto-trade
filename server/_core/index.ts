@@ -3,7 +3,7 @@ import "dotenv/config";
 // failure is still journaled to disk. See server/_core/incident-hooks.ts.
 import "./incident-hooks";
 import express from "express";
-import { randomBytes } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { getHeapStatistics } from "node:v8";
 import { createServer } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
@@ -12,7 +12,7 @@ import { registerCustomerOAuthRoutes } from "../oauth/customerRoutes";
 import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
-import { catchUpDueAutomaticSettlements, closeDbPool, countOutstandingTrades, createLocalCustomer, createNotification, ensureWithdrawalPinSchema, getAppSetting, getCustomerTicket, getSettlementEvidenceUploadTarget, getUserByEmail, getUserById, processNotificationCampaignLifecycle, reconcileAllDueTradesAwaitingConfirmation, processAutomaticMarketSettlements, processConfirmedTradeCredits, repairLegacyTradeSettlementPolicy, resolveCustomerPackageName, runAutoTradeCycle, runTradingTierQualificationWorkerCycle } from "../db";
+import { buildOpportunityDeliveryScheduleBatch, catchUpDueAutomaticSettlements, closeDbPool, countOutstandingTrades, createLocalCustomer, createNotification, deliverDueOpportunityScheduleSlots, ensureWithdrawalPinSchema, getAppSetting, getCustomerTicket, getSettlementEvidenceUploadTarget, getUserByEmail, getUserById, processNotificationCampaignLifecycle, reconcileAllDueTradesAwaitingConfirmation, processAutomaticMarketSettlements, processConfirmedTradeCredits, repairLegacyTradeSettlementPolicy, resolveCustomerPackageName, runAutoTradeCycle, runTradingTierQualificationWorkerCycle } from "../db";
 import { buildDeviceContext, isDeviceBlocked, recordDeviceLogin, safeLogDeviceEvent } from "../trusted-devices";
 import { COOKIE_NAME } from "@shared/const";
 import { languageForCountry } from "@shared/region-language";
@@ -33,7 +33,7 @@ import { getLocalSessionFromRequest } from "./localAuth";
 import { confirmEmailVerification, confirmRegistrationVerification, isEmailVerificationPending, requestEmailVerification, requestPasswordReset, resetPasswordWithCode } from "../emailAuth";
 import { startEmailWorkers } from "../emailQueue";
 import { runDailyEmailReports } from "../emailAdmin";
-import { startHeartbeatWorker } from "./heartbeat";
+import { startHeartbeatWorker, verifyScheduledCallback } from "./heartbeat";
 import { runMonitoredWorkerCycle, sanitizeWorkerErrorMessage, waitForMonitoredWorkerCycles } from "./workerHealth";
 import { registerGracefulShutdown, registerWorkerInterval } from "./workerRuntime";
 import { closeSharedMysqlPool } from "./mysql";
@@ -210,6 +210,54 @@ async function startServer() {
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ limit: "1mb", extended: true }));
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+  // External-cron catch-up for the opportunity delivery schedule.
+  //
+  // The in-app schedule worker (registerWorkerInterval, .unref()) only ticks
+  // while this Node process is awake; on a host that sleeps when idle the day's
+  // pre-seeded slots would not fire. This endpoint lets an external cron (for
+  // example a cPanel "Cron Jobs" curl) poke the same bounded build+deliver
+  // cycle — and receiving the request itself wakes a sleeping host. It is
+  // CSRF-exempt by path (see csrfProtection.ts) and gated by a dedicated shared
+  // secret, so it can never be triggered anonymously.
+  const authorizeOpportunityScheduleCron = (req: express.Request): { allowed: boolean; reason: string } => {
+    const signature = req.get("x-arbitrade-scheduled-signature");
+    if (signature) {
+      const taskUid = req.get("x-arbitrade-scheduled-job") ?? "";
+      const timestamp = req.get("x-arbitrade-scheduled-at") ?? "";
+      const body = JSON.stringify(req.body ?? {});
+      return { allowed: verifyScheduledCallback(taskUid, timestamp, body, signature), reason: "signed-heartbeat" };
+    }
+    const expected = process.env.OPPORTUNITY_SCHEDULE_CRON_TOKEN?.trim();
+    if (!expected) return { allowed: false, reason: "cron-token-not-configured" };
+    const provided = (req.get("x-arbitrade-schedule-token") ?? (typeof req.query.token === "string" ? req.query.token : ""))?.trim();
+    if (!provided) return { allowed: false, reason: "cron-token-missing" };
+    const a = Buffer.from(provided);
+    const b = Buffer.from(expected);
+    return { allowed: a.length === b.length && timingSafeEqual(a, b), reason: "cron-token" };
+  };
+  const runOpportunityScheduleCron = async (req: express.Request, res: express.Response) => {
+    const auth = authorizeOpportunityScheduleCron(req);
+    if (!auth.allowed) {
+      const notConfigured = auth.reason === "cron-token-not-configured";
+      return res.status(notConfigured ? 503 : 401).json({ ok: false, error: notConfigured ? "The opportunity schedule cron endpoint is not configured." : "Unauthorized." });
+    }
+    try {
+      const result = await runMonitoredWorkerCycle("opportunity-delivery-schedule", async () => {
+        const build = await buildOpportunityDeliveryScheduleBatch();
+        const delivery = await deliverDueOpportunityScheduleSlots();
+        return { build, delivery };
+      }, {
+        degradedWhen: (value) => value.delivery.failures > 0,
+        degradedMessage: (value) => `Scheduled slot delivery failures: ${value.delivery.failures}`,
+      });
+      return res.json({ ok: true, ranAt: new Date().toISOString(), ...result });
+    } catch (error) {
+      console.error("[OpportunitySchedule] Cron trigger failed", sanitizeWorkerErrorMessage(error));
+      return res.status(500).json({ ok: false, error: "The opportunity schedule cycle failed." });
+    }
+  };
+  app.get("/api/scheduled/opportunity-schedule", (req, res) => { void runOpportunityScheduleCron(req, res); });
+  app.post("/api/scheduled/opportunity-schedule", (req, res) => { void runOpportunityScheduleCron(req, res); });
   const setLocalSession = (req: express.Request, res: express.Response, user: { id: number; authVersion?: number }, deviceKey?: string | null) => {
     res.cookie(COOKIE_NAME, createLocalSession(user.id, user.authVersion || 0, deviceKey), { ...getSessionCookieOptions(req), maxAge: 30 * 24 * 60 * 60 * 1000 });
   };
@@ -1131,6 +1179,38 @@ async function startServer() {
     };
     const autoTradeTimer = registerWorkerInterval(() => { void runTradeCycle().catch(() => undefined); }, 30_000);
     autoTradeTimer.unref();
+    // Owner-directed opportunity delivery scheduling at scale. The 30-second
+    // round-robin sweep above claims at most 250 customers per tick, which cannot
+    // cover a million customers inside a day, so it cannot honour each customer's
+    // daily entitlement on its own. This worker continues the administrator's
+    // "automatic wizard generator": it materialises the day's per-customer due
+    // times in bounded pages, then delivers the slots whose scheduledAt has
+    // arrived. Both passes run the unchanged generation path, so the
+    // per-customer serialisation gate, balance gate, quota and settlement rules
+    // are untouched; a slot is only a trigger and is deferred, never duplicated.
+    let opportunityScheduleRunning = false;
+    const runOpportunityScheduleCycle = async () => {
+      if (opportunityScheduleRunning) return;
+      opportunityScheduleRunning = true;
+      try {
+        const result = await runMonitoredWorkerCycle("opportunity-delivery-schedule", async () => {
+          const build = await buildOpportunityDeliveryScheduleBatch();
+          const delivery = await deliverDueOpportunityScheduleSlots();
+          return { build, delivery };
+        }, {
+          degradedWhen: result => result.delivery.failures > 0,
+          degradedMessage: result => `Scheduled slot delivery failures: ${result.delivery.failures}`,
+        });
+        if (result.delivery.claimed || result.build.slots) console.log("[OpportunitySchedule] cycle", result);
+      } catch (error) {
+        console.error("[OpportunitySchedule]", sanitizeWorkerErrorMessage(error));
+      } finally {
+        opportunityScheduleRunning = false;
+      }
+    };
+    const opportunityScheduleTimer = registerWorkerInterval(() => { void runOpportunityScheduleCycle(); }, 30_000);
+    opportunityScheduleTimer.unref();
+    void runOpportunityScheduleCycle();
     // Item 27: reads must not write. The repair of an invalid legacy
     // trade.settlementDelaySeconds value is an explicit one-time maintenance step that
     // runs once on startup (idempotent, lock-guarded), never from the policy read.
