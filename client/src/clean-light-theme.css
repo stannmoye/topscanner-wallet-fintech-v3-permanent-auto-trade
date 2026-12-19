@@ -819,6 +819,40 @@
 :root[data-arb-theme="clean-light"] .customer-portal .inbox-pagination {
   color: #363d47 !important;
 }
+:root[data-arb-theme="clean-light"] .customer-portal .inbox-open-title {
+  color: #15181d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .inbox-delete {
+  color: #b23a3a !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .inbox-status-dot {
+  border-color: #ffffff !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .inbox-status-dot.unread {
+  background: #20252e !important;
+  box-shadow: 0 0 0 2px rgba(32, 37, 46, .22) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .notification-reader {
+  border-color: #e4e7eb !important;
+  background: #ffffff !important;
+  color: #15181d !important;
+  box-shadow: 0 24px 60px rgba(21, 24, 29, .28) !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .notification-reader-title,
+:root[data-arb-theme="clean-light"] .customer-portal .notification-reader-body {
+  color: #15181d !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .notification-reader-time,
+:root[data-arb-theme="clean-light"] .customer-portal .notification-reader-state {
+  color: #69717c !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .notification-reader-actions {
+  border-top-color: #e4e7eb !important;
+}
+:root[data-arb-theme="clean-light"] .customer-portal .notification-reader-delete {
+  border-color: #e0b4b4 !important;
+  color: #b23a3a !important;
+}
 
 /* Administrator communications / notification centre. */
 :root[data-arb-theme="clean-light"] .admin-portal .admin-notification-center {

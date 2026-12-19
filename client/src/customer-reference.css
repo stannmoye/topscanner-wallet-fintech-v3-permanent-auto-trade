@@ -2197,6 +2197,13 @@
 .customer-notification-empty{margin:0;padding:24px 18px;color:var(--arb-color-text-muted,#aab9c8);font-size:12px;line-height:1.6;text-align:center}
 .customer-notification-view-all{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:14px;border:0;background:transparent;color:var(--arb-color-accent,#75e6c1);font-size:12px;font-weight:800;cursor:pointer}.customer-notification-view-all:hover{background:color-mix(in srgb,var(--arb-color-accent,#75e6c1) 8%,transparent)}
 .customer-notification-popover button:focus-visible{outline:2px solid var(--arb-color-accent,#75e6c1);outline-offset:2px;border-radius:5px}
+.customer-notification-preview .inbox-item-actions{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.customer-notification-preview .inbox-item-actions>button{padding:0;border:0;background:transparent;color:var(--arb-color-accent,#75e6c1);font-size:11px;font-weight:750;cursor:pointer}
+.customer-notification-preview .inbox-item-actions>button:disabled{opacity:.45;cursor:not-allowed}
+.customer-notification-preview .inbox-item-actions>button.inbox-delete{color:var(--arb-color-danger,#fa8c87)}
+.customer-notification-preview .inbox-open-title{padding:0;border:0;background:transparent;font:inherit;text-align:left;color:inherit;cursor:pointer}
+.customer-notification-preview .inbox-open-title:hover strong{text-decoration:underline;text-underline-offset:3px}
+.customer-notification-preview .inbox-open-title:focus-visible{outline:2px solid var(--arb-color-accent,#75e6c1);outline-offset:2px;border-radius:5px}
 @keyframes customer-notification-enter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){.customer-portal .customer-notification-popover{position:fixed;top:70px;right:12px;width:min(390px,calc(100vw - 24px));max-height:calc(100dvh - 90px)}}
 @media(prefers-reduced-motion:reduce){.customer-portal .customer-notification-popover{animation:none}}
@@ -2252,6 +2259,42 @@
 .inbox-item-copy>small{font-size:.73rem;color:var(--arb-color-text-muted,var(--muted,#68756f));line-height:1.4}
 .inbox-item .mini-button{white-space:nowrap}
 @media(max-width:640px){.inbox-item{grid-template-columns:30px minmax(0,1fr);gap:10px;padding:13px}.inbox-icon{width:30px;height:30px}.inbox-item .mini-button{grid-column:2;justify-self:start}.inbox-item-copy>strong,.inbox-item-copy>.customer-notification-title-link{font-size:.9rem}}
+
+/* Stage 4: notification read/unread treatment and the full-text reader.
+   Read vs unread is always signalled by both a colour change and an explicit
+   status dot, so the state is never conveyed by colour alone. */
+.inbox-open-title{display:block;padding:0;margin:0;border:0;background:transparent;font:inherit;text-align:left;color:inherit;cursor:pointer}
+.inbox-open-title:hover{text-decoration:underline;text-underline-offset:3px}
+.inbox-open-title:focus-visible{outline:2px solid var(--arb-color-accent,#48c9a5);outline-offset:2px;border-radius:5px}
+.inbox-icon{position:relative}
+.inbox-status-dot{position:absolute;top:-1px;right:-1px;width:9px;height:9px;border-radius:50%;border:2px solid var(--arb-color-surface,var(--surface,#fff));background:color-mix(in srgb,var(--arb-color-text-muted,#9baec0) 55%,transparent)}
+.inbox-status-dot.unread{background:var(--arb-color-accent,#48c9a5);box-shadow:0 0 0 2px color-mix(in srgb,var(--arb-color-accent,#48c9a5) 24%,transparent)}
+.inbox-item-actions{display:flex;flex-direction:column;align-items:flex-end;gap:6px;justify-self:end}
+.inbox-item-actions .mini-button{white-space:nowrap}
+.inbox-delete{color:var(--arb-color-danger,#fa8c87)}
+.inbox-delete:hover:not(:disabled){border-color:color-mix(in srgb,var(--arb-color-danger,#fa8c87) 60%,var(--arb-color-border,var(--border,#dce5e1)));background:color-mix(in srgb,var(--arb-color-danger,#fa8c87) 12%,transparent)}
+
+.notification-reader-scrim{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,10,18,.62);backdrop-filter:blur(4px);animation:customer-notification-enter .16s ease-out}
+.notification-reader{display:flex;flex-direction:column;gap:12px;width:min(560px,100%);max-height:min(86vh,760px);overflow:auto;padding:22px;border:1px solid var(--arb-color-border,#34465a);border-radius:18px;background:var(--arb-color-surface-raised,#142234);color:var(--arb-color-text,#edf5fc);box-shadow:0 30px 90px rgba(0,0,0,.45)}
+.notification-reader-head{display:flex;align-items:center;gap:10px}
+.notification-reader-dot{width:9px;height:9px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--arb-color-text-muted,#9baec0) 55%,transparent)}
+.notification-reader-dot.unread{background:var(--arb-color-accent,#75e6c1);box-shadow:0 0 0 3px color-mix(in srgb,var(--arb-color-accent,#75e6c1) 20%,transparent)}
+.notification-reader-state{margin-left:auto;font-size:.7rem;font-weight:750;letter-spacing:.05em;text-transform:uppercase;color:var(--arb-color-text-muted,#9baec0)}
+.notification-reader-state.unread{color:var(--arb-color-accent,#75e6c1)}
+.notification-reader-close{padding:0 2px;margin-left:6px;border:0;background:transparent;color:var(--arb-color-text-muted,#9baec0);font-size:22px;line-height:1;cursor:pointer}
+.notification-reader-close:hover{color:var(--arb-color-text,#edf5fc)}
+.notification-reader-title{margin:0;font-size:1.2rem;line-height:1.35;font-weight:800;overflow-wrap:anywhere}
+.notification-reader-body{flex:1 1 auto;margin:0;font-size:.95rem;line-height:1.65;color:var(--arb-color-text,#edf5fc);overflow-wrap:anywhere;white-space:pre-wrap}
+.notification-reader-time{font-size:.75rem;color:var(--arb-color-text-muted,#9baec0)}
+.notification-reader-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding-top:8px;border-top:1px solid var(--arb-color-border,#34465a)}
+.notification-reader-open{display:inline-flex;align-items:center;gap:6px;color:var(--arb-color-accent,#75e6c1);font-size:.85rem;font-weight:750;text-decoration:none}
+.notification-reader-open:hover{text-decoration:underline;text-underline-offset:3px}
+.notification-reader-actions .primary-button{margin-left:auto}
+.notification-reader-delete{padding:9px 14px;border:1px solid color-mix(in srgb,var(--arb-color-danger,#fa8c87) 55%,var(--arb-color-border,#34465a));border-radius:9px;background:transparent;color:var(--arb-color-danger,#fa8c87);font-size:.85rem;font-weight:750;cursor:pointer}
+.notification-reader-delete:hover:not(:disabled){background:color-mix(in srgb,var(--arb-color-danger,#fa8c87) 12%,transparent)}
+.notification-reader :is(button,a):focus-visible{outline:2px solid var(--arb-color-accent,#75e6c1);outline-offset:2px;border-radius:6px}
+@media(max-width:640px){.inbox-item-actions{grid-column:2;flex-direction:row;align-items:center;justify-content:flex-start;justify-self:start}.notification-reader{padding:18px;border-radius:16px}}
+@media(prefers-reduced-motion:reduce){.notification-reader-scrim{animation:none}}
 
 
 /* Advanced customer support inbox */

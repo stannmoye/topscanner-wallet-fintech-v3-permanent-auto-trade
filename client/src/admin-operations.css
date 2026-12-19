@@ -1140,7 +1140,7 @@
 /* Admin global customer map (dependency-free SVG world choropleth). */
 .admin-global-map{margin-top:15px;padding:18px;border:1px solid rgba(132,164,177,.15);border-radius:17px;background:linear-gradient(150deg,rgba(17,33,45,.94),rgba(9,21,31,.97));box-shadow:inset 0 1px rgba(255,255,255,.035)}
 .admin-global-map-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap}
-.admin-global-map-head h2{margin:8px 0 6px;color:#eef6f5;font-size:18px;letter-spacing:-.02em}
+.admin-global-map-head h1,.admin-global-map-head h2{margin:8px 0 6px;color:#eef6f5;font-size:18px;letter-spacing:-.02em}
 .admin-global-map-head p{max-width:640px;margin:0;color:#93a9b2;font-size:11px;line-height:1.6}
 .admin-global-map-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .admin-global-map-toggle{display:inline-flex;padding:3px;border:1px solid rgba(132,164,177,.16);border-radius:11px;background:rgba(255,255,255,.02)}

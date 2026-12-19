@@ -2008,13 +2008,16 @@ export async function deleteCannedResponse(actorId:number,id:number) {
   return {success:true};
 }
 
-export async function createNotification(userId:number,title:string,body:string,options:{eventKey?:string|null;category?:NotificationCategory;priority?:NotificationPriority;href?:string|null;emailEventKey?:string|null;emailValues?:Record<string,string|number|undefined>}={}) {
+export async function createNotification(userId:number,title:string,body:string,options:{eventKey?:string|null;category?:NotificationCategory;priority?:NotificationPriority;href?:string|null;emailEventKey?:string|null;emailValues?:Record<string,string|number|undefined>;silent?:boolean}={}) {
   const db=await getDb(); if(!db) throw new Error("Database is not available");
   const safeTitle=normalizeNotificationText(title,200,"title");
   const safeBody=normalizeNotificationText(body,10000,"body");
   const eventKey=buildNotificationEventKey(userId,options.eventKey);
   const href=normalizeNotificationHref(options.href);
-  const values={userId,title:safeTitle,body:safeBody,eventKey,category:options.category||"account",priority:options.priority||"normal",href};
+  // Routine bookkeeping notices are persisted already-read so they remain in the
+  // customer's history for audit without inflating the unread badge.
+  const readAt=options.silent?new Date():null;
+  const values={userId,title:safeTitle,body:safeBody,eventKey,category:options.category||"account",priority:options.priority||"normal",href,readAt};
   let notificationId=0;
   if(eventKey){
     await db.insert(customerNotifications).values(values).onDuplicateKeyUpdate({set:{eventKey}});
@@ -2342,6 +2345,21 @@ export async function markCustomerNotificationsRead(userId:number, notificationI
   if(ids.length) await db.update(notificationCampaignDeliveries).set({status:"read",readAt:new Date()})
     .where(and(eq(notificationCampaignDeliveries.userId,userId),inArray(notificationCampaignDeliveries.notificationId,ids),eq(notificationCampaignDeliveries.status,"delivered")));
   return listCustomerNotifications(userId);
+}
+/**
+ * Delete a single notification the customer owns. The customer can only ever
+ * remove their own rows; a mismatched or unknown id is a no-op. Linked campaign
+ * delivery references are detached first so a deleted notice is never re-linked.
+ */
+export async function deleteCustomerNotification(userId:number, notificationId:number) {
+  const db=await getDb(); if(!db) throw new Error("Database is not available");
+  if(!Number.isSafeInteger(notificationId)||notificationId<=0) throw new RangeError("Notification id must be a positive integer");
+  const owned=(await db.select({id:customerNotifications.id}).from(customerNotifications)
+    .where(and(eq(customerNotifications.userId,userId),eq(customerNotifications.id,notificationId))).limit(1))[0];
+  if(!owned) return {success:false,deleted:0};
+  await db.update(notificationCampaignDeliveries).set({notificationId:null}).where(eq(notificationCampaignDeliveries.notificationId,notificationId));
+  const result=await db.delete(customerNotifications).where(and(eq(customerNotifications.userId,userId),eq(customerNotifications.id,notificationId)));
+  return {success:true,deleted:Number((result as any)?.[0]?.affectedRows ?? 0)};
 }
 export async function getCustomerWalletPreferences(userId:number) { const db=await getDb(); if(!db) throw new Error("Database is not available"); let row=(await db.select().from(customerWalletPreferences).where(eq(customerWalletPreferences.userId,userId)).limit(1))[0]; if(!row){await db.insert(customerWalletPreferences).values({userId}); row=(await db.select().from(customerWalletPreferences).where(eq(customerWalletPreferences.userId,userId)).limit(1))[0];} return row; }
 export async function updateCustomerWalletPreferences(userId:number,input:{tradingCurrency?:string;swapCurrency?:string;autoTopUpEnabled?:boolean;withdrawalWhitelistEnabled?:boolean}) { const db=await getDb(); if(!db) throw new Error("Database is not available"); await getCustomerWalletPreferences(userId); const values:any={...input}; if(values.tradingCurrency) values.tradingCurrency=values.tradingCurrency.toUpperCase(); if(values.swapCurrency) values.swapCurrency=values.swapCurrency.toUpperCase(); await db.update(customerWalletPreferences).set(values).where(eq(customerWalletPreferences.userId,userId)); return getCustomerWalletPreferences(userId); }
@@ -6890,10 +6908,10 @@ export async function runAutoTradeCycle(input:{batchSize?:number}={}){
       popupEventsPersistedThisCycle+=Math.max(0,Number(deliveryDiagnostic?.popupEventsPersistedThisCycle||0));
       for(const trade of result.autoTrades){
         const notices=[
-          {title:"Automatic trading allocation confirmed",body:trade.symbol+" was allocated from your available "+trade.currency+" balance. Capital locked into trade from available balance.",eventKey:"auto-trade-allocation:"+trade.tradeId,category:"trading",priority:"normal"},
-          {title:"Balance reserved for trade",body:trade.amountMinor+" minor units of "+trade.currency+" were reserved for the automatic allocation. Capital locked into trade from available balance.",eventKey:"auto-trade-debit:"+trade.tradeId,category:"ledger_debit",priority:"normal"},
+          {title:"Automatic trading allocation confirmed",body:trade.symbol+" was allocated from your available "+trade.currency+" balance. Capital locked into trade from available balance.",eventKey:"auto-trade-allocation:"+trade.tradeId,category:"trading",priority:"normal",silent:true},
+          {title:"Balance reserved for trade",body:trade.amountMinor+" minor units of "+trade.currency+" were reserved for the automatic allocation. Capital locked into trade from available balance.",eventKey:"auto-trade-debit:"+trade.tradeId,category:"ledger_debit",priority:"normal",silent:true},
         ] as const;
-        const outcomes=await Promise.allSettled(notices.map(notice=>createNotification(customer.id,notice.title,notice.body,{eventKey:notice.eventKey,category:notice.category,priority:notice.priority})));
+        const outcomes=await Promise.allSettled(notices.map(notice=>createNotification(customer.id,notice.title,notice.body,{eventKey:notice.eventKey,category:notice.category,priority:notice.priority,silent:notice.silent})));
         if(outcomes.some(outcome=>outcome.status==="rejected")) console.error("[Notifications] Automatic allocation notice failed after ledger commit.");
       }
     }catch(error){
@@ -8328,7 +8346,7 @@ export async function processConfirmedTradeCredits(input?: { limit?: number }) {
         platformFeeMinor:posted.platformFeeMinor,netProfitMinor:posted.netProfitMinor,outcome:posted.outcome,
       });
       const notificationResults=await Promise.allSettled(notices.map(notice=>createNotification(posted.userId,notice.title,notice.body,{
-        eventKey:notice.eventKey,category:notice.category,priority:notice.priority,
+        eventKey:notice.eventKey,category:notice.category,priority:notice.priority,silent:notice.silent,
       })));
       if(notificationResults.some(result=>result.status==="rejected")) console.error("[Notifications] One or more trade settlement notices failed after wallet credit commit.");
     } else skipped++;

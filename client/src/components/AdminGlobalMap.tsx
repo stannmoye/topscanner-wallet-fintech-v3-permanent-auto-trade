@@ -213,7 +213,7 @@ export function AdminGlobalMap({ compact = false }: { compact?: boolean }) {
       <header className="admin-global-map-head">
         <div>
           <span className="admin-ops-kicker"><Globe2 size={14} /> {compact ? "Global reach" : "Global customer geography"}</span>
-          <h2>{compact ? "Where your customers are" : "Global customer map"}</h2>
+          {compact ? <h2>Where your customers are</h2> : <h1>Global customer map</h1>}
           <p>
             Every country in the world, shaded by {activeMetric.label.toLowerCase()} over the last {days} days. Hover or tap a
             country for its figures, and rank the regions carrying the most traffic.

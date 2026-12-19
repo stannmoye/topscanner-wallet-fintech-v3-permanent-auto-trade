@@ -173,6 +173,22 @@ Admin groups enumerated (26 total): Overview, Customers, Administrators, Finance
 
 ---
 
+## 5A. Fixes applied (owner-authorised: items 1, 4, 5, 6, 8)
+
+> Owner authorised fixes for findings **1, 4, 5, 6, 8** only. All other findings in §5 remain prompts.
+
+1. **#1 / #5 — daily-limit alert no longer blocks the trading pop-up.** The daily-limit notice now defers to a live opportunity pop-up and yields the screen while one is showing, then returns afterwards; the per-session dismissal marker is preserved. ([`client/src/App.tsx`](file:///workspace/repo/client/src/App.tsx) `CustomerDailyLimitAlert`.)
+2. **#4 — notification volume and inbox ergonomics.**
+   - *Routine bookkeeping is silent.* Auto-trade allocation/reservation and settlement principal-release/platform-fee notices are persisted **already-read** (`silent: true`) so they stay in history for audit but never inflate the unread badge; only meaningful events (net profit credited, loss recorded, reward, settlement) count as unread. ([`server/modules/notification-events.ts`](file:///workspace/repo/server/modules/notification-events.ts), [`server/db.ts`](file:///workspace/repo/server/db.ts) `createNotification` + `runAutoTradeCycle` + `processConfirmedTradeCredits`, [`server/routers.ts`](file:///workspace/repo/server/routers.ts) opportunities.)
+   - *Clickable reader pop-up.* Every notification (both the notification centre and the header bell preview) opens a full-text reader pop-up with room for long messages. ([`client/src/App.tsx`](file:///workspace/repo/client/src/App.tsx) `NotificationReader`.)
+   - *Manual delete per notification.* A new ownership-scoped `deleteNotification` mutation + `deleteCustomerNotification` lets a customer delete any single notification; campaign delivery references are detached first. ([`server/db.ts`](file:///workspace/repo/server/db.ts), [`server/routers.ts`](file:///workspace/repo/server/routers.ts).)
+   - *24-hour auto-clear of read notices.* `purgeReadCustomerNotifications` removes notifications the customer already read 24 hours after reading, on an hourly worker sweep. ([`server/customerDataRetention.ts`](file:///workspace/repo/server/customerDataRetention.ts), [`server/_core/index.ts`](file:///workspace/repo/server/_core/index.ts).)
+   - *Read/unread colour + dot.* Read and unread notices are distinguished by both a colour change and an explicit status dot (in the reader, the centre inbox, and the bell preview), using theme tokens so all six themes are covered. ([`client/src/customer-reference.css`](file:///workspace/repo/client/src/customer-reference.css), [`client/src/clean-light-theme.css`](file:///workspace/repo/client/src/clean-light-theme.css).)
+3. **#6 — theme canvas regression.** The body background was hard-coded to `#071321`, overriding each theme's canvas; it now uses `var(--arb-color-canvas,#071321)` so all six themes show their own base. ([`client/src/index.css`](file:///workspace/repo/client/src/index.css).)
+4. **#8 — page-title semantics.** The two admin page titles (Global Customer Map, Support Tickets) were promoted from `<h2>` to `<h1>`, with CSS widened to style both. ([`client/src/App.tsx`](file:///workspace/repo/client/src/App.tsx), [`client/src/index.css`](file:///workspace/repo/client/src/index.css).)
+
+---
+
 ## 6. Method / raw evidence (reproducible)
 
 Harness: `/workspace/qa/lib.mjs` (proxy-aware launch, login on real API response, error sink).
@@ -184,5 +200,5 @@ Evidence JSON (`/workspace/qa/shots/`): `phase2_admin.json` (84 pages), `phase2b
 
 ## 7. Status — what remains
 
-All planned phases (1–3) are **complete**. Nothing further is pending on the QA side.
-**No application changes were made.** Awaiting your decision on the §5 prompts (especially **Finding #1**, the overlay stacking defect) before any fix is applied.
+All planned phases (1–3) are **complete**.
+The owner authorised fixes for findings **1, 4, 5, 6, 8**; those fixes are applied and recorded in **§5A**. The remaining findings (2, 3, 7, 9) are still open prompts for the owner.

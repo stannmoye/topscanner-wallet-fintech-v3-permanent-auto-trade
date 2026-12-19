@@ -125,6 +125,10 @@ export type TradeSettlementNotice = {
   eventKey: string;
   category: "ledger_credit" | "ledger_debit" | "trading_reward" | "trading";
   priority: "normal" | "high";
+  // Routine ledger bookkeeping (principal release, platform fee) is recorded for
+  // audit but must not inflate the customer's unread badge. It is persisted as an
+  // already-read notice so it stays in history without demanding attention.
+  silent: boolean;
 };
 
 /** Build notices from committed principal, realized result, fee and net profit values. */
@@ -158,6 +162,7 @@ export function buildTradeSettlementNotices(input: {
     eventKey: `trade-settlement:${input.tradeId}:principal`,
     category: "ledger_credit",
     priority: "normal",
+    silent: true,
   }];
   if (netProfitMinor > 0) notices.push({
     title: "Net trading profit credited",
@@ -165,6 +170,7 @@ export function buildTradeSettlementNotices(input: {
     eventKey: `trade-settlement:${input.tradeId}:reward`,
     category: "trading_reward",
     priority: "high",
+    silent: false,
   });
   if (platformFeeMinor > 0) notices.push({
     title: "Trading platform fee recorded",
@@ -172,6 +178,7 @@ export function buildTradeSettlementNotices(input: {
     eventKey: `trade-settlement:${input.tradeId}:fee`,
     category: "ledger_debit",
     priority: "normal",
+    silent: true,
   });
   if (grossProfitMinor < 0) notices.push({
     title: "Trading loss recorded",
@@ -179,6 +186,7 @@ export function buildTradeSettlementNotices(input: {
     eventKey: `trade-settlement:${input.tradeId}:loss`,
     category: "ledger_debit",
     priority: "high",
+    silent: false,
   });
   return notices;
 }

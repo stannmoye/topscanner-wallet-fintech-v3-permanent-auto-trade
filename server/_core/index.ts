@@ -54,6 +54,7 @@ import { ensureCustomerTermsSchema } from "../customer-terms/schema";
 import { registerCustomerApiRoutes } from "../customer-api/gateway";
 import { purgeExpiredRevokedApiKeys } from "../customer-api/keys";
 import { purgeCustomerDataRetention } from "../customerDataRetention";
+import { purgeReadCustomerNotifications } from "../customerDataRetention";
 import { purgeKycRetention } from "../kycRetention";
 import { TENDER_INGEST_INTERVAL_MS, runTenderIngestCycle } from "../modules/tender/ingest";
 import { TENDER_BID_DOCUMENT_MAX_BYTES, TENDER_BID_DOCUMENT_MIME, getCustomerTenderBid, isValidTenderBidDocumentStorageKey, tenderBidDocumentStorageKey, validateTenderBidDocumentUpload } from "../modules/tender/bidDocuments";
@@ -861,6 +862,22 @@ async function startServer() {
       void runCustomerDataRetention("scheduled");
     }, 24 * 60 * 60_000, { jitterMs: 30 * 60_000 });
     customerDataRetentionTimer.unref();
+    // Owner-approved: a notification the customer already read clears from the
+    // server 24 hours later. Sweep hourly (not on the daily window) so the
+    // approved 24-hour limit is honoured without carrying seen notices longer.
+    const runReadNotificationRetention = async (source: "startup" | "scheduled") => {
+      try {
+        const deleted = await purgeReadCustomerNotifications();
+        if (deleted > 0) console.info("[CustomerRetention] Cleared read notifications past the 24-hour window", { deleted, source });
+      } catch (error) {
+        console.error("[CustomerRetention] Read-notification cleanup failed", error instanceof Error ? error.name : "UnknownError", { source });
+      }
+    };
+    void runReadNotificationRetention("startup");
+    const readNotificationRetentionTimer = registerWorkerInterval(() => {
+      void runReadNotificationRetention("scheduled");
+    }, 60 * 60_000);
+    readNotificationRetentionTimer.unref();
     // KYC Phase 6 (hardening): delete the short-lived raw selfie/document
     // captures on the administrator-configured retention schedule, then keep
     // doing so. Runs on startup and every six hours so the default one-day
