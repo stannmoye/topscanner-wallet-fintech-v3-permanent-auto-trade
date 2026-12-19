@@ -57,6 +57,12 @@ const tradingFxRateCache = new Map<string, TradingFxCacheEntry>();
 // exhaust the free provider limits. A live rate is always fetched for a stale or absent entry.
 const LIVE_FX_REUSE_WINDOW_MS = 5_000;
 const TRADING_FX_CACHE_MAX_ENTRIES = 256;
+// Finding #7: opportunities are serialised. A new opportunity is never generated
+// until the previous trade is settled and fully paid out, and it is then held for
+// a brief post-completion interval so trades are never piled together. An
+// administrator may raise this per tier, but a configured 0 (or a missing policy)
+// resolves to this platform floor instead of "no wait".
+const PLATFORM_MIN_POST_COMPLETION_DELAY_SECONDS = 30;
 
 /**
  * Release the bounded live-FX reuse cache (Stage 4). Every entry is rebuilt on
@@ -5829,6 +5835,15 @@ export async function recordOpportunityExecutionFailure(userId:number,eventId:nu
   if(state.status==="RETRYING") set.executionRetryDay=now.toISOString().slice(0,10);
   await db.update(opportunityPopupEvents).set(set).where(and(eq(opportunityPopupEvents.id,eventId),eq(opportunityPopupEvents.userId,userId),eq(opportunityPopupEvents.executionLeaseToken,state.executionLeaseToken),notInArray(opportunityPopupEvents.eventStatus,["TRADED","SETTLED"])));
 }
+// A "Missed" opportunity may exist only for a real balance shortfall. createTrade's
+// authoritative, all-or-nothing multi-wallet funding check fails closed with one of
+// these rejections when the customer's combined spendable balance cannot fund the
+// trade; they — and only they — are recorded as a missed opportunity. Every other
+// execution failure is balance-independent and must never be shown as "Missed".
+function isInsufficientBalanceRejection(error:unknown,message:string):boolean{
+  const code=typeof (error as any)?.code==="string"?String((error as any).code):"";
+  return /INSUFFICIENT_BALANCE|insufficient combined spendable wallet balance|insufficient spendable balance/i.test(`${message} ${code}`);
+}
 async function autoTradeOpenOpportunities(userId:number,offers:any[],controls:any){
   const executed:any[]=[];
   if(controls.accountStatus!=="active") return {executed,missed:await listMissedOpportunities(userId)};
@@ -5867,8 +5882,8 @@ async function autoTradeOpenOpportunities(userId:number,offers:any[],controls:an
       continue;
     }
     if(!Number.isSafeInteger(requestedAmount)||requestedAmount<=0||requestedAmount>packageMaximum){
-      await markMissedOpportunity(userId,offer,Math.max(1,Number.isFinite(requestedAmount)?requestedAmount:offerMinimum),"PACKAGE_TRADE_LIMIT_UNSATISFIABLE");
-      missedOfferIds.add(Number(offer.id));
+      // A selection-integrity guard, not a balance shortfall, so it must never be
+      // recorded as a "Missed" opportunity; the pop-up simply expires unallocated.
       continue;
     }
     // Do not reject on the target-currency wallet alone. createTrade owns the
@@ -5877,11 +5892,9 @@ async function autoTradeOpenOpportunities(userId:number,offers:any[],controls:an
     // whose combined spendable balances cover the required capital.
     const claim=await claimOpportunityExecutionAttempt(userId,offer);
     if(!claim.claimed){
-      if(claim.reason==="retry-window-expired"||claim.reason==="attempts-exhausted"||claim.reason==="failed"){
-        const reason=claim.reason==="retry-window-expired"?"TEMPORARY_EXECUTION_RETRY_WINDOW_EXPIRED":claim.reason==="failed"?String((claim as any).errorCode||"TEMPORARY_EXECUTION_RETRIES_EXHAUSTED"):"TEMPORARY_EXECUTION_RETRIES_EXHAUSTED";
-        await markMissedOpportunity(userId,offer,requestedAmount,reason);
-        missedOfferIds.add(Number(offer.id));
-      }
+      // An exhausted retry window / attempt budget is an execution outcome, not a
+      // balance shortfall, so it must never create a "Missed" record. The pop-up
+      // event is already marked FAILED by the claim step; the opportunity expires.
       continue;
     }
     const executionLeaseToken=claim.executionLeaseToken;
@@ -5928,8 +5941,16 @@ async function autoTradeOpenOpportunities(userId:number,offers:any[],controls:an
         continue;
       }
       await recordOpportunityExecutionFailure(userId,Number(claim.eventId),{status:"FAILED",errorCode:decision.errorCode,executionLeaseToken:claim.executionLeaseToken});
-      await markMissedOpportunity(userId,offer,requestedAmount,decision.errorCode);
-      missedOfferIds.add(Number(offer.id));
+      // Only a genuine, authoritative balance shortfall becomes a "Missed"
+      // opportunity. createTrade fails closed with an INSUFFICIENT_BALANCE
+      // rejection when the combined spendable balance cannot fund the trade; every
+      // other terminal execution failure (policy, entitlement, integrity) is
+      // balance-independent and simply expires the opportunity without a Missed
+      // record, so the customer never sees a false "missed opportunity".
+      if(isInsufficientBalanceRejection(error,message)){
+        await markMissedOpportunity(userId,offer,requestedAmount,"INSUFFICIENT_BALANCE");
+        missedOfferIds.add(Number(offer.id));
+      }
     }
   }
   return {executed,missed:await listMissedOpportunities(userId)};
@@ -6190,7 +6211,7 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
       maxIntervalSeconds:Math.max(0,Number(packagePolicy?.maxIntervalSeconds||0)),
       randomizationEnabled:globalPolicy.randomizedTimingEnabled,
     });
-    const postCompletionIntervalSeconds=Math.max(0,Number(packagePolicy?.postCompletionIntervalSeconds||0));
+    const postCompletionIntervalSeconds=Math.max(PLATFORM_MIN_POST_COMPLETION_DELAY_SECONDS,Math.max(0,Number(packagePolicy?.postCompletionIntervalSeconds||0)));
     const lastCompletedTrade=lastCompletedTradeByPackage.get(packageName);
     const postCompletionReadyAt=lastCompletedTrade?.completionAt
       ?new Date(new Date(lastCompletedTrade.completionAt).getTime()+postCompletionIntervalSeconds*1000):null;
@@ -6794,7 +6815,7 @@ export async function listCustomerOpportunities(userId:number, options:{consumeD
       packageName,
       minIntervalSeconds:Math.max(0,Number(packagePolicy?.minIntervalSeconds||0)),
       maxIntervalSeconds:Math.max(0,Number(packagePolicy?.maxIntervalSeconds||0)),
-      postCompletionIntervalSeconds:Math.max(0,Number(packagePolicy?.postCompletionIntervalSeconds||0)),
+      postCompletionIntervalSeconds:Math.max(PLATFORM_MIN_POST_COMPLETION_DELAY_SECONDS,Math.max(0,Number(packagePolicy?.postCompletionIntervalSeconds||0))),
       cooling:Boolean(schedule?.cooling),readyAt:schedule?.readyAt??null,
     };
   });

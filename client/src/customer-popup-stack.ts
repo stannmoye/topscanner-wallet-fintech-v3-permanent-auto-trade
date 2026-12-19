@@ -9,7 +9,11 @@
 // are active. Ordering is deterministic (soonest close first) so the stack never
 // flickers between polls.
 
-export const MAX_ACTIVE_POPUP_CARDS = 3;
+// Finding #7: opportunities are serialised server-side (the next is generated only
+// after the previous trade is settled and paid out), so at most one trade-backed
+// card is ever live. The bound is therefore a hard cap of one visible pop-up so the
+// workspace can never stack or pile multiple opportunities together.
+export const MAX_ACTIVE_POPUP_CARDS = 1;
 
 export type PopupStackStage = "offered" | "debited" | "credited";
 

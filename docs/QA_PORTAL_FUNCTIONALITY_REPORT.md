@@ -166,6 +166,7 @@ Admin groups enumerated (26 total): Overview, Customers, Administrators, Finance
 6. **[Theme] 5 of 6 themes share the same dark base canvas `rgb(7,19,33)`** (only accents differ); `clean-light` is the only light theme. *Prompt:* intended (accent-only variants) or a theming regression?
 
 7. **[Data] "Missed — INSUFFICIENT BALANCE" opportunities.** *Prompt:* confirm these are the correct fail-closed outcomes per `AGENTS.md` (no partial hold/debit)?
+   *Resolved — see §5A item 5.* The owner confirmed the rule: an opportunity may be recorded as **Missed only for a real balance shortfall**, and opportunities must be strictly serialised (next one held until the previous trade is settled and fully paid out, with a slight delay). Fixed.
 
 8. **[Minor] `h1`→`h2` semantic inconsistency on two admin pages** (Global Customer Map, Support Tickets use `<h2>` as the page title). Cosmetic/accessibility only.
 
@@ -173,9 +174,9 @@ Admin groups enumerated (26 total): Overview, Customers, Administrators, Finance
 
 ---
 
-## 5A. Fixes applied (owner-authorised: items 1, 4, 5, 6, 8)
+## 5A. Fixes applied (owner-authorised: items 1, 4, 5, 6, 7, 8)
 
-> Owner authorised fixes for findings **1, 4, 5, 6, 8** only. All other findings in §5 remain prompts.
+> Owner authorised fixes for findings **1, 4, 5, 6, 7, 8**. All other findings in §5 remain prompts.
 
 1. **#1 / #5 — daily-limit alert no longer blocks the trading pop-up.** The daily-limit notice now defers to a live opportunity pop-up and yields the screen while one is showing, then returns afterwards; the per-session dismissal marker is preserved. ([`client/src/App.tsx`](file:///workspace/repo/client/src/App.tsx) `CustomerDailyLimitAlert`.)
 2. **#4 — notification volume and inbox ergonomics.**
@@ -186,6 +187,11 @@ Admin groups enumerated (26 total): Overview, Customers, Administrators, Finance
    - *Read/unread colour + dot.* Read and unread notices are distinguished by both a colour change and an explicit status dot (in the reader, the centre inbox, and the bell preview), using theme tokens so all six themes are covered. ([`client/src/customer-reference.css`](file:///workspace/repo/client/src/customer-reference.css), [`client/src/clean-light-theme.css`](file:///workspace/repo/client/src/clean-light-theme.css).)
 3. **#6 — theme canvas regression.** The body background was hard-coded to `#071321`, overriding each theme's canvas; it now uses `var(--arb-color-canvas,#071321)` so all six themes show their own base. ([`client/src/index.css`](file:///workspace/repo/client/src/index.css).)
 4. **#8 — page-title semantics.** The two admin page titles (Global Customer Map, Support Tickets) were promoted from `<h2>` to `<h1>`, with CSS widened to style both. ([`client/src/App.tsx`](file:///workspace/repo/client/src/App.tsx), [`client/src/index.css`](file:///workspace/repo/client/src/index.css).)
+5. **#7 — opportunity "Missed" rule and strict serialisation.** Only a genuine balance shortfall may record a Missed opportunity, and opportunities are strictly one-at-a-time.
+   - *Missed is balance-only.* In [`server/db.ts`](file:///workspace/repo/server/db.ts) `autoTradeOpenOpportunities`, the balance-independent `markMissedOpportunity` calls were removed: the package-limit selection guard and the exhausted retry-window/attempt-budget case now leave the opportunity to expire unallocated instead of showing a false "Missed". The only remaining Missed paths are (a) the pre-trade `sampledAmount===null` shortfall and (b) the authoritative all-or-nothing funding rejection returned by `createTrade` (`isInsufficientBalanceRejection`), both recorded with the reason `INSUFFICIENT_BALANCE` so the customer sees it is a balance shortfall.
+   - *New opportunity waits for full settlement + a slight delay.* The existing `PREVIOUS_TRADE_AWAITING_SETTLEMENT` gate (via `countOutstandingTrades`) already holds generation until the previous trade is settled/paid out; the post-completion cooldown is now enforced with a platform floor `PLATFORM_MIN_POST_COMPLETION_DELAY_SECONDS = 30` seconds, so a configured `0` still resolves to a brief delay rather than "no wait".
+   - *One visible pop-up.* `MAX_ACTIVE_POPUP_CARDS` was hard-capped from `3` to `1` in [`client/src/customer-popup-stack.ts`](file:///workspace/repo/client/src/customer-popup-stack.ts), so the workspace can never stack or pile multiple opportunities; the daily-limit gate (`remainingQuota<=0`) continues to block new opportunities once the allocated daily amount is reached.
+   - *Contract test aligned:* [`client/src/popup-presence-notifications.contract.test.ts`](file:///workspace/repo/client/src/popup-presence-notifications.contract.test.ts) now asserts the cap of one.
 
 ---
 
@@ -201,4 +207,4 @@ Evidence JSON (`/workspace/qa/shots/`): `phase2_admin.json` (84 pages), `phase2b
 ## 7. Status — what remains
 
 All planned phases (1–3) are **complete**.
-The owner authorised fixes for findings **1, 4, 5, 6, 8**; those fixes are applied and recorded in **§5A**. The remaining findings (2, 3, 7, 9) are still open prompts for the owner.
+The owner authorised fixes for findings **1, 4, 5, 6, 7, 8**; those fixes are applied and recorded in **§5A**. The remaining findings (2, 3, 9) are still open prompts for the owner.

@@ -190,7 +190,7 @@ describe("Stage G (#15) arrival & settlement alert sounds", () => {
   });
 });
 
-describe("Stage G (#16) bounded multi-card stack", () => {
+describe("Stage G (#16) bounded single-card stack", () => {
   it("collects only trade-backed, staged offers and bounds the result", () => {
     const offers = [
       { id: 1, popupStage: "offered", automaticTrade: true, companyDisplayName: "A", closesAt: "2026-01-02T00:00:00.000Z" },
@@ -206,7 +206,10 @@ describe("Stage G (#16) bounded multi-card stack", () => {
     expect(summary.cards.map((card) => card.id)).toEqual([2, 1, 3]);
     expect(normalizePopupStackStage("CREDITED")).toBe("credited");
     expect(normalizePopupStackStage("bogus")).toBeNull();
-    expect(MAX_ACTIVE_POPUP_CARDS).toBe(3);
+    // Finding #7: opportunities are serialised, so only one pop-up may ever be
+    // visible — the default bound is a hard cap of one.
+    expect(MAX_ACTIVE_POPUP_CARDS).toBe(1);
+    expect(collectActivePopupCards(offers).cards.map((card) => card.id)).toEqual([2]);
   });
 
   it("reports overflow beyond the bound and tolerates a malformed feed", () => {
