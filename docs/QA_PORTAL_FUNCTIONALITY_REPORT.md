@@ -122,6 +122,62 @@ Admin login works and the **Control centre** dashboard renders live data:
 
 ---
 
+## 4b. Static capability comparison — admin vs customer (source-level)
+
+Because the live host is asleep (§6), the admin side was cross-checked **statically** against the customer side from the repo source (`server/routers.ts`, `server/_core/systemRouter.ts`, `client/src/admin-navigation.ts`, `client/src/App.tsx`).
+
+### API surface (tRPC namespaces)
+
+| Namespace | Procedures | Access |
+|---|---|---|
+| `customer` (+ `stakeEarn`, `treasuryBonds`, `cooperateDept`, `litigationFunds`, `ipRoyalties`, `musicRoyalties`, `agroInvestment`, `carbonCredit`, `greenEnergy`, `lending`, `tender`, `mining`) | **155** | customer (`protectedProcedure`) |
+| `adminOperations` (+ 15 sub-namespaces: uiContent, themeColors, customerTerms, stakeEarn, scheduledJobs, tenderBids/Corrections/Sources/AutoWizard/Deadlines/ApiKeys, providerApiKeys, customerData, editContent, apiAccess) | **~289** | admin-only (`adminProcedure`) |
+| `publish` | 10 | 8 admin / 2 customer |
+| `bonuses` | 6 | admin-only |
+| `privacy` | 6 | customer |
+| `companyCatalogueReference` | 9 | admin-only |
+| `auth` | 4 | mixed |
+| `customerTerms` | 2 | customer |
+| `appearanceConfig` / `themeColors` / `marketTicker` | 1 each | public |
+| `system` | 2 | 1 public / 1 admin |
+| **Grand total** | **~488** | **~314 admin-only** |
+
+### Admin portal structure
+**30 navigation groups** (12 left-rail primary · 4 overview quick-menu · 2 header quick-menu · 14 secondary drawer). Every group's sub-items and the component each target renders are defined in [admin-navigation.ts](file:///workspace/repo/client/src/admin-navigation.ts) and [App.tsx](file:///workspace/repo/client/src/App.tsx) (`AdminPortal`). Live login already confirmed the Control centre renders real data (§4).
+
+### Capability parity (admin manages → customer consumes)
+
+| Capability | Admin side | Customer side |
+|---|---|---|
+| Wallet / balances | `transactionReview` ledger; `credit` / `debit` adjustments; `currencies` | `customer.balances`, `walletLedger`, Wallet page |
+| Bank deposits | `bankDeposits` review + settings | `customer.createDeposit`, `bankDeposits` |
+| Crypto deposits | `cryptoDeposits` review + wallet settings | `customer.cryptoDepositAddresses` |
+| External wallets | `externalWallets` review | `customer.linkExternalWallet` etc. |
+| Trading / opportunities | `opportunity`, packages, `deliveryMonitor`, settlement | `customer.opportunities`, `trades`, pop-up lifecycle |
+| Stake & Earn | `stakeEarn.*` (products/positions/settings) | `customer.stakeEarn.*` |
+| Crypto Mining | `mining*` (packages/economics/entitlements) | `customer.mining.*` |
+| Tender Bid | `tenderBids/Corrections/Sources` | `customer.tender.*` |
+| 8 investment desks | Treasury/Cooperate/Litigation/IP/Music/Agro/Carbon/Green Dossiers | each desk's `market`/`purchase` |
+| Lending | `lendingLoans`, `lenderReserves` | `customer.lending.*` |
+| KYC | `kycCenter` review + rules | `customer.kycCenter` + 10 stage procedures |
+| Notifications | `publishAnnouncement` | `customer.notifications` |
+| Bonuses / promo | `bonuses.*` minting | `customer.bonuses`, `redeemBonus` |
+| Theme / appearance | `themeColors`, `appearance` | `ThemeSelector` (customerCanSelect) |
+| Support tickets | `suiteTickets` triage | `customer.createTicket` etc. |
+| API access | `apiAccess` keys | API Access preference page |
+| Privacy | `publishPrivacyNotice` + requests | `privacy.*` |
+| Content pages | `publish.*` (10 collections + privacy) | MENU drawer (read-only) |
+
+### Notable static findings (no fix applied)
+
+1. **The admin PUBLISH centre is the owner of exactly the 10 customer MENU-drawer pages found empty live** (`publishPage`, `adminState`). This **confirms §3 finding 2**: those pages show *"… is being prepared"* because nothing has been published yet — it is not a broken route.
+2. **Tokenomics** is the only customer resource marked `planned: true` (renders *"Planned feature … not a live offering"*) and has **no admin publisher** — intentional.
+3. Intentional server guards confirmed: `customer.settle` always throws `FORBIDDEN` (settlement is server-side per spec); `adminOperations.createOffer` / `bulkCreateOffers` always throw `PRECONDITION_FAILED` (*"Manual opportunity creation and CSV import are retired"*).
+4. Customer-only surfaces with no admin counterpart (by design): Portfolio Intelligence, Transaction Console, Price Charts, Exchange Scanner, Portfolio Dashboard, Transaction Timeline, Power Tools, Support Centre.
+5. Admin-only surfaces with no customer counterpart (operator tools, by design): monitoring/diagnostics, permissions matrix, capital/fee policy, settlement & reconciliation, tender auto-wizard/deadlines/sources, customer-directory editors.
+
+*This static pass covers the admin↔customer **capability mapping**; it does not replace the pending live admin page-by-page crawl (§6).*
+
 ## 5. Method / raw evidence (reproducible)
 
 Scripts (throwaway, in `/tmp/pw/`, not committed):
