@@ -6983,9 +6983,18 @@ const OPPORTUNITY_SCHEDULE_MAX_SLOTS=96;
 const OPPORTUNITY_SCHEDULE_DEFER_SECONDS=10*60;
 const OPPORTUNITY_SCHEDULE_MAX_ATTEMPTS=6;
 const OPPORTUNITY_SCHEDULE_LEASE_MS=5*60_000;
-const OPPORTUNITY_SCHEDULE_BUILD_BATCH=1000;
+// The day's schedule is built and delivered in bounded pages, but a single
+// maintenance tick keeps paging until its time budget is spent, so the whole
+// day (every active customer) is covered even at very large customer counts.
+const OPPORTUNITY_SCHEDULE_BUILD_BATCH=2000;
 const OPPORTUNITY_SCHEDULE_WIZARD_BUILD_BATCH=250;
-const OPPORTUNITY_SCHEDULE_DELIVERY_LIMIT=120;
+const OPPORTUNITY_SCHEDULE_DELIVERY_LIMIT=250;
+const OPPORTUNITY_SCHEDULE_CYCLE_BUDGET_MS=20_000;
+const OPPORTUNITY_SCHEDULE_CYCLE_MAX_PAGES=400;
+// A slot deferred across UTC midnight must still fire on its next attempt, so
+// delivery is bounded by a retention floor rather than the current day's start.
+const OPPORTUNITY_SCHEDULE_RETENTION_DAYS=3;
+const OPPORTUNITY_SCHEDULE_PRUNE_BATCH=5000;
 
 function opportunityScheduleDayKey(now:Date){return now.toISOString().slice(0,10);}
 
@@ -7114,11 +7123,15 @@ export async function deliverDueOpportunityScheduleSlots(input:{limit?:number}={
   const now=new Date();
   const requested=Number(input.limit??OPPORTUNITY_SCHEDULE_DELIVERY_LIMIT);
   const limit=Number.isSafeInteger(requested)?Math.max(1,Math.min(1000,requested)):OPPORTUNITY_SCHEDULE_DELIVERY_LIMIT;
-  const todayStart=new Date(opportunityScheduleDayKey(now)+"T00:00:00.000Z");
+  // Deliver every due slot regardless of which UTC day seeded it, bounded only by
+  // a retention floor. A slot deferred across midnight (or stranded because the
+  // host slept through its scheduled time) therefore still fires on the next
+  // tick instead of being pinned below a moving "today start" and never claimed.
+  const retentionFloor=new Date(now.getTime()-OPPORTUNITY_SCHEDULE_RETENTION_DAYS*24*60*60*1000);
   const claimable=()=>or(eq(opportunityDeliverySchedule.status,"pending"),
     and(eq(opportunityDeliverySchedule.status,"processing"),lte(opportunityDeliverySchedule.lockedUntil,now)));
   const candidates=await db.select().from(opportunityDeliverySchedule)
-    .where(and(claimable(),lte(opportunityDeliverySchedule.scheduledAt,now),gte(opportunityDeliverySchedule.scheduledAt,todayStart)))
+    .where(and(claimable(),lte(opportunityDeliverySchedule.scheduledAt,now),gte(opportunityDeliverySchedule.scheduledAt,retentionFloor)))
     .orderBy(opportunityDeliverySchedule.scheduledAt,opportunityDeliverySchedule.id)
     .limit(limit);
   const leaseUntil=new Date(now.getTime()+OPPORTUNITY_SCHEDULE_LEASE_MS);
@@ -7182,6 +7195,86 @@ export async function deliverDueOpportunityScheduleSlots(input:{limit?:number}={
 }
 
 /**
+ * Continue the day's build pass across as many bounded pages as fit inside the
+ * maintenance tick's time budget, so every active customer is scheduled even at
+ * hundreds of millions of customers. Each page advances the durable cursor; a
+ * pass that cannot finish in one tick simply resumes on the next one, because
+ * the cursor is persisted in appSettings and the (userId, dayKey, slotIndex)
+ * unique key makes any re-run idempotent.
+ */
+export async function runOpportunityDeliveryScheduleBuildCycle(input:{dayKey?:string;budgetMs?:number}={}){
+  const startedAt=Date.now();
+  const budget=Number.isSafeInteger(Number(input.budgetMs))?Math.max(1,Number(input.budgetMs)):OPPORTUNITY_SCHEDULE_CYCLE_BUDGET_MS;
+  const summary={dayKey:String(input.dayKey||opportunityScheduleDayKey(new Date())),pages:0,processed:0,slots:0,done:false,buildComplete:false};
+  for(let page=0;page<OPPORTUNITY_SCHEDULE_CYCLE_MAX_PAGES;page+=1){
+    const result=await buildOpportunityDeliveryScheduleBatch({dayKey:input.dayKey});
+    summary.pages+=1;
+    summary.processed+=Number(result.processed)||0;
+    summary.slots+=Number(result.slots)||0;
+    summary.done=Boolean(result.done);
+    summary.buildComplete=Boolean(result.buildComplete);
+    if(result.buildComplete)break;
+    if(Date.now()-startedAt>=budget)break;
+  }
+  return summary;
+}
+
+/**
+ * Continue the due-now delivery pass across as many bounded batches as fit
+ * inside the maintenance tick's time budget. It stops as soon as a batch claims
+ * nothing (the due queue is drained), so a quiet tick costs one query while a
+ * backlog of a million due slots is worked down over successive ticks.
+ */
+export async function runOpportunityDeliveryScheduleDeliveryCycle(input:{budgetMs?:number;limit?:number}={}){
+  const startedAt=Date.now();
+  const budget=Number.isSafeInteger(Number(input.budgetMs))?Math.max(1,Number(input.budgetMs)):OPPORTUNITY_SCHEDULE_CYCLE_BUDGET_MS;
+  const summary={pages:0,claimed:0,generated:0,deferred:0,cancelled:0,failures:0};
+  for(let page=0;page<OPPORTUNITY_SCHEDULE_CYCLE_MAX_PAGES;page+=1){
+    const result=await deliverDueOpportunityScheduleSlots({limit:input.limit});
+    summary.pages+=1;
+    summary.claimed+=result.claimed;
+    summary.generated+=result.generated;
+    summary.deferred+=result.deferred;
+    summary.cancelled+=result.cancelled;
+    summary.failures+=result.failures;
+    if(result.claimed===0)break;
+    if(Date.now()-startedAt>=budget)break;
+  }
+  return summary;
+}
+
+/**
+ * Bound the schedule table's size. Delivered and cancelled rows older than the
+ * retention window are deleted in bounded batches; pending/processing rows are
+ * never touched, so an overdue slot keeps its chance to fire across midnight.
+ */
+export async function pruneOpportunityDeliverySchedule(input:{now?:Date;retentionDays?:number}={}){
+  const db=await getDb();if(!db)throw new Error("Database is not available");
+  const now=input.now instanceof Date?input.now:new Date();
+  const retentionDays=Number.isSafeInteger(Number(input.retentionDays))?Math.max(1,Number(input.retentionDays)):OPPORTUNITY_SCHEDULE_RETENTION_DAYS;
+  const floor=new Date(now.getTime()-retentionDays*24*60*60*1000);
+  const ids=(await db.select({id:opportunityDeliverySchedule.id}).from(opportunityDeliverySchedule)
+    .where(and(inArray(opportunityDeliverySchedule.status,["delivered","cancelled"]),lt(opportunityDeliverySchedule.scheduledAt,floor)))
+    .orderBy(opportunityDeliverySchedule.id).limit(OPPORTUNITY_SCHEDULE_PRUNE_BATCH)).map(row=>row.id);
+  if(!ids.length)return {pruned:0};
+  await db.delete(opportunityDeliverySchedule).where(inArray(opportunityDeliverySchedule.id,ids));
+  return {pruned:ids.length};
+}
+
+/**
+ * The automatic maintenance pass: seed/continue today's per-customer schedule,
+ * deliver every due slot, then bound the table. This is the single entry point
+ * the in-app worker and the external-cron catch-up both call, so daily
+ * generation is fully automatic and needs no administrator action.
+ */
+export async function runOpportunityDeliveryScheduleCycle(){
+  const build=await runOpportunityDeliveryScheduleBuildCycle();
+  const delivery=await runOpportunityDeliveryScheduleDeliveryCycle();
+  const prune=await pruneOpportunityDeliverySchedule();
+  return {build,delivery,prune};
+}
+
+/**
  * Administrator view of the day's materialised schedule: how many slots are
  * pending, processing, delivered and cancelled, plus whether the build pass has
  * finished covering every customer.
@@ -7200,10 +7293,10 @@ export async function getOpportunityDeliveryScheduleStatus(dayKeyInput?:string){
 }
 
 /**
- * The administrator "automatic wizard generator": (re)start today's schedule,
- * then immediately run one bounded build page and one delivery page so the
- * effect is visible. The maintenance worker continues both passes; the whole
- * day is never built or delivered inside the single request.
+ * Administrator override for the day's schedule. Daily generation is automatic
+ * and needs no administrator action; this "restart the day" clears today's
+ * undelivered slots, reseeds them, then runs the same automatic maintenance
+ * cycle immediately so the effect is visible without waiting for the worker.
  */
 export async function startOpportunityDeliveryWizard(input:{reason:string},adminId:number){
   if(!Number.isSafeInteger(adminId)||adminId<1)throw new Error("Authenticated administrator identity is required.");
@@ -7212,10 +7305,10 @@ export async function startOpportunityDeliveryWizard(input:{reason:string},admin
   const dayKey=opportunityScheduleDayKey(new Date());
   await db.insert(v5AuditEvents).values({actorUserId:adminId,action:"opportunity_delivery_wizard_started",entityType:"opportunity_delivery_schedule",entityId:dayKey,reason,
     reference:"opportunity-delivery-schedule:"+dayKey,metadataJson:JSON.stringify({dayKey})});
-  const build=await buildOpportunityDeliveryScheduleBatch({dayKey,reset:true,batchSize:OPPORTUNITY_SCHEDULE_WIZARD_BUILD_BATCH});
-  const delivery=await deliverDueOpportunityScheduleSlots({limit:OPPORTUNITY_SCHEDULE_DELIVERY_LIMIT});
+  await buildOpportunityDeliveryScheduleBatch({dayKey,reset:true,batchSize:OPPORTUNITY_SCHEDULE_WIZARD_BUILD_BATCH});
+  const cycle=await runOpportunityDeliveryScheduleCycle();
   const status=await getOpportunityDeliveryScheduleStatus(dayKey);
-  return {dayKey,build,delivery,status};
+  return {dayKey,build:cycle.build,delivery:cycle.delivery,status};
 }
 // Allocation rejections are business/tier-limit blocks, not transient faults.
 // The attached uppercase code is preserved by decideTradeExecutionRetry and stored

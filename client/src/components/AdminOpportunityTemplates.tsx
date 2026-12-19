@@ -178,13 +178,14 @@ export default function AdminOpportunityTemplates() {
             <button className="secondary-button" type="button" onClick={() => { setGenerationTarget(null); setControlReason(""); }} disabled={changeControl.isPending}>Cancel</button>
           </div>
         </div>}
-        <div className="opportunity-schedule-wizard" role="group" aria-label="Automatic opportunity schedule wizard">
-          <p><strong>Automatic wizard generator</strong> — seeds today&apos;s UTC opportunity times for every active customer from their saved package daily limit (up to 96/day), so each opportunity fires at its own random time instead of only when a customer logs in. Re-running restarts the day: today&apos;s pending slots are cleared and reseeded, and the worker continues the pass.</p>
+        <div className="opportunity-schedule-wizard" role="group" aria-label="Opportunity schedule status and restart">
+          <p><strong>Opportunity schedule — automatic</strong> — the platform seeds today&apos;s UTC opportunity times for every active customer from their saved package daily limit (up to 96/day) automatically and continuously, so each opportunity fires at its own random time instead of only when a customer logs in. Every customer is covered each day regardless of how many customers there are; you never need to generate it manually.</p>
+          <p><strong>Restart today (optional override)</strong> — only use this if you need to re-roll today&apos;s remaining times. It clears today&apos;s undelivered slots, reseeds them, and runs the pass immediately; it does not affect any already-delivered opportunity.</p>
           <label>Scheduler reason
             <input type="text" value={scheduleReason} maxLength={500} onChange={(event) => setScheduleReason(event.target.value)} />
           </label>
           <div className="company-catalogue-bulk-actions">
-            <button className="primary-button" type="button" onClick={runWizard} disabled={buildSchedule.isPending}><Zap size={14}/> {buildSchedule.isPending ? "Seeding…" : "Generate today's opportunity schedule"}</button>
+            <button className="secondary-button" type="button" onClick={runWizard} disabled={buildSchedule.isPending}><Zap size={14}/> {buildSchedule.isPending ? "Restarting…" : "Restart today's opportunity schedule"}</button>
           </div>
           <small>{scheduleSummary}</small>
         </div>

@@ -1,0 +1,110 @@
+/*
+ * ARBITRADE — container separation pass.
+ * -----------------------------------------------------------------------------
+ * Owner request: on every device, no container may visually join onto another
+ * container — each card / panel / section must read as its own clearly
+ * separated, clearly visible surface.
+ *
+ * This layer ONLY adds breathing room (vertical rhythm and a guaranteed grid
+ * gap floor) so neighbouring surfaces can never touch. It changes no colours,
+ * sizes, borders, content, routes or behaviour, and it is scoped to the two
+ * portal shells (`.arb-page.portal-page`), so it cannot affect any other screen.
+ *
+ * Imported last in `main.tsx` so it settles the separation on top of every
+ * theme (dark skins, Clean Light, Gold Luxe) and every component stylesheet.
+ * Logical properties (`margin-block-start`, `padding-block`) are used so
+ * right-to-left layouts are unaffected.
+ */
+
+:root {
+  /* The minimum gap that keeps two stacked surfaces visibly apart. Fluid so it
+     stays comfortable on phones without becoming cavernous on wide desktops. */
+  --arb-sep-y: clamp(16px, 2.1vw, 26px);
+  --arb-sep-y-tight: clamp(12px, 1.7vw, 18px);
+  --arb-sep-grid: clamp(12px, 1.6vw, 18px);
+}
+
+/* ---------------------------------------------------------------------------
+   1. Top-level blocks of any portal page never touch. Every direct child after
+   the first gets its own leading space, regardless of the theme in force. The
+   first child is left flush so a sticky header / page title keeps its place.
+   --------------------------------------------------------------------------- */
+.arb-page.portal-page > * + * {
+  margin-block-start: var(--arb-sep-y) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   2. The shared card / panel families break from any neighbouring surface, at
+   any nesting depth and in every orientation. This covers consecutive admin
+   settings cards, customer panels, ledger/summary panels, workspace menus and
+   empty states — the cases where a card previously sat flush against the next.
+   --------------------------------------------------------------------------- */
+.arb-page :where(
+  .settings-card,
+  .arb-card,
+  .customer-panel,
+  .customer-ledger-panel,
+  .customer-workspace-menu,
+  .customer-workspace-card,
+  .customer-next-opportunity,
+  .customer-safety,
+  .empty-state
+) + :where(
+  .settings-card,
+  .arb-card,
+  .customer-panel,
+  .customer-ledger-panel,
+  .customer-workspace-menu,
+  .customer-workspace-card,
+  .customer-next-opportunity,
+  .customer-safety,
+  .empty-state
+) {
+  margin-block-start: var(--arb-sep-y) !important;
+}
+
+/* A card that follows a non-card block (a heading, toolbar, grid or list) still
+   needs its own leading space when it is not the first thing in its container. */
+.arb-page.portal-page :where(section, article) + :where(.settings-card, .arb-card, .customer-ledger-panel) {
+  margin-block-start: var(--arb-sep-y) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   3. Grid surfaces keep a visible gap so their tiles never merge into one
+   another. Only a floor is set: a theme that already spaces things wider is
+   left untouched because this is scoped to the standard portal grids.
+   --------------------------------------------------------------------------- */
+.arb-page :where(.admin-kpi-grid, .customer-metric-grid) {
+  gap: var(--arb-sep-grid) !important;
+}
+
+.arb-page :where(.customer-columns, .customer-workspace-featured) {
+  gap: var(--arb-sep-y-tight) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   4. Compact devices: hold a firm minimum so stacked surfaces stay clearly
+   separated even where the mobile layout compresses padding and margins.
+   --------------------------------------------------------------------------- */
+@media (max-width: 600px) {
+  :root {
+    --arb-sep-y: 18px;
+    --arb-sep-y-tight: 14px;
+    --arb-sep-grid: 12px;
+  }
+
+  .arb-page.portal-page > * + * {
+    margin-block-start: 18px !important;
+  }
+
+  .arb-page.portal-page > .portal-page-top + * {
+    margin-block-start: 16px !important;
+  }
+}
+
+/* Wide screens: a hair more room so large cards do not read as one slab. */
+@media (min-width: 1400px) {
+  :root {
+    --arb-sep-y: 28px;
+  }
+}

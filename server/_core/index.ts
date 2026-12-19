@@ -12,7 +12,7 @@ import { registerCustomerOAuthRoutes } from "../oauth/customerRoutes";
 import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
-import { buildOpportunityDeliveryScheduleBatch, catchUpDueAutomaticSettlements, closeDbPool, countOutstandingTrades, createLocalCustomer, createNotification, deliverDueOpportunityScheduleSlots, ensureWithdrawalPinSchema, getAppSetting, getCustomerTicket, getSettlementEvidenceUploadTarget, getUserByEmail, getUserById, processNotificationCampaignLifecycle, reconcileAllDueTradesAwaitingConfirmation, processAutomaticMarketSettlements, processConfirmedTradeCredits, repairLegacyTradeSettlementPolicy, resolveCustomerPackageName, runAutoTradeCycle, runTradingTierQualificationWorkerCycle } from "../db";
+import { catchUpDueAutomaticSettlements, closeDbPool, countOutstandingTrades, createLocalCustomer, createNotification, ensureWithdrawalPinSchema, getAppSetting, getCustomerTicket, getSettlementEvidenceUploadTarget, getUserByEmail, getUserById, processNotificationCampaignLifecycle, reconcileAllDueTradesAwaitingConfirmation, processAutomaticMarketSettlements, processConfirmedTradeCredits, repairLegacyTradeSettlementPolicy, resolveCustomerPackageName, runAutoTradeCycle, runOpportunityDeliveryScheduleCycle, runTradingTierQualificationWorkerCycle } from "../db";
 import { buildDeviceContext, isDeviceBlocked, recordDeviceLogin, safeLogDeviceEvent } from "../trusted-devices";
 import { COOKIE_NAME } from "@shared/const";
 import { languageForCountry } from "@shared/region-language";
@@ -242,11 +242,7 @@ async function startServer() {
       return res.status(notConfigured ? 503 : 401).json({ ok: false, error: notConfigured ? "The opportunity schedule cron endpoint is not configured." : "Unauthorized." });
     }
     try {
-      const result = await runMonitoredWorkerCycle("opportunity-delivery-schedule", async () => {
-        const build = await buildOpportunityDeliveryScheduleBatch();
-        const delivery = await deliverDueOpportunityScheduleSlots();
-        return { build, delivery };
-      }, {
+      const result = await runMonitoredWorkerCycle("opportunity-delivery-schedule", async () => runOpportunityDeliveryScheduleCycle(), {
         degradedWhen: (value) => value.delivery.failures > 0,
         degradedMessage: (value) => `Scheduled slot delivery failures: ${value.delivery.failures}`,
       });
@@ -1182,22 +1178,21 @@ async function startServer() {
     // Owner-directed opportunity delivery scheduling at scale. The 30-second
     // round-robin sweep above claims at most 250 customers per tick, which cannot
     // cover a million customers inside a day, so it cannot honour each customer's
-    // daily entitlement on its own. This worker continues the administrator's
-    // "automatic wizard generator": it materialises the day's per-customer due
-    // times in bounded pages, then delivers the slots whose scheduledAt has
-    // arrived. Both passes run the unchanged generation path, so the
-    // per-customer serialisation gate, balance gate, quota and settlement rules
-    // are untouched; a slot is only a trigger and is deferred, never duplicated.
+    // daily entitlement on its own. This worker runs the fully automatic
+    // maintenance cycle: it seeds/continues the day's per-customer due times in
+    // bounded pages, delivers the slots whose scheduledAt has arrived, then
+    // bounds the table. No administrator action is required — the day is seeded
+    // automatically on the first tick after UTC rollover and the pass resumes on
+    // every tick until every customer is covered. Both passes run the unchanged
+    // generation path, so the per-customer serialisation gate, balance gate,
+    // quota and settlement rules are untouched; a slot is only a trigger and is
+    // deferred, never duplicated.
     let opportunityScheduleRunning = false;
     const runOpportunityScheduleCycle = async () => {
       if (opportunityScheduleRunning) return;
       opportunityScheduleRunning = true;
       try {
-        const result = await runMonitoredWorkerCycle("opportunity-delivery-schedule", async () => {
-          const build = await buildOpportunityDeliveryScheduleBatch();
-          const delivery = await deliverDueOpportunityScheduleSlots();
-          return { build, delivery };
-        }, {
+        const result = await runMonitoredWorkerCycle("opportunity-delivery-schedule", async () => runOpportunityDeliveryScheduleCycle(), {
           degradedWhen: result => result.delivery.failures > 0,
           degradedMessage: result => `Scheduled slot delivery failures: ${result.delivery.failures}`,
         });
