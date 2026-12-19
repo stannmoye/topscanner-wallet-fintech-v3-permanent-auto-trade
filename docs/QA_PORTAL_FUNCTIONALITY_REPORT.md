@@ -171,12 +171,13 @@ Admin groups enumerated (26 total): Overview, Customers, Administrators, Finance
 8. **[Minor] `h1`→`h2` semantic inconsistency on two admin pages** (Global Customer Map, Support Tickets use `<h2>` as the page title). Cosmetic/accessibility only.
 
 9. **[Entry point] Home "Add funds" vs Wallet "Fund wallet".** Wallet's **Fund wallet** is the rich, working entry point (opens a panel). *Prompt:* confirm which is the canonical deposit entry point.
+   *Resolved — see §5A item 6.* The canonical deposit entry is `requestWalletDeposit(currency)` (the deposit page). Both the Home **Add funds** shortcut and the Wallet **Fund wallet** action now open it identically. Fixed.
 
 ---
 
-## 5A. Fixes applied (owner-authorised: items 1, 4, 5, 6, 7, 8)
+## 5A. Fixes applied (owner-authorised: items 1, 4, 5, 6, 7, 8, 9)
 
-> Owner authorised fixes for findings **1, 4, 5, 6, 7, 8**. All other findings in §5 remain prompts.
+> Owner authorised fixes for findings **1, 4, 5, 6, 7, 8, 9**. All other findings in §5 remain prompts.
 
 1. **#1 / #5 — daily-limit alert no longer blocks the trading pop-up.** The daily-limit notice now defers to a live opportunity pop-up and yields the screen while one is showing, then returns afterwards; the per-session dismissal marker is preserved. ([`client/src/App.tsx`](file:///workspace/repo/client/src/App.tsx) `CustomerDailyLimitAlert`.)
 2. **#4 — notification volume and inbox ergonomics.**
@@ -192,6 +193,7 @@ Admin groups enumerated (26 total): Overview, Customers, Administrators, Finance
    - *New opportunity waits for full settlement + a slight delay.* The existing `PREVIOUS_TRADE_AWAITING_SETTLEMENT` gate (via `countOutstandingTrades`) already holds generation until the previous trade is settled/paid out; the post-completion cooldown is now enforced with a platform floor `PLATFORM_MIN_POST_COMPLETION_DELAY_SECONDS = 30` seconds, so a configured `0` still resolves to a brief delay rather than "no wait".
    - *One visible pop-up.* `MAX_ACTIVE_POPUP_CARDS` was hard-capped from `3` to `1` in [`client/src/customer-popup-stack.ts`](file:///workspace/repo/client/src/customer-popup-stack.ts), so the workspace can never stack or pile multiple opportunities; the daily-limit gate (`remainingQuota<=0`) continues to block new opportunities once the allocated daily amount is reached.
    - *Contract test aligned:* [`client/src/popup-presence-notifications.contract.test.ts`](file:///workspace/repo/client/src/popup-presence-notifications.contract.test.ts) now asserts the cap of one.
+6. **#9 — one canonical deposit entry point.** The Home **Add funds** shortcut and the Wallet **Fund wallet** action both previously fired a toast and opened nothing. Both now call the canonical `requestWalletDeposit("USD")` in [`client/src/App.tsx`](file:///workspace/repo/client/src/App.tsx), so the shortcut performs exactly the same function as the primary action — each opens the deposit page pre-set to USD (identical to the per-asset wallet **Deposit** tiles). ([`client/src/deposit-navigation.ts`](file:///workspace/repo/client/src/deposit-navigation.ts).) Regression-locked in [`server/bank-deposits.contract.test.ts`](file:///workspace/repo/server/bank-deposits.contract.test.ts).
 
 ---
 
@@ -207,4 +209,4 @@ Evidence JSON (`/workspace/qa/shots/`): `phase2_admin.json` (84 pages), `phase2b
 ## 7. Status — what remains
 
 All planned phases (1–3) are **complete**.
-The owner authorised fixes for findings **1, 4, 5, 6, 7, 8**; those fixes are applied and recorded in **§5A**. The remaining findings (2, 3, 9) are still open prompts for the owner.
+The owner authorised fixes for findings **1, 4, 5, 6, 7, 8, 9**; those fixes are applied and recorded in **§5A**. The remaining findings (2, 3) are still open prompts for the owner.

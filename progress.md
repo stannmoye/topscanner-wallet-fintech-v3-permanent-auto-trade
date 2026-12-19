@@ -1,3 +1,13 @@
+## 2026-12-19 (main) — Pre-release QA fix #9 — one canonical deposit entry point
+
+- **Ask** — owner (finding #9): *"both should function the same, the second button it's a shortcut so it should also do the same function as the first button — Add funds should use the same as Fund wallet."*
+- **Root cause** — the Home **Add funds** button ([client/src/App.tsx](file:///workspace/repo/client/src/App.tsx) `CustomerDashboard`) and the Wallet **Fund wallet** button (`CustomerWallet`) each only fired a `push(...)` toast and opened nothing; the real deposit flow (`requestWalletDeposit(currency)` → `deposit` section, used by the per-asset wallet tiles) was never reached from either.
+- **Fix** — both now call the canonical `requestWalletDeposit("USD")`: the Home shortcut performs exactly the same function as the Wallet action, and each opens the deposit page pre-set to USD, identical to the wallet-tile **Deposit** buttons. No navigation prop is threaded (the handler already dispatches `arbitrade:customer-navigate`).
+- **Regression lock** — added two assertions to `server/bank-deposits.contract.test.ts` ("wires the customer deposit section…") pinning both buttons to `requestWalletDeposit("USD")`.
+- **Checks** — `tsc --noEmit` clean; `bank-deposits.contract.test.ts` 19/19; full `vitest run` **323 files / 2910 tests passed** (10 skipped files / 45 skipped tests); `pnpm build` OK.
+- **Docs** — [docs/QA_PORTAL_FUNCTIONALITY_REPORT.md](file:///workspace/repo/docs/QA_PORTAL_FUNCTIONALITY_REPORT.md) §5 item 9 marked resolved, §5A gains item 6, §7 status updated (only 2 and 3 remain open).
+- **Next** — owner live-verifies on the deployed build; remaining §5 prompts (2, 3) still open.
+
 ## 2026-12-19 (main) — Pre-release QA fix #7 — Missed is balance-only + strict opportunity serialisation
 
 - **Ask** — owner (finding #7): *"the system is not supposed to generate missed opportunity, an opportunity should only be missed only when a customer balance is not enough … the system should never create a missed opportunity when the customer balance can cover that opportunity … it must always wait for every trade to complete and fully paid out with a slight delay before it can generate … new opportunity … never generate all opportunity at once and pile them all together."* Clarified: Missed only for insufficient balance; obey the allocated amount; no new opportunity at the daily limit; hold until the previous trade is settled and fully paid out with a slight delay; **hard-cap 1 visible pop-up**; enforce a post-completion delay.

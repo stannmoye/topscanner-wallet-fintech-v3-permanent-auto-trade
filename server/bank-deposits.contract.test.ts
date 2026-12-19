@@ -173,6 +173,11 @@ describe("bank-transfer deposit contract", () => {
     expect(appShell).toContain('"bankDeposits"');
     expect(appShell).toContain("requestWalletDeposit(row.currency)");
     expect(appShell).toContain('className="wallet-card-deposit"');
+    // Finding #9: the Home "Add funds" shortcut and the Wallet "Fund wallet"
+    // action are the same canonical deposit entry (USD), not a dead toast, so
+    // both open the deposit page identically.
+    expect(appShell).toContain('onClick={()=>requestWalletDeposit("USD")}><Plus size={15}/> Add funds');
+    expect(appShell).toContain('onClick={()=>requestWalletDeposit("USD")}><Plus size={15}/> Fund wallet');
     expect(depositNav).toContain('export const DEPOSIT_SECTION = "deposit"');
     expect(depositNav).toContain('"arbitrade:customer-navigate"');
   });
