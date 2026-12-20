@@ -54,6 +54,14 @@ const WARMUP_CONCURRENCY = 2;
 /** Skip a repeat warm-up within this window; the catalogues are already hot. */
 const WARMUP_COOLDOWN_MS = 5 * 60 * 1000;
 
+/**
+ * Delay before the prefetch actually starts. Sign-in also serves the wallet
+ * balance and package summary from the same pool; letting those finish first
+ * keeps the sign-in path responsive while the desks are only needed once the
+ * customer starts switching menus.
+ */
+const WARMUP_DELAY_MS = 4_000;
+
 let warmupInFlight: Promise<void> | null = null;
 let lastWarmupStartedAt = 0;
 
@@ -83,11 +91,20 @@ export function warmCustomerDeskCatalogues(): void {
   if (warmupInFlight) return;
   if (now - lastWarmupStartedAt < WARMUP_COOLDOWN_MS) return;
   lastWarmupStartedAt = now;
-  warmupInFlight = runWarmup()
-    .catch(() => undefined)
-    .finally(() => {
-      warmupInFlight = null;
-    });
+  // Defer the actual prefetch so the sign-in-critical requests (session, wallet
+  // balance, package summary) are served first. The timer is unref'd so a
+  // pending warm-up never keeps the process alive, and warmupInFlight is held
+  // for the whole window so a burst of logins still starts exactly one warm-up.
+  warmupInFlight = new Promise<void>((resolve) => {
+    const timer = setTimeout(() => {
+      runWarmup()
+        .catch(() => undefined)
+        .finally(resolve);
+    }, WARMUP_DELAY_MS);
+    timer.unref?.();
+  }).finally(() => {
+    warmupInFlight = null;
+  });
 }
 
 /** Test-only: clear the warm-up throttle state. */
