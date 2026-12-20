@@ -1,0 +1,308 @@
+/* ============================================================================
+   LIVING BULL — Gold Luxe welcome-hero prototype.
+   -----------------------------------------------------------------------------
+   Gives the golden bull statues in the customer welcome hero a sense of life:
+   slow breathing, occasional head turns, weight shifts, ground stomps and a
+   periodic GOLDEN FIRE BREATH from the muzzle (with embers and drifting smoke).
+
+   SCOPE: gold-luxe only. Every rule is guarded by
+   `:root[data-arb-theme="gold-luxe"][data-arb-theme]` so no other theme is
+   touched, and the decorative overlay is `display:none` everywhere else.
+
+   The bull itself is the hero's `::after` background (a flat render painted by
+   customer-theme-overrides.css with `transform: scaleX(-1)`). A raster image
+   cannot rotate its head, so the "life" is produced by (a) composing a subtle
+   transform on that same layer through registered custom properties and
+   (b) a separate aria-hidden overlay that paints the fire/ember/smoke effects.
+   The choreography lives in CustomerBullLife.tsx, which toggles the
+   `.bull-*` behaviour classes on the hero in random combinations.
+
+   Motion is disabled for `prefers-reduced-motion` users by the global killswitch
+   in index.css (and, additionally, right here).
+   ============================================================================ */
+
+/* Registered custom properties so the bull transform animates smoothly
+   (a plain unregistered custom property would step discretely between frames). */
+@property --bull-tx { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --bull-ty { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --bull-bs { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --bull-ry { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+/* ---------------------------------------------------------------------------
+   1. Bull body motion — compose an animated transform onto the hero's bull
+   layer. The theme rule pins `transform: scaleX(-1) !important`, so the motion
+   has to reach it through animated custom properties referenced *inside* an
+   `!important` transform (keyframe `!important` would be ignored). The extra
+   `.is-bull-live` class lifts this rule above the theme's own transform rule.
+   --------------------------------------------------------------------------- */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero.is-bull-live::after {
+  transform: scaleX(-1)
+    translateX(var(--bull-tx, 0px))
+    translateY(var(--bull-ty, 0px))
+    perspective(1200px)
+    rotateY(var(--bull-ry, 0deg))
+    scale(var(--bull-bs, 1)) !important;
+  transform-origin: center center !important;
+  will-change: transform;
+  animation: bull-breathe 7.5s ease-in-out infinite;
+}
+
+/* Behaviour animations — each replaces the idle breathing for its short run and
+   returns to the resting transform at 0%/100%, so there is never a jump. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero.is-bull-live.bull-fire::after {
+  animation: bull-lunge 2.6s cubic-bezier(.34, .06, .32, 1) 1;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero.is-bull-live.bull-turn::after {
+  animation: bull-turn 3.6s ease-in-out 1;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero.is-bull-live.bull-stomp::after {
+  animation: bull-stomp 1.3s ease-out 1;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero.is-bull-live.bull-sway::after {
+  animation: bull-sway 3.4s ease-in-out 1;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero.is-bull-live.bull-snort::after {
+  animation: bull-snort 1.7s ease-in-out 1;
+}
+
+/* Idle: a slow swell from the chest plus a small settle — reads as breathing. */
+@keyframes bull-breathe {
+  0%, 100% { --bull-bs: 1; --bull-ty: 0px; }
+  50% { --bull-bs: 1.013; --bull-ty: -2.5px; }
+}
+/* Fire: coil back, thrust the head forward (mirror makes +X read leftwards), settle. */
+@keyframes bull-lunge {
+  0% { --bull-tx: 0px; --bull-bs: 1; --bull-ty: 0px; }
+  12% { --bull-tx: -5px; --bull-bs: .996; --bull-ty: 1px; }
+  30% { --bull-tx: 20px; --bull-bs: 1.022; --bull-ty: -1px; }
+  46% { --bull-tx: 13px; --bull-bs: 1.01; --bull-ty: 0px; }
+  100% { --bull-tx: 0px; --bull-bs: 1; --bull-ty: 0px; }
+}
+/* Head turn: a slow three-quarter look left then right with a slight lean. */
+@keyframes bull-turn {
+  0% { --bull-ry: 0deg; --bull-tx: 0px; }
+  22% { --bull-ry: -18deg; --bull-tx: -6px; }
+  50% { --bull-ry: 16deg; --bull-tx: 5px; }
+  76% { --bull-ry: -6deg; --bull-tx: -2px; }
+  100% { --bull-ry: 0deg; --bull-tx: 0px; }
+}
+/* Stomp: a sharp downward jab of the front hoof, then back to standing. */
+@keyframes bull-stomp {
+  0%, 100% { --bull-ty: 0px; }
+  12% { --bull-ty: -3px; }
+  26% { --bull-ty: 5px; }
+  40% { --bull-ty: 0px; }
+}
+/* Sway: an impatient weight shift left and right. */
+@keyframes bull-sway {
+  0%, 100% { --bull-tx: 0px; --bull-ty: 0px; }
+  25% { --bull-tx: 8px; --bull-ty: -1.5px; }
+  50% { --bull-tx: 0px; --bull-ty: 0px; }
+  75% { --bull-tx: -8px; --bull-ty: -1.5px; }
+}
+/* Snort: a small forward nudge of the muzzle, no fire. */
+@keyframes bull-snort {
+  0%, 100% { --bull-tx: 0px; --bull-bs: 1; }
+  32% { --bull-tx: 5px; --bull-bs: 1.007; }
+  58% { --bull-tx: 2px; --bull-bs: 1; }
+}
+
+/* ---------------------------------------------------------------------------
+   2. Decorative overlay — the fire, embers, smoke and dust. Rendered in the
+   hero for every theme but only shown for gold-luxe and only painted while the
+   matching behaviour class is present on the hero.
+   --------------------------------------------------------------------------- */
+.customer-bull-life { display: none; }
+
+:root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero .customer-bull-life {
+  display: block !important;
+  position: absolute !important;
+  top: 0;
+  bottom: 0;
+  right: 1%;
+  left: auto;
+  width: min(58%, 520px);
+  z-index: 2;
+  pointer-events: none;
+  overflow: visible;
+  --bull-gold: #ffe8a3;
+  --bull-flame: #ffcf5c;
+  --bull-orange: #ff9a2b;
+  --bull-ember: #ff6a1a;
+  /* Muzzle anchor inside the bull box — the bull faces left, so the fire is
+     emitted leftwards from this point. Tunable if the artwork shifts. */
+  --bull-fire-x: 21%;
+  --bull-fire-y: 50%;
+}
+@media (max-width: 760px) {
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero .customer-bull-life {
+    right: 0;
+    width: min(58%, 300px);
+  }
+}
+@media (max-width: 420px) {
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero .customer-bull-life {
+    right: 0;
+    width: min(60%, 230px);
+  }
+}
+
+/* Warm aura that always breathes softly behind the bull — idle "aliveness". */
+.customer-bull-life .bull-aura {
+  position: absolute;
+  inset: 6% -6% 4% 14%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 198, 62, .16), rgba(255, 150, 40, .06) 55%, rgba(255, 150, 40, 0) 78%);
+  filter: blur(7px);
+  mix-blend-mode: screen;
+  opacity: .5;
+  animation: bl-aura 9s ease-in-out infinite;
+}
+@keyframes bl-aura {
+  0%, 100% { opacity: .42; transform: scale(1); }
+  50% { opacity: .72; transform: scale(1.05); }
+}
+
+/* --- The fire breath -------------------------------------------------------- */
+.customer-bull-life .bull-fire {
+  position: absolute;
+  left: var(--bull-fire-x, 21%);
+  top: var(--bull-fire-y, 50%);
+  width: 36%;
+  height: 32%;
+  transform: translate(-100%, -50%);
+  transform-origin: 100% 55%;
+  opacity: 0;
+  filter: blur(2.4px) saturate(1.15);
+  mix-blend-mode: screen;
+}
+.customer-bull-life .bull-flame {
+  position: absolute;
+  right: 0;
+  border-radius: 52% 48% 46% 54% / 62% 60% 40% 38%;
+  background: radial-gradient(closest-side, var(--bull-gold), var(--bull-flame) 42%, rgba(255, 138, 26, .82) 70%, rgba(255, 74, 0, 0) 100%);
+  transform-origin: 100% 58%;
+  transform: scaleX(.25) scaleY(.55);
+  opacity: 0;
+}
+.customer-bull-life .bull-flame.f1 { top: 30%; width: 100%; height: 40%; }
+.customer-bull-life .bull-flame.f2 { top: 18%; width: 74%; height: 58%; }
+.customer-bull-life .bull-flame.f3 { top: 46%; width: 50%; height: 24%; }
+
+.customer-market-hero.bull-fire .bull-fire { opacity: 1; }
+.customer-market-hero.bull-fire .bull-flame { animation: bl-flame 2.6s ease-in-out 1; }
+.customer-market-hero.bull-fire .bull-flame.f2 { animation-delay: .06s; }
+.customer-market-hero.bull-fire .bull-flame.f3 { animation-delay: .12s; }
+@keyframes bl-flame {
+  0% { opacity: 0; transform: scaleX(.2) scaleY(.55); }
+  14% { opacity: .25; transform: scaleX(.35) scaleY(.62); }
+  26% { opacity: .95; transform: scaleX(1.06) scaleY(1.06); }
+  46% { opacity: .88; transform: scaleX(.94) scaleY(1.14); }
+  68% { opacity: .55; transform: scaleX(.72) scaleY(.94); }
+  100% { opacity: 0; transform: scaleX(.24) scaleY(.5); }
+}
+
+/* Embers thrown out of the fire, drifting up and fading. */
+.customer-bull-life .bull-embers {
+  position: absolute;
+  left: var(--bull-fire-x, 21%);
+  top: var(--bull-fire-y, 50%);
+  width: 36%;
+  height: 32%;
+  transform: translate(-100%, -50%);
+  opacity: 0;
+}
+.customer-bull-life .bull-embers i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--bull-gold), var(--bull-ember) 70%);
+  box-shadow: 0 0 7px rgba(255, 140, 30, .9);
+  opacity: 0;
+  --bx: -60px;
+  --by: -18px;
+}
+.customer-bull-life .bull-embers i:nth-child(1) { left: 96%; top: 42%; --bx: -74px; --by: -26px; }
+.customer-bull-life .bull-embers i:nth-child(2) { left: 92%; top: 58%; --bx: -58px; --by: -6px; animation-delay: .22s; }
+.customer-bull-life .bull-embers i:nth-child(3) { left: 99%; top: 34%; --bx: -86px; --by: -34px; animation-delay: .1s; }
+.customer-bull-life .bull-embers i:nth-child(4) { left: 90%; top: 50%; --bx: -66px; --by: 10px; animation-delay: .34s; }
+.customer-bull-life .bull-embers i:nth-child(5) { left: 97%; top: 66%; --bx: -52px; --by: 6px; animation-delay: .46s; }
+.customer-bull-life .bull-embers i:nth-child(6) { left: 94%; top: 26%; --bx: -80px; --by: -40px; animation-delay: .6s; }
+
+.customer-market-hero.bull-fire .bull-embers { opacity: 1; }
+.customer-market-hero.bull-fire .bull-embers i { animation: bl-ember 1.9s ease-out 1; }
+@keyframes bl-ember {
+  0% { opacity: 0; transform: translate(0, 0) scale(.55); }
+  16% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(.2); }
+}
+
+/* Smoke — puffs that rise from the muzzle (used by the fire and the snort). */
+.customer-bull-life .bull-smoke {
+  position: absolute;
+  left: var(--bull-fire-x, 21%);
+  top: var(--bull-fire-y, 50%);
+  width: 30%;
+  height: 30%;
+  transform: translate(-100%, -50%);
+  opacity: 0;
+}
+.customer-bull-life .bull-smoke i {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 236, 196, .55), rgba(255, 236, 196, 0));
+  filter: blur(5px);
+  opacity: 0;
+  --sx: -34px;
+  --sy: -34px;
+}
+.customer-bull-life .bull-smoke i:nth-child(1) { left: 92%; top: 40%; width: 42%; height: 42%; --sx: -46px; --sy: -40px; }
+.customer-bull-life .bull-smoke i:nth-child(2) { left: 82%; top: 52%; width: 34%; height: 34%; --sx: -62px; --sy: -22px; animation-delay: .3s; }
+.customer-bull-life .bull-smoke i:nth-child(3) { left: 96%; top: 30%; width: 30%; height: 30%; --sx: -38px; --sy: -52px; animation-delay: .55s; }
+
+.customer-market-hero.bull-fire .bull-smoke,
+.customer-market-hero.bull-snort .bull-smoke { opacity: 1; }
+.customer-market-hero.bull-fire .bull-smoke i { animation: bl-smoke 2.4s ease-out 1; }
+.customer-market-hero.bull-snort .bull-smoke i { animation: bl-smoke 1.7s ease-out 1; }
+@keyframes bl-smoke {
+  0% { opacity: 0; transform: translate(0, 0) scale(.5); }
+  28% { opacity: .55; }
+  100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(2.3); }
+}
+
+/* Dust kicked up by the front hoof on a stomp. */
+.customer-bull-life .bull-dust {
+  position: absolute;
+  left: 24%;
+  bottom: 5%;
+  width: 18%;
+  height: 9%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 220, 150, .36), rgba(255, 220, 150, 0));
+  filter: blur(6px);
+  opacity: 0;
+  transform-origin: 50% 100%;
+}
+.customer-market-hero.bull-stomp .bull-dust { animation: bl-dust 1.1s ease-out 1; }
+@keyframes bl-dust {
+  0% { opacity: 0; transform: scale(.5); }
+  22% { opacity: .5; transform: scale(1.1); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+
+/* ---------------------------------------------------------------------------
+   3. Reduced motion — belt-and-braces (index.css already neutralises every
+   animation; this keeps the overlay static and the bull at rest too).
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero.is-bull-live::after {
+    animation: none !important;
+    transform: scaleX(-1) !important;
+  }
+  .customer-bull-life,
+  .customer-bull-life * { animation: none !important; }
+  .customer-bull-life .bull-fire,
+  .customer-bull-life .bull-embers,
+  .customer-bull-life .bull-smoke { opacity: 0 !important; }
+}

@@ -184,6 +184,9 @@ if (window.location.pathname.startsWith("/customer")) {
     // changed). Load them last so their rules win the cascade for those themes.
     await import("./aurora-modern-theme.css");
     await import("./emerald-finance-theme.css");
+    // Living-bull hero prototype (gold-luxe only). Loaded last so its composed
+    // bull transform wins the cascade over the theme layers above.
+    await import("./bull-life.css");
   })().catch((error) => {
     console.error("[Customer styles] Unable to load customer theme styles", error);
   });
