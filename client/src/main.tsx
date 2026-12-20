@@ -162,10 +162,11 @@ if (window.location.pathname.startsWith("/customer")) {
     await import("./gold-luxe-theme.css");
     await import("./customer-reference.css");
     await import("./customer-theme-overrides.css");
-    // Aurora Modern is a faithful recolour twin of the Gold Luxe design layer
-    // (identical structure/features, cyan theme colour). Load it last so its
-    // rules win the cascade for the aurora theme.
+    // Aurora Modern and Emerald Finance are faithful recolour twins of the Gold
+    // Luxe design layer (identical structure/features, only the theme colour
+    // changed). Load them last so their rules win the cascade for those themes.
     await import("./aurora-modern-theme.css");
+    await import("./emerald-finance-theme.css");
   })().catch((error) => {
     console.error("[Customer styles] Unable to load customer theme styles", error);
   });

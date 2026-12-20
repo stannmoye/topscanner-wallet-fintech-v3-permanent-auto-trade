@@ -6,14 +6,14 @@
  * ONLY the theme colour changed.
  *
  * Generated from gold-luxe-theme.css + the Gold-scoped rules of
- * customer-theme-overrides.css by scripts/build-aurora-theme.py. Do not hand-edit;
- * regenerate with:  python3 scripts/build-aurora-theme.py
+ * customer-theme-overrides.css by scripts/build-theme-twin.py. Do not hand-edit;
+ * regenerate with:  python3 scripts/build-theme-twin.py aurora-modern
  *
  * Transform: identical structure/selectors/declarations, scoped to
  * [data-arb-theme="aurora-modern"], with the gold hue band (~20-78deg) rotated
  * to the Aurora cyan band (~163-205deg); neutral and semantic hues are preserved;
  * the same hero artworks are recoloured with a hue-rotate filter. Gold+other-theme
- * shared selector groups are narrowed to Aurora so no other theme is painted.
+ * shared selector groups are narrowed to Aurora Modern so no other theme is painted.
  * No admin selectors, no other-theme selectors, no DOM, no logic.
  */
 :root[data-arb-theme="aurora-modern"] .customer-portal {

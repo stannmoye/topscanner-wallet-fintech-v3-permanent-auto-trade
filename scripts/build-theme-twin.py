@@ -1,47 +1,73 @@
 #!/usr/bin/env python3
 """
-Generate client/src/aurora-modern-theme.css from the Gold Luxe design layer.
+Generate a <theme>-theme.css customer design layer that mirrors the Gold Luxe
+reference design in *everything* (structure, layout, feature suite, responsive
+composition, hero art composition) changing ONLY the theme colour.
 
-Owner request: make Aurora Modern look like Gold Luxe in *everything* (structure,
-layout, feature suite, responsive composition, hero art composition) changing ONLY
-the theme colour. Gold Luxe is the reference implementation.
-
-This is a faithful recolour twin:
+Gold Luxe is the reference implementation. Each output is a faithful recolour
+twin:
   * Every gold-scoped rule (:root[data-arb-theme="gold-luxe"] ... ) is copied,
-    re-scoped to :root[data-arb-theme="aurora-modern"] ..., and its colour values
-    in the GOLD hue band (warm amber/brown/gold, hue ~20-78 deg) are rotated to the
-    Aurora cyan band (hue -> ~163-205 deg) preserving lightness/saturation/alpha.
+    re-scoped to the target theme, and its colour values in the GOLD hue band
+    (warm amber/brown/gold, hue ~20-78 deg) are rotated into the target theme's
+    colour band, preserving lightness/saturation/alpha.
   * Neutral (navy/white/grey) and semantic (green/red/blue/violet) hues are kept.
   * Gold artwork (the bull raster, candlesticks/globe SVG line art) is kept as the
     same asset but recoloured with a hue-rotate filter, so only its colour changes.
   * Selector branches that target OTHER themes (e.g. the shared Gold+Clean-light
     :is(...) groups) are removed, so the twin never paints another theme.
 
-It is regenerated from source, never hand-edited. Run: python3 scripts/build-aurora-theme.py
+The output is regenerated from source, never hand-edited.
+
+Usage:
+    python3 scripts/build-theme-twin.py                # build every configured theme
+    python3 scripts/build-theme-twin.py emerald-finance
+    python3 scripts/build-theme-twin.py aurora-modern emerald-finance
 """
 import re, colorsys, sys
 
 ROOT = "client/src"
 GOLD_THEME = f"{ROOT}/gold-luxe-theme.css"
 OVERRIDES = f"{ROOT}/customer-theme-overrides.css"
-OUT = f"{ROOT}/aurora-modern-theme.css"
 
 GOLD_TOKEN = '[data-arb-theme="gold-luxe"]'
-AURORA_TOKEN = '[data-arb-theme="aurora-modern"]'
-# hue band treated as "the gold theme colour" and the rotation applied to it
-BAND_LO, BAND_HI = 20.0, 78.0
-ROTATE = 141.0          # gold ~46deg -> cyan ~187deg
-CLAMP_LO, CLAMP_HI = 163.0, 205.0
+
+# Per-target-theme configuration. `rotate` maps the reference (Gold) accent hue
+# (~43deg) onto the target theme's accent hue; `band` clamps the rotated gold
+# band (~20-78deg) into the target colour band.
+THEMES = {
+    "aurora-modern": {
+        "label": "Aurora Modern",
+        "rotate": 141.0,            # gold ~46deg -> cyan ~187deg
+        "band": (163.0, 205.0),
+        "band_label": "Aurora cyan band (~163-205deg)",
+    },
+    "emerald-finance": {
+        "label": "Emerald Finance",
+        "rotate": 112.0,            # gold ~43deg -> emerald ~155deg
+        "band": (134.0, 176.0),
+        "band_label": "Emerald green band (~134-176deg)",
+    },
+}
+
+# hue band treated as "the gold theme colour" (same for every twin)
+SOURCE_BAND_LO, SOURCE_BAND_HI = 20.0, 78.0
 
 GOLDQ = re.compile(r'\[data-arb-theme="gold-luxe"\]')
 # a full non-gold theme guard: :root[data-arb-theme="x"][data-arb-theme]...
 OTHER_GUARD = re.compile(r'(?::root)?\[data-arb-theme="(?!gold-luxe)[^"]+"\](?:\[data-arb-theme\])*')
+ANY_GUARD = re.compile(r'\[data-arb-theme="([^"]+)"\]')
 ART_RE = re.compile(r"url\(/gold-(?:bull\.png|market-candlesticks\.svg|globe\.svg)\)")
 PSEUDO_RE = re.compile(r"::(?:before|after)")
 # Conditional group at-rules whose inner rules are selector-scoped and must be
 # filtered; every other at-rule (@keyframes, @font-face, @property, ...) is a
 # leaf block and is copied verbatim instead of being recursed into.
 GROUP_AT = ("@media", "@supports", "@container", "@layer", "@scope", "@document")
+
+# ----- per-build state, set by build() -------------------------------------
+TARGET_THEME = ""
+TARGET_TOKEN = ""
+ROTATE = 0.0
+CLAMP_LO, CLAMP_HI = 0.0, 0.0
 # Keyframe names referenced by the retained rules; only these definitions are
 # emitted (afSheen, referenced by a non-gold rule, is intentionally dropped).
 REF_KEYFRAMES = set()
@@ -56,13 +82,15 @@ def strip_comments(s):
 
 
 def remap_hue(h):
-    if not (BAND_LO <= h <= BAND_HI):
+    if not (SOURCE_BAND_LO <= h <= SOURCE_BAND_HI):
         return h
+    # Rotate the gold band into the target band, wrapping into the target band's
+    # circle before clamping so the result is independent of the wrap point.
     nh = h + ROTATE
-    if nh > 205.0:
-        nh -= 360.0
-    if nh < 163.0:
+    while nh < CLAMP_LO:
         nh += 360.0
+    while nh >= CLAMP_LO + 360.0:
+        nh -= 360.0
     return max(CLAMP_LO, min(CLAMP_HI, nh))
 
 
@@ -196,14 +224,14 @@ def clean_empty_slots(s):
 
 def filter_selector(prelude):
     """Keep only selector branches that carry the Gold guard, strip every other
-    theme guard, then flip the Gold guard to the Aurora guard."""
+    theme guard, then flip the Gold guard to the target theme guard."""
     kept = []
     for branch in split_top_level(prelude, ","):
         if not GOLDQ.search(branch):
             continue
         branch = OTHER_GUARD.sub("", branch)
         branch = clean_empty_slots(branch)
-        branch = GOLDQ.sub(AURORA_TOKEN, branch)
+        branch = GOLDQ.sub(TARGET_TOKEN, branch)
         if branch.strip():
             kept.append(branch)
     return ",".join(kept)
@@ -211,7 +239,8 @@ def filter_selector(prelude):
 
 def inject_filter(body):
     """Prepend the artwork hue-rotate to an existing `filter` declaration, or add
-    one when the rule has none, so the shared gold artwork renders in cyan."""
+    one when the rule has none, so the shared gold artwork renders in the target
+    theme colour."""
     rotate = "hue-rotate(%ddeg) saturate(1.08)" % int(ROTATE)
     if "filter:" in body:
         return re.sub(r"filter:\s*", "filter: " + rotate + " ", body, count=1)
@@ -334,7 +363,18 @@ def transform(css):
     return "".join(out)
 
 
-def main():
+def build(theme):
+    global TARGET_THEME, TARGET_TOKEN, ROTATE, CLAMP_LO, CLAMP_HI
+    if theme not in THEMES:
+        raise SystemExit(f"unknown theme '{theme}'; known: {', '.join(THEMES)}")
+    cfg = THEMES[theme]
+    TARGET_THEME = theme
+    TARGET_TOKEN = f'[data-arb-theme="{theme}"]'
+    ROTATE = cfg["rotate"]
+    CLAMP_LO, CLAMP_HI = cfg["band"]
+    label = cfg["label"]
+    out_path = f"{ROOT}/{theme}-theme.css"
+
     overrides = read(OVERRIDES)
     gold_theme = read(GOLD_THEME)
 
@@ -347,52 +387,58 @@ def main():
     ov_chunks = extract_chunks(overrides)
     gold_rule_count = sum(1 for c in gold_chunks if GOLDQ.search(strip_comments(c)))
     ov_rule_count = sum(1 for c in ov_chunks if GOLDQ.search(strip_comments(c)))
-    sys.stderr.write(f"gold-theme gold rules: {gold_rule_count}  override gold rules: {ov_rule_count}\n")
+    sys.stderr.write(f"[{theme}] gold-theme gold rules: {gold_rule_count}  override gold rules: {ov_rule_count}\n")
 
     raw = "\n".join(gold_chunks) + "\n" + "\n".join(ov_chunks)
     chosen_keyframes, defined_keyframes = select_keyframes(raw)
     REF_KEYFRAMES.clear()
     REF_KEYFRAMES.update(chosen_keyframes)
-    sys.stderr.write(
-        f"keyframes kept {sorted(chosen_keyframes)} of {sorted(defined_keyframes)}\n"
-    )
+    sys.stderr.write(f"[{theme}] keyframes kept {sorted(chosen_keyframes)} of {sorted(defined_keyframes)}\n")
+
     body = transform(raw)
     # The transform rewrites the selector guards, but preserved doc comments may
     # still name the reference theme's attribute; flip those too.
-    body = body.replace(GOLD_TOKEN, AURORA_TOKEN)
+    body = body.replace(GOLD_TOKEN, TARGET_TOKEN)
     body = recolour(body)
 
     header = f"""/*
- * ARBITRADE AURORA MODERN — CUSTOMER PORTAL ONLY
+ * ARBITRADE {label.upper()} — CUSTOMER PORTAL ONLY
  * -----------------------------------------------------------------------------
  * Faithful recolour twin of the Gold Luxe reference design layer. Owner request:
- * Aurora Modern must match Gold Luxe in every design aspect and structure, with
+ * {label} must match Gold Luxe in every design aspect and structure, with
  * ONLY the theme colour changed.
  *
  * Generated from gold-luxe-theme.css + the Gold-scoped rules of
- * customer-theme-overrides.css by scripts/build-aurora-theme.py. Do not hand-edit;
- * regenerate with:  python3 scripts/build-aurora-theme.py
+ * customer-theme-overrides.css by scripts/build-theme-twin.py. Do not hand-edit;
+ * regenerate with:  python3 scripts/build-theme-twin.py {theme}
  *
  * Transform: identical structure/selectors/declarations, scoped to
- * {AURORA_TOKEN}, with the gold hue band (~20-78deg) rotated
- * to the Aurora cyan band (~163-205deg); neutral and semantic hues are preserved;
+ * {TARGET_TOKEN}, with the gold hue band (~20-78deg) rotated
+ * to the {cfg["band_label"]}; neutral and semantic hues are preserved;
  * the same hero artworks are recoloured with a hue-rotate filter. Gold+other-theme
- * shared selector groups are narrowed to Aurora so no other theme is painted.
+ * shared selector groups are narrowed to {label} so no other theme is painted.
  * No admin selectors, no other-theme selectors, no DOM, no logic.
  */
 """
     final = header + body + "\n"
-    open(OUT, "w", encoding="utf-8").write(final)
+    open(out_path, "w", encoding="utf-8").write(final)
 
     # sanity
     if GOLD_TOKEN in final:
-        sys.stderr.write("WARNING: gold attribute still present\n")
-    if re.search(r'data-arb-theme="(original|clean-light|midnight-premium|emerald-finance)"', final):
-        sys.stderr.write("WARNING: another theme attribute still present\n")
+        sys.stderr.write(f"[{theme}] WARNING: gold attribute still present\n")
+    leaked = sorted({g for g in ANY_GUARD.findall(final) if g != theme})
+    if leaked:
+        sys.stderr.write(f"[{theme}] WARNING: another theme attribute still present: {leaked}\n")
     if final.count("{") != final.count("}"):
-        sys.stderr.write(f"WARNING: brace mismatch {final.count('{')} vs {final.count('}')}\n")
-    sys.stderr.write(f"wrote {OUT}: {final.count(chr(10))} lines, {len(final)} bytes\n")
+        sys.stderr.write(f"[{theme}] WARNING: brace mismatch {final.count('{')} vs {final.count('}')}\n")
+    sys.stderr.write(f"[{theme}] wrote {out_path}: {final.count(chr(10))} lines, {len(final)} bytes\n")
+
+
+def main(argv):
+    themes = argv[1:] or list(THEMES)
+    for theme in themes:
+        build(theme)
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv)
