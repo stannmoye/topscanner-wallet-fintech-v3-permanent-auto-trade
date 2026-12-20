@@ -1873,7 +1873,7 @@
 @media(max-width:600px){.customer-portal .customer-settings-trigger{border-radius:0 14px 14px 0!important}}
 
 /* Final left-tab orientation and stacking correction. */
-.customer-portal .customer-settings-trigger{position:fixed!important;top:50%!important;left:0!important;right:auto!important;z-index:1000!important;will-change:transform,opacity!important}
+.customer-portal .customer-settings-trigger{position:fixed!important;top:50%!important;left:0!important;right:auto!important;z-index:1000!important}
 .customer-portal .customer-settings-trigger .admin-slide-trigger-copy{writing-mode:vertical-lr!important;transform:rotate(180deg)!important}
 .customer-portal .customer-settings-trigger.is-open{transform:translate(-100%,-50%)!important}
 

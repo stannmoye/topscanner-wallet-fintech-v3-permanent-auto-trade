@@ -28,10 +28,10 @@ afterEach(() => {
 
 describe("visibility-aware polling policy (item 38)", () => {
   it("keeps today's live cadence while the tab is visible", () => {
-    expect(CUSTOMER_BALANCE_RIBBON_POLL_INTERVAL_MS).toBe(1_500);
-    expect(CUSTOMER_OPPORTUNITY_POLL_INTERVAL_MS).toBe(3_000);
-    expect(CUSTOMER_CONSOLE_POLL_INTERVAL_MS).toBe(2_000);
-    expect(CUSTOMER_CONSOLE_PULSE_INTERVAL_MS).toBe(1_800);
+    expect(CUSTOMER_BALANCE_RIBBON_POLL_INTERVAL_MS).toBe(4_000);
+    expect(CUSTOMER_OPPORTUNITY_POLL_INTERVAL_MS).toBe(5_000);
+    expect(CUSTOMER_CONSOLE_POLL_INTERVAL_MS).toBe(4_000);
+    expect(CUSTOMER_CONSOLE_PULSE_INTERVAL_MS).toBe(3_600);
   });
 
   it("backs off exponentially after consecutive failures and caps the wait", () => {

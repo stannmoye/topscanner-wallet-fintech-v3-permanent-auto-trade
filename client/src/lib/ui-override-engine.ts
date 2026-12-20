@@ -176,9 +176,12 @@ export function createUiOverrideEngine(): UiOverrideEngine {
   function syncSection(): boolean {
     const next = activeCustomerSection();
     if (next === section) return false;
+    const previous = active;
     section = next;
     active = computeActive(allRules, section);
-    applyAll();
+    // Nothing was applied under the old section and nothing applies now, so a
+    // full-document walk would be pure waste (the common case: no rules set).
+    if (active.length || previous.length) applyAll();
     return true;
   }
 
@@ -205,20 +208,29 @@ export function createUiOverrideEngine(): UiOverrideEngine {
       attributes: true,
       attributeFilter: [...TRANSLATABLE_ATTRIBUTES],
     });
-    applyAll();
+    // No rules exist yet at construction, so the first full-document walk is
+    // skipped; setRules() runs it if and when overrides actually arrive.
+    if (active.length) applyAll();
   }
 
   return {
     setRules(rules: CustomerUiOverrideRule[]) {
+      const previous = active;
       allRules = Array.isArray(rules) ? rules : [];
       section = activeCustomerSection();
       active = computeActive(allRules, section);
-      applyAll();
+      // Skip the full-document walk when neither the previous nor the new rule
+      // set applies — otherwise the 60 s uiOverrides poll re-walked the whole
+      // page every minute even with no rules configured.
+      if (active.length || previous.length) applyAll();
     },
     refresh() {
+      const previous = active;
       section = activeCustomerSection();
       active = computeActive(allRules, section);
-      applyAll();
+      // Called on every section change; only walk the document when overrides
+      // actually apply (before or after), so navigation stays cheap by default.
+      if (active.length || previous.length) applyAll();
     },
     collectRenderedStrings: collectStrings,
     destroy() {

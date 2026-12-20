@@ -5,16 +5,16 @@
 /** Upper bound for the exponential back-off applied after consecutive failures. */
 export const POLL_BACKOFF_MAX_INTERVAL_MS = 60_000;
 
-/** Balance ribbon: the fastest customer poll (1.5 s) while the tab is visible. */
-export const CUSTOMER_BALANCE_RIBBON_POLL_INTERVAL_MS = 1_500;
-/** Primary pop-up/opportunity feed (3 s). */
-export const CUSTOMER_OPPORTUNITY_POLL_INTERVAL_MS = 3_000;
-/** Wallet/intelligence balance polls (5 s). */
-export const CUSTOMER_BALANCE_POLL_INTERVAL_MS = 5_000;
-/** Transaction console feed (2 s). */
-export const CUSTOMER_CONSOLE_POLL_INTERVAL_MS = 2_000;
-/** Transaction console activity pulse (1.8 s). */
-export const CUSTOMER_CONSOLE_PULSE_INTERVAL_MS = 1_800;
+/** Balance ribbon: the fastest customer poll (4 s) while the tab is visible. */
+export const CUSTOMER_BALANCE_RIBBON_POLL_INTERVAL_MS = 4_000;
+/** Primary pop-up/opportunity feed (5 s). */
+export const CUSTOMER_OPPORTUNITY_POLL_INTERVAL_MS = 5_000;
+/** Wallet/intelligence balance polls (8 s). */
+export const CUSTOMER_BALANCE_POLL_INTERVAL_MS = 8_000;
+/** Transaction console feed (4 s). */
+export const CUSTOMER_CONSOLE_POLL_INTERVAL_MS = 4_000;
+/** Transaction console activity pulse (3.6 s). */
+export const CUSTOMER_CONSOLE_PULSE_INTERVAL_MS = 3_600;
 
 /**
  * True while the document is visible (or when there is no document, e.g. during
