@@ -2866,6 +2866,9 @@
 :root[data-arb-theme="gold-luxe"] body .customer-portal ::selection {
   color: #171006;
   background: #ffe17b;
+}:root[data-arb-theme="clean-light"] body .customer-portal ::selection {
+  color: #ffffff;
+  background: #20252e;
 }
 
 /* 20 — Subtle staggered page entrance and motion-safe ambient polish. */
