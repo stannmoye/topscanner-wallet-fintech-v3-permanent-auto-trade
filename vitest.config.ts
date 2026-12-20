@@ -46,6 +46,7 @@ export default defineConfig({
       "client/src/edit-content.contract.test.ts",
       "client/src/theme-colors.contract.test.ts",
       "client/src/gold-luxe-customer-reference.contract.test.ts",
+      "client/src/aurora-modern-theme.contract.test.ts",
       "client/src/opportunity-*.test.ts",
       "client/src/customer-opportunity-countdown.test.ts",
       "client/src/customer-opportunity-history.test.ts",

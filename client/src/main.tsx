@@ -162,6 +162,10 @@ if (window.location.pathname.startsWith("/customer")) {
     await import("./gold-luxe-theme.css");
     await import("./customer-reference.css");
     await import("./customer-theme-overrides.css");
+    // Aurora Modern is a faithful recolour twin of the Gold Luxe design layer
+    // (identical structure/features, cyan theme colour). Load it last so its
+    // rules win the cascade for the aurora theme.
+    await import("./aurora-modern-theme.css");
   })().catch((error) => {
     console.error("[Customer styles] Unable to load customer theme styles", error);
   });
