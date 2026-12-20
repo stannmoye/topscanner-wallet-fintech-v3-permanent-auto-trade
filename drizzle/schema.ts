@@ -49,9 +49,8 @@ export const customerControls = mysqlTable("customer_controls", {
   // 6-digit code. Admin-created and pre-existing accounts default to verified (1),
   // so they are never gated by the self-registration email confirmation flow.
   registrationVerified: boolean("registrationVerified").default(true).notNull(),
-  // The Terms & Conditions version this customer accepted. Empty means nothing
-  // accepted yet, so the first-login gate is shown. The accepted version is
-  // compared to the live Terms version; matching versions skip the gate.
+  // The Terms & Conditions version this customer accepted. Recorded once at
+  // registration on the Create Account form; the portal itself is never gated.
   termsAcceptedVersion: varchar("termsAcceptedVersion", { length: 40 }).default("").notNull(),
   termsAcceptedAt: timestamp("termsAcceptedAt"),
   termsDeclinedAt: timestamp("termsDeclinedAt"),

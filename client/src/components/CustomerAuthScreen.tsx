@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement } from "react";
-import { Activity, ArrowRight, CheckCircle2, ChevronRight, CircleHelp, Eye, EyeOff, Headphones, Lock, LogIn, Mail, ShieldCheck, TrendingDown, TrendingUp, UserRound, UserRoundPlus, Zap } from "lucide-react";
+import { Activity, ArrowRight, CheckCircle2, ChevronRight, CircleHelp, Eye, EyeOff, Headphones, Lock, LogIn, Mail, ShieldCheck, TrendingDown, TrendingUp, UserRound, UserRoundPlus, X, Zap } from "lucide-react";
 import { collectDeviceDescriptor } from "@/lib/device-identity";
 import { EmailRecoveryPanel } from "@/components/EmailRecoveryPanel";
 import { LanguageGlobeMenu } from "@/components/LanguageGlobeMenu";
@@ -126,6 +126,8 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
   const [showPassword, setShowPassword] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
   const codeRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   // Live market feed for the bottom ticker. Served same-origin by our own tRPC
@@ -137,6 +139,16 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
     retry: 1,
   });
   const tickerRows = ticker.data?.rows ?? [];
+
+  // The live Terms & Conditions document, read on demand so the Create Account
+  // form can show the exact agreement the customer accepts. This is a public
+  // read — no session exists yet — and the acceptance itself is recorded
+  // server-side when the account is created.
+  const termsDoc = trpc.customerTerms.document.useQuery(undefined, {
+    enabled: showTerms,
+    staleTime: 300_000,
+    retry: false,
+  });
 
   // Surface an OAuth failure (or a provider that refused) without leaking which
   // emails exist, then strip the query string so a refresh starts clean.
@@ -213,6 +225,10 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
       setError("Enter your first and last name, a valid email address, and a password of at least 12 characters.");
       return;
     }
+    if (mode === "signup" && !acceptedTerms) {
+      setError("Please read and agree to the Terms & Conditions to create your account.");
+      return;
+    }
     if (mode === "signin" && (!emailIsValid || !form.password)) {
       setError("Enter a valid email address and password.");
       return;
@@ -221,7 +237,7 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
     try {
       const url = mode === "signup" ? "/api/customer/register" : "/api/customer/login";
       const payload = mode === "signup"
-        ? { ...form, email: normalizedEmail, device: await collectDeviceDescriptor() }
+        ? { ...form, email: normalizedEmail, termsAccepted: true, device: await collectDeviceDescriptor() }
         : { email: normalizedEmail, password: form.password, device: await collectDeviceDescriptor() };
       const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify(payload) });
       const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
@@ -460,6 +476,21 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
                   </div>
                 )}
 
+                {isSignup && (
+                  <div className="cust-auth-consent">
+                    <input
+                      id="cust-auth-terms-consent"
+                      type="checkbox"
+                      checked={acceptedTerms}
+                      onChange={event => { setAcceptedTerms(event.target.checked); if (event.target.checked) setError(""); }}
+                      aria-label="I have read and agree to the Terms & Conditions"
+                      aria-invalid={Boolean(error && mode === "signup" && !acceptedTerms)}
+                    />
+                    <label htmlFor="cust-auth-terms-consent">I have read and agree to the</label>
+                    <button type="button" className="cust-auth-consent-link" onClick={() => setShowTerms(true)}>Terms &amp; Conditions</button>
+                  </div>
+                )}
+
                 {!isSignup && (
                   <div className="cust-auth-row">
                     <label className="cust-auth-remember">
@@ -565,6 +596,39 @@ export function CustomerAuthScreen({ onAuthenticated }: { onAuthenticated: () =>
           )}
         </div>
       </footer>
+
+      {/* Full Terms & Conditions document, opened from the Create Account form so
+       * the customer can read the exact agreement they accept at registration. */}
+      {showTerms && (
+        <div className="cust-auth-terms-overlay" role="dialog" aria-modal="true" aria-label="Terms & Conditions">
+          <div className="cust-auth-terms-modal">
+            <div className="cust-auth-terms-head">
+              <h2>{termsDoc.data?.title ?? "Terms & Conditions"}</h2>
+              {termsDoc.data && <span className="cust-auth-terms-version">Version {termsDoc.data.version}</span>}
+              <button type="button" className="cust-auth-terms-close" onClick={() => setShowTerms(false)} aria-label="Close Terms & Conditions"><X size={18} /></button>
+            </div>
+            {termsDoc.isLoading && <p className="cust-auth-terms-state">Loading the Terms &amp; Conditions…</p>}
+            {termsDoc.isError && <p className="cust-auth-terms-state" role="alert">We could not load the Terms &amp; Conditions just now. Please try again.</p>}
+            {termsDoc.data && (
+              <>
+                <div className="terms-gate-scroll cust-auth-terms-scroll" tabIndex={0} role="region" aria-label="Terms and Conditions text">
+                  <p className="terms-gate-intro">{termsDoc.data.intro}</p>
+                  {termsDoc.data.sections.map((section, index) => (
+                    <article className="terms-gate-section" key={`${section.heading}-${index}`}>
+                      <h2>{section.heading}</h2>
+                      {section.body.split(/\n{2,}/).map((text, partIndex) => text.trim() ? <p key={partIndex}>{text.trim()}</p> : null)}
+                    </article>
+                  ))}
+                </div>
+                <div className="cust-auth-terms-actions">
+                  <button type="button" className="auth-primary cust-auth-terms-agree" onClick={() => { setAcceptedTerms(true); setShowTerms(false); setError(""); }}>I have read and agree</button>
+                  <button type="button" className="cust-auth-consent-link" onClick={() => setShowTerms(false)}>Close</button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }

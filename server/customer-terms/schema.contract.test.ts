@@ -6,10 +6,9 @@ import { describe, expect, it } from "vitest";
 // The acceptance columns live on `customer_controls` and are added by the
 // additive portal migration `drizzle/0150_customer_terms_acceptance.sql`. A host
 // that starts the app from the guarded main migrations (or whose reconciliation
-// step did not run) can lack them, so the first-login gate query 500s. The gate
-// must always read the recorded acceptance; a missing column must be repaired at
-// boot and on the failing read/write path so the portal is never opened
-// unverified.
+// step did not run) can lack them, so the sign-up acceptance write 500s. The
+// columns must be repaired at boot and on the failing write path so recording the
+// acceptance at registration never fails.
 const schema = readFileSync(new URL("./schema.ts", import.meta.url), "utf8");
 const service = readFileSync(new URL("../customerTerms.ts", import.meta.url), "utf8");
 const index = readFileSync(new URL("../_core/index.ts", import.meta.url), "utf8");

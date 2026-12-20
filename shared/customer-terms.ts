@@ -1,21 +1,20 @@
 /**
  * Customer Terms & Conditions contract.
  *
- * Every new customer is greeted with a full-page Terms & Conditions screen on
- * their first sign-in and must actively accept it before the customer main
- * portal opens. The wording is administrator-editable from the admin portal;
- * the persisted document lives as one JSON row in the `app_settings` table
- * under `customer.terms_of_service`.
+ * Every new customer accepts the Terms & Conditions once, at registration, on
+ * the Create Account form. The wording is administrator-editable from the admin
+ * portal; the persisted document lives as one JSON row in the `app_settings`
+ * table under `customer.terms_of_service`.
  *
  * This module is the single shared source of truth for:
  *   - the safe default document shipped with the platform (so a fresh install
  *     greets a customer with real, complete copy instead of an empty page);
  *   - the strict shape/limits used to validate whatever an administrator saves;
- *   - the small pure helpers used to decide whether a customer has already
- *     accepted the current version.
+ *   - the small pure helpers used to compare a recorded acceptance with the
+ *     live document version.
  *
- * The acceptance itself is recorded per customer (see `customer_controls`), so
- * the gate appears on the first login and never again for the same version.
+ * The acceptance itself is recorded per customer (see `customer_controls`) at
+ * sign-up, so the portal itself is never gated.
  */
 
 /** `app_settings` key holding the persisted Terms document. */
@@ -199,8 +198,9 @@ export function validateCustomerTermsContent(value: unknown): string[] {
 }
 
 /**
- * Whether a stored acceptance satisfies the current version. A customer must
- * accept once per version: matching versions skip the gate on later logins.
+ * Whether a stored acceptance satisfies the current version. Acceptance is
+ * version-scoped: it records the version that was live when the customer
+ * registered.
  */
 export function isTermsAcceptanceCurrent(
   acceptedVersion: string | null | undefined,

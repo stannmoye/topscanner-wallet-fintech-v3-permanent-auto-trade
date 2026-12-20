@@ -1300,6 +1300,10 @@ async function runCustomerAuthFormInteractionCheck(browser) {
     );
 
     await password.fill("StageTwoSecurePass123");
+    // The Create Account form requires explicit Terms & Conditions consent, so
+    // tick the box; otherwise the client blocks the submission before it reaches
+    // the register endpoint and no request would be observed.
+    await page.locator("#cust-auth-terms-consent").check();
     const validStates = await Promise.all(
       [firstName, lastName, email, password].map(async field =>
         await field.getAttribute("aria-invalid") !== "true"

@@ -2,16 +2,22 @@
  * Customer Terms & Conditions service.
  *
  * Persists the administrator-editable Terms document as one JSON row in the
- * `app_settings` key/value table, exposes it to the customer first-login gate,
- * records each customer's acceptance (versioned) on `customer_controls`, and
+ * `app_settings` key/value table, serves it to the public Create Account form so
+ * a customer reads the exact agreement before registering, records that the
+ * customer accepted the live version at sign-up on `customer_controls`, and
  * writes an append-only audit entry for every administrator save and every
- * customer decision.
+ * acceptance.
  *
- * Fail-closed rules:
- *   - an acceptance is only recorded when the submitted version matches the
- *     live version, so a stale tab cannot satisfy a newer agreement;
+ * Acceptance is captured once, at registration, and is version-scoped: the
+ * stored record names the version that was live at sign-up. There is no
+ * sign-in gate — the portal opens immediately for every signed-in account, and
+ * existing accounts are never re-prompted.
+ *
+ * Fail-safe rules:
  *   - a malformed stored document falls back to the shipped default rather than
- *     rendering a broken page.
+ *     rendering a broken page;
+ *   - a hiccup while recording the sign-up acceptance never fails account
+ *     creation (the write is bookkeeping, not a gate).
  */
 
 import { desc, eq } from "drizzle-orm";
@@ -20,7 +26,6 @@ import { customerControls, v5AuditEvents } from "../drizzle/schema";
 import {
   CUSTOMER_TERMS_SETTING_KEY,
   DEFAULT_CUSTOMER_TERMS,
-  isTermsAcceptanceCurrent,
   normalizeCustomerTermsContent,
   validateCustomerTermsContent,
   type CustomerTermsContent,
@@ -85,18 +90,10 @@ export async function saveCustomerTermsContent(
   return normalized;
 }
 
-export type CustomerTermsStatus = {
-  version: string;
-  accepted: boolean;
-  acceptedVersion: string;
-  acceptedAt: string | null;
-  content: CustomerTermsContent;
-};
-
 /**
- * Best-effort repair of the additive acceptance columns before reading them, so
- * a host that never ran the portal migration cannot make the gate 500 (which
- * used to fail open and open the portal before the customer had accepted).
+ * Best-effort repair of the additive acceptance columns before writing them, so
+ * a host that never ran the portal migration cannot fail the sign-up
+ * acceptance write.
  */
 async function repairAcceptanceSchema(): Promise<void> {
   try {
@@ -107,84 +104,35 @@ async function repairAcceptanceSchema(): Promise<void> {
   }
 }
 
-/** The gate decision plus the document to render, for the signed-in customer. */
-export async function getCustomerTermsStatus(userId: number): Promise<CustomerTermsStatus> {
-  const content = await getCustomerTermsContent();
-  const db = await getDb();
-  let acceptedVersion = "";
-  let acceptedAt: string | null = null;
-  if (db) {
-    await repairAcceptanceSchema();
-    const row = (
-      await db
-        .select({
-          termsAcceptedVersion: customerControls.termsAcceptedVersion,
-          termsAcceptedAt: customerControls.termsAcceptedAt,
-        })
-        .from(customerControls)
-        .where(eq(customerControls.userId, userId))
-        .limit(1)
-    )[0];
-    acceptedVersion = row?.termsAcceptedVersion ?? "";
-    acceptedAt = row?.termsAcceptedAt ? new Date(row.termsAcceptedAt).toISOString() : null;
-  }
-  return {
-    version: content.version,
-    accepted: isTermsAcceptanceCurrent(acceptedVersion, content.version),
-    acceptedVersion,
-    acceptedAt,
-    content,
-  };
-}
-
 /**
- * Record the customer's yes/no answer. A "yes" is only stored when the
- * submitted version still matches the live version. A "no" is recorded as a
- * decline and never unlocks the portal.
+ * Record a new customer's acceptance of the live Terms & Conditions at sign-up.
+ * The stored record names the version that is live at that moment, so the
+ * acceptance stays accurate even if an administrator edits the document later.
+ *
+ * This is bookkeeping, not a gate: a failed write is logged and never fails the
+ * account creation it accompanies.
  */
-export async function recordCustomerTermsDecision(
-  userId: number,
-  input: { version: string; accepted: boolean },
-): Promise<{ accepted: boolean; version: string }> {
-  const db = await getDb();
-  if (!db) throw new Error("Database is not available");
-  await repairAcceptanceSchema();
-  const content = await getCustomerTermsContent();
-  const submittedVersion = String(input.version || "").trim();
-
-  if (!input.accepted) {
+export async function recordSignupTermsAcceptance(userId: number): Promise<void> {
+  try {
+    const db = await getDb();
+    if (!db) return;
+    await repairAcceptanceSchema();
+    const content = await getCustomerTermsContent();
+    const now = new Date();
     await db
       .insert(customerControls)
-      .values({ userId, termsDeclinedAt: new Date() })
-      .onDuplicateKeyUpdate({ set: { termsDeclinedAt: new Date() } });
+      .values({ userId, termsAcceptedVersion: content.version, termsAcceptedAt: now })
+      .onDuplicateKeyUpdate({ set: { termsAcceptedVersion: content.version, termsAcceptedAt: now } });
     await writeAudit({
       actorUserId: userId,
-      action: "customer_terms.declined",
+      action: "customer_terms.accepted",
       entityId: String(userId),
-      reason: "Customer declined the Terms & Conditions",
-      metadata: { submittedVersion, liveVersion: content.version },
+      reason: "Customer accepted the Terms & Conditions at registration",
+      metadata: { version: content.version, at: "registration" },
     });
-    return { accepted: false, version: content.version };
+  } catch (error) {
+    console.warn("[CustomerTerms] Could not record sign-up acceptance", error instanceof Error ? error.name : "UnknownError");
   }
-
-  if (submittedVersion !== content.version) {
-    // The customer was shown an older version; do not record a stale acceptance.
-    throw new Error("These Terms & Conditions have been updated. Please reload the page and review the current version.");
-  }
-
-  const now = new Date();
-  await db
-    .insert(customerControls)
-    .values({ userId, termsAcceptedVersion: content.version, termsAcceptedAt: now })
-    .onDuplicateKeyUpdate({ set: { termsAcceptedVersion: content.version, termsAcceptedAt: now } });
-  await writeAudit({
-    actorUserId: userId,
-    action: "customer_terms.accepted",
-    entityId: String(userId),
-    reason: "Customer accepted the Terms & Conditions",
-    metadata: { version: content.version },
-  });
-  return { accepted: true, version: content.version };
 }
 
 /** Recent administrator saves and customer decisions, newest first. */

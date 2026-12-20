@@ -4,10 +4,8 @@ import { getRawDbPool } from "../db";
 // `customer_controls` table (additive portal migration
 // `drizzle/0150_customer_terms_acceptance.sql`). A host that starts the app from
 // the guarded main migration chain never runs that additive portal migration, so
-// the columns can be absent and every read/write against them 500s. Because the
-// first-login gate must never open the portal when the acceptance cannot be
-// read, a missing column silently turned into "portal granted". This helper
-// repairs the columns idempotently on boot and on first read, mirroring the
+// the columns can be absent and every write against them fails. The sign-up
+// acceptance write repairs the columns idempotently on first use, mirroring the
 // authenticator / support-ticket / customer-API schema repair helpers.
 
 const TABLE = "customer_controls";
@@ -38,9 +36,8 @@ async function tableExists(pool: NonNullable<Awaited<ReturnType<typeof getRawDbP
 
 /**
  * Repair the additive Terms & Conditions acceptance columns for hosts that start
- * the app without running the separate portal migration tracker, so the
- * first-login gate can always read (and therefore always enforce) the recorded
- * acceptance.
+ * the app without running the separate portal migration tracker, so recording
+ * the acceptance at registration can always write the versioned columns.
  */
 export function ensureCustomerTermsSchema(): Promise<void> {
   if (schemaReady) return schemaReady;
@@ -51,7 +48,7 @@ export function ensureCustomerTermsSchema(): Promise<void> {
 
     if (!(await tableExists(pool))) {
       throw new Error(
-        "The customer_controls table is missing. Apply the base migrations before enabling the customer Terms & Conditions gate.",
+        "The customer_controls table is missing. Apply the base migrations before recording customer Terms & Conditions acceptance.",
       );
     }
 

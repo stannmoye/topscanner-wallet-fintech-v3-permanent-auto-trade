@@ -11,7 +11,7 @@ import { countCompanyReferences, findCompanyReferencesBySymbol, getCompanyRefere
 import { z } from "zod";
 import { communicationSettingsInput, getAdminCommunicationSettings, getCustomerCommunicationOptions, saveAdminCommunicationSettings, validateCommunicationSettingsInput } from "./communicationSettings";
 import { getAdminOAuthProviderSettings, oauthProviderSettingsInput, saveAdminOAuthProviderSettings, validateOAuthProviderSettingsInput } from "./oauth/settings";
-import { getCustomerTermsContent, getCustomerTermsStatus, listCustomerTermsAudit, recordCustomerTermsDecision, saveCustomerTermsContent } from "./customerTerms";
+import { getCustomerTermsContent, listCustomerTermsAudit, saveCustomerTermsContent } from "./customerTerms";
 import { customerEmailSettingsInput, getAdminCustomerEmailSettings, saveAdminCustomerEmailSettings } from "./customerEmails";
 import { getAdminPromotionalBannerState, getCustomerPromotionalBanners, promotionalBannerInput, promotionalBannerSettingsInput, removeAdminPromotionalBanner, saveAdminPromotionalBanner, saveAdminPromotionalBannerSettings } from "./promotionalBanners";
 import { bonusBulkInput, bonusCampaignInput, bonusRedeemInput, bonusSettingsInput, generateAdminBulkBonuses, getAdminBonusState, getCustomerBonuses, previewAdminBonusCode, redeemCustomerBonus, removeAdminBonusCampaign, saveAdminBonusCampaign, saveAdminBonusSettings } from "./bonuses";
@@ -982,15 +982,12 @@ export const appRouter = router({
     }),
   }),
 
-  // First-login Terms & Conditions gate. `status` returns the document and
-  // whether the signed-in customer still needs to accept it; `accept` records
-  // the yes/no answer. Only an acceptance for the live version unlocks the
-  // customer portal.
+  // Public read of the live customer Terms & Conditions document, so the Create
+  // Account form can show the exact agreement a customer accepts at
+  // registration. There is no sign-in gate: the acceptance is recorded
+  // server-side during registration and the portal opens immediately.
   customerTerms: router({
-    status: protectedProcedure.query(({ ctx }) => getCustomerTermsStatus(ctx.user.id)),
-    accept: protectedProcedure
-      .input(z.object({ version: z.string().trim().min(1).max(40), accepted: z.boolean() }).strict())
-      .mutation(({ ctx, input }) => recordCustomerTermsDecision(ctx.user.id, input)),
+    document: publicProcedure.query(() => getCustomerTermsContent()),
   }),
 
   customer: router({

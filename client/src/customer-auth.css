@@ -618,6 +618,35 @@
 }
 [dir="rtl"] .terms-gate-brand{border-right:0;border-left:1px solid var(--arb-color-border,rgba(255,255,255,.14))}
 
+/* ---------------------------------------------------------------------------
+ * Registration Terms & Conditions consent — the explicit acceptance captured
+ * on the Create Account form, plus the read-only document modal it opens. The
+ * gate that used to sit in front of the portal is gone; the agreement is now
+ * accepted once, at sign-up.
+ * ------------------------------------------------------------------------- */
+.cust-auth-consent{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:2px;font-size:12px;color:var(--arb-color-text-soft,#b6c6d6)}
+.cust-auth-consent input{flex:0 0 auto;width:16px;height:16px;accent-color:var(--arb-color-accent,#57d9b8);cursor:pointer}
+.cust-auth-consent input[aria-invalid="true"]{outline:2px solid color-mix(in srgb,#ff6b6b 60%,transparent);outline-offset:2px;border-radius:4px}
+.cust-auth-consent label{font-size:12px;line-height:1.5;color:var(--arb-color-text-soft,#b6c6d6);cursor:pointer}
+.cust-auth-consent-link{padding:0;border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--arb-color-accent,#57d9b8);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.cust-auth-consent-link:hover{color:color-mix(in srgb,var(--arb-color-accent,#57d9b8) 78%,#fff)}
+.cust-auth-consent-link:focus-visible{outline:2px solid var(--arb-color-accent,#57d9b8);outline-offset:2px;border-radius:4px}
+.cust-auth-terms-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:clamp(12px,3vw,32px);background:rgba(4,10,20,.74);backdrop-filter:blur(4px);animation:termsGateRise .24s ease both}
+.cust-auth-terms-modal{display:flex;flex-direction:column;width:min(780px,100%);max-height:min(90dvh,820px);min-height:0;padding:clamp(18px,3vw,30px);border:1px solid var(--arb-color-border,rgba(255,255,255,.16));border-radius:22px;background:var(--arb-color-surface,#0f1e33);box-shadow:0 42px 94px rgba(0,0,0,.5)}
+.cust-auth-terms-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:12px}
+.cust-auth-terms-head h2{margin:0;font-size:19px;letter-spacing:-.03em;color:var(--arb-color-text,#eef5fb)}
+.cust-auth-terms-version{border:1px solid color-mix(in srgb,var(--arb-color-accent,#57d9b8) 42%,transparent);color:var(--arb-color-accent,#57d9b8);background:color-mix(in srgb,var(--arb-color-accent,#57d9b8) 10%,transparent);border-radius:999px;padding:5px 10px;font-size:10.5px;font-weight:700}
+.cust-auth-terms-close{display:grid;place-items:center;width:32px;height:32px;margin-left:auto;border-radius:10px;border:1px solid var(--arb-color-border,rgba(255,255,255,.16));background:transparent;color:var(--arb-color-text-soft,#b6c6d6);cursor:pointer;transition:border-color .18s ease,color .18s ease}
+.cust-auth-terms-close:hover{color:var(--arb-color-text,#eef5fb);border-color:color-mix(in srgb,var(--arb-color-accent,#57d9b8) 40%,transparent)}
+.cust-auth-terms-close:focus-visible{outline:2px solid var(--arb-color-accent,#57d9b8);outline-offset:2px}
+.cust-auth-terms-scroll{flex:1 1 auto;min-height:0;max-height:none}
+.cust-auth-terms-state{margin:0;font-size:12.5px;line-height:1.6;color:var(--arb-color-text-soft,#b6c6d6)}
+.cust-auth-terms-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-top:14px}
+.cust-auth-terms-agree{flex:1 1 220px;width:auto}
+@media(max-width:560px){
+  .cust-auth-terms-modal{max-height:92dvh;border-radius:18px}
+}
+
 /* Admin: Terms & Conditions editor */
 .customer-terms-page .customer-terms-section-list{display:grid;gap:14px;margin-bottom:14px}
 .customer-terms-section-card{display:grid;gap:12px;padding:16px;border:1px solid var(--arb-color-border,rgba(255,255,255,.14));border-radius:16px;background:color-mix(in srgb,var(--arb-color-surface-raised,#13253c) 55%,transparent)}

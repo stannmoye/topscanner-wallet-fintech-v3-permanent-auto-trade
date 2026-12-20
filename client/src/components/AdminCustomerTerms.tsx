@@ -22,7 +22,7 @@ export function AdminCustomerTerms() {
     onSuccess: async () => {
       setDraft((current) => ({ ...current }));
       setDirty(false);
-      setStatus("Terms & Conditions saved. New customers will be greeted with this version on their first sign-in.");
+      setStatus("Terms & Conditions saved. New customers will accept this version when they create their account.");
       setStatusIsError(false);
       await Promise.all([settingsQuery.refetch(), historyQuery.refetch()]);
     },
@@ -109,9 +109,9 @@ export function AdminCustomerTerms() {
     <div className="arb-page portal-page communication-settings-page customer-terms-page">
       <div className="portal-page-top">
         <div>
-          <div className="eyebrow">Customer first-login agreement</div>
+          <div className="eyebrow">Customer registration agreement</div>
           <h1>Terms &amp; Conditions</h1>
-          <p>Author the full-page agreement every customer is greeted with on their first sign-in. Customers must actively accept the live version before the portal opens; acceptance is recorded per version, so later sign-ins skip the page until you publish a new version.</p>
+          <p>Author the agreement every new customer accepts when they create their account. The Create Account form shows this document and records the live version against the customer at sign-up; the portal itself is never gated.</p>
         </div>
         <span className="admin-live-chip"><span className="pulse" /> Administrator controlled</span>
       </div>
@@ -196,9 +196,9 @@ export function AdminCustomerTerms() {
         <div className="communication-card-heading">
           <span className="communication-card-icon"><ShieldCheck size={19} /></span>
           <div>
-            <div className="eyebrow">Consent wording</div>
-            <h2 id="terms-consent-heading">Yes / no question and buttons</h2>
-            <p>The question, the two answers, and the labels on the buttons customers press to accept, decline or sign out.</p>
+            <div className="eyebrow">Recorded consent wording</div>
+            <h2 id="terms-consent-heading">Question and answer labels</h2>
+            <p>The question and answer labels stored with the document and carried on each recorded acceptance.</p>
           </div>
         </div>
 
@@ -227,7 +227,7 @@ export function AdminCustomerTerms() {
         </div>
       </section>
 
-      <div className="communication-inline-note"><ShieldCheck size={15} /><span>The customer must select “{draft.yesLabel || "Yes"}” and press accept before the portal opens. A decline is recorded but never unlocks the portal. The document is stored in the server-side settings registry and each save is written to the administrator audit trail.</span></div>
+      <div className="communication-inline-note"><ShieldCheck size={15} /><span>The customer accepts the live version on the Create Account form; the acceptance is recorded per version at sign-up and the portal itself is never gated. The document is stored in the server-side settings registry and each save is written to the administrator audit trail.</span></div>
 
       <div className="customer-terms-save-row">
         <label className="communication-field">Administrator note
@@ -239,7 +239,7 @@ export function AdminCustomerTerms() {
       {validationErrors.length > 0 && <div className="communication-validation-summary" role="alert"><strong>Resolve these before saving.</strong>{validationErrors.map((error) => <span key={error}>{error}</span>)}</div>}
 
       <div className="communication-save-bar">
-        <div><ShieldCheck size={16} /><span>{dirty ? "You have unsaved changes." : "All changes saved."} Publishing a new version re-asks every customer on their next sign-in.</span></div>
+        <div><ShieldCheck size={16} /><span>{dirty ? "You have unsaved changes." : "All changes saved."} Publishing a new version applies to customers who create their account after you save.</span></div>
         <button type="button" className="primary-button" onClick={submit} disabled={!canSave}>
           <Save size={15} /> {save.isPending ? "Saving…" : "Save Terms & Conditions"}
         </button>

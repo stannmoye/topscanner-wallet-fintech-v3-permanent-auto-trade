@@ -9,13 +9,13 @@ import {
 } from "@shared/customer-terms";
 
 // The owner asked for two features:
-//  1. A full-page Terms & Conditions screen shown on the customer's FIRST
-//     sign-in only, editable from the admin portal, that must be accepted with
-//     a yes/no choice before the customer portal opens.
+//  1. Terms & Conditions that a customer accepts once, at registration, editable
+//     from the admin portal. The portal itself is never gated: it opens
+//     immediately for every signed-in account.
 //  2. A globe language switcher, available from registration through sign-in to
 //     the portal, that lists every supported language.
-// These tests pin the wiring, the store, and the acceptance gate so a refactor
-// cannot silently drop any of it.
+// These tests pin the wiring, the store, the registration-time acceptance and
+// the removal of the old first-login gate so a refactor cannot silently break it.
 
 const navigation = readFileSync(new URL("./admin-navigation.ts", import.meta.url), "utf8");
 const app = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
@@ -23,7 +23,7 @@ const routers = readFileSync(new URL("../../server/routers.ts", import.meta.url)
 const service = readFileSync(new URL("../../server/customerTerms.ts", import.meta.url), "utf8");
 const schema = readFileSync(new URL("../../drizzle/schema.ts", import.meta.url), "utf8");
 const shared = readFileSync(new URL("../../shared/customer-terms.ts", import.meta.url), "utf8");
-const gate = readFileSync(new URL("./components/CustomerTermsGate.tsx", import.meta.url), "utf8");
+const serverEntry = readFileSync(new URL("../../server/_core/index.ts", import.meta.url), "utf8");
 const admin = readFileSync(new URL("./components/AdminCustomerTerms.tsx", import.meta.url), "utf8");
 const globe = readFileSync(new URL("./components/LanguageGlobeMenu.tsx", import.meta.url), "utf8");
 const authScreen = readFileSync(new URL("./components/CustomerAuthScreen.tsx", import.meta.url), "utf8");
@@ -72,22 +72,21 @@ describe("Terms & Conditions store and endpoints", () => {
   it("persists the document in the settings registry and audits every change", () => {
     expect(service).toContain("CUSTOMER_TERMS_SETTING_KEY");
     expect(service).toContain("saveCustomerTermsContent");
-    expect(service).toContain("getCustomerTermsStatus");
-    expect(service).toContain("recordCustomerTermsDecision");
+    expect(service).toContain("recordSignupTermsAcceptance");
     expect(service).toContain("listCustomerTermsAudit");
     expect(service).toContain("customer_terms.administrator_saved");
     expect(service).toContain("customer_terms.accepted");
-    expect(service).toContain("customer_terms.declined");
   });
 
-  it("refuses a stale acceptance so a bumped version re-asks every customer", () => {
-    expect(service).toContain("submittedVersion !== content.version");
+  it("records the version that is live at sign-up so the stored acceptance is version-scoped", () => {
+    expect(service).toContain("termsAcceptedVersion: content.version");
+    expect(service).toContain("onDuplicateKeyUpdate");
   });
 
-  it("registers the customer gate endpoints and the administrator editor endpoints", () => {
+  it("serves the document publicly and keeps the administrator editor behind the admin router", () => {
     expect(routers).toContain("customerTerms: router(");
-    expect(routers).toContain("getCustomerTermsStatus");
-    expect(routers).toContain("recordCustomerTermsDecision");
+    expect(routers).toContain("document: publicProcedure");
+    expect(routers).toContain("getCustomerTermsContent");
     expect(routers).toContain("saveCustomerTermsContent");
     // The admin editor is mounted inside adminOperations, behind adminProcedure.
     expect(routers).toContain("adminOperations");
@@ -95,45 +94,30 @@ describe("Terms & Conditions store and endpoints", () => {
   });
 });
 
-describe("First-login gate", () => {
-  it("renders the full-page agreement from the live version before the portal opens", () => {
-    expect(gate).toContain("trpc.customerTerms.status.useQuery");
-    expect(gate).toContain("trpc.customerTerms.accept.useMutation");
-    expect(gate).toContain("content.acceptanceQuestion");
-    expect(gate).toContain("content.sections.map");
+describe("Registration-time acceptance, no sign-in gate", () => {
+  it("captures explicit consent on the Create Account form and sends it with the registration", () => {
+    expect(authScreen).toContain("const [acceptedTerms, setAcceptedTerms] = useState(false)");
+    expect(authScreen).toContain("termsAccepted: true");
+    expect(authScreen).toContain('id="cust-auth-terms-consent"');
+    expect(authScreen).toContain("trpc.customerTerms.document.useQuery");
   });
 
-  it("only unlocks the portal when the customer accepts", () => {
-    expect(gate).toContain("if (status.data.accepted) return <>{children}</>");
-    expect(app).toContain("<CustomerTermsGate><CustomerWorkspace");
+  it("refuses a registration without consent and records it once the account exists", () => {
+    expect(serverEntry).toContain("termsAccepted !== true");
+    expect(serverEntry).toContain("recordSignupTermsAcceptance(user.id)");
   });
 
-  it("fails closed and never opens the portal when the agreement cannot be verified", () => {
-    // A transient error must show the locked retry screen — not the workspace.
-    expect(gate).not.toContain("Fail closed but not locked out");
-    expect(gate).toContain("function TermsUnavailable");
-    expect(gate).toContain("if (status.isError || !status.data)");
-    expect(gate).toContain("<TermsUnavailable");
-    // The portal (children) is rendered from exactly one branch: accepted.
-    expect((gate.match(/return <>\{children\}<\/>;/g) ?? []).length).toBe(1);
+  it("no longer gates the portal: the workspace renders directly and the gate file is gone", () => {
+    expect(app).not.toContain("CustomerTermsGate");
+    expect(app).toContain("<CustomerWorkspace user={auth.data}/>");
+    expect(existsSync(new URL("./components/CustomerTermsGate.tsx", import.meta.url))).toBe(false);
   });
 
-  it("offers a yes or no choice, with accept and decline actions", () => {
-    expect(gate).toContain('role="radiogroup"');
-    expect(gate).toContain('role="radio"');
-    expect(gate).toContain("terms-gate-option--yes");
-    expect(gate).toContain("terms-gate-option--no");
-    expect(gate).toContain("terms-gate-accept");
-  });
-
-  it("is styled for multiple devices", () => {
-    expect(css).toContain(".terms-gate-frame");
+  it("still offers a read-only Terms preview styled for multiple devices", () => {
+    expect(css).toContain(".cust-auth-consent");
+    expect(css).toContain(".cust-auth-terms-modal");
     expect(css).toContain(".terms-gate-scroll");
-    expect(css).toContain(".terms-gate-options");
-    expect(css).toContain("@media(max-width:960px)");
     expect(css).toContain("@media(max-width:560px)");
-    expect(css).toContain("@media(max-height:640px)");
-    expect(css).toContain('[dir="rtl"] .terms-gate-brand');
   });
 });
 

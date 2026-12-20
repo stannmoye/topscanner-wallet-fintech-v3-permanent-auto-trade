@@ -51,6 +51,7 @@ import { ensureCustomerApiSchema } from "../customer-api/schema";
 import { ensureSupportTicketSchema } from "../support-tickets/schema";
 import { ensureCustomerAuthenticatorSchema } from "../customer-auth/schema";
 import { ensureCustomerTermsSchema } from "../customer-terms/schema";
+import { recordSignupTermsAcceptance } from "../customerTerms";
 import { registerCustomerApiRoutes } from "../customer-api/gateway";
 import { purgeExpiredRevokedApiKeys } from "../customer-api/keys";
 import { purgeCustomerDataRetention } from "../customerDataRetention";
@@ -332,8 +333,13 @@ async function startServer() {
   };
   app.post("/api/customer/register", registrationRateLimit, async (req, res) => {
     try {
-      const { email, password, firstName, lastName } = req.body || {};
+      const { email, password, firstName, lastName, termsAccepted } = req.body || {};
       if (typeof email !== "string" || typeof password !== "string" || password.length < 12) return res.status(400).json({ error: "Use an email and a password of at least 12 characters" });
+      // A new account must record acceptance of the Terms & Conditions. The
+      // explicit consent is captured on the Create Account form; the server
+      // refuses a registration that arrives without it. There is no sign-in
+      // gate, so this is the one place acceptance is established.
+      if (termsAccepted !== true) return res.status(400).json({ error: "Please read and accept the Terms & Conditions to create your account." });
       let user;
       try {
         user = await createLocalCustomer({ email, passwordHash: passwordHash(password), name: `${firstName || ""} ${lastName || ""}`.trim() || email, firstName: firstName || undefined, lastName: lastName || undefined });
@@ -344,6 +350,9 @@ async function startServer() {
         if (!existing || !verifyPassword(password, existing.passwordHash)) throw createError;
         user = existing;
       }
+      // Record the acceptance against the live version at sign-up. Best-effort:
+      // a failed write never fails the account that was just created.
+      await recordSignupTermsAcceptance(user.id);
       // Self-registration never grants a session here. The customer must confirm the
       // secure 6-digit code emailed to them before they can sign in or open the portal
       // (unlike admin-created customers, who have immediate access). Only when the
