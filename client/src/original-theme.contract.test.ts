@@ -12,8 +12,8 @@ const overrides = readFileSync(new URL("./customer-theme-overrides.css", import.
 const themeSystem = readFileSync(new URL("./theme-system.css", import.meta.url), "utf8");
 const entry = readFileSync(new URL("./main.tsx", import.meta.url), "utf8");
 
-const GROUP3 = ':is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"],:root[data-arb-theme="original"])';
-const CL2 = ':is(:root[data-arb-theme="clean-light"],:root[data-arb-theme="original"])';
+const GROUP3 = ':is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"],:root[data-arb-theme="original"],:root[data-arb-theme="midnight-premium"])';
+const CL2 = ':is(:root[data-arb-theme="clean-light"],:root[data-arb-theme="original"],:root[data-arb-theme="midnight-premium"])';
 
 const PAINT = /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|gradient|box-shadow|text-shadow|(?<![-\w])background\s*:|(?<![-\w])color\s*:|--gl-|--cl-|border-color\s*:/;
 
