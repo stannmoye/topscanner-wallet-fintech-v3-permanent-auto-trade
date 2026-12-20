@@ -3004,23 +3004,10 @@ function AdminRoute() {
 }
 
 function App() {
-  useEffect(() => {
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target instanceof Element ? event.target.closest<HTMLElement>("button,a,[role='button']") : null;
-      if (!target || target.hasAttribute("disabled") || target.getAttribute("aria-disabled") === "true") return;
-      target.classList.add("ui-pressing");
-      window.setTimeout(() => target.classList.remove("ui-pressing"), 260);
-      const rect = target.getBoundingClientRect();
-      const ripple = document.createElement("span");
-      ripple.className = "ui-ripple";
-      ripple.style.left = `${event.clientX - rect.left}px`;
-      ripple.style.top = `${event.clientY - rect.top}px`;
-      target.appendChild(ripple);
-      window.setTimeout(() => ripple.remove(), 700);
-    };
-    document.addEventListener("pointerdown", handlePointerDown, { passive: true });
-    return () => document.removeEventListener("pointerdown", handlePointerDown);
-  }, []);
+  // Press feedback is handled purely in CSS (`button:active`). The previous
+  // per-pointerdown ripple built a DOM node and forced a synchronous
+  // getBoundingClientRect on every tap, which made clicks feel laggy on the
+  // blur-heavy customer surfaces.
   const pathname = typeof window !== "undefined" ? window.location.pathname : "/";
   if (pathname === "/") return <PortalGateway />;
   if (pathname.startsWith("/ops-console-7f3a")) return <AdminRoute />;

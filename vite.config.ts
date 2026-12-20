@@ -89,19 +89,26 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       output: {
-        // Emit every third-party module into a single cacheable `vendor` chunk.
+        // Group third-party modules into a small, cycle-free set of chunks.
         //
-        // Splitting React into its own chunk, apart from the libraries that
-        // consume it (recharts -> d3 / victory-vendor), produced a circular
-        // chunk dependency: the React chunk needed an interop helper that Rollup
-        // emitted into the charts chunk, while the charts chunk needed React.
-        // At runtime this threw "ReferenceError: Cannot access 'S' before
-        // initialization" during the first chunk evaluation, so React never
-        // mounted and every route rendered a blank page. One vendor chunk makes
-        // cross-chunk cycles impossible.
+        // React must stay in the same chunk as the libraries that consume it
+        // (recharts -> d3 / victory-vendor). Splitting React apart from those
+        // produced a circular chunk dependency: the React chunk needed an interop
+        // helper Rollup emitted into the charts chunk, while the charts chunk
+        // needed React, which threw "ReferenceError: Cannot access 'S' before
+        // initialization" on first evaluation and blanked every route. So the
+        // React ecosystem stays together in `vendor`.
+        //
+        // React-free heavy leaves below (crypto, OCR, face/biometric engines) are
+        // only reached from lazily-loaded workspaces. They never import React and
+        // React never imports them, so a separate `vendor-heavy` chunk cannot form
+        // a cycle, and the first paint no longer downloads them.
         manualChunks(id) {
-          if (id.includes("/node_modules/")) return "vendor";
-          return undefined;
+          if (!id.includes("/node_modules/")) return undefined;
+          if (/[\\/]node_modules[\\/](ethers|@scure|@noble|bitcoinjs-lib|bip39|bech32|bs58|base-x|tiny-secp256k1|@vladmandic|tesseract\.js|@mediapipe|mrz)[\\/]/.test(id)) {
+            return "vendor-heavy";
+          }
+          return "vendor";
         },
       },
     },

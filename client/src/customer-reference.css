@@ -1910,6 +1910,17 @@
 @media(max-width:600px){.customer-portal .customer-resource-peek-trigger{right:-16px!important;width:52px!important;height:56px!important;border-radius:16px 0 0 16px!important}.customer-portal .customer-resource-bulb{width:34px!important;height:34px!important}.customer-portal .customer-resource-bulb svg{width:24px!important;height:24px!important}}
 @media(prefers-reduced-motion:reduce){.customer-portal .customer-resource-bulb,.customer-portal .customer-resource-bulb:before{animation:none!important}}
 
+/* P0 responsiveness: the right-edge Resources tab rests fully on-screen on touch
+   (which has no reliable hover) so a single tap always lands, and only tucks
+   behind the edge on devices with a real hover pointer. Shorter transitions
+   remove the "it feels stuck" pause before the drawer opens. */
+.customer-portal .customer-resource-peek-trigger{right:0!important;touch-action:manipulation!important;transition:right .14s cubic-bezier(.2,.8,.2,1),opacity .2s,transform .26s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease!important}
+@media(hover:hover) and (pointer:fine){
+  .customer-portal .customer-resource-peek-trigger{right:-14px!important}
+  .customer-portal .customer-resource-peek-trigger:hover,.customer-portal .customer-resource-peek-trigger:focus-visible{right:0!important}
+}
+@media(max-width:600px){.customer-portal .customer-resource-peek-trigger{right:0!important}}
+
 /* Customer console mode: a compact command-deck control in the top heading bar. */
 .customer-portal .customer-console-launch {
   position: relative;
