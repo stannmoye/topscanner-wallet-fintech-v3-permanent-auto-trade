@@ -85,7 +85,7 @@ button:disabled{cursor:not-allowed!important;filter:saturate(.5);opacity:.52}
 .gateway-card:after,.auth-card:after{content:"";position:absolute;inset:1px;pointer-events:none;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.08),transparent 26%);opacity:.5}
 .gateway-kicker,.auth-kicker{letter-spacing:.18em!important;color:var(--ux-accent)!important}
 .gateway-card h1,.auth-card h1{font-weight:720!important;letter-spacing:-.065em!important;line-height:1.04!important}
-.portal-header{height:76px!important;padding:0 32px!important;background:rgba(7,17,31,.82)!important;border-bottom:1px solid var(--ux-line)!important;backdrop-filter:blur(18px);position:sticky;top:0;z-index:var(--ux-z-sticky);box-shadow:0 8px 24px rgba(0,0,0,.1)}
+.portal-header{height:76px!important;padding:0 32px!important;background:rgba(7,17,31,.82)!important;border-bottom:1px solid var(--ux-line)!important;backdrop-filter:blur(8px);position:sticky;top:0;z-index:var(--ux-z-sticky);box-shadow:0 8px 24px rgba(0,0,0,.1)}
 .portal-header .brand-lockup{padding:0!important}.portal-header .brand-lockup img{width:34px!important;height:34px!important;border-radius:11px!important;box-shadow:0 0 0 1px rgba(105,230,194,.38),0 10px 28px rgba(54,176,154,.18)!important}
 .portal-header .brand-lockup strong{font-size:19px!important;letter-spacing:-.055em}.portal-header .brand-lockup span{font-size:9px!important;letter-spacing:.16em!important;color:#7895aa!important}
 .portal-header-context{display:flex;align-items:center;gap:10px;margin-left:auto;margin-right:24px;color:var(--ux-muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase}.portal-context-rule{width:24px;height:1px;background:linear-gradient(90deg,transparent,var(--ux-line-strong))}.ux-connection-status{display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--ux-line);border-radius:999px;background:rgba(18,37,57,.66);font-size:9px;letter-spacing:.05em;text-transform:none;color:var(--ux-text-soft);white-space:nowrap}.ux-status-led{width:6px;height:6px;border-radius:50%;background:var(--ux-accent);box-shadow:0 0 0 4px rgba(105,230,194,.12)}.ux-connection-status.offline{border-color:rgba(250,150,149,.38);color:#ffc4bd}.ux-connection-status.offline .ux-status-led{background:var(--ux-negative);box-shadow:0 0 0 4px rgba(250,150,149,.12);animation:ux-pulse 1.2s infinite}
@@ -982,4 +982,10 @@ button,a,[role=button]{-webkit-tap-highlight-color:transparent}button{position:r
 .af-bulk-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .af-bulk-check{display:inline-flex;align-items:center;margin-right:4px}
 .af-bulk-check input,.af-bulk-select input{width:16px;height:16px;cursor:pointer}
+/* Accessibility + battery: the many ambient/infinite animations in this
+   workspace are decorative, so honour the visitor's reduced-motion preference
+   (and stop them burning the compositor) instead of running them regardless. */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
 

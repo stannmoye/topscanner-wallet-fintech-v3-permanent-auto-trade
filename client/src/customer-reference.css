@@ -119,7 +119,9 @@
   border-radius: 17px !important;
   background: radial-gradient(ellipse at 12% 0%, rgba(19, 120, 169, .17), transparent 46%), linear-gradient(135deg, #071a2b, #061526) !important;
   box-shadow: 0 12px 28px rgba(0, 0, 0, .25), inset 0 1px rgba(148, 226, 255, .05) !important;
-  backdrop-filter: blur(14px);
+  /* The ribbon's gradient is opaque, so the backdrop blur was invisible while
+     still costing a re-sample on every scroll frame. Removed. */
+  backdrop-filter: none;
 }
 
 /* Every wallet stays on one single row at every viewport. When the row cannot hold all
