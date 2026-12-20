@@ -173,17 +173,41 @@ const renderApp = () => createRoot(rootElement).render(
 // blank background with an empty #root. The current styles apply as soon as each
 // CSS chunk is ready; if one fails, the app still renders with the base design.
 if (window.location.pathname.startsWith("/customer")) {
+  // Aurora Modern and Emerald Finance are faithful recolour twins of the Gold
+  // Luxe design layer (identical structure/features, only the theme colour
+  // changed) and weigh ~220 KB each. At most one can be active, so its dedicated
+  // sheet is fetched on demand — at first paint, and again whenever the applied
+  // theme changes — instead of downloading both layers on every /customer visit.
+  const ensureThemeTwin = async (theme: string | undefined) => {
+    if (theme === "aurora-modern") {
+      await import("./aurora-modern-theme.css");
+    } else if (theme === "emerald-finance") {
+      await import("./emerald-finance-theme.css");
+    }
+  };
+
+  // React only writes `data-arb-theme` once the role and the published policy
+  // resolve, and that can be a different (possibly twin) theme from the
+  // first-paint seed. Watch the attribute so a customer theme switch still pulls
+  // the matching layer without a reload. Installed synchronously here, before
+  // React mounts below, so no applied theme is missed.
+  new MutationObserver(() => {
+    void ensureThemeTwin(document.documentElement.dataset.arbTheme);
+  }).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-arb-theme"],
+  });
+
   void (async () => {
     // Keep the Gold theme stylesheet off admin and public routes. Load it
     // before customer-only overrides so the final customer paint layer wins.
+    // Gold Luxe, the customer reference geometry and the shared customer
+    // overrides are the paint baseline every customer theme sits on, so they
+    // always load; only the active twin layer above is conditional.
     await import("./gold-luxe-theme.css");
     await import("./customer-reference.css");
     await import("./customer-theme-overrides.css");
-    // Aurora Modern and Emerald Finance are faithful recolour twins of the Gold
-    // Luxe design layer (identical structure/features, only the theme colour
-    // changed). Load them last so their rules win the cascade for those themes.
-    await import("./aurora-modern-theme.css");
-    await import("./emerald-finance-theme.css");
+    await ensureThemeTwin(document.documentElement.dataset.arbTheme || readLastKnownTheme());
     // Living-bull hero prototype (gold-luxe only). Loaded last so its composed
     // bull transform wins the cascade over the theme layers above.
     await import("./bull-life.css");
