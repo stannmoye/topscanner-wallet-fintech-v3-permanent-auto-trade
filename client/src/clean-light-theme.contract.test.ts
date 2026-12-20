@@ -35,7 +35,7 @@ describe("Clean Light — Gold Luxe parity", () => {
   it("mirrors feature 01 — editorial page rhythm — at the same frame width", () => {
     // Gold: gold-luxe … .portal-page { … max-width: 1440px } and a paired
     // Clean Light rule with the identical geometry.
-    expect(overrides).toContain(':root[data-arb-theme="clean-light"] body .customer-portal .portal-page{');
+    expect(overrides).toContain(':is(:root[data-arb-theme="clean-light"],:root[data-arb-theme="original"]) body .customer-portal .portal-page{');
     expect(overrides).toContain("max-width: 1440px !important;");
     expect(overrides).toContain("padding-inline: clamp(15px,2.3vw,34px) !important}");
   });
@@ -46,7 +46,7 @@ describe("Clean Light — Gold Luxe parity", () => {
   });
 
   it("shares the mobile structure-parity composition with Gold Luxe", () => {
-    const grouped = ':is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"])[data-arb-theme] body .customer-portal';
+    const grouped = ':is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"],:root[data-arb-theme="original"])[data-arb-theme] body .customer-portal';
     expect(overrides).toContain(grouped + " .customer-workspace-categories {");
     expect(overrides).toContain(grouped + " .customer-metric-grid {");
     // Three compact workspace tiles per row on phones (as in the reference).
@@ -75,8 +75,8 @@ describe("Clean Light — Gold Luxe parity", () => {
   it("matches Gold Luxe's rail / promo-code geometry without its gold paint", () => {
     // Geometry (padding, radius, border) is paired; the metallic-gold fill is
     // intentionally gold-only.
-    expect(overrides).toContain(':root[data-arb-theme="clean-light"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual{');
-    expect(overrides).toContain(':root[data-arb-theme="clean-light"][data-arb-theme] .customer-portal .customer-rail-bonus-manual{border-width:1px !important;border-style:solid !important}');
+    expect(overrides).toContain(':is(:root[data-arb-theme="clean-light"],:root[data-arb-theme="original"])[data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual{');
+    expect(overrides).toContain(':is(:root[data-arb-theme="clean-light"],:root[data-arb-theme="original"])[data-arb-theme] .customer-portal .customer-rail-bonus-manual{border-width:1px !important;border-style:solid !important}');
     expect(overrides).toContain("border-radius:12px!important}");
   });
 
