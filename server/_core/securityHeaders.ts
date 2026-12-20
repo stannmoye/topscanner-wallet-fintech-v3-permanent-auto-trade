@@ -5,8 +5,8 @@ import type { NextFunction, Request, Response } from "express";
  *
  * The policy is intentionally permissive only where the application actually
  * needs it, so enabling it cannot break a live page:
- *   - Google Maps (loaded by client/src/components/Map.tsx) needs its script,
- *     image and connect origins.
+ *   - Google Maps origins are allowed for script and connect so a map embed can
+ *     be reintroduced without changing the policy.
  *   - React inline `style` attributes and the UI kit need `style-src 'unsafe-inline'`.
  *   - Remote logos, avatars and generated images are served from arbitrary HTTPS
  *     hosts, so `img-src` allows `https:` (plus same-origin, `data:` and `blob:`).

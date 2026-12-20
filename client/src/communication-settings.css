@@ -110,7 +110,7 @@
 .rich-text-editor a{color:var(--accent,#70a4ff)}
 .rich-text-editor img{max-width:100%;height:auto}
 .rich-text-source{width:100%;min-height:240px;border:0;padding:14px 15px;background:transparent;color:var(--text-color,inherit);font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical;outline:none}
-@media(max-width:520px){.richtext-ignore,.rich-text-toolbar{gap:4px}.rich-text-group{padding-right:4px}}
+@media(max-width:520px){.rich-text-toolbar{gap:4px}.rich-text-group{padding-right:4px}}
 /* Default Email Templates menu (automatic customer account emails) */
 .default-email-group{display:grid;gap:7px;min-width:0}
 .default-email-group-label{margin:8px 2px 1px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#8491a5)}

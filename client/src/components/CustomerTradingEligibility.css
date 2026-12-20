@@ -597,7 +597,6 @@
   font-size: 9px;
 }
 .trading-trajectory-foot > span { display: inline-flex; align-items: center; gap: 6px; }
-.trajectory-key { width: 6px; height: 6px; border-radius: 50%; }
 .current-key { background: #40e6d0; box-shadow: 0 0 7px rgb(64 230 208 / 70%); }
 .next-key { background: #f7c86a; box-shadow: 0 0 7px rgb(247 200 106 / 55%); }
 @keyframes trajectory-orbit-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
