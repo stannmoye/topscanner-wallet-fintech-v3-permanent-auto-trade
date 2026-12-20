@@ -53,7 +53,6 @@ export function createDomTranslator(translate: TranslateFn): DomTranslator {
   let language = "en";
   let destroyed = false;
   let observer: MutationObserver | null = null;
-  let rescanTimer: ReturnType<typeof setTimeout> | null = null;
 
   const textRecords = new Map<Text, TextRecord>();
   const attrRecords = new Map<Element, Map<string, TextRecord>>();
@@ -146,11 +145,13 @@ export function createDomTranslator(translate: TranslateFn): DomTranslator {
     enqueue({ kind: "attr", element, attribute, text: record.src, target: language });
   }
 
-  function scan() {
-    if (destroyed || language === "en") return;
-    const container = root();
-    if (!container) return;
-    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
+  /** Translate every text node and translatable attribute at or under `root`. */
+  function handleSubtree(root: Element) {
+    if (isSkippedElement(root)) return;
+    for (const attribute of TRANSLATABLE_ATTRIBUTES) {
+      if (root.hasAttribute(attribute)) handleAttribute(root, attribute);
+    }
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         const text = (node as Text).nodeValue || "";
         if (!text.trim()) return NodeFilter.FILTER_REJECT;
@@ -163,7 +164,7 @@ export function createDomTranslator(translate: TranslateFn): DomTranslator {
       handleTextNode(node as Text);
       node = walker.nextNode();
     }
-    container.querySelectorAll(TRANSLATABLE_ATTRIBUTES.map((a) => `[${a}]`).join(",")).forEach((element) => {
+    root.querySelectorAll(TRANSLATABLE_ATTRIBUTES.map((a) => `[${a}]`).join(",")).forEach((element) => {
       if (isSkippedElement(element)) return;
       for (const attribute of TRANSLATABLE_ATTRIBUTES) {
         if (element.hasAttribute(attribute)) handleAttribute(element, attribute);
@@ -171,30 +172,51 @@ export function createDomTranslator(translate: TranslateFn): DomTranslator {
     });
   }
 
-  function scheduleScan() {
+  /** One full-document pass, run only when a language is (re)applied — never on mutations. */
+  function scan() {
     if (destroyed || language === "en") return;
-    if (rescanTimer !== null) return;
-    rescanTimer = setTimeout(() => {
-      rescanTimer = null;
-      scan();
-    }, 200);
+    const container = root();
+    if (!container) return;
+    handleSubtree(container);
+  }
+
+  /**
+   * Translate only what a mutation actually touched. The workspace's polling
+   * queries re-render constantly, so re-walking the whole document per mutation
+   * meant a full-page scan hundreds of times a minute; working from the mutation
+   * records keeps the cost proportional to the content that really changed.
+   */
+  function handleMutations(records: MutationRecord[]) {
+    if (destroyed || language === "en") return;
+    for (const record of records) {
+      if (record.type === "characterData") {
+        if (record.target) handleTextNode(record.target as Text);
+      } else if (record.type === "attributes") {
+        const element = record.target as Element | null;
+        const attribute = record.attributeName;
+        if (element && attribute && (TRANSLATABLE_ATTRIBUTES as readonly string[]).includes(attribute)) {
+          handleAttribute(element, attribute);
+        }
+      } else {
+        record.addedNodes.forEach((node) => {
+          if (node.nodeType === Node.TEXT_NODE) handleTextNode(node as Text);
+          else if (node.nodeType === Node.ELEMENT_NODE) handleSubtree(node as Element);
+        });
+      }
+    }
   }
 
   function observe() {
     if (destroyed || observer) return;
     const container = root();
     if (!container || typeof MutationObserver === "undefined") return;
-    observer = new MutationObserver(() => scheduleScan());
+    observer = new MutationObserver(handleMutations);
     observer.observe(container, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: [...TRANSLATABLE_ATTRIBUTES] });
   }
 
   function disconnect() {
     observer?.disconnect();
     observer = null;
-    if (rescanTimer !== null) {
-      clearTimeout(rescanTimer);
-      rescanTimer = null;
-    }
   }
 
   function restoreEnglish() {

@@ -6,19 +6,21 @@ import { lazy, type ComponentType, type LazyExoticComponent } from "react";
  * Every portal desk is declared as `lazy(() => import("@/components/..."))`.
  * React caches the promise a `lazy` factory settles on, so once a dynamic import
  * rejects the component stays broken for the rest of the page's life — the user
- * sees "This … workspace could not be displayed" and only a full reload clears it.
+ * sees "This … workspace could not be displayed" and only a reload clears it.
  *
  * That rejection is almost always a chunk the browser can no longer fetch: just
  * after a deploy the running page still references the previous build's hashed
  * filenames, which now 404. The recovery is to (a) retry the import so a purely
  * transient network blip is absorbed in place, and (b) when the failure still
- * looks like a missing chunk, reload once so the browser picks up the current
- * `index.html` and its new hashes.
+ * looks like a missing chunk, drop the stale service-worker caches, ask the
+ * service worker to update and retry once more — all WITHOUT reloading the page.
+ * A full-page reboot mid-session was itself a source of the "app keeps
+ * refreshing" experience; if the chunk is truly gone the error is surfaced to
+ * the render boundary, which offers a deliberate, user-initiated reload instead.
  */
 
 const DEFAULT_RETRY_DELAYS_MS = [250, 800];
-const RELOAD_GUARD_STORAGE_KEY = "wisebond:chunk-reload-at";
-const RELOAD_GUARD_WINDOW_MS = 15_000;
+const RECOVERY_RETRY_DELAYS_MS = [0, 1_500];
 
 const sleep = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
 
@@ -53,30 +55,46 @@ export async function loadModuleWithRetry<T>(
   throw lastError;
 }
 
-/** Reloads the page at most once per guard window so a genuinely broken chunk cannot loop. */
-export const reloadOnceForFreshChunks = (): boolean => {
-  const now = Date.now();
+/**
+ * Drops every service-worker cache so the next fetch of a chunk is forced to go
+ * to the network instead of being served from a stale precache. Best-effort:
+ * Cache Storage may be unavailable (private mode) or blocked.
+ */
+const purgeStaleCaches = async () => {
+  if (typeof caches === "undefined") return;
   try {
-    const previous = Number(window.sessionStorage.getItem(RELOAD_GUARD_STORAGE_KEY) || 0);
-    if (Number.isFinite(previous) && previous > 0 && now - previous < RELOAD_GUARD_WINDOW_MS) return false;
-    window.sessionStorage.setItem(RELOAD_GUARD_STORAGE_KEY, String(now));
+    const keys = await caches.keys();
+    await Promise.all(keys.map((key) => caches.delete(key)));
   } catch {
-    // Storage blocked (hardened private mode): fall back to a per-load guard so
-    // we still reload once rather than looping on a broken chunk.
-    const globalKey = "__wisebondChunkReload";
-    const scope = window as unknown as Record<string, unknown>;
-    if (scope[globalKey]) return false;
-    scope[globalKey] = true;
+    // Ignore — recovery continues even if the cache could not be cleared.
   }
-  window.location.reload();
-  return true;
 };
 
-/** `React.lazy`, but a failed import retries and, if the chunk is genuinely gone, reloads once. */
+/** Asks an installed service worker to check for a newer build. Best-effort. */
+const requestServiceWorkerUpdate = () => {
+  if (typeof navigator === "undefined" || !navigator.serviceWorker) return;
+  void navigator.serviceWorker
+    .getRegistration()
+    .then((registration) => registration?.update())
+    .catch(() => {
+      // No registration (SW disabled) or update failed; best-effort only.
+    });
+};
+
+/** `React.lazy`, but a failed import retries and a missing chunk recovers in place without reloading. */
 export function lazyWithRetry<T extends ComponentType<any>>(
   factory: () => Promise<{ default: T }>,
 ): LazyExoticComponent<T> {
-  return lazy(() =>
-    loadModuleWithRetry(factory, (error) => isChunkLoadError(error) && reloadOnceForFreshChunks()),
-  );
+  return lazy(async () => {
+    try {
+      return await loadModuleWithRetry(factory);
+    } catch (error) {
+      if (!isChunkLoadError(error)) throw error;
+      // Soft recovery: clear stale caches, nudge the service worker and retry the
+      // import in place. Never reboots the page.
+      await purgeStaleCaches();
+      requestServiceWorkerUpdate();
+      return loadModuleWithRetry(factory, undefined, RECOVERY_RETRY_DELAYS_MS);
+    }
+  });
 }

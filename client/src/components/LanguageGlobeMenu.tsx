@@ -24,7 +24,7 @@ export function LanguageGlobeMenu({
   variant?: "auth" | "portal";
   className?: string;
 }) {
-  const { language, setLanguage, supported, translating } = useLanguage();
+  const { language, setLanguage, supported, translating, suggestedLanguage } = useLanguage();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const current = findLanguage(language) || supported[0];
@@ -80,6 +80,7 @@ export function LanguageGlobeMenu({
           <ul className="lang-globe-list">
             {supported.map(option => {
               const active = option.code === language;
+              const suggested = !active && option.code === suggestedLanguage;
               return (
                 <li key={option.code}>
                   <button
@@ -92,6 +93,7 @@ export function LanguageGlobeMenu({
                     <span className="lang-globe-name">
                       <strong>{option.nativeLabel}</strong>
                       {option.nativeLabel !== option.label && <small>{option.label}</small>}
+                      {suggested && <small>Detected for your region</small>}
                     </span>
                     {active && <Check size={15} aria-hidden="true" />}
                   </button>

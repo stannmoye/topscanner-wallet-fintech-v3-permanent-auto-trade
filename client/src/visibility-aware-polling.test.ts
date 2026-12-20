@@ -81,9 +81,12 @@ describe("visibility-aware polling policy (item 38)", () => {
     expect(app).not.toContain("window.setInterval(()=>attemptNext(opportunityData?.offers||[]),5000)");
   });
 
-  it("refetches active queries immediately when the tab becomes visible again", () => {
+  it("refetches the stale live queries immediately when the tab becomes visible again", () => {
     expect(main).toContain('document.addEventListener("visibilitychange"');
     expect(main).toContain('document.visibilityState === "visible"');
-    expect(main).toContain('queryClient.refetchQueries({ type: "active" })');
+    // The tab-return refresh must not blanket-refetch every active query: the
+    // session query is excluded so regaining focus never re-runs the auth gate.
+    expect(main).toContain("refreshLiveQueries()");
+    expect(main).toContain('path[0] === "auth" && path[1] === "me"');
   });
 });

@@ -94,7 +94,8 @@ describe("PWA client helpers (item 20)", () => {
     );
     expect(mainTsx).toContain("registerServiceWorker();");
     expect(mainTsx).toContain("enablePullToRefresh(() => {");
-    expect(mainTsx).toContain('queryClient.refetchQueries({ type: "active" })');
+    expect(mainTsx).toContain("refreshLiveQueries()");
+    expect(mainTsx).toContain("queryClient.refetchQueries({");
     expect(mainTsx).toContain("renderApp();");
   });
 });

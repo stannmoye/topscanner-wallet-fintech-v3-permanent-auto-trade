@@ -27,8 +27,8 @@ import "./container-separation.css";
 //    payload within a few seconds (the customer poll floor is 5s);
 //  - `gcTime` keeps the cache bounded — the default is five minutes, which
 //    retains every menu payload long after the user has moved on;
-//  - `refetchOnWindowFocus` is off because main.tsx already refetches all
-//    active queries the moment the tab becomes visible again below, so the
+//  - `refetchOnWindowFocus` is off because main.tsx already refreshes the stale
+//    active desk queries the moment the tab becomes visible again below, so the
 //    default focus refetch would double-fetch every menu.
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -68,13 +68,30 @@ queryClient.getMutationCache().subscribe(event => {
   }
 });
 
-// Item 38: bring every active query up to date the moment the tab becomes
+// Item 38: bring the live desk data up to date the moment the tab becomes
 // visible again, instead of waiting for the next polling interval. Polling
 // itself is paused while the tab is hidden (see visibility-aware-polling.ts).
+//
+// Deliberately NOT a blanket refetch of every active query: refetching the
+// session query on every tab return re-ran the customer auth gate and, on a
+// transient blip, flashed the sign-in screen — the "session keeps refreshing"
+// experience. Only stale desk queries are refreshed here; the auth gate and the
+// per-query polling cadence own their own revalidation.
+const refreshLiveQueries = () => {
+  void queryClient.refetchQueries({
+    type: "active",
+    stale: true,
+    predicate: (query) => {
+      const path = query.queryKey[0];
+      return !(Array.isArray(path) && path[0] === "auth" && path[1] === "me");
+    },
+  });
+};
+
 if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
-      void queryClient.refetchQueries({ type: "active" });
+      refreshLiveQueries();
     }
   });
 }
@@ -191,13 +208,14 @@ if (typeof window !== "undefined") {
 }
 
 // Item 20 (PWA): install the app-shell service worker (production only) and
-// enable the mobile pull-to-refresh gesture. Pull-to-refresh simply refreshes
-// every active query, matching the visibility-change behaviour above, so a
-// reconnect or a pull always shows live data. Both are best-effort and never
-// block or break startup.
+// enable the mobile pull-to-refresh gesture. Pull-to-refresh refreshes the live
+// desk queries (never the session query), matching the visibility-change
+// behaviour above, so a reconnect or a pull always shows live data without
+// re-running the auth gate. Both are best-effort and never block or break
+// startup.
 registerServiceWorker();
 enablePullToRefresh(() => {
-  void queryClient.refetchQueries({ type: "active" });
+  refreshLiveQueries();
 });
 
 renderApp();

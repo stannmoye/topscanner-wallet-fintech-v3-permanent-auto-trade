@@ -31,6 +31,8 @@ export type LanguageContextValue = {
   resetLanguage: () => void;
   /** True briefly while a freshly selected language is being applied. */
   translating: boolean;
+  /** A language the visitor's region suggests; never applied automatically. */
+  suggestedLanguage: string | null;
   supported: SupportedLanguage[];
 };
 
@@ -48,6 +50,7 @@ function initialLanguage(): string {
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<string>(initialLanguage);
   const [translating, setTranslating] = useState(false);
+  const [suggestedLanguage, setSuggestedLanguage] = useState<string | null>(null);
   const translatorRef = useRef<DomTranslator | null>(null);
 
   // Create the DOM translator once, on mount, and tear it down on unmount.
@@ -96,9 +99,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // First-visit region detection. Only when the customer has never chosen a
-  // language: ask the server which country the request came from, and adopt the
-  // mapped language for the agreed region exceptions. An explicit choice —
-  // including a deliberate English — is always respected and never overwritten.
+  // language: ask the server which country the request came from and, when that
+  // region maps to a non-English language, offer it as a suggestion. It is never
+  // applied automatically — turning the whole-document machine translator on by
+  // itself made every re-render re-translate the page (heavy main-thread and
+  // network churn), so the customer opts in from the language menu. An explicit
+  // choice — including a deliberate English — is always respected.
   useEffect(() => {
     if (typeof window === "undefined") return;
     let hasChosen = false;
@@ -116,20 +122,19 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         const data = (await response.json()) as { country?: string | null } | null;
         if (cancelled) return;
         const mapped = languageForCountry(data?.country);
-        // setLanguage normalises and persists, so the region choice sticks.
-        if (mapped !== DEFAULT_LANGUAGE) setLanguage(mapped);
+        if (mapped !== DEFAULT_LANGUAGE) setSuggestedLanguage(mapped);
       } catch {
-        /* best-effort: stay on English when detection is unavailable */
+        /* best-effort: no suggestion when detection is unavailable */
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [setLanguage]);
+  }, []);
 
   const value = useMemo<LanguageContextValue>(
-    () => ({ language, setLanguage, resetLanguage, translating, supported: SUPPORTED_LANGUAGES }),
-    [language, setLanguage, resetLanguage, translating],
+    () => ({ language, setLanguage, resetLanguage, translating, suggestedLanguage, supported: SUPPORTED_LANGUAGES }),
+    [language, setLanguage, resetLanguage, translating, suggestedLanguage],
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
@@ -144,6 +149,7 @@ export function useLanguage(): LanguageContextValue {
       setLanguage: () => undefined,
       resetLanguage: () => undefined,
       translating: false,
+      suggestedLanguage: null,
       supported: SUPPORTED_LANGUAGES,
     }
   );
