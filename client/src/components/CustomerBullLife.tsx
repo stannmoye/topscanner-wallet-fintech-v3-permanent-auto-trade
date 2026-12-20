@@ -5,9 +5,11 @@ import { useEffect, useRef } from "react";
  *
  * The golden bull is a flat render painted by the hero's `::after`, so it cannot
  * animate its own limbs. This component supplies the "life": it renders an
- * aria-hidden overlay that paints the fire / embers / smoke / dust and, on a
- * random schedule, toggles behaviour classes on the hero so the bull breathes,
- * turns its head, shifts its weight, stomps and periodically breathes fire.
+ * aria-hidden overlay that paints the glowing eyes (their colour cycles
+ * red/black/gold/green), the red dragon-fire breath, embers, smoke and dust and,
+ * on a random schedule, toggles behaviour classes on the hero so the bull
+ * breathes, turns its head, shifts its weight, stomps and periodically breathes
+ * fire.
  *
  * It is purely decorative: no pointer events, no layout impact, and it does
  * nothing at all outside the `gold-luxe` theme or when the visitor prefers
@@ -29,7 +31,7 @@ const DURATION: Record<Behaviour, number> = {
 /* Weighted pool: fire and the little tells happen often, the bigger moves less
    so. Repeated entries raise the odds. */
 const POOL: Behaviour[] = [
-  "fire", "fire", "fire",
+  "fire", "fire", "fire", "fire",
   "snort", "snort",
   "turn", "turn",
   "sway",
@@ -99,10 +101,16 @@ export function CustomerBullLife() {
   return (
     <span className="customer-bull-life" aria-hidden="true" ref={overlayRef}>
       <span className="bull-aura" />
+      <span className="bull-eyes">
+        <i className="bull-eye e1" />
+        <i className="bull-eye e2" />
+      </span>
       <span className="bull-fire">
         <i className="bull-flame f1" />
         <i className="bull-flame f2" />
         <i className="bull-flame f3" />
+        <i className="bull-flame f4" />
+        <span className="bull-mouth" />
       </span>
       <span className="bull-embers">
         <i />

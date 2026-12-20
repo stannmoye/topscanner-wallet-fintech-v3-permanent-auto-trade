@@ -54,11 +54,30 @@ describe("Living bull — Gold Luxe welcome-hero prototype", () => {
   });
 
   it("ships the fire, ember, smoke and dust effects with their keyframes", () => {
-    for (const cls of ["bull-aura", "bull-fire", "bull-flame", "bull-embers", "bull-smoke", "bull-dust"]) {
+    for (const cls of ["bull-aura", "bull-fire", "bull-flame", "bull-mouth", "bull-embers", "bull-smoke", "bull-dust"]) {
       expect(css).toContain(`.${cls}`);
     }
-    for (const kf of ["bull-breathe", "bull-lunge", "bull-turn", "bull-stomp", "bull-sway", "bull-snort", "bl-flame", "bl-ember", "bl-smoke", "bl-dust"]) {
+    for (const kf of ["bull-breathe", "bull-lunge", "bull-turn", "bull-stomp", "bull-sway", "bull-snort", "bl-bloom", "bl-flame", "bl-mouth", "bl-ember", "bl-smoke", "bl-dust", "bl-eye"]) {
       expect(css).toContain(`@keyframes ${kf}`);
+    }
+  });
+
+  it("emits the fire from the muzzle and renders a colour-cycling pair of eyes", () => {
+    // The bull is mirrored to face LEFT, so the muzzle anchor is on the box's
+    // left edge — not the mid-body point that hid the original fire.
+    expect(css).toContain("--bull-fire-x: 2%");
+    expect(css).toContain("--bull-fire-y: 49%");
+    expect(css).toContain("var(--bull-fire-x, 2%)");
+    // Four flame tongues plus a white-hot mouth flash, all on the fire keyframes.
+    for (const f of ["f1", "f2", "f3", "f4"]) {
+      expect(css).toContain(`.bull-flame.${f}`);
+    }
+    // Two eyes whose colour animates red -> black -> gold -> green -> red.
+    expect(component).toContain('className="bull-eye e1"');
+    expect(component).toContain('className="bull-eye e2"');
+    expect(css).toContain("@keyframes bl-eye");
+    for (const colour of ["#ff2b1a", "#0a0a0a", "#ffd23a", "#2ee66a"]) {
+      expect(css).toContain(colour);
     }
   });
 

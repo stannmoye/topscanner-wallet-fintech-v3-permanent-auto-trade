@@ -1,9 +1,10 @@
 /* ============================================================================
    LIVING BULL — Gold Luxe welcome-hero prototype.
    -----------------------------------------------------------------------------
-   Gives the golden bull statues in the customer welcome hero a sense of life:
-   slow breathing, occasional head turns, weight shifts, ground stomps and a
-   periodic GOLDEN FIRE BREATH from the muzzle (with embers and drifting smoke).
+   Gives the golden bull in the customer welcome hero a sense of life: slow
+   breathing, occasional head turns, weight shifts, ground stomps, a periodic
+   RED DRAGON-FIRE BREATH from the muzzle (with embers and drifting smoke), and
+   a pair of glowing eyes that cycle red -> black -> gold -> green -> red.
 
    SCOPE: gold-luxe only. Every rule is guarded by
    `:root[data-arb-theme="gold-luxe"][data-arb-theme]` so no other theme is
@@ -13,9 +14,14 @@
    customer-theme-overrides.css with `transform: scaleX(-1)`). A raster image
    cannot rotate its head, so the "life" is produced by (a) composing a subtle
    transform on that same layer through registered custom properties and
-   (b) a separate aria-hidden overlay that paints the fire/ember/smoke effects.
-   The choreography lives in CustomerBullLife.tsx, which toggles the
+   (b) a separate aria-hidden overlay that paints the fire/eyes/ember/smoke
+   effects. The choreography lives in CustomerBullLife.tsx, which toggles the
    `.bull-*` behaviour classes on the hero in random combinations.
+
+   ARTWORK NOTE: the source render faces RIGHT; the theme mirrors it with
+   `scaleX(-1)` so the finished bull faces LEFT. The overlay therefore sits on
+   the same box as the bull (`right:1%; width:min(58%,520px)`) and the muzzle
+   anchor is on the overlay's LEFT edge, near the vertical middle of the head.
 
    Motion is disabled for `prefers-reduced-motion` users by the global killswitch
    in index.css (and, additionally, right here).
@@ -108,9 +114,9 @@
 }
 
 /* ---------------------------------------------------------------------------
-   2. Decorative overlay — the fire, embers, smoke and dust. Rendered in the
-   hero for every theme but only shown for gold-luxe and only painted while the
-   matching behaviour class is present on the hero.
+   2. Decorative overlay — the eyes, fire, embers, smoke and dust. Rendered in
+   the hero for every theme but only shown for gold-luxe and only painted while
+   the matching behaviour class is present on the hero.
    --------------------------------------------------------------------------- */
 .customer-bull-life { display: none; }
 
@@ -129,10 +135,12 @@
   --bull-flame: #ffcf5c;
   --bull-orange: #ff9a2b;
   --bull-ember: #ff6a1a;
-  /* Muzzle anchor inside the bull box — the bull faces left, so the fire is
-     emitted leftwards from this point. Tunable if the artwork shifts. */
-  --bull-fire-x: 21%;
-  --bull-fire-y: 50%;
+  /* Muzzle anchor inside the bull box. The bull faces LEFT (the source render
+     is mirrored), so its muzzle sits near the box's LEFT edge, slightly below
+     the middle — fire is emitted leftwards from here. Position verified against
+     the artwork (the mouth is at ~2% / 49% of the bull box). */
+  --bull-fire-x: 2%;
+  --bull-fire-y: 49%;
 }
 @media (max-width: 760px) {
   :root[data-arb-theme="gold-luxe"][data-arb-theme] body .customer-portal .customer-market-hero .customer-bull-life {
@@ -163,52 +171,124 @@
   50% { opacity: .72; transform: scale(1.05); }
 }
 
-/* --- The fire breath -------------------------------------------------------- */
+/* --- The glowing eyes ------------------------------------------------------- */
+/* Two soft glowing pupils sitting over the bull's eyes. Their colour cycles
+   red -> black -> gold -> green -> red, so the statue reads as a living
+   creature. `currentColor` drives both the fill and the glow. */
+.customer-bull-life .bull-eyes {
+  position: absolute;
+  inset: 0;
+}
+.customer-bull-life .bull-eye {
+  position: absolute;
+  width: 3.4%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  color: #ff2b1a; /* base colour (also the static reduced-motion colour) */
+  background: currentColor;
+  box-shadow: 0 0 12px 2px currentColor, 0 0 4px 1px currentColor;
+  transform: translate(-50%, -50%);
+  animation: bl-eye 6.4s ease-in-out infinite;
+}
+.bull-eye.e1 { left: 7.8%; top: 34.5%; }
+.bull-eye.e2 { left: 11.8%; top: 35.5%; width: 2.6%; }
+@keyframes bl-eye {
+  0%   { color: #ff2b1a; } /* red */
+  25%  { color: #0a0a0a; } /* black */
+  50%  { color: #ffd23a; } /* gold */
+  75%  { color: #2ee66a; } /* green */
+  100% { color: #ff2b1a; } /* red again */
+}
+
+/* --- The red dragon-fire breath -------------------------------------------- */
 .customer-bull-life .bull-fire {
   position: absolute;
-  left: var(--bull-fire-x, 21%);
-  top: var(--bull-fire-y, 50%);
-  width: 36%;
-  height: 32%;
-  transform: translate(-100%, -50%);
-  transform-origin: 100% 55%;
+  left: var(--bull-fire-x, 2%);
+  top: var(--bull-fire-y, 49%);
+  width: 56%;
+  height: 44%;
+  /* Emitted from the muzzle and blown LEFT and slightly down (the mirrored
+     muzzle points down-left). */
+  transform: translate(-100%, -50%) rotate(7deg);
+  transform-origin: 100% 50%;
   opacity: 0;
-  filter: blur(2.4px) saturate(1.15);
+  /* A soft red heat-bloom behind the tongues so the breath reads even between
+     flame peaks. */
+  background: radial-gradient(closest-side at 96% 50%, rgba(255, 80, 0, .5), rgba(255, 40, 0, .18) 55%, rgba(255, 0, 0, 0) 82%);
+  filter: drop-shadow(0 0 16px rgba(255, 50, 0, .7));
   mix-blend-mode: screen;
 }
 .customer-bull-life .bull-flame {
   position: absolute;
   right: 0;
-  border-radius: 52% 48% 46% 54% / 62% 60% 40% 38%;
-  background: radial-gradient(closest-side, var(--bull-gold), var(--bull-flame) 42%, rgba(255, 138, 26, .82) 70%, rgba(255, 74, 0, 0) 100%);
-  transform-origin: 100% 58%;
-  transform: scaleX(.25) scaleY(.55);
+  border-radius: 58% 42% 46% 54% / 64% 62% 38% 36%;
+  background: radial-gradient(
+    closest-side,
+    #fff6e0 0%,
+    #ffe08a 15%,
+    #ffb020 32%,
+    #ff6a00 54%,
+    #ff2200 74%,
+    rgba(176, 0, 0, .55) 88%,
+    rgba(140, 0, 0, 0) 100%
+  );
+  transform-origin: 100% 55%;
+  transform: scaleX(.2) scaleY(.5);
   opacity: 0;
+  filter: blur(1.1px);
 }
-.customer-bull-life .bull-flame.f1 { top: 30%; width: 100%; height: 40%; }
-.customer-bull-life .bull-flame.f2 { top: 18%; width: 74%; height: 58%; }
-.customer-bull-life .bull-flame.f3 { top: 46%; width: 50%; height: 24%; }
+.customer-bull-life .bull-flame.f1 { top: 24%; width: 100%; height: 50%; }
+.customer-bull-life .bull-flame.f2 { top: 6%; width: 84%; height: 66%; }
+.customer-bull-life .bull-flame.f3 { top: 50%; width: 62%; height: 30%; }
+.customer-bull-life .bull-flame.f4 { top: 30%; width: 72%; height: 42%; }
+/* White-hot flash at the very lip of the mouth. */
+.customer-bull-life .bull-mouth {
+  position: absolute;
+  right: -5%;
+  top: 42%;
+  width: 26%;
+  height: 34%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fffdf2, #ffd76a 38%, rgba(255, 120, 0, .6) 68%, rgba(255, 90, 0, 0) 100%);
+  transform: translateY(-50%);
+  opacity: 0;
+  filter: blur(2px);
+  mix-blend-mode: screen;
+}
 
-.customer-market-hero.bull-fire .bull-fire { opacity: 1; }
-.customer-market-hero.bull-fire .bull-flame { animation: bl-flame 2.6s ease-in-out 1; }
-.customer-market-hero.bull-fire .bull-flame.f2 { animation-delay: .06s; }
-.customer-market-hero.bull-fire .bull-flame.f3 { animation-delay: .12s; }
+.customer-market-hero.bull-fire .bull-fire { opacity: 1; animation: bl-bloom 2.6s ease-in-out 1; }
+.customer-market-hero.bull-fire .bull-flame { animation: bl-flame 2.6s cubic-bezier(.3, .6, .4, 1) 1; }
+.customer-market-hero.bull-fire .bull-flame.f2 { animation-delay: .05s; }
+.customer-market-hero.bull-fire .bull-flame.f4 { animation-delay: .09s; }
+.customer-market-hero.bull-fire .bull-flame.f3 { animation-delay: .13s; }
+.customer-market-hero.bull-fire .bull-mouth { animation: bl-mouth 2.6s ease-out 1; }
+@keyframes bl-bloom {
+  0%, 100% { opacity: 0; }
+  20%, 66% { opacity: 1; }
+}
 @keyframes bl-flame {
-  0% { opacity: 0; transform: scaleX(.2) scaleY(.55); }
-  14% { opacity: .25; transform: scaleX(.35) scaleY(.62); }
-  26% { opacity: .95; transform: scaleX(1.06) scaleY(1.06); }
-  46% { opacity: .88; transform: scaleX(.94) scaleY(1.14); }
-  68% { opacity: .55; transform: scaleX(.72) scaleY(.94); }
-  100% { opacity: 0; transform: scaleX(.24) scaleY(.5); }
+  0% { opacity: 0; transform: scaleX(.18) scaleY(.5); }
+  10% { opacity: .4; transform: scaleX(.42) scaleY(.66); }
+  22% { opacity: 1; transform: scaleX(1.08) scaleY(1.08); }
+  40% { opacity: 1; transform: scaleX(1) scaleY(1.2); }
+  58% { opacity: .92; transform: scaleX(.92) scaleY(1.1); }
+  78% { opacity: .5; transform: scaleX(.7) scaleY(.9); }
+  100% { opacity: 0; transform: scaleX(.22) scaleY(.5); }
+}
+@keyframes bl-mouth {
+  0%, 100% { opacity: 0; transform: translateY(-50%) scale(.6); }
+  18% { opacity: 1; transform: translateY(-50%) scale(1.3); }
+  38% { opacity: .9; transform: translateY(-50%) scale(1.1); }
+  70% { opacity: .3; transform: translateY(-50%) scale(.8); }
 }
 
 /* Embers thrown out of the fire, drifting up and fading. */
 .customer-bull-life .bull-embers {
   position: absolute;
-  left: var(--bull-fire-x, 21%);
-  top: var(--bull-fire-y, 50%);
-  width: 36%;
-  height: 32%;
+  left: var(--bull-fire-x, 2%);
+  top: var(--bull-fire-y, 49%);
+  width: 42%;
+  height: 34%;
   transform: translate(-100%, -50%);
   opacity: 0;
 }
@@ -217,8 +297,8 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--bull-gold), var(--bull-ember) 70%);
-  box-shadow: 0 0 7px rgba(255, 140, 30, .9);
+  background: radial-gradient(circle, #ffd27a, var(--bull-ember) 70%);
+  box-shadow: 0 0 8px rgba(255, 70, 0, .95);
   opacity: 0;
   --bx: -60px;
   --by: -18px;
@@ -241,10 +321,10 @@
 /* Smoke — puffs that rise from the muzzle (used by the fire and the snort). */
 .customer-bull-life .bull-smoke {
   position: absolute;
-  left: var(--bull-fire-x, 21%);
-  top: var(--bull-fire-y, 50%);
-  width: 30%;
-  height: 30%;
+  left: var(--bull-fire-x, 2%);
+  top: var(--bull-fire-y, 49%);
+  width: 34%;
+  height: 32%;
   transform: translate(-100%, -50%);
   opacity: 0;
 }
