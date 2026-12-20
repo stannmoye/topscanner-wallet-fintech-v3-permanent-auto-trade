@@ -2463,7 +2463,10 @@
     linear-gradient(112deg,rgba(4,11,20,.97),rgba(12,27,42,.96) 52%,rgba(3,9,17,.98)) !important;
   border-bottom: 1px solid rgba(255,195,41,.58) !important;
   box-shadow: 0 10px 28px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.07) !important;
-  backdrop-filter: blur(8px) saturate(135%) !important;
+  /* No backdrop-filter: the fixed header would otherwise re-blur on every scroll
+     frame. `none !important` overrides the global sticky-header blur in index.css. */
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }:is(:root[data-arb-theme="clean-light"],:root[data-arb-theme="original"],:root[data-arb-theme="midnight-premium"]) body .customer-portal .portal-header{border-bottom-width:1px !important;border-bottom-style:solid !important}
 
 /* 03 — Premium navigation with a clear active rail and stronger hit areas. */

@@ -66,6 +66,7 @@ export default defineConfig({
       "client/src/container-separation.test.ts",
       "client/src/bull-life.contract.test.ts",
       "client/src/customer-theme-payload.contract.test.ts",
+      "client/src/browser-load-trim.contract.test.ts",
       "client/src/visibility-aware-polling.test.ts",
       "client/src/refresh-balance-invalidation.test.ts",
       "client/src/customer-bid-pagination.contract.test.ts",

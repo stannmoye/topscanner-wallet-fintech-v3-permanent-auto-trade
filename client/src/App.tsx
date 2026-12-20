@@ -423,7 +423,7 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
   useEffect(()=>{
     const hasDualStatus=rows.some((row:any)=>walletStatusesNeedAlternation(resolveWalletStatusAmounts(row,popupTradeCapital)));
     if(!hasDualStatus){setFlipWithdrawal(false);return;}
-    const id=window.setInterval(()=>setFlipWithdrawal((value)=>!value),3200);
+    const id=window.setInterval(()=>{if(!isPollingDocumentVisible())return;setFlipWithdrawal((value)=>!value)},3200);
     return ()=>window.clearInterval(id);
   },[rows,popupTradeCapital]);
   const meta=(code:string)=>currencies.find((x:any)=>x.code===code);
@@ -651,7 +651,7 @@ function money(minor:number,currency:string):string {
 function CustomerTradeProgress(){
   const trades=trpc.customer.trades.useQuery(undefined,{refetchInterval:(query)=>visibilityAwareRefetchInterval(CUSTOMER_BALANCE_POLL_INTERVAL_MS,query.state.fetchFailureCount),refetchOnWindowFocus:true});
   const [now,setNow]=useState(()=>Date.now());
-  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer)},[]);
+  useEffect(()=>{const timer=window.setInterval(()=>{if(!isPollingDocumentVisible())return;setNow(Date.now())},1000);return()=>window.clearInterval(timer)},[]);
   const rows:any[]=trades.data||[];
   const active=rows.filter(t=>t.status==="confirmed"||t.status==="pending").sort((a,b)=>new Date(a.settlesAt).getTime()-new Date(b.settlesAt).getTime())[0];
   const latestSettled=rows.filter(t=>t.status==="settled"&&t.settledAt).sort((a,b)=>new Date(b.settledAt).getTime()-new Date(a.settledAt).getTime())[0];
@@ -1347,7 +1347,9 @@ function useAnchoredNow(serverTime?:string){
   const read=()=>serverNowMilliseconds(anchorRef.current,typeof performance!=="undefined"?performance.now():Date.now())??Date.now();
   const [now,setNow]=useState<number>(()=>read());
   useEffect(()=>{ const anchor=createServerClockAnchor(serverTime,typeof performance!=="undefined"?performance.now():Date.now()); if(anchor) anchorRef.current=anchor; setNow(read()); },[serverTime]);
-  useEffect(()=>{ const id=window.setInterval(()=>setNow(read()),1000); return ()=>window.clearInterval(id); },[]);
+  // Ticks once a second, but only while the tab is visible: a hidden tab has no
+  // viewer, so re-rendering this countdown every second is pure wasted work.
+  useEffect(()=>{ const id=window.setInterval(()=>{if(!isPollingDocumentVisible())return;setNow(read())},1000); return ()=>window.clearInterval(id); },[]);
   return now;
 }
 
