@@ -5613,11 +5613,11 @@
     {
       "logoId": 624,
       "companyName": "Smith & Wesson",
-      "logoFile": "by-country/Unverified/Smith & Wesson.png",
+      "logoFile": "by-country/United States/Smith & Wesson.png",
       "domain": "img.logo.devsmith-wesson.com",
-      "country": "Unverified",
-      "countryAssignmentMethod": "needs-manual-verification",
-      "countryConfidence": "unknown"
+      "country": "United States",
+      "countryAssignmentMethod": "company-headquarters-research",
+      "countryConfidence": "high"
     },
     {
       "logoId": 625,

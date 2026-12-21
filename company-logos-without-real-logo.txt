@@ -1,0 +1,88 @@
+COMPANY LOGO CATALOGUE — "NO REAL LOGO" AUDIT
+=============================================
+Total logos audited : 1,811  (client/public/assets/company-logo-source/logo-mapping.csv)
+Generated           : 2026-12-21
+Last updated        : 2026-12-21 (corrections applied — see CORRECTIONS APPLIED below)
+Nothing was deleted. This file is a report only.
+
+CORRECTIONS APPLIED (2026-12-21)
+--------------------------------
+Follow-up pass fixing the findings below:
+  1. SECTION B (4 white-on-transparent marks) — FIXED. Recoloured the white mark
+     to dark slate (#1f2937) so it is clearly visible on the app's light
+     #e8edf3 tile. All four now render at full contrast (tile-contrast 1.0000).
+  2. Smith & Wesson headquarters — CORRECTED. Moved from `Unverified` to
+     `United States` in the CSV mapping, company-logo-index.json and
+     company-logo-country-groups.json (countryAssignmentMethod
+     "company-headquarters-research", confidence "high").
+  3. Bharat Electronics (India) — FIXED. Alpha normalised 193 -> 255 so the
+     mark renders at full opacity instead of faint/faded.
+  The remaining SECTION A entries (no real logo asset at all) are still open and
+  are handled in a separate follow-up pass.
+
+HOW THIS WAS DETERMINED
+-----------------------
+1. Every catalogue row's real domain was reconstructed from its detail_url
+   (https://www.logo.dev/search/brands/<domain>).
+2. Each domain was queried live on logo.dev with fallback=404 to find brands
+   that have no logo at all (a 404 = logo.dev serves a generated placeholder).
+3. Every one of the 1,811 catalogue PNGs was analysed (alpha coverage, colour
+   count, bounding-box fill, dominant-colour share, contrast against the app
+   tile background).
+4. Candidates were rendered on the real app tile colour (#e8edf3) and inspected
+   visually to confirm each case.
+
+The app renders catalogue logos on a LIGHT tile (#e8edf3, see
+client/src/trading-experience.css). The PNGs are 256x256 with the mark inside
+the central 128x128 and shown with transform:scale(2).
+
+SUMMARY
+-------
+Logos with NO real logo asset (broken placeholder) ............ 5   (SECTION A — still open)
+Logos that are real but INVISIBLE on the light tile (white) ... 4   (SECTION B — FIXED)
+---------------------------------------------------------------------
+TOTAL that showed no usable logo in the app ................... 9   (4 since fixed)
+Borderline (real but faint / semi-transparent) ................ 1   (Bharat Electronics — FIXED)
+
+
+SECTION A — NO REAL LOGO ASSET (5)
+----------------------------------
+These contain no brand mark at all: one is logo.dev's generated letter
+placeholder, the others are blank or a solid colour block.
+
+#    Company                       Country folder            File                                   Reason
+61   UnitedHealth Group            United States             by-country/United States/UnitedHealth Group.png   logo.dev has NO logo for unitedhealth.com (API 404) -> the pack holds its generated monogram (a single letter "U" on a white tile)
+1551 Ministry of Sound            United Kingdom            by-country/United Kingdom/Ministry of Sound.png    Blank: fully transparent PNG, zero opaque pixels
+429  Axis Communications           Sweden                    by-country/Sweden/Axis Communications.png          Solid blue bar, no mark (single flat colour, 128x22)
+1060 Geberit                       Switzerland               by-country/Switzerland/Geberit.png                 Solid blue square, no mark (single flat colour)
+1400 Fujitsu Siemens Computers     Germany                   by-country/Germany/Fujitsu Siemens Computers.png   Solid black square, no mark (single flat colour)
+
+
+SECTION B — REAL LOGO BUT INVISIBLE ON THE LIGHT TILE (4) — FIXED
+-----------------------------------------------------------------
+These did contain the real brand mark, but drawn in WHITE on a transparent
+background, so it disappeared against the app's light #e8edf3 tile. All four
+have now been recoloured to dark slate (#1f2937); the mark is preserved and now
+renders at full contrast.
+
+#    Company                Country folder        File                                        Note
+624  Smith & Wesson         United States         by-country/United States/Smith & Wesson.png Recoloured to #1f2937; also re-filed from Unverified -> United States
+1302 Campagnolo             Italy                 by-country/Italy/Campagnolo.png             Recoloured to #1f2937 (tile-contrast 1.0000)
+1364 Dunhill                United Kingdom        by-country/United Kingdom/Dunhill.png       Recoloured to #1f2937 (tile-contrast 1.0000)
+1393 Fraport                Germany               by-country/Germany/Fraport.png              Recoloured to #1f2937 (tile-contrast 1.0000)
+
+
+SECTION C — BORDERLINE (1) — FIXED
+----------------------------------
+#    Company                Country folder   File                                      Note
+1278 Bharat Electronics      India            by-country/India/Bharat Electronics.png   Alpha normalised 193 -> 255; now renders at full opacity
+
+
+NOTES
+-----
+- No files were deleted. This file is a report; the corrections above were
+  applied to the underlying PNGs and manifests in a follow-up pass.
+- All other 1,800+ logos hold a real, visible brand mark.
+- The only domain logo.dev itself has no logo for is unitedhealth.com; every
+  other domain returned a real logo (HTTP 200), so Sections B and C are about
+  the asset's own colour/opacity, not a missing logo.

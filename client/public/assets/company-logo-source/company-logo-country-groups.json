@@ -14519,17 +14519,17 @@
         "country": "United States",
         "assignmentMethod": "known-headquarters-or-location",
         "confidence": "high"
-      }
-    ],
-    "Unverified": [
+      },
       {
         "logoId": 624,
         "companyName": "Smith & Wesson",
-        "logoFile": "by-country/Unverified/Smith & Wesson.png",
-        "country": "Unverified",
-        "assignmentMethod": "needs-manual-verification",
-        "confidence": "unknown"
-      },
+        "logoFile": "by-country/United States/Smith & Wesson.png",
+        "country": "United States",
+        "assignmentMethod": "company-headquarters-research",
+        "confidence": "high"
+      }
+    ],
+    "Unverified": [
       {
         "logoId": 913,
         "companyName": "Ruger",
