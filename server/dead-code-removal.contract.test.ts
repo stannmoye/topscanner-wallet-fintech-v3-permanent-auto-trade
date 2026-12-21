@@ -93,4 +93,15 @@ describe("dead code removal (pass 2)", () => {
     const pages = read("../shared/customer-ui-pages.ts");
     expect(pages).not.toContain("isCustomerUiPageId");
   });
+
+  it("removes the unused litigation re-export aliases and their dead source map", () => {
+    const src = read("../shared/litigation-funds-catalogue.ts");
+    for (const dead of ["LITIGATION_MERIT_ORDER", "LITIGATION_STAGE_ORDER", "LITIGATION_STATUS_ORDER"]) {
+      expect(src).not.toContain(dead);
+    }
+    expect(src).not.toContain("STAGE_ORDER");
+    // the two order maps still used internally must survive
+    expect(src).toContain("MERIT_ORDER");
+    expect(src).toContain("STATUS_ORDER");
+  });
 });

@@ -250,9 +250,6 @@ const UK_CASELAW = "https://caselaw.nationalarchives.gov.uk/atom.xml";
 const NORWAY_BASE = "https://data.brreg.no/enhetsregisteret/api/enheter";
 
 const MERIT_ORDER: Record<LitigationMeritGrade, number> = { A: 0, B: 1, C: 2, D: 3, E: 4 };
-const STAGE_ORDER: Record<LitigationStage, number> = {
-  FILED: 0, DISCOVERY: 1, MEDIATION: 2, TRIAL: 3, JUDGMENT: 4, ENFORCEMENT: 5, DISTRIBUTION: 6,
-};
 const STATUS_ORDER: Record<LitigationDossierStatus, number> = {
   FUNDING: 0, ESCROW: 1, ACTIVE: 2, RESOLVED: 3, WITHDRAWN: 4,
 };
@@ -1301,4 +1298,3 @@ export const LITIGATION_RISK_GRADES: readonly LitigationRiskGrade[] = ["PRIME", 
 export const LITIGATION_DOSSIER_STATUSES: readonly LitigationDossierStatus[] = ["FUNDING", "ESCROW", "ACTIVE", "RESOLVED", "WITHDRAWN"];
 export const LITIGATION_OUTCOMES: readonly LitigationOutcome[] = ["SETTLE", "WIN", "LOSE"];
 export const MONTHS_TO_MS = MONTH_MS;
-export { MERIT_ORDER as LITIGATION_MERIT_ORDER, STAGE_ORDER as LITIGATION_STAGE_ORDER, STATUS_ORDER as LITIGATION_STATUS_ORDER };
