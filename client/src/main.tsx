@@ -208,9 +208,6 @@ if (window.location.pathname.startsWith("/customer")) {
     await import("./customer-reference.css");
     await import("./customer-theme-overrides.css");
     await ensureThemeTwin(document.documentElement.dataset.arbTheme || readLastKnownTheme());
-    // Living-bull hero prototype (gold-luxe only). Loaded last so its composed
-    // bull transform wins the cascade over the theme layers above.
-    await import("./bull-life.css");
   })().catch((error) => {
     console.error("[Customer styles] Unable to load customer theme styles", error);
   });

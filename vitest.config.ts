@@ -64,7 +64,6 @@ export default defineConfig({
       "client/src/trading-delivery-policy-*.test.ts",
       "client/src/trading-experience.styles.test.ts",
       "client/src/container-separation.test.ts",
-      "client/src/bull-life.contract.test.ts",
       "client/src/customer-theme-payload.contract.test.ts",
       "client/src/browser-load-trim.contract.test.ts",
       "client/src/visibility-aware-polling.test.ts",

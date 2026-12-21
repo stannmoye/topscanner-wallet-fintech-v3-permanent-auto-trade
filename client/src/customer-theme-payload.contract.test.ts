@@ -15,7 +15,6 @@ describe("customer theme stylesheet payload", () => {
     expect(customerBlock).toContain('await import("./gold-luxe-theme.css")');
     expect(customerBlock).toContain('await import("./customer-reference.css")');
     expect(customerBlock).toContain('await import("./customer-theme-overrides.css")');
-    expect(customerBlock).toContain('await import("./bull-life.css")');
   });
 
   it("gates the Aurora Modern / Emerald Finance twins behind the active theme", () => {
@@ -23,12 +22,12 @@ describe("customer theme stylesheet payload", () => {
     expect(customerBlock).toContain("const ensureThemeTwin");
     expect(customerBlock).toContain('theme === "aurora-modern"');
     expect(customerBlock).toContain('theme === "emerald-finance"');
-    // …and between the shared overrides and the bull layer the startup pass only
-    // invokes that helper — it never imports a twin sheet directly, which is what
-    // would download both ~220 KB layers on every visit.
+    // …and after the shared overrides the startup pass only invokes that helper —
+    // it never imports a twin sheet directly, which is what would download both
+    // ~220 KB layers on every visit.
     const between = customerBlock.slice(
       customerBlock.indexOf('await import("./customer-theme-overrides.css")'),
-      customerBlock.indexOf('await import("./bull-life.css")'),
+      customerBlock.indexOf("})().catch("),
     );
     expect(between).toContain("await ensureThemeTwin(");
     expect(between).not.toContain('import("./aurora-modern-theme.css")');
