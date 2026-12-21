@@ -210,10 +210,9 @@
   width: 100%;
   min-height: 54px !important;
   grid-template-columns: 34px 1fr auto 15px;
-  /* The extra top padding is the reserved movement band that hosts the chip, so
-     a locked/credit/debit chip sits ABOVE the name and balance instead of
-     overlapping the number. */
-  padding: 22px 8px 8px !important;
+  /* The movement line (locked / credit / debit) now lives in its own strip above
+     the trigger, so the trigger keeps a compact vertical padding. */
+  padding: 9px 8px 8px !important;
   font-variant-numeric: tabular-nums;
 }
 
@@ -273,15 +272,10 @@
   display: none !important;
 }
 
-/* Wallet movement feedback: locked capital and live credit/debit deltas render as a
-   chip inside a reserved band at the TOP of the card, so the card keeps an
-   identical height and the value never reflows, wraps or squeezes at any
-   breakpoint (desktop, mobile, and desktop layout viewed on a phone). */
-.customer-balance-trigger {
-  position: relative;
-  /* Top band reserved for the movement chip (locked capital or credit/debit delta). */
-  padding-top: 20px;
-}
+/* Wallet movement feedback: a locked capital debit or a live credit/debit lands
+   as a single borderless line in its own strip at the TOP of the card — a leading
+   up/down arrow, the amount and a DEBITED/CREDITED label — sitting above the main
+   balance so it is always visible on every device. */
 .customer-balance-name {
   min-width: 0;
 }
@@ -294,125 +288,97 @@
   font-variant-numeric: tabular-nums;
 }
 .customer-balance-badge {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  top: 4px;
+  position: relative;
   z-index: 3;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: flex-start;
-  max-width: calc(100% - 16px);
+  min-width: 0;
+  padding: 8px 9px 0;
   pointer-events: none;
 }
-.wallet-status-tag {
+.wallet-movement {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  max-width: 100%;
+  /* Scales with the device instead of one fixed size, so the line stays legible
+     on a phone and stays compact on desktop. */
+  font-size: clamp(12px, 3.4vw, 15px);
+  font-weight: 800;
+  letter-spacing: .01em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  animation: wallet-movement-in .42s cubic-bezier(.22, 1, .36, 1) both;
+}
+.wallet-movement-head {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   max-width: 100%;
-  padding: 1px 7px;
-  border-radius: 999px;
-  /* Scales with the device instead of a fixed 8px, so the chip stays legible on
-     a phone and stays compact on desktop. */
-  font-size: clamp(9px, 2.6vw, 11px);
-  font-weight: 700;
-  letter-spacing: .03em;
-  line-height: 1.35;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.wallet-status-tag.is-locked,
-.wallet-status-tag.is-processing {
-  border: 1px solid rgba(254, 202, 202, .55);
-  background: linear-gradient(135deg, #ef4444, #b91c1c 60%, #7f1d1d);
-  color: #ffffff !important;
-  box-shadow: 0 6px 16px rgba(220, 38, 38, .5), inset 0 1px rgba(255, 255, 255, .3);
-  text-shadow: 0 1px 2px rgba(80, 0, 0, .55);
-  /* Replays when the status alternates between the trade lock and the payout. */
-  animation: wallet-status-swap .38s ease-out both;
-}
-.wallet-status-tag.is-locked svg,
-.wallet-status-tag.is-processing svg {
+.wallet-movement-arrow {
   flex: 0 0 auto;
-  width: 1em;
-  height: 1em;
-  color: #ffffff !important;
-  animation: wallet-lock-pulse 2.4s ease-in-out infinite;
+  width: 1.05em;
+  height: 1.05em;
 }
-@keyframes wallet-status-swap {
-  from { opacity: 0; transform: translateY(4px) scale(.92); }
+.wallet-movement-amount {
+  font-weight: 800;
+}
+.wallet-movement-label {
+  flex: 0 0 auto;
+  font-size: .68em;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: .12em;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.wallet-movement-detail {
+  font-size: .62em;
+  font-weight: 600;
+  letter-spacing: .01em;
+  line-height: 1.25;
+  opacity: .72;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wallet-movement.is-debit { color: #f87171 !important; }
+.wallet-movement.is-debit .wallet-movement-label {
+  background: color-mix(in srgb, #f87171 18%, transparent);
+  color: #fecaca !important;
+}
+.wallet-movement.is-credit { color: #34d399 !important; }
+.wallet-movement.is-credit .wallet-movement-label {
+  background: color-mix(in srgb, #34d399 18%, transparent);
+  color: #a7f3d0 !important;
+}
+.wallet-movement.is-processing { color: #fbbf24 !important; }
+.wallet-movement.is-processing .wallet-movement-label {
+  background: color-mix(in srgb, #fbbf24 18%, transparent);
+  color: #fde68a !important;
+}
+.wallet-movement.is-processing .wallet-movement-arrow {
+  animation: wallet-movement-pulse 2.4s ease-in-out infinite;
+}
+@keyframes wallet-movement-in {
+  from { opacity: 0; transform: translateY(6px) scale(.92); }
   to { opacity: 1; transform: none; }
 }
-@keyframes wallet-lock-pulse {
+@keyframes wallet-movement-pulse {
   0%, 100% { opacity: .78; }
   50% { opacity: 1; }
 }
-.customer-balance-delta {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  padding: 1px 8px;
-  border-radius: 999px;
-  /* Same responsive chip sizing as the locked chip, with a leading ↑/↓ arrow. */
-  font-size: clamp(9px, 2.6vw, 11px);
-  font-weight: 800;
-  letter-spacing: .01em;
-  line-height: 1.35;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, .32);
-  animation: wallet-delta-in .42s cubic-bezier(.22, 1, .36, 1) both, wallet-delta-out .8s ease 4.3s forwards;
-}
-.customer-balance-delta svg {
-  flex: 0 0 auto;
-  width: 1em;
-  height: 1em;
-}
-.customer-balance-delta.is-debit {
-  border: 1px solid rgba(159, 18, 57, .45);
-  background: linear-gradient(135deg, #ffffff, #fff0f2);
-  color: #be123c !important;
-  box-shadow: 0 6px 16px rgba(225, 29, 72, .4), inset 0 1px rgba(255, 255, 255, .85);
-}
-.customer-balance-delta.is-credit {
-  border: 1px solid rgba(4, 120, 87, .45);
-  background: linear-gradient(135deg, #ffffff, #e9fff5);
-  color: #047857 !important;
-  box-shadow: 0 6px 16px rgba(16, 185, 129, .4), inset 0 1px rgba(255, 255, 255, .85);
-}
-/* One-shot sheen sweeping across the pill when a movement lands. */
-.customer-balance-delta::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(105deg, transparent 32%, rgba(15, 23, 42, .16) 50%, transparent 68%);
-  transform: translateX(-130%);
-  animation: wallet-delta-sheen 1.05s ease-out .12s 1 both;
-  pointer-events: none;
-}
-@keyframes wallet-delta-sheen {
-  to { transform: translateX(130%); }
-}
-@keyframes wallet-delta-in {
-  from { opacity: 0; transform: translateY(6px) scale(.84); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes wallet-delta-out {
-  to { opacity: 0; transform: translateY(-4px) scale(.9); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .customer-balance-delta,
-  .customer-balance-delta::after,
-  .wallet-status-tag.is-locked,
-  .wallet-status-tag.is-processing,
-  .wallet-status-tag.is-locked svg,
-  .wallet-status-tag.is-processing svg { animation: none; }
+  .wallet-movement,
+  .wallet-movement.is-processing .wallet-movement-arrow { animation: none; }
 }
 
 .customer-portal .portal-body {
@@ -448,11 +414,11 @@
   }
 
   /* Compact each tile so the half-width layout keeps the name and value legible.
-     The top band is reserved for the movement chip (locked / credit / debit). */
+     The movement line lives in its own strip above the trigger. */
   .customer-portal .customer-top-wallet-band .customer-balance-trigger {
     grid-template-columns: 28px minmax(0, 1fr) auto 13px !important;
     gap: 6px;
-    padding: 22px 8px 8px !important;
+    padding: 9px 8px 8px !important;
   }
 
   .customer-portal .customer-top-wallet-band .customer-balance-icon {

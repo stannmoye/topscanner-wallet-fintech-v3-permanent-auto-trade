@@ -2544,9 +2544,9 @@
     align-items: center !important;
     column-gap: 9px !important;
     row-gap: 3px !important;
-    /* The top band hosts the movement chip (locked / credit / debit) above the
-       name and balance, so it never overlaps the number. */
-    padding: 27px 11px 10px !important;
+    /* The movement line rides its own strip above the trigger, so the trigger
+       keeps a compact vertical padding. */
+    padding: 10px 11px 10px !important;
   }:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-icon {
     grid-column: 1 !important;
     grid-row: 1 / span 2 !important;
@@ -2583,11 +2583,9 @@
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     font-variant-numeric: tabular-nums !important;
-  }/* A live locked/processing/delta chip rides its own full-width row at the TOP
-     of the tile, above the name and balance, so it never overlaps the number. */:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-trigger > .customer-balance-badge {
-    grid-column: 1 / -1 !important;
-    grid-row: 1 !important;
-    justify-self: start !important;
+  }/* The movement line is a full-width strip at the TOP of the tile, above the
+     name and balance, so it never overlaps the number. */:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-badge {
+    padding: 9px 12px 0 !important;
   }/* Blinking swipe hint: one chevron on each edge of the ribbon. */:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon {
     position: relative !important;
   }:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::before,

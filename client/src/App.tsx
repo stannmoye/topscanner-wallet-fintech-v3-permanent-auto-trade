@@ -191,7 +191,7 @@ import "./customer-auth.css";
 import "./support-ticket-advanced.css";
 import { nativeMinorToUsd } from "../../shared/money";
 import {
-  Activity, BookMarked, BookOpen, Clock, Library, Map as MapIcon, Newspaper, Scale, ShieldAlert, Terminal as TerminalIcon, ArrowDownToLine, ArrowUpRight, ArrowUp, ArrowDown, Bell, ChevronRight, ChevronDown, CircleDollarSign, Coins, Calculator,
+  Activity, BookMarked, BookOpen, Clock, Library, Map as MapIcon, Newspaper, Scale, ShieldAlert, Terminal as TerminalIcon, ArrowDownToLine, ArrowUpRight, Bell, ChevronRight, ChevronUp, ChevronDown, CircleDollarSign, Coins, Calculator,
   CircleHelp, Database, Gauge, Globe2, Gift, HandCoins, Headphones, Layers3,
   Landmark, Lock, Menu, Pause, Plus, RefreshCw, Search, Settings2, ShieldCheck,
   Sparkles, TrendingUp, ToggleLeft, ToggleRight, Unlock, Users, WalletCards,
@@ -431,17 +431,32 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
     const {pendingWithdrawalMinor,tradeLockedMinor}=resolveWalletStatusAmounts(row,popupTradeCapital);
     const delta=walletDeltas[row.currency];
     if(delta===undefined&&tradeLockedMinor<=0&&pendingWithdrawalMinor<=0)return null;
+    // A single borderless movement block — a leading up/down arrow, the amount,
+    // a DEBITED/CREDITED label and a one-line description — rendered above the
+    // main balance. Debit is red with a downward arrow; credit is green with an
+    // upward arrow.
+    const movement=(kind:"debit"|"credit"|"processing",amountMinor:number,label:string,detail:string)=>
+      <span className={`wallet-movement is-${kind}`}>
+        <span className="wallet-movement-head">
+          {kind==="debit"?<ChevronDown className="wallet-movement-arrow" aria-hidden="true"/>:kind==="credit"?<ChevronUp className="wallet-movement-arrow" aria-hidden="true"/>:<Clock className="wallet-movement-arrow" aria-hidden="true"/>}
+          <span className="wallet-movement-amount">{kind==="debit"?"−":kind==="credit"?"+":""}{format(amountMinor,row.currency)}</span>
+          <em className="wallet-movement-label">{label}</em>
+        </span>
+        <small className="wallet-movement-detail">{detail}</small>
+      </span>;
     let tag:any;
     if(walletStatusesNeedAlternation({pendingWithdrawalMinor,tradeLockedMinor})){
       tag=flipWithdrawal
-        ?<span key="pending" className="wallet-status-tag is-processing"><Clock size={9}/>Processing {format(pendingWithdrawalMinor,row.currency)}</span>
-        :<span key="locked" className="wallet-status-tag is-locked"><Lock size={9}/>Locked {format(tradeLockedMinor,row.currency)}</span>;
+        ?<span key="pending">{movement("processing",pendingWithdrawalMinor,"PROCESSING","Withdrawal in progress")}</span>
+        :<span key="locked">{movement("debit",tradeLockedMinor,"DEBITED","Amount deducted from the account")}</span>;
     }else if(delta!==undefined){
-      tag=<span className={`customer-balance-delta ${delta<0?'is-debit money-debit':'is-credit money-credit'}`} aria-hidden="true">{delta<0?<ArrowDown size={11}/>:<ArrowUp size={11}/>}{delta<0?'−':'+'}{format(Math.abs(delta),row.currency)}</span>;
+      tag=delta<0
+        ?movement("debit",Math.abs(delta),"DEBITED","Amount deducted from the account")
+        :movement("credit",Math.abs(delta),"CREDITED","Amount added to the account");
     }else if(pendingWithdrawalMinor>0){
-      tag=<span className="wallet-status-tag is-processing"><Clock size={9}/>Processing {format(pendingWithdrawalMinor,row.currency)}</span>;
+      tag=movement("processing",pendingWithdrawalMinor,"PROCESSING","Withdrawal in progress");
     }else{
-      tag=<span className="wallet-status-tag is-locked"><Lock size={9}/>Locked {format(tradeLockedMinor,row.currency)}</span>;
+      tag=movement("debit",tradeLockedMinor,"DEBITED","Amount deducted from the account");
     }
     return <span className="customer-balance-badge">{tag}</span>;
   };
@@ -455,12 +470,12 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
             const open=expanded===row.currency;
             return (
               <div className={`customer-balance-card ${open?'open':''}${walletDeltas[row.currency]?(walletDeltas[row.currency]<0?' wallet-delta-flash-debit':' wallet-delta-flash-credit'):''}`} key={row.currency} data-currency={row.currency}>
+                {balanceBadge(row)}
                 <button className="customer-balance-trigger" onClick={()=>setExpanded(open?null:row.currency)}>
                   <span className="customer-balance-icon"><CurrencyMark code={row.currency}/></span>
                   <span className="customer-balance-name"><strong>{c?.name||row.currency}</strong><small>{row.currency}</small></span>
                   <b className="customer-balance-value">{format(row.availableMinor,row.currency)}</b>
                   <ChevronDown size={15} className={open?'rotated':''}/>
-                  {balanceBadge(row)}
                 </button>
                 {open&&<div className="customer-balance-actions">
                   <button onClick={()=>requestWalletDeposit(row.currency)}><ArrowDownToLine size={14}/><span><strong>Deposit</strong><small>Add funds to {row.currency}</small></span></button>
