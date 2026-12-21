@@ -2298,9 +2298,13 @@
     background-position: center center,center center,82% 50% !important;
     background-size: 100% 100%,100% 100%,min(56%,230px) auto !important;
   }}/* ==========================================================================
-   GOLD LUXE — COMPACT TWO-ACROSS HORIZONTAL WALLET STRIP.
-   Preserve the original swipeable row while showing multiple wallet tiles
-   in the viewport. No oversized fixed card widths and no vertical stacking. */@media (max-width: 760px) {:root[data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band {
+   WALLET STRIP WIDTH GUARD (phones).
+   The owner-design "My Wallets" panel (see the single-line wallet block further
+   down) already lays EVERY wallet on ONE horizontal line of tiles, so the band
+   and the ribbon only need to stay pinned to the viewport width here. The old
+   two/three-across card sizing this block used to carry was superseded by that
+   panel and has been removed — it out-specified the panel's grid and crushed the
+   tiles on Android. */@media (max-width: 760px) {:root[data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band {
     box-sizing: border-box !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -2311,65 +2315,6 @@
     max-width: 100% !important;
     min-width: 0 !important;
     overflow: hidden !important;
-  }:root[data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band .customer-balance-cards {
-    display: flex !important;
-    flex-flow: row nowrap !important;
-    align-items: stretch !important;
-    justify-content: flex-start !important;
-    gap: 8px !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    box-sizing: border-box !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    overscroll-behavior-x: contain !important;
-    -webkit-overflow-scrolling: touch !important;
-    scroll-snap-type: x proximity !important;
-    touch-action: pan-x pan-y !important;
-    padding: 2px 2px 9px !important;
-    scrollbar-width: thin !important;
-  }:root[data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band .customer-balance-cards > .customer-balance-card {
-    display: block !important;
-    flex: 0 0 calc((100% - 16px) / 3) !important;
-    width: calc((100% - 16px) / 3) !important;
-    min-width: 0 !important;
-    max-width: calc((100% - 16px) / 3) !important;
-    box-sizing: border-box !important;
-    overflow: hidden !important;
-    scroll-snap-align: start !important;
-  }:root[data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band .customer-balance-trigger {
-    display: grid !important;
-    grid-template-columns: 18px minmax(0, 1fr) auto !important;
-    gap: 3px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    box-sizing: border-box !important;
-    padding-inline: 5px !important;
-  }/* Three tiles share the row, so the disclosure chevron is dropped and the
-     name/value text steps down to stay legible without truncating the balance. */:root[data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band .customer-balance-trigger > svg {
-    display: none !important;
-  }:root[data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band .customer-balance-name strong {
-    font-size: 9px !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }:root[data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band .customer-balance-name small {
-    font-size: 7px !important;
-  }:root[data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band .customer-balance-name {
-    min-width: 0 !important;
-    overflow: hidden !important;
-  }:root[data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band .customer-balance-value {
-    min-width: 0 !important;
-    max-width: 100% !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
-    font-size: clamp(9px, 2.5vw, 12px) !important;
-  }}@media (max-width: 380px) {:root[data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band .customer-balance-trigger {
-    grid-template-columns: 16px minmax(0, 1fr) auto !important;
-    gap: 2px !important;
-    padding-inline: 4px !important;
   }}/* ==========================================================================
    GOLD LUXE — MOBILE STRUCTURE PARITY WITH THE PRE-THEME REFERENCE (50bb07f).
    The 20-feature enhancement suite deliberately enlarged tiles, hit areas and
@@ -2532,60 +2477,12 @@
    changes size, spacing, position and one motion hint. Colours, gradients,
    edges, backgrounds and animations above are preserved. Customer-only, scoped
    to the Gold Luxe theme and never the admin portal. *//* --------------------------------------------------------------------------
-   A. WALLET STRIP (ANDROID).
-   Two wallets share the viewport so the currency mark, the name and a long
-   balance each keep clear breathing room and never squeeze together, even for a
-   very large deposit. Blinking chevrons on the ribbon edges tell the customer
-   the container swipes left and right. */@media (max-width: 760px) {:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-cards > .customer-balance-card {
-    flex: 0 0 calc((100% - 8px) / 2) !important;
-    width: calc((100% - 8px) / 2) !important;
-    max-width: calc((100% - 8px) / 2) !important;
-  }:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-trigger {
-    display: grid !important;
-    grid-template-columns: 26px minmax(0, 1fr) !important;
-    align-items: center !important;
-    column-gap: 9px !important;
-    row-gap: 3px !important;
-    /* The movement line rides its own strip above the trigger, so the trigger
-       keeps a compact vertical padding. */
-    padding: 5px 11px 6px !important;
-  }:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-icon {
-    grid-column: 1 !important;
-    grid-row: 1 / span 2 !important;
-    width: 26px !important;
-    height: 26px !important;
-    align-self: center !important;
-  }:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-name {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    min-width: 0 !important;
-    overflow: hidden !important;
-  }:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-name strong {
-    display: block !important;
-    font-size: 11px !important;
-    font-weight: 720 !important;
-    line-height: 1.25 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-name small {
-    display: block !important;
-    font-size: 8px !important;
-    letter-spacing: .1em !important;
-    line-height: 1.25 !important;
-  }:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-value {
-    grid-column: 2 !important;
-    grid-row: 2 !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    font-size: clamp(11px, 3.2vw, 14px) !important;
-    font-weight: 760 !important;
-    line-height: 1.25 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    font-variant-numeric: tabular-nums !important;
-  }/* Blinking swipe hint: one chevron on each edge of the ribbon. */:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon {
+   A. WALLET STRIP — RIBBON SWIPE CUE (ANDROID).
+   The owner-design "My Wallets" panel owns the tile sizing and lays every wallet
+   on ONE horizontal line, so the earlier two-across tile rules that used to live
+   here were removed — they out-specified the panel's grid and crushed the tiles
+   on Android (and the generated twins copied them too). What remains is the
+   ribbon's blinking edge cue and the keyframes it drives. */@media (max-width: 760px) {/* Blinking swipe hint: one chevron on each edge of the ribbon. */:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon {
     position: relative !important;
   }:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::before,
   :is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::after {
