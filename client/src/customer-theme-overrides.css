@@ -4322,7 +4322,7 @@
     row-gap: 3px !important;
     /* The movement line rides its own strip above the trigger, so the trigger
        keeps a compact vertical padding. */
-    padding: 10px 11px 10px !important;
+    padding: 5px 11px 6px !important;
   }
   :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"],:root[data-arb-theme="original"],:root[data-arb-theme="midnight-premium"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-icon {
     grid-column: 1 !important;
@@ -4368,7 +4368,7 @@
   /* The movement line is a full-width strip at the TOP of the tile, above the
      name and balance, so it never overlaps the number. */
   :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"],:root[data-arb-theme="original"],:root[data-arb-theme="midnight-premium"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-badge {
-    padding: 9px 12px 0 !important;
+    padding: 3px 12px 0 !important;
   }
   /* Blinking swipe hint: one chevron on each edge of the ribbon. */
   :is(:root[data-arb-theme="gold-luxe"],:root[data-arb-theme="clean-light"],:root[data-arb-theme="original"],:root[data-arb-theme="midnight-premium"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon {

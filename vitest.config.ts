@@ -52,6 +52,7 @@ export default defineConfig({
       "client/src/original-theme.contract.test.ts",
       "client/src/midnight-premium-theme.contract.test.ts",
       "client/src/opportunity-*.test.ts",
+      "client/src/customer-wallet-movement.test.ts",
       "client/src/customer-opportunity-countdown.test.ts",
       "client/src/customer-opportunity-history.test.ts",
       "client/src/popup-delivery-*.test.ts",

@@ -42,6 +42,7 @@ import { waitForPopupVisibility } from "./popup-visibility-confirmation";
 import { readStoredTimezone } from "@/lib/locale-preferences";
 import { isKnownTimezone } from "@/lib/timezones";
 import { resolveWalletStatusAmounts, walletStatusesNeedAlternation } from "./customer-wallet-status";
+import { applyWalletDebit, applyWalletDelta, parseWalletMovements, pruneWalletMovements, serializeWalletMovements, WALLET_MOVEMENT_STORAGE_KEY, type WalletMovements } from "./customer-wallet-movement";
 import { addressProviderName, fetchAddressSuggestions, type AddressSuggestion } from "./lib/address-autocomplete";
 import { CustomerSlideMenu } from "@/components/CustomerSlideMenu";
 import { CustomerTradingEligibility } from "@/components/CustomerTradingEligibility";
@@ -375,6 +376,12 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
   const [walletDeltas,setWalletDeltas]=useState<Record<string,number>>({});
   const [popupTradeCapital,setPopupTradeCapital]=useState<{currency:string;amountMinor:number}|null>(null);
   const [flipWithdrawal,setFlipWithdrawal]=useState(false);
+  // Debits persist across a refresh (localStorage) until the matching credit
+  // arrives; a credit then clears itself after a short window.
+  const [movements,setMovements]=useState<WalletMovements>(()=>{
+    if(typeof window==="undefined")return {};
+    try{return parseWalletMovements(window.localStorage.getItem(WALLET_MOVEMENT_STORAGE_KEY));}catch{return {};}
+  });
   const previousAvailable=useRef<Record<string,number>|null>(null);
   const previousLocked=useRef<Record<string,number>|null>(null);
   const rows=q.data?.balances||[];
@@ -384,15 +391,41 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
       const detail=(event as CustomEvent<{visible?:boolean;trade?:{currency?:unknown;amountMinor?:unknown}|null}>).detail;
       const currency=String(detail?.trade?.currency||"").trim().toUpperCase();
       const amountMinor=Number(detail?.trade?.amountMinor);
-      setPopupTradeCapital(detail?.visible&&currency&&Number.isSafeInteger(amountMinor)&&amountMinor>0?{currency,amountMinor}:null);
+      const active=detail?.visible&&currency&&Number.isSafeInteger(amountMinor)&&amountMinor>0;
+      setPopupTradeCapital(active?{currency,amountMinor}:null);
+      // A trade that is now in flight debits the wallet: record it immediately so
+      // it stays visible even after a refresh, until the settlement credit lands.
+      if(active)setMovements((prev)=>applyWalletDebit(prev,currency,amountMinor,Date.now()));
     };
     window.addEventListener("arbitrade:customer-popup-state",onPopupState);
     return()=>window.removeEventListener("arbitrade:customer-popup-state",onPopupState);
+  },[]);
+  // Keep the persisted map in sync so a refresh restores an in-flight debit.
+  useEffect(()=>{
+    if(typeof window==="undefined")return;
+    try{window.localStorage.setItem(WALLET_MOVEMENT_STORAGE_KEY,serializeWalletMovements(movements));}catch{}
+  },[movements]);
+  // Retire credits once their window has elapsed; debits never expire.
+  useEffect(()=>{
+    const id=window.setInterval(()=>{if(!isPollingDocumentVisible())return;setMovements((prev)=>pruneWalletMovements(prev,Date.now()))},1000);
+    return()=>window.clearInterval(id);
   },[]);
   useEffect(()=>{
     if(!rows.length) return;
     const nextAvailable=Object.fromEntries(rows.map((row:any)=>[row.currency,Number(row.availableMinor||0)]));
     const nextLocked=Object.fromEntries(rows.map((row:any)=>[row.currency,Number(row.lockedMinor||0)]));
+    const now=Date.now();
+    // A ledger trade lock (or the live popup trade) is a debit. Record it so it
+    // survives a refresh and stays until the settlement credit replaces it.
+    setMovements((prev)=>{
+      let next=prev;
+      for(const row of rows){
+        const {tradeLockedMinor}=resolveWalletStatusAmounts(row,popupTradeCapital);
+        const existing=next[row.currency];
+        if(tradeLockedMinor>0&&existing?.kind!=="credit")next=applyWalletDebit(next,row.currency,tradeLockedMinor,now);
+      }
+      return next;
+    });
     if(previousAvailable.current){
       const changes:Record<string,number>={};
       for(const [code,value] of Object.entries(nextAvailable)){
@@ -401,6 +434,7 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
       }
       if(Object.keys(changes).length){
         setWalletDeltas(changes);
+        setMovements((prev)=>{let next=prev;for(const [code,delta] of Object.entries(changes))next=applyWalletDelta(next,code,delta,now);return next;});
         for(const [code,delta] of Object.entries(changes)){
           const c=currencies.find((x:any)=>x.code===code);
           const scale=c?.scale??2;
@@ -418,7 +452,7 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
     }
     previousAvailable.current=nextAvailable;
     previousLocked.current=nextLocked;
-  },[rows, currencies, push]);
+  },[rows, currencies, push, popupTradeCapital]);
   useEffect(()=>{
     const hasDualStatus=rows.some((row:any)=>walletStatusesNeedAlternation(resolveWalletStatusAmounts(row,popupTradeCapital)));
     if(!hasDualStatus){setFlipWithdrawal(false);return;}
@@ -429,12 +463,12 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
   const format=(minor:number,code:string)=>{const c=meta(code);const scale=c?.scale??2;return `${c?.symbol||code}${(minor/Math.pow(10,scale)).toLocaleString(undefined,{minimumFractionDigits:Math.min(scale,2),maximumFractionDigits:scale})}`};
   const balanceBadge=(row:any)=>{
     const {pendingWithdrawalMinor,tradeLockedMinor}=resolveWalletStatusAmounts(row,popupTradeCapital);
-    const delta=walletDeltas[row.currency];
-    if(delta===undefined&&tradeLockedMinor<=0&&pendingWithdrawalMinor<=0)return null;
+    const stored=movements[row.currency];
+    if(!stored&&tradeLockedMinor<=0&&pendingWithdrawalMinor<=0)return null;
     // A single borderless movement block — a leading up/down arrow, the amount,
     // a DEBITED/CREDITED label and a one-line description — rendered above the
     // main balance. Debit is red with a downward arrow; credit is green with an
-    // upward arrow.
+    // upward arrow. A debit persists across refreshes until the credit lands.
     const movement=(kind:"debit"|"credit"|"processing",amountMinor:number,label:string,detail:string)=>
       <span className={`wallet-movement is-${kind}`}>
         <span className="wallet-movement-head">
@@ -444,15 +478,16 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
         </span>
         <small className="wallet-movement-detail">{detail}</small>
       </span>;
+    const debitAmount=stored?.kind==="debit"?stored.amountMinor:tradeLockedMinor;
     let tag:any;
     if(walletStatusesNeedAlternation({pendingWithdrawalMinor,tradeLockedMinor})){
       tag=flipWithdrawal
         ?<span key="pending">{movement("processing",pendingWithdrawalMinor,"PROCESSING","Withdrawal in progress")}</span>
-        :<span key="locked">{movement("debit",tradeLockedMinor,"DEBITED","Amount deducted from the account")}</span>;
-    }else if(delta!==undefined){
-      tag=delta<0
-        ?movement("debit",Math.abs(delta),"DEBITED","Amount deducted from the account")
-        :movement("credit",Math.abs(delta),"CREDITED","Amount added to the account");
+        :<span key="locked">{movement("debit",debitAmount,"DEBITED","Amount deducted from the account")}</span>;
+    }else if(stored){
+      tag=stored.kind==="credit"
+        ?movement("credit",stored.amountMinor,"CREDITED","Amount added to the account")
+        :movement("debit",stored.amountMinor,"DEBITED","Amount deducted from the account");
     }else if(pendingWithdrawalMinor>0){
       tag=movement("processing",pendingWithdrawalMinor,"PROCESSING","Withdrawal in progress");
     }else{

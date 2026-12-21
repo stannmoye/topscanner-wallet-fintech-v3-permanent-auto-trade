@@ -131,8 +131,8 @@
   display: grid !important;
   grid-template-columns: none !important;
   grid-auto-flow: column !important;
-  grid-auto-columns: minmax(144px, 1fr) !important;
-  gap: 8px !important;
+  grid-auto-columns: minmax(152px, 1fr) !important;
+  gap: 6px !important;
   overflow-x: auto !important;
   overflow-y: hidden !important;
   overscroll-behavior-x: contain;
@@ -208,11 +208,11 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  min-height: 54px !important;
-  grid-template-columns: 34px 1fr auto 15px;
+  min-height: 40px !important;
+  grid-template-columns: 28px 1fr auto 13px;
   /* The movement line (locked / credit / debit) now lives in its own strip above
      the trigger, so the trigger keeps a compact vertical padding. */
-  padding: 9px 8px 8px !important;
+  padding: 4px 8px 5px !important;
   font-variant-numeric: tabular-nums;
 }
 
@@ -220,8 +220,8 @@
    gloss and shadow, and no coloured ring or border around it. */
 .customer-top-wallet-band .customer-balance-icon {
   position: relative;
-  width: 34px !important;
-  height: 34px !important;
+  width: 28px !important;
+  height: 28px !important;
   border-radius: 50% !important;
   overflow: hidden;
   background: #0b2035 !important;
@@ -294,28 +294,28 @@
   align-items: center;
   justify-content: flex-start;
   min-width: 0;
-  padding: 8px 9px 0;
+  padding: 3px 9px 0;
   pointer-events: none;
 }
 .wallet-movement {
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
+  gap: 1px;
   max-width: 100%;
-  /* Scales with the device instead of one fixed size, so the line stays legible
-     on a phone and stays compact on desktop. */
-  font-size: clamp(12px, 3.4vw, 15px);
+  /* Roughly half the size of the wallet's own text so the movement fits inside
+     the compact card on every device. */
+  font-size: clamp(7px, 1.7vw, 8px);
   font-weight: 800;
   letter-spacing: .01em;
-  line-height: 1.2;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
   animation: wallet-movement-in .42s cubic-bezier(.22, 1, .36, 1) both;
 }
 .wallet-movement-head {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   max-width: 100%;
   min-width: 0;
   white-space: nowrap;
@@ -324,26 +324,26 @@
 }
 .wallet-movement-arrow {
   flex: 0 0 auto;
-  width: 1.05em;
-  height: 1.05em;
+  width: 1.15em;
+  height: 1.15em;
 }
 .wallet-movement-amount {
   font-weight: 800;
 }
 .wallet-movement-label {
   flex: 0 0 auto;
-  font-size: .68em;
+  font-size: .78em;
   font-style: normal;
   font-weight: 800;
-  letter-spacing: .12em;
-  padding: 1px 6px;
+  letter-spacing: .06em;
+  padding: 1px 4px;
   border-radius: 999px;
 }
 .wallet-movement-detail {
-  font-size: .62em;
+  font-size: .86em;
   font-weight: 600;
   letter-spacing: .01em;
-  line-height: 1.25;
+  line-height: 1.2;
   opacity: .72;
   max-width: 100%;
   white-space: nowrap;
@@ -418,7 +418,7 @@
   .customer-portal .customer-top-wallet-band .customer-balance-trigger {
     grid-template-columns: 28px minmax(0, 1fr) auto 13px !important;
     gap: 6px;
-    padding: 9px 8px 8px !important;
+    padding: 4px 8px 5px !important;
   }
 
   .customer-portal .customer-top-wallet-band .customer-balance-icon {
