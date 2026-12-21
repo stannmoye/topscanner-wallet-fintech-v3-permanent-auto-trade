@@ -2344,7 +2344,7 @@
 .customer-portal .customer-header-scanner{display:flex;align-items:center;justify-content:flex-end;flex:0 1 200px;width:clamp(100px,20vw,220px);min-width:100px;max-width:220px;margin-left:auto}
 .customer-portal .customer-header-scanner .customer-exchange-scanner--compact{position:relative!important;inset:auto!important;z-index:auto!important;display:flex!important;align-items:center;gap:6px;width:100%!important;height:32px;min-width:0!important;max-width:220px!important;box-sizing:border-box;padding:4px 8px!important;border-radius:9px!important;box-shadow:none!important;backdrop-filter:none!important;animation:none!important;white-space:nowrap}
 .customer-portal .customer-exchange-scanner--compact:before,.customer-portal .customer-exchange-scanner--compact .customer-exchange-scanner__scanline{display:none!important}
-.customer-portal .customer-exchange-scanner__compact-icon{display:grid;place-items:center;flex:0 0 18px;width:18px;height:18px;color:var(--scanner-accent)}
+.customer-portal .customer-exchange-scanner__compact-icon{display:grid;place-items:center;flex:0 0 26px;width:26px;height:18px;color:var(--scanner-accent)}
 .customer-portal .customer-exchange-scanner__compact-title{color:#ecfaf7;font:800 7px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em}
 .customer-portal .customer-exchange-scanner__compact-status{display:flex;align-items:center;gap:4px;min-width:0;color:var(--scanner-accent);font:800 7px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em}
 .customer-portal .customer-exchange-scanner__compact-status i{width:5px;height:5px;flex:none;border-radius:50%;background:var(--scanner-accent);box-shadow:0 0 7px var(--scanner-accent);animation:scanner-blink 1.4s ease-in-out infinite}
