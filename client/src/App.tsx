@@ -191,7 +191,7 @@ import "./customer-auth.css";
 import "./support-ticket-advanced.css";
 import { nativeMinorToUsd } from "../../shared/money";
 import {
-  Activity, BookMarked, BookOpen, Clock, Library, Map as MapIcon, Newspaper, Scale, ShieldAlert, Terminal as TerminalIcon, ArrowDownToLine, ArrowUpRight, Bell, ChevronRight, ChevronDown, CircleDollarSign, Coins, Calculator,
+  Activity, BookMarked, BookOpen, Clock, Library, Map as MapIcon, Newspaper, Scale, ShieldAlert, Terminal as TerminalIcon, ArrowDownToLine, ArrowUpRight, ArrowUp, ArrowDown, Bell, ChevronRight, ChevronDown, CircleDollarSign, Coins, Calculator,
   CircleHelp, Database, Gauge, Globe2, Gift, HandCoins, Headphones, Layers3,
   Landmark, Lock, Menu, Pause, Plus, RefreshCw, Search, Settings2, ShieldCheck,
   Sparkles, TrendingUp, ToggleLeft, ToggleRight, Unlock, Users, WalletCards,
@@ -437,7 +437,7 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
         ?<span key="pending" className="wallet-status-tag is-processing"><Clock size={9}/>Processing {format(pendingWithdrawalMinor,row.currency)}</span>
         :<span key="locked" className="wallet-status-tag is-locked"><Lock size={9}/>Locked {format(tradeLockedMinor,row.currency)}</span>;
     }else if(delta!==undefined){
-      tag=<span className={`customer-balance-delta ${delta<0?'is-debit money-debit':'is-credit money-credit'}`} aria-hidden="true">{delta<0?'−':'+'}{format(Math.abs(delta),row.currency)}</span>;
+      tag=<span className={`customer-balance-delta ${delta<0?'is-debit money-debit':'is-credit money-credit'}`} aria-hidden="true">{delta<0?<ArrowDown size={11}/>:<ArrowUp size={11}/>}{delta<0?'−':'+'}{format(Math.abs(delta),row.currency)}</span>;
     }else if(pendingWithdrawalMinor>0){
       tag=<span className="wallet-status-tag is-processing"><Clock size={9}/>Processing {format(pendingWithdrawalMinor,row.currency)}</span>;
     }else{

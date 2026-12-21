@@ -2544,7 +2544,9 @@
     align-items: center !important;
     column-gap: 9px !important;
     row-gap: 3px !important;
-    padding: 9px 11px !important;
+    /* The top band hosts the movement chip (locked / credit / debit) above the
+       name and balance, so it never overlaps the number. */
+    padding: 27px 11px 10px !important;
   }:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-icon {
     grid-column: 1 !important;
     grid-row: 1 / span 2 !important;
@@ -2581,10 +2583,10 @@
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     font-variant-numeric: tabular-nums !important;
-  }/* A live locked/processing/delta badge drops to its own full-width row so it
-     never crowds the name or the balance. */:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-trigger > .customer-balance-badge {
+  }/* A live locked/processing/delta chip rides its own full-width row at the TOP
+     of the tile, above the name and balance, so it never overlaps the number. */:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-trigger > .customer-balance-badge {
     grid-column: 1 / -1 !important;
-    grid-row: 3 !important;
+    grid-row: 1 !important;
     justify-self: start !important;
   }/* Blinking swipe hint: one chevron on each edge of the ribbon. */:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon {
     position: relative !important;

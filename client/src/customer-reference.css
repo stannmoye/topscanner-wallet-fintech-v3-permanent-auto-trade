@@ -210,8 +210,10 @@
   width: 100%;
   min-height: 54px !important;
   grid-template-columns: 34px 1fr auto 15px;
-  /* The extra bottom padding is the reserved movement band that hosts the pill. */
-  padding: 6px 8px 18px !important;
+  /* The extra top padding is the reserved movement band that hosts the chip, so
+     a locked/credit/debit chip sits ABOVE the name and balance instead of
+     overlapping the number. */
+  padding: 22px 8px 8px !important;
   font-variant-numeric: tabular-nums;
 }
 
@@ -272,13 +274,13 @@
 }
 
 /* Wallet movement feedback: locked capital and live credit/debit deltas render as a
-   pill inside a reserved footer band. The band is always present, so a wallet card
-   keeps an identical height and the value never reflows, wraps or squeezes at any
+   chip inside a reserved band at the TOP of the card, so the card keeps an
+   identical height and the value never reflows, wraps or squeezes at any
    breakpoint (desktop, mobile, and desktop layout viewed on a phone). */
 .customer-balance-trigger {
   position: relative;
-  /* Footer band reserved for the movement pill (locked capital or credit/debit delta). */
-  padding-bottom: 19px;
+  /* Top band reserved for the movement chip (locked capital or credit/debit delta). */
+  padding-top: 20px;
 }
 .customer-balance-name {
   min-width: 0;
@@ -293,12 +295,13 @@
 }
 .customer-balance-badge {
   position: absolute;
+  left: 8px;
   right: 8px;
-  bottom: 3px;
+  top: 4px;
   z-index: 3;
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   max-width: calc(100% - 16px);
   pointer-events: none;
 }
@@ -307,12 +310,14 @@
   align-items: center;
   gap: 4px;
   max-width: 100%;
-  padding: 0 6px;
+  padding: 1px 7px;
   border-radius: 999px;
-  font-size: 8px;
+  /* Scales with the device instead of a fixed 8px, so the chip stays legible on
+     a phone and stays compact on desktop. */
+  font-size: clamp(9px, 2.6vw, 11px);
   font-weight: 700;
   letter-spacing: .03em;
-  line-height: 12px;
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -330,6 +335,8 @@
 .wallet-status-tag.is-locked svg,
 .wallet-status-tag.is-processing svg {
   flex: 0 0 auto;
+  width: 1em;
+  height: 1em;
   color: #ffffff !important;
   animation: wallet-lock-pulse 2.4s ease-in-out infinite;
 }
@@ -345,19 +352,26 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   max-width: 100%;
-  padding: 0 8px;
+  padding: 1px 8px;
   border-radius: 999px;
-  font-size: 9px;
+  /* Same responsive chip sizing as the locked chip, with a leading ↑/↓ arrow. */
+  font-size: clamp(9px, 2.6vw, 11px);
   font-weight: 800;
   letter-spacing: .01em;
-  line-height: 13px;
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 6px 14px rgba(0, 0, 0, .32);
   animation: wallet-delta-in .42s cubic-bezier(.22, 1, .36, 1) both, wallet-delta-out .8s ease 4.3s forwards;
+}
+.customer-balance-delta svg {
+  flex: 0 0 auto;
+  width: 1em;
+  height: 1em;
 }
 .customer-balance-delta.is-debit {
   border: 1px solid rgba(159, 18, 57, .45);
@@ -433,11 +447,12 @@
     scroll-snap-align: start;
   }
 
-  /* Compact each tile so the half-width layout keeps the name and value legible. */
+  /* Compact each tile so the half-width layout keeps the name and value legible.
+     The top band is reserved for the movement chip (locked / credit / debit). */
   .customer-portal .customer-top-wallet-band .customer-balance-trigger {
     grid-template-columns: 28px minmax(0, 1fr) auto 13px !important;
     gap: 6px;
-    padding: 6px 8px 16px !important;
+    padding: 22px 8px 8px !important;
   }
 
   .customer-portal .customer-top-wallet-band .customer-balance-icon {
