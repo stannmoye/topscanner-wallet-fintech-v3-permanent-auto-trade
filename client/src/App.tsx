@@ -59,6 +59,7 @@ const CustomerPriceCharts = lazy(() => import("@/components/CustomerPriceCharts"
 import { requestWalletWithdrawal } from "./withdrawal-navigation";
 import { requestWalletDeposit } from "./deposit-navigation";
 import { currentDepositCurrency, isCryptoDepositCurrency, subscribeDepositCurrency } from "./deposit-navigation";
+import { requestPowerTool } from "./power-tool-navigation";
 import { usePortalRouteState } from "@/lib/portal-route";
 import { primeCustomerDeskSession } from "@/lib/customer-desk-primer";
 import { clearTenderDeskHead } from "@/lib/tender-desk-session";
@@ -192,7 +193,7 @@ import "./customer-auth.css";
 import "./support-ticket-advanced.css";
 import { nativeMinorToUsd } from "../../shared/money";
 import {
-  Activity, BookMarked, BookOpen, Clock, Library, Map as MapIcon, Newspaper, Scale, ShieldAlert, Terminal as TerminalIcon, ArrowDownToLine, ArrowUpRight, Bell, ChevronRight, ChevronUp, ChevronDown, CircleDollarSign, Coins, Calculator,
+  Activity, BookMarked, BookOpen, Clock, Library, Map as MapIcon, Newspaper, Scale, ShieldAlert, Terminal as TerminalIcon, ArrowDownToLine, ArrowUpRight, ArrowRightLeft, Bell, ChevronRight, ChevronUp, ChevronDown, CircleDollarSign, Coins, Calculator,
   CircleHelp, Database, Gauge, Globe2, Gift, HandCoins, Headphones, Layers3,
   Landmark, Lock, Menu, Pause, Plus, RefreshCw, Search, Settings2, ShieldCheck,
   Sparkles, TrendingUp, ToggleLeft, ToggleRight, Unlock, Users, WalletCards,
@@ -372,7 +373,10 @@ const currencyMarks:Record<string,ReactNode>={
 function CurrencyMark({code}:{code:string}){const key=String(code||"").toUpperCase();return <>{currencyMarks[key]||currencyMarkFallback(key)}</>;}
 function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
   const q=trpc.customer.balances.useQuery(undefined,{refetchInterval:(query)=>visibilityAwareRefetchInterval(CUSTOMER_BALANCE_RIBBON_POLL_INTERVAL_MS,query.state.fetchFailureCount),refetchOnWindowFocus:true});
-  const [expanded,setExpanded]=useState<string|null>(null);
+  // Live FX evidence, used only to value every wallet in USD for the panel's
+  // Total Balance figure (the server exposes no pre-aggregated total).
+  const fx=trpc.customer.fxRates.useQuery(undefined,{refetchInterval:60_000,staleTime:45_000});
+  const [balanceHidden,setBalanceHidden]=useState(false);
   const [walletDeltas,setWalletDeltas]=useState<Record<string,number>>({});
   const [popupTradeCapital,setPopupTradeCapital]=useState<{currency:string;amountMinor:number}|null>(null);
   const [flipWithdrawal,setFlipWithdrawal]=useState(false);
@@ -461,14 +465,23 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
   },[rows,popupTradeCapital]);
   const meta=(code:string)=>currencies.find((x:any)=>x.code===code);
   const format=(minor:number,code:string)=>{const c=meta(code);const scale=c?.scale??2;return `${c?.symbol||code}${(minor/Math.pow(10,scale)).toLocaleString(undefined,{minimumFractionDigits:Math.min(scale,2),maximumFractionDigits:scale})}`};
+  // The panel's Total Balance: every wallet valued in USD with the live FX
+  // quote, so the header figure reconciles with the tiles beneath it.
+  const rateMap=new Map<string,number>(((fx.data?.rates||[]) as Array<{code:string;usdPerUnit:string}>).map((rate)=>[String(rate.code).toUpperCase(),Number(rate.usdPerUnit)]));
+  const totalUsd=rows.reduce((sum:number,row:any)=>{
+    const scale=meta(row.currency)?.scale??2;
+    const units=Number(row.availableMinor||0)/Math.pow(10,scale);
+    const usd=rateMap.get(String(row.currency).toUpperCase());
+    return sum+(usd!==undefined&&Number.isFinite(usd)&&usd>0?units*usd:(row.currency==="USD"?units:0));
+  },0);
   const balanceBadge=(row:any)=>{
     const {pendingWithdrawalMinor,tradeLockedMinor}=resolveWalletStatusAmounts(row,popupTradeCapital);
     const stored=movements[row.currency];
     if(!stored&&tradeLockedMinor<=0&&pendingWithdrawalMinor<=0)return null;
-    // Statement rows (Design B): the balance sits on the right of the row and the
-    // movement sits directly UNDER it — a leading up/down arrow, the amount and a
-    // DEBITED/CREDITED label. Debit is red with a downward arrow; credit is green
-    // with an upward arrow. A debit persists across refreshes until the credit lands.
+    // The tile's movement line: a leading up/down arrow, the amount and a
+    // DEBITED/CREDITED label, sitting directly UNDER the tile's balance. Debit
+    // is red with a downward arrow; credit is green with an upward arrow. A
+    // debit persists across refreshes until the matching credit lands.
     const movement=(kind:"debit"|"credit"|"processing",amountMinor:number,label:string,detail:string)=>
       <span className={`wallet-movement is-${kind}`}>
         <span className="wallet-movement-head">
@@ -496,27 +509,39 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
   };
   return (
     <section className="customer-balance-ribbon">
+      <header className="customer-wallet-head">
+        <span className="customer-wallet-head-icon" aria-hidden="true"><WalletCards size={18}/></span>
+        <span className="customer-wallet-head-copy">
+          <strong>My Wallets</strong>
+          <small>Manage all your wallets in one place</small>
+        </span>
+        <span className="customer-wallet-total">
+          <span className="customer-wallet-total-label">
+            Total Balance
+            <button type="button" className="customer-wallet-total-eye" aria-label={balanceHidden?"Show total balance":"Hide total balance"} aria-pressed={balanceHidden} onClick={()=>setBalanceHidden((value)=>!value)}>{balanceHidden?<EyeOff size={13}/>:<Eye size={13}/>}</button>
+          </span>
+          <span className="customer-wallet-total-figure">
+            <b>{balanceHidden?"••••••":`$${totalUsd.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`}</b>
+            <BarChart3 size={16} aria-hidden="true"/>
+          </span>
+        </span>
+      </header>
       <div className="customer-balance-cards">
         {q.isLoading
-          ?[1,2,3,4,5].map(x=><div className="customer-balance-card loading" key={x}>Loading wallet…</div>)
+          ?[1,2,3,4,5,6].map(x=><div className="customer-balance-card loading" key={x}>Loading wallet…</div>)
           :rows.map((row:any)=>{
-            const c=meta(row.currency);
-            const open=expanded===row.currency;
             return (
-              <div className={`customer-balance-card ${open?'open':''}${walletDeltas[row.currency]?(walletDeltas[row.currency]<0?' wallet-delta-flash-debit':' wallet-delta-flash-credit'):''}`} key={row.currency} data-currency={row.currency}>
-                <button className="customer-balance-trigger" onClick={()=>setExpanded(open?null:row.currency)}>
+              <div className={`customer-balance-card${walletDeltas[row.currency]?(walletDeltas[row.currency]<0?' wallet-delta-flash-debit':' wallet-delta-flash-credit'):''}`} key={row.currency} data-currency={row.currency}>
+                <div className="customer-wallet-tile-head">
                   <span className="customer-balance-icon"><CurrencyMark code={row.currency}/></span>
-                  <span className="customer-balance-name"><strong>{c?.name||row.currency}</strong><small>{row.currency}</small></span>
-                  <span className="customer-balance-figure">
-                    <b className="customer-balance-value">{format(row.availableMinor,row.currency)}</b>
-                    {balanceBadge(row)}
-                  </span>
-                  <ChevronDown size={15} className={open?'rotated':''}/>
-                </button>
-                {open&&<div className="customer-balance-actions">
-                  <button onClick={()=>requestWalletDeposit(row.currency)}><ArrowDownToLine size={14}/><span><strong>Deposit</strong><small>Add funds to {row.currency}</small></span></button>
-                  <button onClick={()=>requestWalletWithdrawal(row.currency)}><ArrowUpRight size={14}/><span><strong>Withdraw</strong><small>Request withdrawal from {row.currency}</small></span></button>
-                </div>}
+                  <span className="customer-balance-code">{row.currency}</span>
+                </div>
+                <b className="customer-balance-value">{balanceHidden?"••••":format(row.availableMinor,row.currency)}</b>
+                {balanceBadge(row)}
+                <div className="customer-wallet-tile-actions">
+                  <button type="button" className="customer-wallet-deposit" aria-label={`Deposit ${row.currency}`} onClick={()=>requestWalletDeposit(row.currency)}><ArrowDownToLine size={12}/><span>Deposit</span></button>
+                  <button type="button" className="customer-wallet-swap" aria-label={`Swap ${row.currency}`} onClick={()=>requestPowerTool("currency")}><ArrowRightLeft size={12}/><span>Swap</span></button>
+                </div>
               </div>
             );
           })}

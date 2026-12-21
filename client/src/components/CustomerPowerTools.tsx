@@ -1,5 +1,6 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { consumePendingPowerTool } from "../power-tool-navigation";
 import {
   Activity, AlertTriangle, ArrowRightLeft, ArrowUpRight, BarChart3, Banknote, Calculator,
   Check, ChevronRight, CircleDollarSign, Clock, Coins, Flame, Gauge, GraduationCap, Home,
@@ -650,7 +651,21 @@ function Overview({ onOpen }: { onOpen: (id: ToolId) => void }) {
 
 /* --------------------------------- Shell --------------------------------- */
 export function CustomerPowerTools({ push }: { push: Push }) {
-  const [active, setActive] = useState<ToolId>("overview");
+  const [active, setActive] = useState<ToolId>(() => {
+    const requested = consumePendingPowerTool();
+    return TOOLS.some((tool) => tool.id === requested) ? (requested as ToolId) : "overview";
+  });
+  // A wallet tile's Swap action can be pressed while this section is already
+  // open, so honour the same request live as well as on mount.
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const requested = (event as CustomEvent<string>).detail;
+      if (TOOLS.some((tool) => tool.id === requested)) setActive(requested as ToolId);
+      consumePendingPowerTool();
+    };
+    window.addEventListener("arbitrade:open-power-tool", onOpen);
+    return () => window.removeEventListener("arbitrade:open-power-tool", onOpen);
+  }, []);
 
   const renderTool = () => {
     switch (active) {

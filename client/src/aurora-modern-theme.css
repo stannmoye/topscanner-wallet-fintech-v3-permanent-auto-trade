@@ -2738,7 +2738,60 @@
     backdrop-filter: blur(5px) saturate(150%) !important;
     border-color: rgba(90,247,255,.8) !important;
     box-shadow: 0 12px 26px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.12) !important;
-  }}/* GOLD LUXE — CUSTOMER RAIL GOLD HEADINGS & PROMO CODE (2026-12-15)
+  }}/* --------------------------------------------------------------------------
+   Gold Luxe skin — the reference gold panel, on that theme only. The doubled
+   gold guard out-specifies the shared all-theme block above, and the twin
+   generator recolours this block for the Aurora / Emerald twins.
+   -------------------------------------------------------------------------- */:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon{
+  border:1px solid rgba(40,239,255,.72) !important;
+  background:
+    radial-gradient(ellipse at 80% -26%,rgba(40,239,255,.20),transparent 58%),
+    linear-gradient(150deg,#0d1a28 0%,#050b12 55%,#0a1119 100%) !important;
+  box-shadow:0 0 0 1px rgba(40,239,255,.16),0 16px 38px rgba(0,0,0,.6),0 0 28px rgba(0,244,255,.16),inset 0 1px rgba(155,243,255,.14) !important;
+}/* The golden bull artwork behind the panel. */:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::before{
+  content:"" !important;
+  display:block !important;
+  position:absolute !important;
+  inset:0 !important;
+  z-index:0 !important;
+  background:url(/gold-bull.png) center -18% / 60% auto no-repeat !important;
+  opacity:.5 !important;
+  pointer-events:none !important;
+  animation:none !important; filter: hue-rotate(141deg) saturate(1.08) !important;}:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-wallet-head-icon{
+  color:#061716 !important;
+  background:linear-gradient(180deg,#a0edff 0%,#58e8ff 24%,#1cedff 62%,#00d9d9 100%) !important;
+  border:1px solid #a0edff !important;
+  box-shadow:0 0 16px rgba(30,241,255,.4),inset 0 1px rgba(255,255,255,.8) !important;
+}:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-wallet-head-copy strong{
+  color:#d8faff !important;
+}:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-wallet-head-copy small{
+  color:#64d5d9 !important;
+}:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-wallet-total-label{
+  color:#64d5d9 !important;
+}:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-wallet-total-figure b{
+  color:#4aedff !important;
+  text-shadow:0 1px 0 rgba(0,0,0,.42),0 0 14px rgba(30,241,255,.34) !important;
+}:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-wallet-total-figure svg,
+:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-wallet-total-eye{
+  color:#1cedff !important;
+}:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band .customer-balance-card{
+  border:1px solid rgba(40,239,255,.42) !important;
+  background:linear-gradient(150deg,rgba(16,32,48,.94),rgba(5,11,18,.96)) !important;
+  box-shadow:inset 0 1px rgba(155,243,255,.10) !important;
+}:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-wallet-tile-head .customer-balance-code{
+  color:#a6f9ff !important;
+}:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-top-wallet-band .customer-balance-value{
+  color:#d8faff !important;
+}:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-wallet-tile-actions .customer-wallet-deposit{
+  background:linear-gradient(180deg,#a0edff 0%,#58e8ff 24%,#1cedff 62%,#00d9d9 100%) !important;
+  color:#061716 !important;
+  border:1px solid #a0edff !important;
+  box-shadow:0 0 14px rgba(30,241,255,.34),inset 0 1px rgba(255,255,255,.82),inset 0 -2px rgba(0,126,118,.34) !important;
+}:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-wallet-tile-actions .customer-wallet-swap{
+  background:linear-gradient(150deg,rgba(40,239,255,.10),rgba(10,18,28,.92)) !important;
+  color:#4aedff !important;
+  border:1px solid rgba(40,239,255,.5) !important;
+}/* GOLD LUXE — CUSTOMER RAIL GOLD HEADINGS & PROMO CODE (2026-12-15)
    Owner request: in the Gold Luxe theme only, the left account-centre menu
    headings (Account Preferences, Security & Access, Developer Settings,
    Privacy & Account) and the promo-code block should use the same metallic-gold
