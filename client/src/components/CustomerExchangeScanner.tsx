@@ -20,25 +20,20 @@ function uniqueNetwork(feed?: ScannerFeed) {
 }
 
 // Owner-supplied satellite mark for the compact header scanner. A dish broadcasting
-// to a receiver: the outward waves travel and the server LEDs pulse (both disabled
-// under prefers-reduced-motion, see customer-exchange-scanner.css). Class names are
-// namespaced so the generic artwork names (.wave, .server-led) can never collide.
+// outward: the waves travel and the artwork sits transparent on the chip (the owner
+// asked for the server box and its fill to be removed, so only the dish remains).
+// Class names are namespaced so the generic artwork name (.satellite-mark__wave)
+// can never collide with other surfaces. The wave motion is disabled under
+// prefers-reduced-motion, see customer-exchange-scanner.css.
 function SatelliteMark() {
   return (
-    <svg className="satellite-mark" viewBox="0 0 590 410" xmlns="http://www.w3.org/2000/svg" focusable="false">
+    <svg className="satellite-mark" viewBox="96 2 436 302" xmlns="http://www.w3.org/2000/svg" focusable="false">
       <defs>
         <linearGradient id="satelliteDishFill" x1="0" y1="0" x2="1" y2="1">
           <stop stopColor="#9dc4df" />
           <stop offset="1" stopColor="#294967" />
         </linearGradient>
-        <linearGradient id="satelliteServerFill" x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="#405b76" />
-          <stop offset="1" stopColor="#172a40" />
-        </linearGradient>
       </defs>
-
-      {/* Ground shadow */}
-      <ellipse cx="249" cy="401" rx="148" ry="9" fill="#173149" />
 
       {/* Satellite support */}
       <path d="M200 262 L212 262 L212 298 L200 298Z" fill="#9bb5c8" />
@@ -58,18 +53,6 @@ function SatelliteMark() {
         <path className="satellite-mark__wave satellite-mark__wave--two" d="M408 33 Q503 104 408 175" />
         <path className="satellite-mark__wave satellite-mark__wave--three" d="M441 9 Q556 104 441 198" />
       </g>
-
-      {/* Server receiver */}
-      <rect x="141" y="298" width="215" height="95" rx="15" fill="url(#satelliteServerFill)" stroke="#718da7" strokeWidth="4" />
-      <path d="M160 323 H338 M160 363 H338" stroke="#263f59" strokeWidth="4" />
-
-      {/* Server indicators */}
-      <g fill="#19c9f5">
-        <circle className="satellite-mark__led satellite-mark__led--one" cx="179" cy="343" r="5" />
-        <circle className="satellite-mark__led satellite-mark__led--two" cx="203" cy="343" r="5" />
-        <circle className="satellite-mark__led satellite-mark__led--three" cx="227" cy="343" r="5" />
-      </g>
-      <path d="M252 343 H322" stroke="#2481aa" strokeWidth="4" />
     </svg>
   );
 }
