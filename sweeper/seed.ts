@@ -152,19 +152,6 @@ export function verifySeed(mnemonic: string, network: SweeperNetwork, rowsByChai
   }
 }
 
-/** A watch-only bundle (public xpubs only) — for display/verify parity. */
-export function watchOnlyBundleFromKeys(keys: DerivedKeys, createdAt = new Date().toISOString()) {
-  return {
-    version: 1 as const,
-    network: keys.network,
-    createdAt,
-    chains: {
-      BTC: { path: BTC_PATH, xpub: keys.btcAccount.publicExtendedKey },
-      ETH: { path: EVM_PATH, xpub: keys.evmAccount.publicExtendedKey },
-      USDT: { path: EVM_PATH, xpub: keys.evmAccount.publicExtendedKey },
-    },
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Memory hygiene

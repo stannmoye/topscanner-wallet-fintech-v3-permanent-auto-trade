@@ -27,7 +27,6 @@
 /* Machine-readable content must stay left-to-right. */
 [dir="rtl"] code,
 [dir="rtl"] pre,
-[dir="rtl"] .mono,
 [dir="rtl"] input[type="email"],
 [dir="rtl"] input[type="tel"],
 [dir="rtl"] input[type="url"],

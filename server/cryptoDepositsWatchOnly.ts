@@ -177,10 +177,6 @@ export function getWatchOnlyBundle(): WatchOnlyBundle {
   return cachedBundle;
 }
 
-/** Test-only: drop the memoized bundle. */
-export function resetWatchOnlyCache(): void {
-  cachedBundle = null;
-}
 
 function bitcoinNetwork(network: WatchOnlyNetwork) {
   return network === "testnet" ? networks.testnet : networks.bitcoin;
@@ -316,7 +312,3 @@ export function getWatchOnlyStatus(override?: string): WatchOnlyStatus {
   return { configured: true, path, network: bundle.network, createdAt: bundle.createdAt, chains };
 }
 
-/** Exposed for the CLI: the directory a bundle lives in (for permission repairs). */
-export function watchOnlyDirectory(bundlePath: string): string {
-  return dirname(resolve(bundlePath));
-}

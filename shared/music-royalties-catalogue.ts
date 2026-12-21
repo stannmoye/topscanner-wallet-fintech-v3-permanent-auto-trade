@@ -706,14 +706,6 @@ export function buildMusicAnalytics(opportunities: MusicOpportunity[]): MusicAna
   };
 }
 
-export function __resetMusicRoyaltiesCacheForTest() {
-  cache = null;
-  inflight = null;
-}
 
 export const MONTHS_TO_MS = MONTH_MS;
-export const MUSIC_ITUNES_TERMS = DISCOVERY_TERMS;
 export const MUSIC_DESK_CURRENCY = "USD";
-export function musicEnvKey(name: string): string {
-  return envKey(name);
-}

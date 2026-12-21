@@ -36,7 +36,6 @@ export const oauthProviderSettingsInput = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 
-export type OAuthProviderSettingsInput = z.infer<typeof oauthProviderSettingsInput>;
 
 /** Read the persisted settings document, normalised against defaults. */
 export async function getStoredOAuthProviderSettings(): Promise<OAuthProviderSettings> {

@@ -225,15 +225,7 @@ export const SECTOR_ART_LABELS: Record<string, string> = Object.fromEntries(
   SECTOR_ART_DEFS.map((def) => [def.id, def.label]),
 );
 
-/** Glyph key for a sector id (used by the offline generator). */
-export const SECTOR_ART_GLYPHS: Record<string, SectorArtGlyph> = Object.fromEntries(
-  SECTOR_ART_DEFS.map((def) => [def.id, def.glyph]),
-);
 
-/** Palette key for a sector id (used by the offline generator). */
-export const SECTOR_ART_PALETTES: Record<string, SectorArtPalette> = Object.fromEntries(
-  SECTOR_ART_DEFS.map((def) => [def.id, def.palette]),
-);
 
 /** Public URL prefix under which the photos are served. */
 export const SECTOR_ART_ROOT = SECTOR_PHOTO_ROOT;
@@ -357,8 +349,6 @@ export function resolveSectorArtForSector(
 /** Public URL prefix under which the country photos are served. */
 export const SECTOR_ART_COUNTRY_ROOT = SECTOR_PHOTO_COUNTRY_ROOT;
 
-/** The library target — how many photos we aim to ship per country (~12). */
-export const SECTOR_ART_COUNTRY_PER = 12;
 
 /** Total number of country photos actually shipped across the whole library. */
 export const SECTOR_ART_COUNTRY_TOTAL = SECTOR_PHOTO_COUNTRY_TOTAL;

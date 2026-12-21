@@ -437,10 +437,6 @@ export type CryptoDepositWatchDeps = {
 let lastWatchSummary: CryptoDepositWatchSummary | null = null;
 const polledAtMs = new Map<string, number>();
 
-/** The in-memory schedule shared across cycles (a restart just re-polls once). */
-export function watcherLastPolledMap(): Map<string, number> {
-  return polledAtMs;
-}
 
 /**
  * Run one watcher cycle. Injectable for tests; production callers use the

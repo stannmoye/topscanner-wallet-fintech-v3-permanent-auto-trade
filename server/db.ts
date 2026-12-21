@@ -578,12 +578,6 @@ export async function getCustomerFundedBalanceMinor(userId: number, currency: st
   return Number(row.availableMinor || 0) + Number(row.lockedMinor || 0);
 }
 
-export async function countCustomerBonusRedemptions(campaignId: number, userId: number): Promise<number> {
-  const db = await getDb(); if (!db) return 0;
-  const row = (await db.select({ total: count() }).from(bonusRedemptions)
-    .where(and(eq(bonusRedemptions.campaignId, campaignId), eq(bonusRedemptions.userId, userId))))[0];
-  return Number(row?.total ?? 0);
-}
 
 export type BonusRedemptionResult = {
   success: true;

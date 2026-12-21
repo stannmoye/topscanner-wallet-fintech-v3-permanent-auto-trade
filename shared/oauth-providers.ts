@@ -95,9 +95,6 @@ export function isOAuthProviderId(value: unknown): value is OAuthProviderId {
   return OAUTH_PROVIDER_IDS.includes(value as OAuthProviderId);
 }
 
-export function getOAuthProviderDefinition(id: OAuthProviderId): OAuthProviderDefinition {
-  return OAUTH_PROVIDER_DEFINITIONS[id];
-}
 
 export function resolveOAuthProviderEndpoints(id: OAuthProviderId, tenant: string): OAuthProviderEndpoints {
   return OAUTH_PROVIDER_DEFINITIONS[id].endpoints(tenant);

@@ -719,15 +719,6 @@ export async function findAdminLendingLoan(loanId: string): Promise<AdminLending
   });
 }
 
-export async function findEnabledAdminLendingLoan(loanId: string): Promise<LendingLoan | null> {
-  const id = text(loanId, 80);
-  if (!id) return null;
-  await ensureLendingSchema();
-  return withConnection(async (conn) => {
-    const [rows] = await conn.query<any[]>(`SELECT * FROM ${LENDING_LOANS_TABLE} WHERE loanId=? AND enabled=1 LIMIT 1`, [id]);
-    return rows.length ? loanRowToOpportunity(rowToLoan(rows[0])) : null;
-  });
-}
 
 const LOAN_INSERT_COLUMNS =
   "loanId,title,borrower,loanType,sector,territory,territoryBand,countryCode,country,flag,purpose,description,principalMinor,currency,startingInterestBps,minimumTenureMonths,maximumTenureMonths,repaymentFrequency,platformFeeBps,riskGrade,collateral,highlightsJson,conditionsJson,stage,auctionOpensAt,auctionClosesAt,reserveId,source,sourceUrl,asOf,enabled,createdByUserId,updatedByUserId";
@@ -972,15 +963,6 @@ export async function listEnabledAdminLenderReserves(): Promise<LenderReserve[]>
   });
 }
 
-export async function findAdminLenderReserve(reserveId: string): Promise<AdminLenderReserveRow | null> {
-  const id = text(reserveId, 80);
-  if (!id) return null;
-  await ensureLendingSchema();
-  return withConnection(async (conn) => {
-    const [rows] = await conn.query<any[]>(`SELECT * FROM ${LENDING_RESERVES_TABLE} WHERE reserveId=? LIMIT 1`, [id]);
-    return rows.length ? rowToReserve(rows[0]) : null;
-  });
-}
 
 const RESERVE_INSERT_COLUMNS =
   "reserveId,lender,capacityMinor,availableMinor,allocatedMinor,currency,countryCode,country,flag,territory,minimumTicketMinor,maximumTicketMinor,minimumTenureMonths,maximumTenureMonths,startingInterestBps,loanTypesJson,note,enabled,source,asOf,createdByUserId,updatedByUserId";

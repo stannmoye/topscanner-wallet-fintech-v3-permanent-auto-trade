@@ -25,8 +25,6 @@ type Db = mysql.PoolConnection;
 /** The desk key this desk's auto-assigned economics are stored under. */
 const TREASURY_DESK_KEY = "treasury" as const;
 
-/** Additive, self-hosted storage for treasury-bond positions (outside Drizzle). */
-export const TREASURY_BOND_POSITIONS_TABLE = "treasury_bond_positions";
 
 const CREATE_POSITIONS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS treasury_bond_positions (
   id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,

@@ -199,27 +199,6 @@ export async function sendCustomerBroadcast(adminId: number, input: { audience: 
   }
 }
 
-export async function issuePasswordReset(userId: number, email: string) {
-  const db = await getDb(); if (!db) throw new Error("Database is not available");
-  const token = crypto.randomBytes(32).toString("hex");
-  const hash = crypto.createHash("sha256").update(token).digest("hex");
-  await db.execute(sql`UPDATE password_reset_tokens SET usedAt=UTC_TIMESTAMP() WHERE userId=${userId} AND usedAt IS NULL`);
-  await db.execute(sql`INSERT INTO password_reset_tokens (userId,tokenHash,expiresAt) VALUES (${userId},${hash},DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 MINUTE))`);
-  const base = (process.env.PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
-  const link = `${base}/customer?reset_token=${token}`;
-  try { await sendEmail({ to: email, subject: "Reset your WiseBond password", html: `<div style="font-family:Arial,sans-serif"><h2>Password reset requested</h2><p>Use the secure link below within 30 minutes to choose a new password.</p><p><a href="${link}">Reset my password</a></p><p>If you did not request this, you can ignore this email.</p></div>` }); } catch (error) { if (process.env.NODE_ENV === "production") throw error; console.warn("[PasswordReset DEV] mail transport unavailable", error instanceof Error ? error.message : error); return { sent: true, developmentToken: token }; }
-  return { sent: true };
-}
-export async function resetPassword(token: string, passwordHash: string) {
-  const db = await getDb(); if (!db) throw new Error("Database is not available");
-  const hash = crypto.createHash("sha256").update(token).digest("hex");
-  const result = await db.execute(sql`SELECT id,userId FROM password_reset_tokens WHERE tokenHash=${hash} AND usedAt IS NULL AND expiresAt>UTC_TIMESTAMP() LIMIT 1`);
-  const row = (result as any)[0]?.[0] || (result as any)[0];
-  if (!row) throw new Error("The reset link is invalid or expired");
-  await db.execute(sql`UPDATE users SET passwordHash=${passwordHash} WHERE id=${Number(row.userId)} AND role='user'`);
-  await db.execute(sql`UPDATE password_reset_tokens SET usedAt=UTC_TIMESTAMP() WHERE id=${Number(row.id)}`);
-  return { success: true, userId: Number(row.userId) };
-}
 
 function utcDayKey(now = new Date()) { return now.toISOString().slice(0, 10); }
 

@@ -72,15 +72,6 @@ export function isFullAdminPermissionSelection(value: readonly unknown[] | null 
   return normalizeAdminPermissionSelection(value).length === ADMIN_PERMISSION_GROUP_IDS.length;
 }
 
-/**
- * Whether a stored permission set allows a menu unit. A `null`/`undefined` set
- * means "not restricted" (the account was never edited), which is intentionally
- * full access so an account is never accidentally locked out.
- */
-export function adminPermissionAllows(granted: readonly string[] | null | undefined, groupId: AdminPermissionGroupId): boolean {
-  if (granted === null || granted === undefined) return true;
-  return granted.includes(groupId);
-}
 
 /** Top-level routers that are gated per menu but are not `adminOperations`. */
 const ADMIN_ROOT_ROUTER_GROUPS: Record<string, AdminPermissionGroupId> = {

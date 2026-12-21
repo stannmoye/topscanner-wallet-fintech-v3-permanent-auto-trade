@@ -1310,22 +1310,8 @@
   color: var(--arb-color-text-soft) !important;
 }
 
-.gateway-foot,
-.auth-demo-note {
+.gateway-foot{
   color: var(--arb-color-text-muted) !important;
-}
-
-.auth-feature-strip div {
-  color: var(--arb-color-text-soft) !important;
-}
-
-.auth-tabs button {
-  color: var(--arb-color-text-soft) !important;
-}
-
-.auth-tabs {
-  background: var(--arb-color-surface-raised) !important;
-  border: 1px solid var(--arb-color-border) !important;
 }
 
 .auth-tabs button.active {
@@ -1353,27 +1339,10 @@
   color: var(--arb-color-text-soft) !important;
 }
 
-.auth-feature-strip {
-  border-color: var(--arb-color-border) !important;
-}
-
-.auth-demo-note {
-  border-color: var(--arb-color-border) !important;
-}
-
-.auth-demo-note strong {
-  color: var(--arb-color-text-soft) !important;
-}
-
 .auth-primary {
   color: var(--arb-color-canvas) !important;
   background: var(--arb-color-accent) !important;
   background-image: none !important;
-}
-
-
-.auth-feature-strip {
-  background: var(--arb-color-surface-raised) !important;
 }
 
 .auth-card .secondary-button {

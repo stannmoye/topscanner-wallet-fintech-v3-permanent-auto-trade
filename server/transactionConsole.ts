@@ -35,7 +35,6 @@ function readCookie(req: Request) {
   return req.headers.cookie?.match(new RegExp(`(?:^|;\\s*)${TRANSACTION_CONSOLE_COOKIE}=([^;]+)`))?.[1];
 }
 
-export function getTransactionConsoleSessionKey(req: Request) { return readCookie(req); }
 
 export function openTransactionConsoleSession(req: Request, res: Response, userId: number) {
   const sessionKey = crypto.randomBytes(32).toString("base64url");

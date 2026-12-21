@@ -119,13 +119,7 @@ export const EXTERNAL_WALLET_TYPE_META: Record<ExternalWalletType, ExternalWalle
   },
 };
 
-export function externalWalletTypeMeta(type: ExternalWalletType): ExternalWalletTypeMeta {
-  return EXTERNAL_WALLET_TYPE_META[type];
-}
 
-export function externalWalletTypeLabel(type: ExternalWalletType): string {
-  return EXTERNAL_WALLET_TYPE_META[type].label;
-}
 
 // ---------------------------------------------------------------------------
 // Statuses and audit events
@@ -141,9 +135,6 @@ export function externalWalletTypeLabel(type: ExternalWalletType): string {
 export const EXTERNAL_WALLET_STATUSES = ["pending_verification", "verified", "rejected", "locked"] as const;
 export type ExternalWalletStatus = (typeof EXTERNAL_WALLET_STATUSES)[number];
 
-export function isExternalWalletStatus(value: unknown): value is ExternalWalletStatus {
-  return (EXTERNAL_WALLET_STATUSES as readonly string[]).includes(String(value ?? "").trim());
-}
 
 export const EXTERNAL_WALLET_STATUS_LABELS: Record<ExternalWalletStatus, string> = {
   pending_verification: "Pending verification",

@@ -87,8 +87,3 @@ export async function storageGet(relKey: string): Promise<{ key: string; url: st
   return { key, url: `/storage/${key}` };
 }
 
-// Kept as a compatibility helper for existing callers. This returns the
-// application's stable route, never an external or bearer-signed URL.
-export async function storageGetSignedUrl(relKey: string): Promise<string> {
-  return (await storageGet(relKey)).url;
-}

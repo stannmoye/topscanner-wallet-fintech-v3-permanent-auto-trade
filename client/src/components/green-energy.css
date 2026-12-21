@@ -248,7 +248,6 @@
 .ge-pin-dot.is-verified { fill: var(--ge-verified); }
 .ge-pin-dot.is-reference { fill: var(--ge-reference); }
 .ge-pin-dot.is-selected { stroke: var(--ge-white); stroke-width: 2.2; }
-.ge-pin-label { fill: var(--ge-white); font-size: 11px; font-weight: 700; }
 .ge-atlas-legend {
   position: absolute; left: 12px; bottom: 12px; display: grid; gap: 6px;
   padding: 10px 12px; border-radius: 12px; border: 1px solid var(--ge-line);
@@ -341,7 +340,6 @@
   background: color-mix(in srgb, var(--arb-color-warning) 12%, transparent);
 }
 .ge-econ-note { margin: 2px 0 0; font-size: 0.68rem; color: var(--ge-muted); }
-.ge-chip--profit { border-color: var(--ge-verified-line); color: var(--ge-verified); background: color-mix(in srgb, var(--arb-color-accent) 14%, transparent); }
 @media (max-width: 560px) {
   .ge-econ-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

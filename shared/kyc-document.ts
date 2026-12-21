@@ -7,12 +7,6 @@
 export const KYC_DOCUMENT_TYPES = ["PASSPORT", "NATIONAL_ID", "DRIVER_LICENSE", "RESIDENCE_PERMIT"] as const;
 export type KycDocumentType = (typeof KYC_DOCUMENT_TYPES)[number];
 
-export const KYC_DOCUMENT_LABELS: Record<KycDocumentType, string> = {
-  PASSPORT: "Passport",
-  NATIONAL_ID: "National identity card",
-  DRIVER_LICENSE: "Driving licence",
-  RESIDENCE_PERMIT: "Residence permit",
-};
 
 export const KYC_DOCUMENT_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const;
 export const KYC_DOCUMENT_MAX_BYTES = 12 * 1024 * 1024;

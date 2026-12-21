@@ -1278,12 +1278,6 @@
     pointer-events: none !important}
 }
 
-@media (max-width: 900px) {
-}
-
-@media (max-width: 600px) {
-}
-
 @media (prefers-reduced-motion: reduce) {
   :root[data-arb-theme="clean-light"] .customer-portal .customer-primary-rail {
     transition: none !important;

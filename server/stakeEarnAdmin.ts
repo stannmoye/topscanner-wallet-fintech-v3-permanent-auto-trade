@@ -742,10 +742,6 @@ export async function updateStakeEarnSettings(actorUserId: number, patch: Partia
   return next;
 }
 
-/** Generate a fresh, non-guessable reference for a customer support request. */
-export function newStakeReference(): string {
-  return `STK-REF-${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
-}
 
 async function getProductRow(conn: Db, productId: number) {
   const [rows] = await conn.query<any[]>(`SELECT * FROM stake_products WHERE id=? LIMIT 1`, [productId]);

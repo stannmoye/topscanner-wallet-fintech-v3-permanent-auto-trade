@@ -1075,7 +1075,3 @@ export async function findCooperateDeptCompany(id: string): Promise<CooperateDep
   return catalogue.companies.find((company) => company.id === id) ?? null;
 }
 
-export function __resetCooperateDeptCacheForTest() {
-  cache = null;
-  inflight = null;
-}

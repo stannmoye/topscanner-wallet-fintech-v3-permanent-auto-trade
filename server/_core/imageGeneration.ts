@@ -101,14 +101,3 @@ export async function generateImage(options: GenerateImageOptions): Promise<Gene
   return { url };
 }
 
-export async function listImageModels(): Promise<ListImageModelsResponse> {
-  const { base, apiKey } = await imageApiConfig();
-  const response = await fetch(`${base}/models`, {
-    headers: { accept: "application/json", ...authHeaders(apiKey) },
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (!response.ok) throw new Error(`Configured image provider model list failed (${response.status})`);
-  const payload = await response.json() as { data?: Array<{ id?: string }> };
-  const models = (payload.data || []).filter((item) => typeof item.id === "string" && /image|dall-e/i.test(item.id)).map((item) => ({ id: item.id, model: item.id }));
-  return { models };
-}

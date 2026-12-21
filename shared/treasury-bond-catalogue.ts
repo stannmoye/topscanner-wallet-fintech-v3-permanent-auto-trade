@@ -873,7 +873,3 @@ export function projectTreasuryBondProfit(principalMinor: number, ratePct: numbe
   return Math.floor((principalMinor * ratePct * years) / 100);
 }
 
-export function __resetTreasuryBondCacheForTest() {
-  cache = null;
-  inflight = null;
-}

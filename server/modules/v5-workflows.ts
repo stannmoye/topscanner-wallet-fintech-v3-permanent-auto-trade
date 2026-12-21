@@ -88,8 +88,3 @@ export function assertIdempotencyKey(key: string) {
   return key;
 }
 
-export function decimalRatio(numerator: string, denominator: string) {
-  const value = new Decimal(denominator);
-  if (value.isZero()) throw new Error("Cannot divide by zero");
-  return new Decimal(numerator).div(value).toString();
-}

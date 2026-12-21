@@ -40,10 +40,6 @@ export function subjectPrefersReducedMotion(
   return env.reducedMotion === true;
 }
 
-/** A muted customer hears no alert cue at all, regardless of the enabled flag. */
-export function alertSoundMuted(settings: AlertSoundSettings): boolean {
-  return settings.muted === true;
-}
 
 export function alertSoundEnabled(
   settings: AlertSoundSettings,

@@ -51,7 +51,6 @@ export const communicationSettingsInput = z.object({
   }),
 });
 
-export type CommunicationSettingsInput = z.infer<typeof communicationSettingsInput>;
 
 export function validateCommunicationSettingsInput(value: unknown): string[] {
   const parsed = communicationSettingsInput.safeParse(value);

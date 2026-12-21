@@ -264,8 +264,6 @@
 .cd-card-title { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .cd-card-title strong { color: var(--arb-color-text); font-size: 1.02rem; line-height: 1.25; }
 .cd-card-title span { font-size: 0.76rem; color: var(--arb-color-text-muted); }
-
-.cd-card-actions { display: flex; gap: 6px; }
 .cd-icon-btn { border: 1px solid var(--cd-line); background: color-mix(in srgb, var(--arb-color-surface) 70%, transparent); border-radius: 10px; padding: 6px; color: var(--arb-color-text-muted); cursor: pointer; display: inline-flex; }
 .cd-icon-btn.is-on { color: var(--cd-critical); border-color: color-mix(in srgb, var(--cd-critical) 50%, var(--cd-line)); }
 .cd-icon-btn:hover { color: var(--arb-color-text); }

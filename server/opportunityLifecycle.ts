@@ -553,6 +553,3 @@ export async function getOpportunityLifecycleSummary() {
   });
 }
 
-export function lifecycleIdempotencyKey(userId: number, offerId: number, action: string) {
-  return crypto.createHash("sha256").update(`${userId}:${offerId}:${action}`).digest("hex").slice(0, 32);
-}

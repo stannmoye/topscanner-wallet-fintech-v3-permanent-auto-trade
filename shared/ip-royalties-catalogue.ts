@@ -367,12 +367,6 @@ export function weightedFunderMultipleBps(scenarios: IpRoyaltyScenario[]): numbe
   return Math.round(weighted);
 }
 
-/** The most conservative (lowest) funder multiple across the modelled scenarios. */
-export function downsideFunderMultipleBps(scenarios: IpRoyaltyScenario[]): number | null {
-  if (!scenarios.length) return null;
-  const lowest = scenarios.reduce((min, scenario) => Math.min(min, Math.max(0, scenario.funderMultipleBps)), Number.POSITIVE_INFINITY);
-  return Number.isFinite(lowest) ? lowest : null;
-}
 
 /** A small, honest three-case default: base / stressed / downside. Probabilities sum to 10,000. */
 export function defaultRoyaltyScenarios(): IpRoyaltyScenario[] {
@@ -773,30 +767,6 @@ async function fetchPatentRights(): Promise<IpRight[]> {
   return rows.filter(inScope);
 }
 
-/**
- * The public registers the discovery layer draws on. Registers publish
- * ownership/identity, not royalty economics, so a record carries no dated
- * numbers of its own and is enriched only by an administrator dossier — but it
- * remains open for funding. Key-gated sources are marked `keyed` and are skipped
- * until a token is configured; sources that block non-browser clients are marked
- * `unavailable` and are skipped rather than faked.
- *
- * Boundary note: music royalties, NFTs, agro investment, green energy and
- * carbon credits belong to their own menus and are excluded here.
- */
-export const IP_ROYALTIES_SOURCES: readonly IpRoyaltiesSource[] = [
-  { name: "Crossref", url: "https://api.crossref.org/works", role: "discovery", status: "ok", detail: "Registered books and articles (DOI); no royalty rates are published." },
-  { name: "Open Library (Internet Archive)", url: "https://openlibrary.org/search.json", role: "discovery", status: "ok", detail: "Book catalogue records; licensing terms are not published." },
-  { name: "Art Institute of Chicago", url: "https://api.artic.edu/api/v1/artworks", role: "discovery", status: "ok", detail: "Public artwork collection; no licensing rate is published." },
-  { name: "iTunes Search API (Apple)", url: "https://itunes.apple.com/search", role: "discovery", status: "ok", detail: "Film, TV, software and ebook catalogue identity; sale price only, never the royalty rate." },
-  { name: "GitHub repository search", url: "https://api.github.com/search/repositories", role: "discovery", status: "ok", detail: "Openly licensed source repositories and their licence." },
-  { name: "PatentsView (USPTO)", url: "https://search.patentsview.org/api/v1/patent/", role: "discovery", status: "keyed", detail: "Granted patents and assignees; requires a free PATENTSVIEW_API_KEY and is skipped until configured." },
-  { name: "EPO Open Patent Services (OPS)", url: "https://www.epo.org", role: "discovery", status: "keyed", detail: "Full European patent data; requires a free OPS key and is skipped until configured." },
-  { name: "USPTO Patent Assignment Search", url: "https://assignment.uspto.gov", role: "discovery", status: "ok", detail: "Recorded patent ownership and assignment; no royalty rates are published." },
-  { name: "WIPO Global Brand Database", url: "https://branddb.wipo.int", role: "discovery", status: "unavailable", detail: "Trademark and design registrations; blocks non-browser clients and is skipped rather than spoofed." },
-  { name: "US Copyright Office Public Catalog", url: "https://cocatalog.loc.gov", role: "discovery", status: "unavailable", detail: "Copyright registrations and recorded transfers; no public API is offered." },
-  { name: "Market context — WIPO IP statistics", url: "https://www.wipo.int/ipstats", role: "context", status: "ok", detail: "Aggregate IP filing and licensing context by country." },
-];
 
 let catalogueCache: { value: IpRoyaltiesCatalogue; expiresAt: number } | null = null;
 let catalogueInflight: Promise<IpRoyaltiesCatalogue> | null = null;
@@ -923,7 +893,3 @@ export function ipRightFlag(countryCode: string): string {
   return flagFor(countryCode);
 }
 
-export function __resetIpRoyaltiesCacheForTest() {
-  catalogueCache = null;
-  catalogueInflight = null;
-}

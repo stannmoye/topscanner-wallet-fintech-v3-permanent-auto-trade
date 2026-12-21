@@ -107,8 +107,3 @@ export function warmCustomerDeskCatalogues(): void {
   });
 }
 
-/** Test-only: clear the warm-up throttle state. */
-export function __resetDeskWarmupForTest(): void {
-  warmupInFlight = null;
-  lastWarmupStartedAt = 0;
-}

@@ -239,13 +239,6 @@ export const CONCEPT_TOTAL = CONCEPT_LEXICON.length;
 /** How many concepts each sector contributes (8). */
 export const CONCEPT_PER_SECTOR = 8;
 
-/** Concept ids grouped by their parent sector id. */
-export const CONCEPTS_BY_SECTOR_IDS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
-  Object.entries(CONCEPTS_BY_SECTOR).map(([sector]) => [
-    sector,
-    CONCEPT_LEXICON.filter((concept) => concept.sector === sector).map((concept) => concept.id),
-  ]),
-);
 
 /** True when `value` is a known concept id. */
 export function isConcept(value: string): boolean {

@@ -457,9 +457,6 @@ const VALUE_BAND_LABELS: Record<CarbonValueBand, string> = {
   UNDER_100K: "Under 100K", "100K_1M": "100K – 1M", "1M_10M": "1M – 10M", OVER_10M: "Over 10M",
 };
 
-export function carbonValueBandLabel(value: CarbonValueBand): string {
-  return VALUE_BAND_LABELS[value] ?? "";
-}
 
 /* ------------------------------------------------------------------ *
  * Atlas — regions, country centroids and the ISO-3166 region resolver
@@ -603,16 +600,6 @@ export function classifyCarbonType(input: { title?: string | null; description?:
   return "FOREST_CONSERVATION";
 }
 
-/** Coarse value band from a minor-unit amount, only set when an amount is known. */
-export function carbonValueBandFromMinor(minor: number | null | undefined): CarbonValueBand | null {
-  if (minor === null || minor === undefined) return null;
-  const value = Number(minor);
-  if (!Number.isFinite(value) || value < 0) return null;
-  if (value < 10_000_000) return "UNDER_100K";
-  if (value < 100_000_000) return "100K_1M";
-  if (value < 1_000_000_000) return "1M_10M";
-  return "OVER_10M";
-}
 
 /* ------------------------------------------------------------------ *
  * Shared helpers
@@ -1062,15 +1049,6 @@ export function buildCarbonAnalytics(opportunities: CarbonOpportunity[]): Carbon
   };
 }
 
-export function __resetCarbonCreditCacheForTest() {
-  cache = null;
-  inflight = null;
-}
 
-export const CARBON_MONTHS_TO_MS = MONTH_MS;
-export const CARBON_WORLDBANK_INDICATORS = WORLDBANK_INDICATORS;
 export const CARBON_EUROSTAT_DATASETS = EUROSTAT_DATASETS;
 export const CARBON_DESK_CURRENCY = "USD";
-export function carbonEnvKey(name: string): string {
-  return envKey(name);
-}

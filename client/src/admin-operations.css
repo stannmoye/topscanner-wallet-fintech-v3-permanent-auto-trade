@@ -662,53 +662,6 @@
 }
 
 
-.trading-popup-package-badge {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  max-width: 100%;
-  margin: 8px 0 2px;
-  padding: 5px 10px;
-  border: 1px solid color-mix(in srgb, var(--arb-color-accent, #4fdcca) 45%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--arb-color-accent, #4fdcca) 12%, transparent);
-  color: var(--arb-color-accent, #4fdcca);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .09em;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-  text-transform: uppercase;
-}
-
-
-.trading-popup-company {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  margin: 12px 0;
-  padding: 10px 12px;
-  border: 1px solid var(--arb-color-border, #294355);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--arb-color-surface-raised, #10293a) 80%, transparent);
-}
-.trading-popup-company img {
-  display: block;
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
-  object-fit: contain;
-  padding: 4px;
-  border: 1px solid var(--arb-color-border, #294355);
-  border-radius: 10px;
-  background: #fff;
-}
-.trading-popup-company > div { display: grid; gap: 4px; min-width: 0; }
-.trading-popup-company strong { overflow-wrap: anywhere; }
-.trading-popup-company small { color: var(--arb-color-text-muted, #9bb4c4); font-size: 11px; line-height: 1.4; }
-
-
 .customer-opportunity .customer-coin { display: grid; place-items: center; overflow: hidden; }
 .customer-opportunity .customer-coin img {
   display: block;

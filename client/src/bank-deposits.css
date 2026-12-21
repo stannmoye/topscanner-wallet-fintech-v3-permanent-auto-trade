@@ -9,9 +9,6 @@
 .bank-deposit-eyebrow{display:block;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-color,#38bdf8)}
 .bank-deposit-refresh{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--border-color,rgba(128,150,172,.35));border-radius:9px;background:transparent;color:inherit;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer}
 .bank-deposit-refresh:disabled,.bank-deposit-regenerate:disabled,.bank-deposit-submit:disabled,.bank-deposit-cancel:disabled{opacity:.55;cursor:not-allowed}
-
-.bank-deposit-currency-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
-.bank-deposit-currency-tabs button{border:1px solid var(--border-color,rgba(128,150,172,.35));border-radius:999px;background:transparent;color:inherit;padding:8px 18px;font-size:12px;font-weight:800;letter-spacing:.04em;cursor:pointer}
 .bank-deposit-currency-tabs button.active{border-color:var(--accent-color,#38bdf8);background:color-mix(in srgb,var(--accent-color,#38bdf8) 16%,transparent);color:var(--accent-color,#38bdf8)}
 
 .bank-deposit-note,.bank-deposit-alert{display:flex;align-items:flex-start;gap:9px;padding:11px 13px;border:1px solid var(--border-color,rgba(128,150,172,.3));border-radius:10px;font-size:12px;line-height:1.5;color:var(--muted-text,#8ba0b4);background:var(--panel-bg,rgba(4,15,27,.25))}

@@ -109,8 +109,6 @@ export type DisbursementConditionStatus = "PENDING" | "MET" | "WAIVED";
 /** The lifecycle of a borrower's bid in the live auction. */
 export type BorrowerBidStatus = "ACTIVE" | "OUTBID" | "WON" | "DISBURSED" | "EXPIRED" | "CANCELLED";
 
-/** Which side of the desk a booking sits on. */
-export type LendingSide = "BORROWER" | "LENDER";
 
 /** The territory a loan serves. */
 export type LendingTerritoryBand = "LOCAL" | "REGIONAL" | "NATIONAL" | "GLOBAL";
@@ -491,9 +489,6 @@ export function disbursementConditionLabel(value: DisbursementConditionType): st
 
 export const LENDING_CONDITION_STATUSES: readonly DisbursementConditionStatus[] = ["PENDING", "MET", "WAIVED"];
 
-export const LENDING_BID_STATUSES: readonly BorrowerBidStatus[] = [
-  "ACTIVE", "OUTBID", "WON", "DISBURSED", "EXPIRED", "CANCELLED",
-];
 
 export const LENDING_TERRITORY_BANDS: readonly LendingTerritoryBand[] = ["LOCAL", "REGIONAL", "NATIONAL", "GLOBAL"];
 
@@ -511,20 +506,7 @@ const VALUE_BAND_LABELS: Record<LendingValueBand, string> = {
   UNDER_10K: "Under $10k", "10K_100K": "$10k – $100k", "100K_1M": "$100k – $1M", OVER_1M: "Over $1M",
 };
 
-export function lendingValueBandLabel(value: LendingValueBand): string {
-  return VALUE_BAND_LABELS[value] ?? "Amount";
-}
 
-/** A coarse value band from a minor-unit amount, only set when an amount is known. */
-export function lendingValueBandFromMinor(minor: number | null | undefined): LendingValueBand | null {
-  if (minor === null || minor === undefined) return null;
-  const value = Number(minor);
-  if (!Number.isFinite(value) || value < 0) return null;
-  if (value < 1_000_000) return "UNDER_10K";
-  if (value < 10_000_000) return "10K_100K";
-  if (value < 100_000_000) return "100K_1M";
-  return "OVER_1M";
-}
 
 export const LENDING_REGION_LIST: readonly LendingRegion[] = [
   "AFRICA", "LATIN_AMERICA", "NORTH_AMERICA", "EUROPE", "SOUTH_ASIA", "SOUTHEAST_ASIA", "EAST_ASIA", "OCEANIA", "MIDDLE_EAST", "GLOBAL",
@@ -600,11 +582,6 @@ const COUNTRY_CENTROIDS: Record<string, [number, number]> = {
   AU: [134, -25], NZ: [174, -41], AE: [54, 24], SA: [45, 24], QA: [51, 25], IL: [35, 31], ZM: [27, -15], ZW: [30, -19],
 };
 
-/** Approximate longitude/latitude for a country code, falling back to its region's centroid. */
-export function lendingCountryPoint(countryCode: string | null | undefined): [number, number] {
-  const code = String(countryCode || "").trim().toUpperCase();
-  return COUNTRY_CENTROIDS[code] ?? LENDING_REGION_CENTROIDS[lendingRegionOf(code)];
-}
 
 /* ------------------------------------------------------------------ *
  * Classifiers
@@ -689,12 +666,6 @@ export function lendingRemainingSecondsFor(target: string | null | undefined, no
   return Math.max(0, Math.ceil((at - now) / 1000));
 }
 
-/** Whole days until an ISO timestamp (ceil), or null. */
-export function lendingRemainingDaysFor(target: string | null): number | null {
-  const seconds = lendingRemainingSecondsFor(target);
-  if (seconds === null) return null;
-  return Math.ceil(seconds / 86_400);
-}
 
 /* ------------------------------------------------------------------ *
  * Live-auction state — shared by the server and the countdown
@@ -782,19 +753,6 @@ const AUCTION_ORDER: Record<LoanAuctionStatus, number> = {
 };
 const RISK_ORDER: Record<LendingRiskGrade, number> = { PRIME: 0, BALANCED: 1, SPECULATIVE: 2, HIGH_RISK: 3 };
 
-/** Open auctions first, then closing-soon, then stage, risk, leading interest and recency. */
-export function compareLendingLoans(a: LendingLoan, b: LendingLoan): number {
-  if (a.biddable !== b.biddable) return a.biddable ? -1 : 1;
-  const auction = AUCTION_ORDER[a.auctionStatus] - AUCTION_ORDER[b.auctionStatus];
-  if (auction !== 0) return auction;
-  const stage = STAGE_ORDER[a.stage] - STAGE_ORDER[b.stage];
-  if (stage !== 0) return stage;
-  const risk = (a.riskGrade ? RISK_ORDER[a.riskGrade] : 9) - (b.riskGrade ? RISK_ORDER[b.riskGrade] : 9);
-  if (risk !== 0) return risk;
-  if ((a.topBidBps ?? 0) !== (b.topBidBps ?? 0)) return (b.topBidBps ?? 0) - (a.topBidBps ?? 0);
-  if (a.asOf !== b.asOf) return b.asOf.localeCompare(a.asOf);
-  return a.title.localeCompare(b.title);
-}
 
 /** Order live bids into the auction leaderboard: highest interest on top, earliest first. */
 export function rankLendingBids<T extends { bidInterestBps: number; amountMinor: number; placedAt: string }>(bids: T[]): T[] {
@@ -1088,13 +1046,6 @@ export function buildLendingAnalytics(loans: LendingLoan[]): LendingAnalytics {
   };
 }
 
-export function __resetLendingCacheForTest() {
-  cache = null;
-  inflight = null;
-}
 
 export const LENDING_WORLDBANK_INDICATORS = WORLDBANK_INDICATORS;
 export const LENDING_DESK_CURRENCY = "USD";
-export function lendingEnvKey(name: string): string {
-  return envKey(name);
-}

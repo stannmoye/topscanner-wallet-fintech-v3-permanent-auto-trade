@@ -64,11 +64,6 @@ export type BankDepositDetails = {
 /** Values the administrator may override. Anything blank falls back to default. */
 export type BankDepositDetailsOverride = Partial<Omit<BankDepositDetails, "currency" | "currencyName">>;
 
-export const BANK_DEPOSIT_CURRENCY_NAMES: Record<BankDepositCurrency, string> = {
-  USD: "US Dollar",
-  EUR: "Euro",
-  GBP: "Pound Sterling",
-};
 
 /**
  * Standard banking details per currency. These are deliberately generic example
@@ -164,8 +159,6 @@ export const DEFAULT_BANK_DEPOSIT_LIMITS: Record<BankDepositCurrency, { minimumM
 /** How long an auto-generated deposit reference stays valid before rotation is advised (days). */
 export const DEFAULT_DEPOSIT_REFERENCE_VALIDITY_DAYS = 365;
 
-/** Prefix on every auto-generated account-style deposit reference (e.g. WBUSD…). */
-export const BANK_DEPOSIT_REFERENCE_PREFIX = "WB";
 
 /**
  * Default per-customer velocity caps for each currency, in minor units. These are

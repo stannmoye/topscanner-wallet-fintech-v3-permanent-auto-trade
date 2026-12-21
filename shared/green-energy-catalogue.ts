@@ -465,9 +465,6 @@ const VALUE_BAND_LABELS: Record<GreenEnergyValueBand, string> = {
   UNDER_100K: "Under 100K", "100K_1M": "100K – 1M", "1M_10M": "1M – 10M", OVER_10M: "Over 10M",
 };
 
-export function greenEnergyValueBandLabel(value: GreenEnergyValueBand): string {
-  return VALUE_BAND_LABELS[value] ?? "";
-}
 
 /* ------------------------------------------------------------------ *
  * Atlas — regions, country centroids and the ISO-3166 region resolver
@@ -612,16 +609,6 @@ export function classifyGreenEnergyType(input: { title?: string | null; descript
   return "SOLAR_PV";
 }
 
-/** Coarse value band from a minor-unit amount, only set when an amount is known. */
-export function greenEnergyValueBandFromMinor(minor: number | null | undefined): GreenEnergyValueBand | null {
-  if (minor === null || minor === undefined) return null;
-  const value = Number(minor);
-  if (!Number.isFinite(value) || value < 0) return null;
-  if (value < 10_000_000) return "UNDER_100K";
-  if (value < 100_000_000) return "100K_1M";
-  if (value < 1_000_000_000) return "1M_10M";
-  return "OVER_10M";
-}
 
 /* ------------------------------------------------------------------ *
  * Shared helpers
@@ -1071,15 +1058,6 @@ export function buildGreenEnergyAnalytics(opportunities: GreenEnergyOpportunity[
   };
 }
 
-export function __resetGreenEnergyCacheForTest() {
-  cache = null;
-  inflight = null;
-}
 
-export const GREEN_ENERGY_MONTHS_TO_MS = MONTH_MS;
-export const GREEN_ENERGY_WORLDBANK_INDICATORS = WORLDBANK_INDICATORS;
 export const GREEN_ENERGY_EUROSTAT_DATASETS = EUROSTAT_DATASETS;
 export const GREEN_ENERGY_DESK_CURRENCY = "USD";
-export function greenEnergyEnvKey(name: string): string {
-  return envKey(name);
-}

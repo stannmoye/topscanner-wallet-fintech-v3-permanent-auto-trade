@@ -511,12 +511,6 @@ export async function getDeviceOversightSummary() {
   };
 }
 
-export async function getDevicesForAdminByIds(ids: number[]) {
-  const db = await getDb();
-  if (!db) throw new Error("Database is not available");
-  if (!ids.length) return [];
-  return db.select().from(trustedDevices).where(inArray(trustedDevices.id, ids));
-}
 
 export async function adminRestoreDevice(adminId: number, id: number, note?: string) {
   const db = await getDb();

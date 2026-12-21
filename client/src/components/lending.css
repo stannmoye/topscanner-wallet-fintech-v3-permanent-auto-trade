@@ -115,7 +115,6 @@
 .lend-figure--live b { color: var(--lend-live); }
 .lend-figure--lead b { color: var(--lend-lead); }
 .lend-figure--warn b { color: var(--lend-warn); }
-.lend-figure--red b { color: var(--lend-red); }
 
 .lend-banner {
   display: flex; align-items: flex-start; gap: 9px;
@@ -170,7 +169,6 @@
 .lend-tag--live { color: var(--lend-live); border-color: color-mix(in srgb, var(--arb-color-info) 45%, var(--arb-color-border)); }
 .lend-tag--lead { color: var(--lend-lead); border-color: color-mix(in srgb, var(--arb-color-accent) 45%, var(--arb-color-border)); }
 .lend-tag--warn { color: var(--lend-warn); border-color: color-mix(in srgb, var(--arb-color-warning) 45%, var(--arb-color-border)); }
-.lend-tag--red { color: var(--lend-red); border-color: color-mix(in srgb, var(--arb-color-danger) 45%, var(--arb-color-border)); }
 
 /* --------------------------- Countdown clock ------------------------ */
 .lend-clock {
@@ -214,9 +212,6 @@
 
 .lend-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .lend-actions .primary-button, .lend-actions .secondary-button { display: inline-flex; align-items: center; gap: 6px; }
-
-/* ------------------------------- Panels ----------------------------- */
-.lend-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .lend-panel {
   display: grid; gap: 12px; padding: 16px; border-radius: var(--lend-radius-lg);
   border: 1px solid var(--lend-line); background: var(--lend-surface);
@@ -318,8 +313,6 @@
 .lend-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 0.66rem; font-weight: 700; border: 1px solid var(--lend-line); color: var(--lend-muted); }
 .lend-badge--live { color: var(--lend-live); border-color: color-mix(in srgb, var(--arb-color-info) 45%, var(--arb-color-border)); }
 .lend-badge--lead { color: var(--lend-lead); border-color: color-mix(in srgb, var(--arb-color-accent) 45%, var(--arb-color-border)); }
-.lend-badge--warn { color: var(--lend-warn); border-color: color-mix(in srgb, var(--arb-color-warning) 45%, var(--arb-color-border)); }
-.lend-badge--red { color: var(--lend-red); border-color: color-mix(in srgb, var(--arb-color-danger) 45%, var(--arb-color-border)); }
 .lend-badge--off { opacity: 0.6; }
 
 .lend-conditions-editor { display: grid; gap: 8px; }

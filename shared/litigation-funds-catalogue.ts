@@ -406,7 +406,6 @@ export const LITIGATION_CASE_CLASSES: readonly LitigationCaseClass[] = [
   "PRODUCT_LIABILITY", "FRAUD_RESTITUTION", "REGULATORY_ENFORCEMENT", "INSOLVENCY", "OTHER_CIVIL",
 ];
 
-export const LITIGATION_PARTY_KINDS: readonly LitigationPartyKind[] = ["COMPANY", "INDIVIDUAL", "REGULATOR", "ESTATE", "UNKNOWN"];
 
 export const LITIGATION_VALUE_BANDS: readonly LitigationValueBand[] = ["UNDER_1M", "1M_10M", "10M_100M", "OVER_100M"];
 
@@ -1295,12 +1294,6 @@ export function buildLitigationAnalytics(cases: LitigationCase[]): LitigationAna
   };
 }
 
-export function __resetLitigationFundsCacheForTest() {
-  cache = null;
-  inflight = null;
-  edgarIndexCache = null;
-  edgarIndexInflight = null;
-}
 
 export const LITIGATION_STAGES: readonly LitigationStage[] = ["FILED", "DISCOVERY", "MEDIATION", "TRIAL", "JUDGMENT", "ENFORCEMENT", "DISTRIBUTION"];
 export const LITIGATION_MERIT_GRADES: readonly LitigationMeritGrade[] = ["A", "B", "C", "D", "E"];

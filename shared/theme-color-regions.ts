@@ -42,12 +42,6 @@ export const THEME_COLOR_SLOT_DEFS: readonly ThemeColorSlotDef[] = [
   { id: "accent", label: "Accent", property: "--arb-color-accent", help: "Buttons, links and highlights inside the region." },
 ] as const;
 
-export const THEME_COLOR_SLOT_LABELS: Record<ThemeColorSlotId, string> = {
-  background: "Background",
-  text: "Text",
-  border: "Border",
-  accent: "Accent",
-};
 
 export type ThemeColorRegionDef = {
   /** Stable key stored in the database and used to build the rule. */

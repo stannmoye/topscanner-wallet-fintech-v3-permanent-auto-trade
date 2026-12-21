@@ -319,9 +319,6 @@ const AGRO_TYPE_BLURBS: Record<AgroInvestmentType, string> = {
   AGRI_PROCESSING: "Processing and value-add, turning raw produce into finished goods.",
 };
 
-export function agroTypeBlurb(value: AgroInvestmentType): string {
-  return AGRO_TYPE_BLURBS[value] ?? "";
-}
 
 /** Grouped presentation of the agriculture types, for the admin picker and customer filters. */
 export const AGRO_TYPE_GROUPS: { label: string; detail: string; types: AgroInvestmentType[] }[] = [
@@ -885,15 +882,7 @@ export function buildAgroAnalytics(opportunities: AgroOpportunity[]): AgroAnalyt
   };
 }
 
-export function __resetAgroInvestmentCacheForTest() {
-  cache = null;
-  inflight = null;
-}
 
 export const MONTHS_TO_MS = MONTH_MS;
-export const AGRO_WORLDBANK_INDICATORS = WORLDBANK_INDICATORS;
 export const AGRO_EUROSTAT_DATASETS = EUROSTAT_DATASETS;
 export const AGRO_DESK_CURRENCY = "USD";
-export function agroEnvKey(name: string): string {
-  return envKey(name);
-}

@@ -98,9 +98,6 @@ export const CUSTOMER_UI_PAGES: CustomerUiPage[] = CUSTOMER_UI_PAGE_GROUPS.flatM
 
 export const CUSTOMER_UI_PAGE_IDS: ReadonlySet<string> = new Set(CUSTOMER_UI_PAGES.map((page) => page.id));
 
-export function isCustomerUiPageId(value: unknown): boolean {
-  return typeof value === "string" && CUSTOMER_UI_PAGE_IDS.has(value);
-}
 
 /** The menu title for a page id, falling back to the id itself. */
 export function customerUiPageLabel(id: string): string {

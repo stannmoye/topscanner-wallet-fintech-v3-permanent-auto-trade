@@ -12,18 +12,6 @@ export type PackageFeePolicyVersion = {
   [field: string]: unknown;
 };
 
-/**
- * Backward-compatible fee response shape: legacy flat fields describe the
- * latest mutation version; additive activePolicy/upcomingPolicy fields describe
- * the policy selected by allocation time. The two meanings must not be mixed.
- */
-export type PackageFeePolicy = PackageFeePolicyVersion & {
-  latestPolicy?: PackageFeePolicyVersion | null;
-  latestPolicyVersion?: number;
-  activePolicy?: PackageFeePolicyVersion | null;
-  upcomingPolicy?: PackageFeePolicyVersion | null;
-  versions?: PackageFeePolicyVersion[];
-};
 
 export type PackageFeePolicyState = {
   packageId: number;
@@ -38,14 +26,6 @@ export function packageFeeExpectedVersion(policy?: PackageFeePolicyState | null)
   return policy?.latestPolicyVersion ?? 0;
 }
 
-export type PackageFeePolicyUpdate = {
-  packageId: number;
-  expectedVersion: number;
-  feeRateBps: number;
-  roundingMode: FeeRoundingMode;
-  effectiveAt: string;
-  reason: string;
-};
 
 export type DeliveryRetryPolicy = {
   policy: "none" | "temporary";
@@ -60,14 +40,6 @@ export type DeliveryRetryPolicy = {
   [field: string]: unknown;
 };
 
-export type DeliveryRetryPolicyUpdate = {
-  expectedVersion: number;
-  policy: "none" | "temporary";
-  maxAttempts: number;
-  intervalsSeconds: number[];
-  effectiveAt: string;
-  reason: string;
-};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

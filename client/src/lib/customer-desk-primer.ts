@@ -46,10 +46,6 @@ const DESK_CACHE_TARGETS: ReadonlyArray<readonly [string, (utils: TrpcUtils) => 
 
 let primed = false;
 
-/** Test-only: allow the primer to run again within the same process. */
-export function resetCustomerDeskPrimerForTest(): void {
-  primed = false;
-}
 
 /**
  * Read every desk head once per session and store each menu's first rows in its

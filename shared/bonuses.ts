@@ -150,14 +150,6 @@ export type BonusRedemptionRecord = {
   customerEmail?: string | null;
 };
 
-export type BonusProgrammeSummary = {
-  totalCampaigns: number;
-  activeCampaigns: number;
-  expiredCampaigns: number;
-  totalRedemptions: number;
-  totalCreditedMinor: number;
-  byType: Array<{ type: BonusCampaignType; count: number }>;
-};
 
 // ---------------------------------------------------------------------------
 // Promo-code generation

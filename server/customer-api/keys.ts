@@ -14,7 +14,6 @@ import { narrowToReadScopes, resolveApiAccess } from "./settings";
  * stored solely as a SHA-256 hash and is shown to the customer exactly once.
  */
 
-export const DEFAULT_RATE_LIMIT_PER_MINUTE = 120;
 export const REVOKED_API_KEY_RETENTION_MS = 72 * 60 * 60 * 1000;
 
 const KEY_ID_BYTES = 8;

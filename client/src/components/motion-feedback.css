@@ -47,26 +47,6 @@
   padding-block: var(--arb-space-2) !important;
 }
 
-.streamline-skeleton {
-  position: relative;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--arb-color-surface-raised) 88%, transparent);
-}
-
-.streamline-skeleton::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--arb-color-text) 8%, transparent),
-    transparent
-  );
-  animation: mf-shimmer 1.4s ease-in-out infinite;
-}
-
 @keyframes mf-shimmer {
   100% {
     transform: translateX(100%);
@@ -78,9 +58,5 @@
     opacity: 1;
     transform: none;
     transition: none;
-  }
-
-  .streamline-skeleton::after {
-    animation: none;
   }
 }

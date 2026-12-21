@@ -61,11 +61,6 @@ async function canEmailUser(userId: number, preference: "systemAlerts" | "transa
   return { id: user.id, email: user.email, role: user.role };
 }
 
-export async function enqueueSystemNotificationEmail(userId: number, title: string, body: string, key: string) {
-  const user = await canEmailUser(userId, "systemAlerts");
-  if (!user) return { queued: false, reason: "recipient_unverified_or_opted_out" };
-  return enqueueEmail(user.email!, "system_notification", { title, body }, `system:${userId}:${key}`);
-}
 
 export async function enqueueWalletAdjustmentEmail(userId: number, mode: "credit" | "debit", amount: string | number, currency: string, reference: string) {
   const user = await canEmailUser(userId, "transactionAlerts");

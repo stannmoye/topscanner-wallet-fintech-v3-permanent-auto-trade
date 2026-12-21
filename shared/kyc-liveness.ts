@@ -27,7 +27,6 @@ export const LIVENESS_CHALLENGE_CODES = [
   "MOVE_CLOSER",
 ] as const;
 
-export type LivenessChallengeCode = (typeof LIVENESS_CHALLENGE_CODES)[number];
 
 /** Raw, on-device measurements for one challenge attempt. */
 export type ChallengeMetrics = {

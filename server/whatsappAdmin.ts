@@ -102,13 +102,6 @@ export function isWhatsAppReady(config: WhatsAppConfig) {
   return Boolean(config.enabled && isValidPhoneNumberId(config.phoneNumberId) && isValidApiVersion(config.apiVersion) && config.accessToken);
 }
 
-export async function isWhatsAppConfigured() {
-  try {
-    return isWhatsAppReady(await getWhatsAppConfig());
-  } catch {
-    return false;
-  }
-}
 
 export async function publicWhatsAppConfig() {
   const config = await getWhatsAppConfig();

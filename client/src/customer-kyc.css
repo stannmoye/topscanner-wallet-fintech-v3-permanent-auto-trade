@@ -541,22 +541,6 @@
 .kyc-form-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; color: var(--arb-color-text); min-width: 0; }
 .kyc-form-grid label.wide { grid-column: 1 / -1; }
 
-.kyc-capture-strip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 12px 14px;
-  border: 1px dashed var(--arb-color-border);
-  border-radius: 12px;
-  background: var(--arb-color-surface-raised);
-  color: var(--arb-color-text-muted);
-  font-size: 12px;
-}
-
-.kyc-capture-strip svg { color: var(--arb-color-accent); }
-.kyc-capture-strip small { margin-left: auto; font-size: 11px; color: var(--arb-color-text-muted); }
-
 .kyc-challenge-steps { display: flex; flex-wrap: wrap; gap: 10px; }
 
 .kyc-challenge-steps span {
@@ -760,33 +744,6 @@
 .kyc-stepper-step.terminal .kyc-stepper-dot { border-style: dashed; }
 .kyc-stepper-step.terminal.complete .kyc-stepper-dot { border-style: solid; }
 
-/* ---- Drag-drop / camera upload with in-browser preview */
-.kyc-dropzone {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 14px 0;
-  padding: 20px;
-  border: 1.5px dashed var(--arb-color-border);
-  border-radius: var(--arb-radius-md, 12px);
-  background: color-mix(in srgb, var(--arb-color-accent) 6%, var(--arb-color-surface));
-  color: var(--arb-color-text-muted);
-  text-align: center;
-  cursor: pointer;
-  transition: border-color .18s ease, background .18s ease;
-}
-
-.kyc-dropzone:hover,
-.kyc-dropzone.has-preview { border-color: var(--arb-color-accent); color: var(--arb-color-text); }
-
-.kyc-dropzone-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.kyc-dropzone-hint { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
-.kyc-dropzone-preview { max-height: 160px; max-width: 100%; border-radius: var(--arb-radius-sm, 8px); box-shadow: 0 8px 22px rgb(0 0 0 / 14%); }
-.kyc-dropzone-file { font-size: 11px; color: var(--arb-color-text-muted); word-break: break-all; }
-
 /* ---- Inline reviewer feedback (rejection / review reason) */
 .kyc-rejection-reason {
   display: flex;
@@ -806,10 +763,6 @@
 @media (max-width: 820px) {
   .kyc-stepper-step { flex: 1 1 40%; min-width: 0; }
   .kyc-stepper-step:not(:last-child)::after { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kyc-dropzone { transition: none; }
 }
 
 /* Guided live face capture */
