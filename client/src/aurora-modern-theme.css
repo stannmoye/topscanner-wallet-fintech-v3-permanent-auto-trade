@@ -1444,6 +1444,8 @@
     linear-gradient(112deg,rgba(4,11,20,.97),rgba(12,27,42,.96) 52%,rgba(3,9,17,.98)) !important;
   border-bottom: 1px solid rgba(41,240,255,.58) !important;
   box-shadow: 0 10px 28px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.07) !important;
+  /* No backdrop-filter: the fixed header would otherwise re-blur on every scroll
+     frame. `none !important` overrides the global sticky-header blur in index.css. */
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }/* 03 — Premium navigation with a clear active rail and stronger hit areas. */:root[data-arb-theme="aurora-modern"] body .customer-portal :is(
@@ -2583,9 +2585,6 @@
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     font-variant-numeric: tabular-nums !important;
-  }/* The movement line is a full-width strip at the TOP of the tile, above the
-     name and balance, so it never overlaps the number. */:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-badge {
-    padding: 3px 12px 0 !important;
   }/* Blinking swipe hint: one chevron on each edge of the ribbon. */:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon {
     position: relative !important;
   }:is(:root[data-arb-theme="aurora-modern"])[data-arb-theme] body .customer-portal .customer-top-wallet-band .customer-balance-ribbon::before,

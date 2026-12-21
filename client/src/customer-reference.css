@@ -273,9 +273,9 @@
 }
 
 /* Wallet movement feedback: a locked capital debit or a live credit/debit lands
-   as a single borderless line in its own strip at the TOP of the card — a leading
-   up/down arrow, the amount and a DEBITED/CREDITED label — sitting above the main
-   balance so it is always visible on every device. */
+   as a single borderless line — a leading up/down arrow, the amount and a
+   DEBITED/CREDITED label — directly UNDER the balance (Design B, statement
+   rows), so it stays visible on every device. */
 .customer-balance-name {
   min-width: 0;
 }
@@ -286,16 +286,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-.customer-balance-badge {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  min-width: 0;
-  padding: 3px 9px 0;
-  pointer-events: none;
 }
 .wallet-movement {
   display: inline-flex;
