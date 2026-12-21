@@ -17,8 +17,12 @@ Follow-up pass fixing the findings below:
      "company-headquarters-research", confidence "high").
   3. Bharat Electronics (India) — FIXED. Alpha normalised 193 -> 255 so the
      mark renders at full opacity instead of faint/faded.
-  The remaining SECTION A entries (no real logo asset at all) are still open and
-  are handled in a separate follow-up pass.
+  4. SECTION A (5 assets with no real logo at all) — FIXED. Each blank /
+     solid-block / generated-monogram asset was replaced with the company's
+     real logo sourced from Wikimedia (Commons / English Wikipedia), rasterised
+     and normalised to the pack's 256x256 central-128 canvas. logo-mapping.csv
+     records the real source (status `official-logo-replaced`).
+  All findings below are now resolved (0 outstanding).
 
 HOW THIS WAS DETERMINED
 -----------------------
@@ -38,24 +42,26 @@ the central 128x128 and shown with transform:scale(2).
 
 SUMMARY
 -------
-Logos with NO real logo asset (broken placeholder) ............ 5   (SECTION A — still open)
+Logos with NO real logo asset (broken placeholder) ............ 5   (SECTION A — FIXED)
 Logos that are real but INVISIBLE on the light tile (white) ... 4   (SECTION B — FIXED)
 ---------------------------------------------------------------------
-TOTAL that showed no usable logo in the app ................... 9   (4 since fixed)
+TOTAL that showed no usable logo in the app ................... 9   (all 9 fixed)
 Borderline (real but faint / semi-transparent) ................ 1   (Bharat Electronics — FIXED)
 
 
-SECTION A — NO REAL LOGO ASSET (5)
-----------------------------------
-These contain no brand mark at all: one is logo.dev's generated letter
-placeholder, the others are blank or a solid colour block.
+SECTION A — NO REAL LOGO ASSET (5) — FIXED
+------------------------------------------
+These contained no brand mark at all: one was logo.dev's generated letter
+placeholder, the others were blank or a solid colour block. Each has now been
+replaced with the company's real logo (sourced from Wikimedia) and the CSV
+records the new source with status `official-logo-replaced`.
 
-#    Company                       Country folder            File                                   Reason
-61   UnitedHealth Group            United States             by-country/United States/UnitedHealth Group.png   logo.dev has NO logo for unitedhealth.com (API 404) -> the pack holds its generated monogram (a single letter "U" on a white tile)
-1551 Ministry of Sound            United Kingdom            by-country/United Kingdom/Ministry of Sound.png    Blank: fully transparent PNG, zero opaque pixels
-429  Axis Communications           Sweden                    by-country/Sweden/Axis Communications.png          Solid blue bar, no mark (single flat colour, 128x22)
-1060 Geberit                       Switzerland               by-country/Switzerland/Geberit.png                 Solid blue square, no mark (single flat colour)
-1400 Fujitsu Siemens Computers     Germany                   by-country/Germany/Fujitsu Siemens Computers.png   Solid black square, no mark (single flat colour)
+#    Company                       Country folder            File                                   Reason (was) -> Resolution
+61   UnitedHealth Group            United States             by-country/United States/UnitedHealth Group.png   logo.dev has NO logo for unitedhealth.com (API 404) -> the pack held its generated monogram -> replaced with the real UnitedHealth Group wordmark
+1551 Ministry of Sound            United Kingdom            by-country/United Kingdom/Ministry of Sound.png    Blank: fully transparent PNG, zero opaque pixels -> replaced with the real Ministry of Sound logo
+429  Axis Communications           Sweden                    by-country/Sweden/Axis Communications.png          Solid blue bar, no mark (single flat colour, 128x22) -> replaced with the real Axis Communications logo
+1060 Geberit                       Switzerland               by-country/Switzerland/Geberit.png                 Solid blue square, no mark (single flat colour) -> replaced with the real Geberit logo
+1400 Fujitsu Siemens Computers     Germany                   by-country/Germany/Fujitsu Siemens Computers.png   Solid black square, no mark (single flat colour) -> replaced with the real Fujitsu Siemens logo
 
 
 SECTION B — REAL LOGO BUT INVISIBLE ON THE LIGHT TILE (4) — FIXED

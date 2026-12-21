@@ -1,3 +1,19 @@
+## 2026-12-21 (main) — Company-logo catalogue corrections (Section A): replace the 5 no-logo assets with their real logos
+
+- **Ask** — owner: *"after pushing to main any other company that does not have a logo you can do a simple Google search or any type of search to download their actual logo."* (Continues the earlier Section B / HQ / Bharat corrections already pushed in `9a8ca778`.)
+- **What Section A was** — five catalogue assets held **no brand mark at all** (one logo.dev generated monogram, one fully-transparent blank, three solid-colour blocks). logo.dev itself serves these placeholders (no real logo available), so the logos were sourced from Wikimedia.
+- **Fix** — replaced each asset with the company's real logo, rasterised (cairosvg for SVG) and normalised to the pack's 256×256 canvas with the mark inside the central 128 box:
+  - [UnitedHealth Group.png](file:///workspace/repo/client/public/assets/company-logo-source/by-country/United%20States/UnitedHealth%20Group.png) — was a generated "U" monogram → real UnitedHealth Group wordmark (`en.wikipedia` `File:UnitedHealth_Group_logo.svg`).
+  - [Ministry of Sound.png](file:///workspace/repo/client/public/assets/company-logo-source/by-country/United%20Kingdom/Ministry%20of%20Sound.png) — was blank/fully-transparent → real Ministry of Sound logo (`en.wikipedia` PNG).
+  - [Axis Communications.png](file:///workspace/repo/client/public/assets/company-logo-source/by-country/Sweden/Axis%20Communications.png) — was a solid blue bar → real Axis Communications logo (Commons SVG).
+  - [Geberit.png](file:///workspace/repo/client/public/assets/company-logo-source/by-country/Switzerland/Geberit.png) — was a solid blue square → real Geberit logo (Commons SVG).
+  - [Fujitsu Siemens Computers.png](file:///workspace/repo/client/public/assets/company-logo-source/by-country/Germany/Fujitsu%20Siemens%20Computers.png) — was a solid black square → real Fujitsu Siemens logo (Commons SVG).
+- **Provenance** — [logo-mapping.csv](file:///workspace/repo/client/public/assets/company-logo-source/logo-mapping.csv) rows #61 / #1551 / #429 / #1060 / #1400 updated: `source_asset_url` = Wikimedia file page, `source_used_url` = the direct upload URL, `status` = `official-logo-replaced`. The loader resolves columns by header name and reads only the five required ones, so the extra status/url columns are inert.
+- **Regression lock** — [server/company-logo-catalogue-fixes.contract.test.ts](file:///workspace/repo/server/company-logo-catalogue-fixes.contract.test.ts) gained a 4th test: for each of the five assets it asserts the PNG now has opaque pixels with tile-contrast > 0.9 against `#e8edf3`, and that its CSV row carries `official-logo-replaced` + a `wikimedia.org` source.
+- **Report** — [company-logos-without-real-logo.txt](file:///workspace/repo/company-logos-without-real-logo.txt) Section A marked FIXED; all 9 findings now resolved (0 outstanding).
+- **Checks** — `tsc --noEmit` clean; focused suites (catalogue fixes 4, loader 19, public-asset security 1) green; full `vitest run` **333 files / 2998 tests passed** (10 files / 45 tests skipped); `pnpm build` OK.
+- **Next** — none outstanding for the logo catalogue audit; the repo-wide dead-code/landing CSS trim entries below continue independently.
+
 ## 2026-12-21 (main) — Company-logo catalogue corrections: Section B visibility, Smith & Wesson HQ, Bharat Electronics opacity
 
 - **Ask** — owner: *"let's fix this first and push to main before we move to A"* (Section B: real logo but invisible on the app's light tile). Plus: *"Smith and Wesson headquarters is United States"*, *"fix the Bharat Electronics India the semi transparent"*.

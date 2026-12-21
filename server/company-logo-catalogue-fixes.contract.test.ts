@@ -10,6 +10,9 @@ import { describe, expect, it } from "vitest";
  *  - Bharat Electronics (India) is stored at full opacity instead of faint alpha.
  *  - Smith & Wesson is filed under United States (was Unverified) and every
  *    manifest (CSV, index, country groups) stays in sync.
+ *  - Section A: the five assets that held no brand mark (blank / solid block /
+ *    generated monogram) carry a real, visible logo sourced from Wikimedia, and
+ *    the CSV records that real source.
  */
 
 const ASSET_ROOT = resolve(process.cwd(), "client/public/assets/company-logo-source");
@@ -112,6 +115,15 @@ const RE_COLOURED = {
   Fraport: "by-country/Germany/Fraport.png",
 };
 
+/** Section A: assets that shipped with no brand mark and were replaced with a real logo. */
+const REPLACED_NO_LOGO = {
+  "UnitedHealth Group": "by-country/United States/UnitedHealth Group.png",
+  "Axis Communications": "by-country/Sweden/Axis Communications.png",
+  Geberit: "by-country/Switzerland/Geberit.png",
+  "Fujitsu Siemens Computers": "by-country/Germany/Fujitsu Siemens Computers.png",
+  "Ministry of Sound": "by-country/United Kingdom/Ministry of Sound.png",
+};
+
 describe("company-logo catalogue corrections", () => {
   it("recolours the Section B marks so they no longer vanish into the light tile", () => {
     for (const [name, path] of Object.entries(RE_COLOURED)) {
@@ -154,5 +166,23 @@ describe("company-logo catalogue corrections", () => {
     const unitedStates = groups.countryGroups["United States"] ?? [];
     expect(unverified).not.toContain(624);
     expect(unitedStates.some((record) => record.logoId === 624 && record.logoFile === "by-country/United States/Smith & Wesson.png")).toBe(true);
+  });
+
+  it("replaces the Section A blank/placeholder assets with a real, visible logo and records the source", () => {
+    const mapping = readFileSync(resolve(ASSET_ROOT, "logo-mapping.csv"), "utf8");
+    const rows = mapping.split(/\r?\n/);
+    for (const [name, path] of Object.entries(REPLACED_NO_LOGO)) {
+      // The asset must now carry a visible mark that contrasts with the light tile.
+      const result = stats(path);
+      expect(result.opaque, name).toBeGreaterThan(0);
+      expect(result.tileContrast, name).toBeGreaterThan(0.9);
+
+      // The CSV must record the real source (formerly a logo.dev placeholder) and
+      // keep the filename aligned with the file actually on disk.
+      const row = rows.find((line) => line.includes(path));
+      expect(row, `${name} row`).toBeDefined();
+      expect(row).toContain("official-logo-replaced");
+      expect(row).toMatch(/wikimedia\.org/);
+    }
   });
 });
