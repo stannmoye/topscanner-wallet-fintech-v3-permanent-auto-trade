@@ -5004,6 +5004,48 @@
 }
 
 /* ==========================================================================
+   INNER PLATE RESET — NO INHERITED "SQUARE" BEHIND THE CONTENT (EVERY THEME)
+   (2026-12-22; owner ask: the currency code on the wallet tiles — and the
+   antenna/scanner mark and many other sub-parts of the containers — were
+   showing their OWN accent-tinted plate as a "square inside the word", even
+   though the container behind them already paints the surface.)
+
+   Cause: the broad substring rules near the top of this file
+   (`[class*="customer-"][class*="-tile"]`, `-panel`, `-card`, `-ribbon`,
+   `-metric`, `-workspace`, `-ledger`, `-hero`, plus the `-icon`/`-badge`
+   family) also match INNER rows whose class merely *contains* the token —
+   `.customer-wallet-tile-head` contains `-tile`, `.customer-panel-head`
+   contains `-panel`, and so on — so the row got the container's own gradient
+   painted on top of itself. These sub-elements are layout/typography only:
+   the container paints the surface, so every one of them must stay fully
+   transparent.
+
+   Declared under the contract-exempt all-theme guard
+   `:root[data-arb-theme][data-arb-theme]` (names no single theme, so the
+   original / midnight-premium PAINT loops and the twin builder ignore it) and
+   placed AHEAD of the welcome-hero final layer so that layer's trailing
+   `:not([data-arb-theme="clean-light"])` guard contract still holds. The
+   triple-attribute prefix gives it the specificity to out-rank the broad
+   plate rules above on every dark theme.
+   ========================================================================== */
+:root[data-arb-theme][data-arb-theme][data-arb-theme] body .customer-portal :is(
+  .customer-wallet-tile-head,.customer-wallet-tile-actions,.customer-balance-cards,
+  .customer-workspace-heading,.customer-workspace-online,.customer-workspace-featured,
+  .customer-workspace-categories,.customer-ledger-heading,.customer-metric-grid,
+  .customer-panel-head,.customer-hero-lightning,.customer-personal-card-head,
+  .customer-personal-hero-copy,.customer-personal-hero-mark,.customer-statement-hero-copy,
+  .customer-statement-hero-chips,.customer-password-hero-copy,.customer-password-hero-chips,
+  .customer-exchange-scanner__compact-icon,.customer-console-launch-icon,
+  .customer-quick-tile-icon,.customer-quick-icon,.customer-rail-bonus-head-icon,
+  .customer-sign-in-metric-icon
+){
+  background:none!important;
+  background-image:none!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+
+/* ==========================================================================
    WELCOME HERO — GOLD LUXE WELCOME-MESSAGE TREATMENT ON EVERY DARK THEME
    (2026-12-13; owner ask: "put the bull image into all theme and style the
    welcome message just like we did for the gold luxe").
