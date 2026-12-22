@@ -1,3 +1,16 @@
+## 2026-12-22 (main) — Minimised trade dock can now be hidden completely behind a small arrow (all themes, all devices)
+
+- **Ask** — owner: the trade pop-up already minimises to a dock; they also want to hide it *completely* leaving only a small arrow, and clicking that same arrow brings the minimised dock back. For all themes and all device views where applicable.
+- **Behaviour** — the pop-up now has three resting states: full card → minimised dock → fully hidden (only a small arrow). [client/src/App.tsx](file:///workspace/topscanner-wallet-fintech-v3-permanent-auto-trade/client/src/App.tsx) gains a `collapsed` state:
+  - the dock's actions row gains a **Hide** button (down-arrow) that sets `collapsed`;
+  - when `collapsed`, the component renders only `button.opportunity-popup-collapser` (an up-arrow) anchored to the same bottom-trailing corner; clicking it restores the minimised dock.
+  - `collapsed` is reset on `stop()`, on showing a new pop-up (`display`) and on Maximize/Minimize, so the dock never gets stuck hidden and a fresh trade always opens fully visible.
+- **Trade safety** — collapsing is purely visual. The `popup` state, sound cues, delivery acknowledgement and settlement polling are untouched, so a hidden trade keeps running exactly as when the dock is shown (per AGENTS.md: minimising/hiding must not change timing, holds, debits or settlement).
+- **Styling** — [client/src/trading-experience.css](file:///workspace/topscanner-wallet-fintech-v3-permanent-auto-trade/client/src/trading-experience.css) adds `.opportunity-popup-collapser` and the dock Hide-button rules built from the shared `--trade-*` / `--arb-color-*` tokens, so original / midnight-premium / emerald-finance / aurora-modern inherit their accent automatically; explicit `clean-light` (white/gray) and `gold-luxe` (navy/gold) overrides match their existing dock blocks. Also added to the reduced-motion guard.
+- **Visual inspection** — a static-CSS harness (exact customer-route stylesheet order) rendered the dock and the collapser across **all six themes × four viewports** (desktop 1440, laptop 1280, mobile 390, mobile-small 360): **24 dock rows + 24 collapser rows, 0 defects**. Collapser is `position:fixed`, 46×44, bottom-trailing, in-viewport on every theme/viewport; the dock's Hide button is visible and themed everywhere; dock actions stay a row on desktop and stack (full-width, no overflow) at ≤560px.
+- **Checks** — `npx tsc --noEmit` clean; `npx vitest run` popup contracts (`popup-delivery-acknowledgement`, `popup-presence-notifications`, `notification-sound-deduplication`, `trade-admin-guide`) → **83 passed**.
+- **Next** — owner review / push.
+
 ## 2026-12-22 (main) — Persistent SCANNER antenna (mobile+desktop, all themes) + restore the desktop account icon; theme-accent the satellite signal
 
 - **Ask** — owner: (1) the **antenna** *"shows whenever I refresh and disappears"* — fix it on **mobile and desktop and for all themes**; (2) on **desktop the account icon after the notification bell** is not showing — fix it; (3) **push to main** and do a **visual inspection** on desktop / mobile / laptop, fixing any defect found such as "glitters".

@@ -786,6 +786,36 @@
 .customer-portal .opportunity-popup-dock__actions .opportunity-popup-dock__dismiss {
   border-color: color-mix(in srgb, var(--trade-danger) 42%, var(--trade-border));
 }
+/* The dock's "Hide" arrow collapses the dock completely. */
+.customer-portal .opportunity-popup-dock__actions .opportunity-popup-dock__collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+/* Fully-hidden resting state: only this small arrow remains, anchored to the
+   same trailing corner as the dock's arrow so it reads as the same control
+   that brings the dock back. */
+.customer-portal .opportunity-popup-collapser {
+  position: fixed;
+  z-index: 1200;
+  inset-inline-end: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--trade-accent) 48%, var(--trade-border));
+  border-radius: 12px;
+  color: var(--arb-color-text, #f3f8fb);
+  background: linear-gradient(145deg, var(--trade-raised), var(--trade-surface) 78%);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--trade-canvas) 55%, transparent);
+  cursor: pointer;
+  animation: opportunityDockEnter .3s ease-out both;
+}
+.customer-portal .opportunity-popup-collapser:hover { border-color: var(--trade-accent); }
+.customer-portal .opportunity-popup-collapser svg { width: 18px; height: 18px; }
 @media (max-width: 560px) {
   .customer-portal .center-opportunity-toast { padding: 15px; }
   .customer-portal .opportunity-expiry-panel { align-items: flex-start; gap: 11px; padding: 11px; }
@@ -844,6 +874,7 @@
   .customer-portal .trading-packages-panel *,
   .customer-portal .center-opportunity-toast,
   .customer-portal .opportunity-popup-dock,
+  .customer-portal .opportunity-popup-collapser,
   .customer-portal .center-opportunity-toast::before,
   .customer-portal .center-opportunity-toast * {
     animation-duration: .01ms !important;
@@ -2738,6 +2769,11 @@
   background: #ffffff !important}
 :root[data-arb-theme="clean-light"] .customer-portal .opportunity-popup-dock__actions button:hover { border-color: #20252e !important; }
 :root[data-arb-theme="clean-light"] .customer-portal .opportunity-popup-dock__actions .opportunity-popup-dock__dismiss { border-color: #e0b4b1 !important; color: #b23a3a !important; }
+:root[data-arb-theme="clean-light"] .customer-portal .opportunity-popup-collapser{border-color:#cfd4da !important;
+  color: #15181d !important;
+  background: linear-gradient(145deg, #ffffff, #eef5f0 78%) !important;
+  box-shadow: 0 12px 30px -14px rgba(23,26,31, .4) !important}
+:root[data-arb-theme="clean-light"] .customer-portal .opportunity-popup-collapser:hover { border-color: #20252e !important; }
 
 /* Clean Light — trading-desk enrichment accents (ribbon, chips, coverage,
    tracker, digit tiles). Visual only; keeps the light palette consistent. */
@@ -2991,6 +3027,13 @@
 }:root[data-arb-theme="clean-light"] .customer-portal .opportunity-popup-dock__actions button{border-width:1px !important;border-style:solid !important}
 :root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-dock__actions button:hover { border-color: #ffc329 !important; }
 :root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-dock__actions .opportunity-popup-dock__dismiss { border-color: rgba(255, 89, 104, .5) !important; color: #ff5968 !important; }
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-collapser {
+  border: 1px solid rgba(255, 195, 41, .42) !important;
+  color: #f5f8ff !important;
+  background: linear-gradient(145deg, #0b203a, #071527 78%) !important;
+  box-shadow: 0 14px 36px rgba(2, 9, 22, .6) !important;
+}
+:root[data-arb-theme="gold-luxe"] .customer-portal .opportunity-popup-collapser:hover { border-color: #ffc329 !important; }
 
 /* Gold Luxe — trading-desk enrichment accents (ribbon, chips, coverage,
    tracker, digit tiles). Visual only; keeps the gold palette consistent. */
