@@ -45,10 +45,13 @@ function SatelliteMark() {
 
       {/* Dish arm */}
       <path d="M244 184 L320 101" stroke="#a9c4d9" strokeWidth="7" />
-      <circle cx="328" cy="96" r="11" fill="#19c9f5" />
+      {/* The dish-tip beacon and the broadcast waves follow the chip accent
+          (currentColor) so the signal adapts to every theme instead of staying
+          a fixed cyan that clashes on the gold/purple/green palettes. */}
+      <circle cx="328" cy="96" r="11" fill="currentColor" />
 
       {/* Animated broadcast waves */}
-      <g className="satellite-mark__waves" fill="none" stroke="#18c9f5" strokeWidth="5" strokeLinecap="round">
+      <g className="satellite-mark__waves" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
         <path className="satellite-mark__wave satellite-mark__wave--one" d="M375 59 Q443 104 375 149" />
         <path className="satellite-mark__wave satellite-mark__wave--two" d="M408 33 Q503 104 408 175" />
         <path className="satellite-mark__wave satellite-mark__wave--three" d="M441 9 Q556 104 441 198" />
@@ -78,6 +81,23 @@ export function CustomerExchangeScanner({ feed, connectionStatus, compact = fals
   }, []);
 
   const eligibleOffers = (feed?.offers ?? []).filter((offer) => offer.popupEligible === true && String(offer.offerStatus ?? "").toLowerCase() === "open");
+  // The compact header chip is a persistent status indicator: it must never
+  // vanish — not while a pop-up is on screen and not while a trade is executing.
+  // Only the large floating scanner yields to the pop-up, so it is rendered below
+  // the yield gate.
+  if (compact) {
+    const compactState: ScanState = eligibleOffers.length > 0 ? "permitted" : "scanning";
+    const compactStatus = connectionStatus === "offline" ? "OFFLINE" : compactState === "permitted" ? "READY" : connectionStatus === "updating" ? "SYNCING" : "SCANNING";
+    return (
+      <aside className={`customer-exchange-scanner customer-exchange-scanner--${compactState} customer-exchange-scanner--compact`} aria-label={`Exchange scanner: ${compactStatus.toLowerCase()}, ${eligibleOffers.length} eligible opportunities`}>
+        <span className="customer-exchange-scanner__compact-icon" aria-hidden="true"><SatelliteMark /></span>
+        <strong className="customer-exchange-scanner__compact-title">SCANNER</strong>
+        <span className="customer-exchange-scanner__compact-status"><i aria-hidden="true" />{compactStatus}</span>
+        <b className="customer-exchange-scanner__compact-count">{eligibleOffers.length.toString().padStart(2, "0")}</b>
+      </aside>
+    );
+  }
+
   const activeTrade = (trades.data ?? []).some((trade: any) => trade.status === "confirmed" || trade.status === "pending");
   // The tower yields completely while the customer is being shown an offer or while
   // that offer's trade is executing. It returns only after the server reports settlement.
@@ -87,17 +107,6 @@ export function CustomerExchangeScanner({ feed, connectionStatus, compact = fals
   const nextExchange = network[(cursor + 1) % Math.max(network.length, 1)] ?? "ROUTE";
   const statusLabel = connectionStatus === "offline" ? "LOCAL REGISTRY" : connectionStatus === "updating" ? "SYNCING" : "NETWORK LINK";
 
-  if (compact) {
-    const compactStatus = connectionStatus === "offline" ? "OFFLINE" : state === "permitted" ? "READY" : connectionStatus === "updating" ? "SYNCING" : "SCANNING";
-    return (
-      <aside className={`customer-exchange-scanner customer-exchange-scanner--${state} customer-exchange-scanner--compact`} aria-label={`Exchange scanner: ${compactStatus.toLowerCase()}, ${eligibleOffers.length} eligible opportunities`}>
-        <span className="customer-exchange-scanner__compact-icon" aria-hidden="true"><SatelliteMark /></span>
-        <strong className="customer-exchange-scanner__compact-title">SCANNER</strong>
-        <span className="customer-exchange-scanner__compact-status"><i aria-hidden="true" />{compactStatus}</span>
-        <b className="customer-exchange-scanner__compact-count">{eligibleOffers.length.toString().padStart(2, "0")}</b>
-      </aside>
-    );
-  }
   return (
     <aside className={`customer-exchange-scanner customer-exchange-scanner--${state}`} aria-label="Exchange network scanner">
       <div className="customer-exchange-scanner__scanline" aria-hidden="true" />
