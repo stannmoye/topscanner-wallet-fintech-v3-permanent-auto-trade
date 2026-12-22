@@ -195,12 +195,12 @@ describe("customer opportunity popup retry and visibility gates", () => {
     expect(component).toContain('const debitPosted=popupStage==="debited"||popupStage==="credited"');
     expect(component).toContain('const creditPosted=popupStage==="credited"');
     expect(component).toContain('className="reference-popup-lifecycle" role="status" aria-live="polite"');
-    expect(component).toContain("Amount debited");
+    expect(component).toContain("Amount locked");
     expect(component).toContain("Amount credited");
     // Minimising keeps the notice on screen (in a compact dock) and maximising
     // returns it to the full card without changing the trade timing.
     expect(component).toContain('className="opportunity-popup-dock" role="region" aria-label="Minimized opportunity alert"');
-    expect(component).toContain('onClick={()=>setMinimized(false)}');
+    expect(component).toContain('onClick={()=>{setMinimized(false);setCollapsed(false);}}');
   });
 
   it("does not generate a new opportunity until the previous one is paid and credited back", () => {
@@ -238,7 +238,7 @@ describe("customer opportunity popup retry and visibility gates", () => {
     // settlement/credited); it is re-derived on every poll so it survives refresh.
     expect(component).toContain("const executionTimeline=[");
     expect(component).toContain('{key:"delivered",label:"Opportunity delivered"');
-    expect(component).toContain('{key:"debited",label:"Amount debited"');
+    expect(component).toContain('{key:"debited",label:"Amount locked"');
     expect(component).toContain('{key:"credited",label:"Amount credited"');
     expect(component).toContain('className="reference-popup-steps reference-popup-steps--exec" role="list" aria-label="Execution timeline"');
     expect(component).toContain("formatEventTime(step.at)");
@@ -394,8 +394,8 @@ describe("customer opportunity popup retry and visibility gates", () => {
   });
 
   it("keeps manual minimization reversible without cancelling saved expiry", () => {
-    expect(component).toContain('onClick={()=>setMinimized(false)}');
-    expect(component).toContain('onClick={()=>{stopConfiguredSound();setMinimized(true);}}');
+    expect(component).toContain('onClick={()=>{setMinimized(false);setCollapsed(false);}}');
+    expect(component).toContain('onClick={()=>{stopConfiguredSound();setMinimized(true);setCollapsed(false);}}');
     expect(component).not.toContain('stopConfiguredSound();if(timer.current!==null)window.clearTimeout(timer.current);timer.current=null;setMinimized(true)');
   });
 

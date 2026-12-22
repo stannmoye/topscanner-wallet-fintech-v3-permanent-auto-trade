@@ -2688,6 +2688,10 @@
   background:linear-gradient(150deg,rgba(40,239,255,.10),rgba(10,18,28,.92)) !important;
   color:#4aedff !important;
   border:1px solid rgba(40,239,255,.5) !important;
+}:root[data-arb-theme="aurora-modern"][data-arb-theme="aurora-modern"] body .customer-portal .customer-wallet-tile-actions .customer-wallet-withdraw{
+  background:linear-gradient(150deg,rgba(40,239,255,.10),rgba(10,18,28,.92)) !important;
+  color:#4aedff !important;
+  border:1px solid rgba(40,239,255,.5) !important;
 }/* GOLD LUXE — CUSTOMER RAIL GOLD HEADINGS & PROMO CODE (2026-12-15)
    Owner request: in the Gold Luxe theme only, the left account-centre menu
    headings (Account Preferences, Security & Access, Developer Settings,

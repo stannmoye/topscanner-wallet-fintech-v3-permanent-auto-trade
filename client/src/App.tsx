@@ -479,9 +479,9 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
     const stored=movements[row.currency];
     if(!stored&&tradeLockedMinor<=0&&pendingWithdrawalMinor<=0)return null;
     // The tile's movement line: a leading up/down arrow, the amount and a
-    // DEBITED/CREDITED label, sitting directly UNDER the tile's balance. Debit
+    // LOCKED/CREDITED label, sitting directly UNDER the tile's balance. Locked
     // is red with a downward arrow; credit is green with an upward arrow. A
-    // debit persists across refreshes until the matching credit lands.
+    // lock persists across refreshes until the matching credit lands.
     const movement=(kind:"debit"|"credit"|"processing",amountMinor:number,label:string,detail:string)=>
       <span className={`wallet-movement is-${kind}`}>
         <span className="wallet-movement-head">
@@ -495,17 +495,17 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
     if(walletStatusesNeedAlternation({pendingWithdrawalMinor,tradeLockedMinor})){
       return flipWithdrawal
         ?<span key="pending">{movement("processing",pendingWithdrawalMinor,"PROCESSING","Withdrawal in progress")}</span>
-        :<span key="locked">{movement("debit",debitAmount,"DEBITED","Amount deducted from the account")}</span>;
+        :<span key="locked">{movement("debit",debitAmount,"LOCKED","Amount reserved for an active trade")}</span>;
     }
     if(stored){
       return stored.kind==="credit"
         ?movement("credit",stored.amountMinor,"CREDITED","Amount added to the account")
-        :movement("debit",stored.amountMinor,"DEBITED","Amount deducted from the account");
+        :movement("debit",stored.amountMinor,"LOCKED","Amount reserved for an active trade");
     }
     if(pendingWithdrawalMinor>0){
       return movement("processing",pendingWithdrawalMinor,"PROCESSING","Withdrawal in progress");
     }
-    return movement("debit",tradeLockedMinor,"DEBITED","Amount deducted from the account");
+    return movement("debit",tradeLockedMinor,"LOCKED","Amount reserved for an active trade");
   };
   return (
     <section className="customer-balance-ribbon">
@@ -541,6 +541,7 @@ function CustomerBalanceRibbon({push}:{push:(message:string)=>void}) {
                 <div className="customer-wallet-tile-actions">
                   <button type="button" className="customer-wallet-deposit" aria-label={`Deposit ${row.currency}`} onClick={()=>requestWalletDeposit(row.currency)}><ArrowDownToLine size={12}/><span>Deposit</span></button>
                   <button type="button" className="customer-wallet-swap" aria-label={`Swap ${row.currency}`} onClick={()=>requestPowerTool("currency")}><ArrowRightLeft size={12}/><span>Swap</span></button>
+                  <button type="button" className="customer-wallet-withdraw" aria-label={`Withdraw ${row.currency}`} onClick={()=>requestWalletWithdrawal(row.currency)}><ArrowUpRight size={12}/><span>Withdraw</span></button>
                 </div>
               </div>
             );
@@ -2040,7 +2041,7 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
   const settlementImminent=debitPosted&&!creditPosted&&secondsToSettlement!==null&&secondsToSettlement>0&&secondsToSettlement<=30;
   const executionTimeline=[
     {key:"delivered",label:"Opportunity delivered",at:popup.deliveredAt||popup.opensAt,state:"done"},
-    {key:"debited",label:"Amount debited",at:debitPosted?(popup.debitedAt||popup.opensAt):null,state:debitPosted?"done":hasTrade?"active":"pending"},
+    {key:"debited",label:"Amount locked",at:debitPosted?(popup.debitedAt||popup.opensAt):null,state:debitPosted?"done":hasTrade?"active":"pending"},
     {key:"settling",label:"Settlement window",at:creditPosted?popup.rewardAt:null,state:creditPosted?"done":debitPosted?"active":"pending"},
     {key:"credited",label:"Amount credited",at:creditPosted?popup.creditedAt:null,state:creditPosted?"done":"pending"},
   ];
@@ -2085,7 +2086,7 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
   if(collapsed)return <button type="button" className="opportunity-popup-collapser" aria-label="Show minimized trade alert" aria-expanded="false" onClick={()=>setCollapsed(false)}><ChevronUp size={18} aria-hidden="true"/></button>;
 
   if(minimized)return <div className="opportunity-popup-dock" role="region" aria-label="Minimized opportunity alert" aria-live="polite">
-    <div className="opportunity-popup-dock__content"><strong>{insufficientBalance?"Missed — insufficient balance":creditPosted?"Amount credited":debitPosted?"Amount debited":"Trade Offer"}</strong><span>{heading} · {packageName} · {formatPercent(profitRateBps)} profit return</span><span>{creditPosted?"Return credited to your wallet":debitPosted?"Trade executing · amount debited":expiryLabel}: {expiryCountdown}</span><div className="opportunity-popup-dock__trade-id"><span>Trade ID</span><TradeIdCopyButton tradeId={displayedTradeId} className="trade-id-copy--compact"/></div></div>
+    <div className="opportunity-popup-dock__content"><strong>{insufficientBalance?"Missed — insufficient balance":creditPosted?"Amount credited":debitPosted?"Amount locked":"Trade Offer"}</strong><span>{heading} · {packageName} · {formatPercent(profitRateBps)} profit return</span><span>{creditPosted?"Return credited to your wallet":debitPosted?"Trade executing · amount locked":expiryLabel}: {expiryCountdown}</span><div className="opportunity-popup-dock__trade-id"><span>Trade ID</span><TradeIdCopyButton tradeId={displayedTradeId} className="trade-id-copy--compact"/></div></div>
     <div className="opportunity-popup-dock__actions"><button type="button" aria-label="Maximize opportunity alert" onClick={()=>{setMinimized(false);setCollapsed(false);}}>Maximize</button><button type="button" className="opportunity-popup-dock__dismiss" onClick={dismiss}>Dismiss</button><button type="button" className="opportunity-popup-dock__collapse" aria-label="Hide minimized trade alert" aria-expanded="true" onClick={()=>setCollapsed(true)}><span>Hide</span><ChevronDown size={16} aria-hidden="true"/></button></div>
   </div>;
 
@@ -2142,7 +2143,7 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
     <div className="opportunity-expiry-panel" role="status" aria-live="polite"><div className="opportunity-expiry-copy"><span>{expiryLabel}</span><strong className="opportunity-expiry-sr">{expiryCountdown}</strong>{expiryDigits.length>0&&<div className={"opportunity-expiry-digits"+(expiryUrgent?" is-urgent":"")} aria-hidden="true">{expiryDigits.map((digit,index)=>digit.k==="separator"?<span className="opportunity-expiry-colon" key={"separator-"+index}>:</span>:<span className="opportunity-expiry-digit" key={digit.k+"-"+index}>{digit.v}</span>)}</div>}<small>Countdown follows the market expiry time. Settlement is paid only upon successful trade completion.</small></div></div>
     <div className="reference-popup-wallet"><div><WalletCards size={22}/><span>Available Funds</span><strong>{availableMoney}</strong></div><div className={"reference-popup-wallet-lock"+(walletLocked?" is-locked":"")}><Lock size={22}/><span>Committed Capital</span><strong>{requiredMoney}</strong>{walletLocked?<small className="reference-popup-wallet-lock__badge">Locked for this trade</small>:null}</div><div><CircleDollarSign size={22}/><span>Total Settlement</span><strong>{formatMinor(estimatedTotal)}</strong></div></div>
     {!insufficientBalance&&balanceStatus!=="unknown"&&<div className="reference-popup-lifecycle" role="status" aria-live="polite">
-      <div className={"reference-popup-lifecycle__step"+(debitPosted?" is-done":hasTrade?" is-active":" is-pending")}><span className="reference-popup-lifecycle__node" aria-hidden="true"/><div><span>Amount debited</span><strong>{debitPosted?`− ${formatMinor(debitedMinor)}`:"Debited when allocated"}</strong></div></div>
+      <div className={"reference-popup-lifecycle__step"+(debitPosted?" is-done":hasTrade?" is-active":" is-pending")}><span className="reference-popup-lifecycle__node" aria-hidden="true"/><div><span>Amount locked</span><strong>{debitPosted?`− ${formatMinor(debitedMinor)}`:"Locked when allocated"}</strong></div></div>
       <div className={"reference-popup-lifecycle__step"+(creditPosted?" is-done":" is-pending")}><span className="reference-popup-lifecycle__node" aria-hidden="true"/><div><span>Amount credited</span><strong>{creditPosted?`+ ${formatMinor(creditedMinor)}`:"Credited after settlement"}</strong></div></div>
     </div>}
     {moneyMovement.length>0&&<div className="reference-popup-receipt" role="list" aria-label="Money movement receipt">
@@ -2151,7 +2152,7 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
     </div>}
     {showAccrual&&<div className="reference-popup-accrual" role="status" aria-live="polite"><svg className="reference-popup-accrual__ring" viewBox="0 0 44 44" aria-hidden="true"><circle className="reference-popup-accrual__track" cx="22" cy="22" r="18"/><circle className="reference-popup-accrual__value" cx="22" cy="22" r="18" strokeDasharray={`${((accrualPercent/100)*113.1).toFixed(1)} 113.1`}/></svg><div className="reference-popup-accrual__copy"><span>Configured return accruing</span><strong>{formatMinor(accruedReturnMinor)} <small>of {formatMinor(configuredReturnMinor)}</small></strong><small>{accrualPercent}% of the contractual return elapsed · credited only after recorded settlement.</small></div></div>}
     {settlementImminent&&<div className="reference-popup-settlement-alert" role="status" aria-live="polite"><span className="reference-popup-live-dot" aria-hidden="true"/><span>Settlement window opening in {formatExpiry(secondsToSettlement)} — principal and the configured return will be credited to your wallet.</span></div>}
-    {balanceStatus==="unknown"?<div className="reference-popup-warning"><ShieldAlert size={15}/><span><strong>Rate unavailable, try again.</strong> A current live exchange rate could not be confirmed for this opportunity, so no funds were moved. Sufficiency is not assumed, and the opportunity is retried automatically.</span></div>:insufficientBalance?<div className="reference-popup-warning"><ShieldAlert size={15}/><span><strong>Missed — insufficient balance.</strong> Entry Capital: {requiredMoney}. Available balance: {availableMoney}. Shortfall: {shortfallMoney}.</span><button type="button" className="reference-popup-topup" onClick={()=>{window.dispatchEvent(new CustomEvent("arbitrade:customer-navigate",{detail:"deposit"}));stop();}}>Top up balance</button></div>:<div className="reference-popup-auto-status"><span className="reference-popup-auto-status__badge" aria-hidden="true"><ShieldCheck size={17}/></span><div className="reference-popup-auto-status__copy"><strong>{creditPosted?"Settlement complete. Return credited to your wallet.":debitPosted?"Trade executing. Amount debited.":hasTrade?"Trade executing.":"Balance qualifies; allocation is being checked."}</strong><div className="reference-popup-auto-status__lines"><span>Funds move only through one complete market allocation.</span></div></div></div>}
+    {balanceStatus==="unknown"?<div className="reference-popup-warning"><ShieldAlert size={15}/><span><strong>Rate unavailable, try again.</strong> A current live exchange rate could not be confirmed for this opportunity, so no funds were moved. Sufficiency is not assumed, and the opportunity is retried automatically.</span></div>:insufficientBalance?<div className="reference-popup-warning"><ShieldAlert size={15}/><span><strong>Missed — insufficient balance.</strong> Entry Capital: {requiredMoney}. Available balance: {availableMoney}. Shortfall: {shortfallMoney}.</span><button type="button" className="reference-popup-topup" onClick={()=>{window.dispatchEvent(new CustomEvent("arbitrade:customer-navigate",{detail:"deposit"}));stop();}}>Top up balance</button></div>:<div className="reference-popup-auto-status"><span className="reference-popup-auto-status__badge" aria-hidden="true"><ShieldCheck size={17}/></span><div className="reference-popup-auto-status__copy"><strong>{creditPosted?"Settlement complete. Return credited to your wallet.":debitPosted?"Trade executing. Amount locked.":hasTrade?"Trade executing.":"Balance qualifies; allocation is being checked."}</strong><div className="reference-popup-auto-status__lines"><span>Funds move only through one complete market allocation.</span></div></div></div>}
     <section className="reference-popup-provenance">
       <button type="button" className="reference-popup-provenance__toggle" aria-expanded={provenanceExpanded} aria-controls={provenanceId} onClick={()=>setProvenanceExpanded(value=>!value)}>
         <span className="reference-popup-provenance__title"><ShieldCheck size={14}/>Where these numbers come from</span><span aria-hidden="true">{provenanceExpanded?"−":"+"}</span>

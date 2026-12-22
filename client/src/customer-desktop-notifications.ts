@@ -91,8 +91,8 @@ export function desktopNotificationContent(
   switch (content.stage) {
     case "debited":
       return {
-        title: "Amount debited",
-        body: `${company || "Your trade"} — ${amount || "the entry capital"} is now committed and the trade is executing.${suffix}`,
+        title: "Amount locked",
+        body: `${company || "Your trade"} — ${amount || "the entry capital"} is now locked and reserved for the trade, which is executing.${suffix}`,
       };
     case "credited":
       return {

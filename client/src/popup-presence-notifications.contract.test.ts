@@ -98,7 +98,7 @@ describe("Stage G (#12) desktop notifications", () => {
   it("copy never markets an unexecuted trade as an earned profit", () => {
     expect(desktopNotificationContent({ stage: "offered", companyName: "X" }).title).toBe("New trade opportunity");
     const executed = desktopNotificationContent({ stage: "debited", companyName: "X" });
-    expect(executed.title).toBe("Amount debited");
+    expect(executed.title).toBe("Amount locked");
     expect(executed.body).toContain("executing");
   });
 });

@@ -4628,8 +4628,8 @@
    right — the live Total Balance with its eye toggle and bar-chart mark.
    Directly beneath it EVERY wallet sits on ONE single horizontal line of tiles
    (never stacked rows): each tile shows the currency mark + code, the balance,
-   the movement line (red ▼ DEBITED / green ▲ CREDITED) and stacked Deposit and
-   Swap buttons. Declared here, ahead of the welcome-hero final layer, under the
+   the movement line (red ▼ LOCKED / green ▲ CREDITED) and stacked Deposit, Swap
+   and Withdraw buttons. Declared here, ahead of the welcome-hero final layer, under the
    shared, doubled-attribute all-theme guard (the same convention the shared hero
    artwork uses): it names no single theme, so it applies to all six — Gold Luxe,
    Clean Light, Original, Midnight Premium and the generated Aurora / Emerald
@@ -4845,7 +4845,7 @@
   overflow:hidden !important;
   text-overflow:ellipsis !important;
 }
-/* Stacked Deposit and Swap buttons, pinned to the foot of the tile. */
+/* Stacked Deposit, Swap and Withdraw buttons, pinned to the foot of the tile. */
 :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-wallet-tile-actions{
   display:grid !important;
   grid-template-columns:1fr !important;
@@ -4884,8 +4884,14 @@
   color:var(--arb-color-text) !important;
   border:1px solid color-mix(in srgb,var(--arb-color-border) 86%,transparent) !important;
 }
+:root[data-arb-theme][data-arb-theme] body .customer-portal .customer-wallet-tile-actions .customer-wallet-withdraw{
+  background:color-mix(in srgb,var(--arb-color-surface-raised) 84%,var(--arb-color-canvas)) !important;
+  color:var(--arb-color-text) !important;
+  border:1px solid color-mix(in srgb,var(--arb-color-border) 86%,transparent) !important;
+}
 :root[data-arb-theme][data-arb-theme] body .customer-portal .customer-wallet-tile-actions .customer-wallet-deposit:hover,
-:root[data-arb-theme][data-arb-theme] body .customer-portal .customer-wallet-tile-actions .customer-wallet-swap:hover{
+:root[data-arb-theme][data-arb-theme] body .customer-portal .customer-wallet-tile-actions .customer-wallet-swap:hover,
+:root[data-arb-theme][data-arb-theme] body .customer-portal .customer-wallet-tile-actions .customer-wallet-withdraw:hover{
   filter:brightness(1.07) !important;
 }
 /* Movement line — red ▼ debit / green ▲ credit, sized to fit inside the tile. */
@@ -4998,6 +5004,11 @@
   box-shadow:0 0 14px rgba(255,190,30,.34),inset 0 1px rgba(255,255,255,.82),inset 0 -2px rgba(126,74,0,.34) !important;
 }
 :root[data-arb-theme="gold-luxe"][data-arb-theme="gold-luxe"] body .customer-portal .customer-wallet-tile-actions .customer-wallet-swap{
+  background:linear-gradient(150deg,rgba(255,196,40,.10),rgba(10,18,28,.92)) !important;
+  color:#ffd24a !important;
+  border:1px solid rgba(255,196,40,.5) !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme="gold-luxe"] body .customer-portal .customer-wallet-tile-actions .customer-wallet-withdraw{
   background:linear-gradient(150deg,rgba(255,196,40,.10),rgba(10,18,28,.92)) !important;
   color:#ffd24a !important;
   border:1px solid rgba(255,196,40,.5) !important;
