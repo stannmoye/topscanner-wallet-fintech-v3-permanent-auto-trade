@@ -8002,4 +8002,251 @@
   border-color:rgba(255,255,255,.22) !important;
 }
 
+/* ==========================================================================
+   GOLD LUXE — CUSTOMER RAIL REDESIGN (2026-12-23)
+   Owner request: the left "Account centre" menu carried a border on every
+   group card and every single row, which read as noisy. This layer keeps the
+   reference structure exactly (a section label, then one row per item with a
+   gold icon, a light label and a trailing gold chevron) but removes the
+   per-group card boxes and the per-row borders, and turns each section label
+   into a gold uppercase caption with a slim gold accent bar. Scope is strictly
+   the customer portal on the gold-luxe theme, so every other theme keeps the
+   existing navy/teal rail. Visual paint only: no DOM, routing or behaviour.
+   ========================================================================== */
+
+/* 201 — Section container: no card box, no border, no shadow.
+   Only a hairline divider between consecutive sections keeps the grouping. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-group{
+  background:transparent !important;
+  background-image:none !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  padding:0 0 4px !important;
+  gap:3px !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-group + .customer-rail-group{
+  border-top:1px solid rgba(255,195,41,.12) !important;
+  margin-top:2px !important;
+  padding-top:12px !important;
+}
+
+/* 202 — Section caption: gold uppercase label with a slim gold accent bar
+   (the previous gold pill fill is removed). The muted sub-caption is hidden so
+   the caption reads as a single uppercase label, as in the reference. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-group-heading{
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:8px !important;
+  margin:10px 0 3px !important;
+  padding:1px 0 1px 9px !important;
+  border:0 !important;
+  border-left:3px solid var(--gl-gold) !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  background-image:none !important;
+  box-shadow:none !important;
+  text-shadow:none !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-group-heading span{
+  color:#ffd45c !important;
+  -webkit-text-fill-color:#ffd45c !important;
+  text-shadow:0 0 12px rgba(255,195,41,.3) !important;
+  font-size:9px !important;
+  font-weight:800 !important;
+  line-height:1.2 !important;
+  letter-spacing:.15em !important;
+  text-transform:uppercase !important;
+  white-space:nowrap !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-group-heading small{
+  display:none !important;
+}
+
+/* 203 — Menu rows: borderless and transparent, with a gold icon, a light label
+   and a trailing gold chevron. Hover is a soft gold tint and the active row
+   keeps the gold left accent so the selected section is still obvious. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail nav button,
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-group button{
+  display:flex !important;
+  align-items:center !important;
+  gap:11px !important;
+  border:0 !important;
+  border-radius:10px !important;
+  background:transparent !important;
+  background-image:none !important;
+  box-shadow:none !important;
+  color:#eef4fb !important;
+  -webkit-text-fill-color:#eef4fb !important;
+  transition:background .16s ease,color .16s ease !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail nav button svg,
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-group button svg{
+  color:var(--gl-gold) !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-chevron{
+  margin-left:auto !important;
+  flex:0 0 auto !important;
+  color:var(--gl-gold) !important;
+  opacity:.62 !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail nav button:hover,
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-group button:hover{
+  background:rgba(255,195,41,.09) !important;
+  background-image:none !important;
+  border:0 !important;
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+  transform:none !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail nav button:hover svg,
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-group button:hover svg{
+  color:var(--gl-gold-light) !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail nav button.active,
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail nav button[aria-current="page"],
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-group button.active,
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-group button[aria-current="page"]{
+  background:linear-gradient(95deg,rgba(255,195,41,.2),rgba(217,148,8,.05)) !important;
+  border:0 !important;
+  box-shadow:inset 3px 0 var(--gl-gold) !important;
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail nav button.active svg,
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-group button.active svg{
+  color:var(--gl-gold-light) !important;
+}
+
+/* 204 — Account centre card: gold person mark and matching gold chevron. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-brand-note>svg{
+  color:var(--gl-gold) !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-rail-brand-note .customer-rail-chevron{
+  color:var(--gl-gold) !important;
+  opacity:.8 !important;
+}
+
+/* 205 — Workspace tools: gold caption with the same accent bar, and borderless
+   rows that reuse the section-row look (gold icon left, control on the right). */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-tools-heading{
+  color:#ffd45c !important;
+  -webkit-text-fill-color:#ffd45c !important;
+  font-size:8px !important;
+  font-weight:800 !important;
+  letter-spacing:.16em !important;
+  text-transform:uppercase !important;
+  border-left:3px solid var(--gl-gold) !important;
+  padding-left:8px !important;
+  margin-bottom:2px !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-tools .arb-theme-selector-trigger{
+  border:0 !important;
+  background:transparent !important;
+  background-image:none !important;
+  box-shadow:none !important;
+  color:#eef4fb !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-tools .arb-theme-selector-trigger :is(svg,.arb-theme-selector-trigger-label){
+  color:var(--gl-gold) !important;
+  -webkit-text-fill-color:var(--gl-gold) !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-sound-toggle{
+  border:0 !important;
+  border-radius:10px !important;
+  background:transparent !important;
+  background-image:none !important;
+  box-shadow:none !important;
+  color:#eef4fb !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-sound-toggle>svg:first-child{
+  color:var(--gl-gold) !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-sound-toggle>span>small{
+  color:#9fb1c4 !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-sound-toggle:hover{
+  background:rgba(255,195,41,.08) !important;
+  border:0 !important;
+}
+
+/* 206 — Bonus reward cards and the manual promo-code row return to dark,
+   softly gold-rimmed surfaces with gold pill actions (the earlier gold-fill
+   treatment is reverted), matching the reference cards that keep a border. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus{
+  background:linear-gradient(150deg,rgba(11,30,50,.9),rgba(4,14,26,.94)) !important;
+  border:1px solid rgba(255,195,41,.3) !important;
+  border-radius:12px !important;
+  box-shadow:none !important;
+  color:#e9f1fb !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-type{color:#ffd45c !important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-value{color:#fffdf5 !important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-name{color:#dfe8f4 !important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-desc{color:#a9b8c9 !important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-note{color:#a9b8c9 !important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-expiry{color:#8ea0b4 !important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail :is(.customer-rail-bonus-remaining,.customer-rail-bonus-remaining.is-open){
+  background:rgba(255,195,41,.16) !important;
+  color:#ffe08a !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-code{
+  background:rgba(2,9,20,.7) !important;
+  border:1px dashed rgba(255,226,120,.5) !important;
+  color:#ffe08a !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-claim{
+  border:1px solid #ffe58a !important;
+  border-radius:999px !important;
+  background:linear-gradient(180deg,#ffe88a,#ffc329 60%,#d99408) !important;
+  color:#171006 !important;
+  box-shadow:0 6px 16px rgba(255,195,41,.24) !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-claim:disabled{
+  background:rgba(255,195,41,.16) !important;
+  color:#8a7440 !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual{
+  background:rgba(4,16,29,.72) !important;
+  border:1px solid rgba(255,195,41,.3) !important;
+  border-radius:12px !important;
+  box-shadow:none !important;
+  color:#e9f1fb !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual>svg{color:var(--gl-gold) !important}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual input{
+  background:transparent !important;
+  color:#eef4fc !important;
+  -webkit-text-fill-color:#eef4fc !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual input::placeholder{
+  color:#8ea3b8 !important;
+  opacity:1 !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual button{
+  border:1px solid #ffe58a !important;
+  border-radius:999px !important;
+  background:linear-gradient(180deg,#ffe88a,#ffc329 60%,#d99408) !important;
+  color:#171006 !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-bonus-manual button:disabled{
+  background:rgba(255,195,41,.16) !important;
+  color:#8a7440 !important;
+  opacity:1 !important;
+}
+
+/* Tighten the section captions on the narrow rail so the new bar captions and
+   the borderless rows stay comfortable on phones and Android desktop-site. */
+@media (max-width:760px){
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-group-heading{
+    margin:8px 0 2px !important;
+    padding:1px 0 1px 8px !important;
+  }
+  :root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-group-heading span{
+    font-size:8px !important;
+  }
+}
+
 
