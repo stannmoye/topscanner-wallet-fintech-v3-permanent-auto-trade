@@ -36,7 +36,7 @@ import { countEnabledTradingPackages } from "./trading-package-status";
 import { buildChangedPolicyPatches, selectSavablePolicyPatches, TRADING_TIER_POLICY_PATCH_KEYS } from "./trading-policy-patches";
 import { isFreshCustomerPopupCandidate, isServerActiveCustomerPopupSlotOwner } from "./customer-popup-eligibility";
 import { createServerClockAnchor, remainingOpportunityMilliseconds, serverNowMilliseconds } from "./customer-opportunity-countdown";
-import { CustomerOpportunityHistoryPanel, hasPersistedCustomerOpportunityDismissal } from "./customer-opportunity-history";
+import { CustomerOpportunityHistoryPanel } from "./customer-opportunity-history";
 import { runPopupDeliveryAcknowledgement } from "./popup-delivery-acknowledgement";
 import { waitForPopupVisibility } from "./popup-visibility-confirmation";
 import { readStoredTimezone } from "@/lib/locale-preferences";
@@ -1759,28 +1759,6 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
       attemptNext(opportunityData?.offers||[]);
     },remainingMs);
   };
-  const dismiss=()=>{
-    const eventId=Number(popupRef.current?.deliveryEventId||0);
-    const offerId=Number(popupRef.current?.id||0);
-    if(offerId>0){dismissed.current.add(offerId);pending.current.delete(offerId);seen.current.add(offerId);}
-    if(eventId>0){
-      void lifecycle.mutateAsync({eventId,action:"dismissed"})
-        .then(async()=>{
-          const refreshed=await refreshOpportunityFeed() as any;
-          if(refreshed?.isError||!hasPersistedCustomerOpportunityDismissal(refreshed?.data,offerId)){
-            throw new Error("dismissal-not-confirmed-in-refreshed-feed");
-          }
-          onStatusMessage("Dismissal saved and refreshed in opportunity history.");
-        })
-        .catch(()=>{
-          onStatusMessage("The alert was closed, but the server did not confirm the dismissal in opportunity history. It may not appear there.");
-        });
-    }else{
-      onStatusMessage("The alert was closed locally, but it had no saved delivery reference to record in opportunity history.");
-    }
-    stop();
-  };
-
   const getCandidates=(available:any[])=>{
     for(const offer of available){
       if(isFreshOffer(offer)&&isOfferOpen(offer)&&!dismissed.current.has(Number(offer.id))&&!seen.current.has(Number(offer.id))){
@@ -2087,7 +2065,7 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
 
   if(minimized)return <div className="opportunity-popup-dock" role="region" aria-label="Minimized opportunity alert" aria-live="polite">
     <div className="opportunity-popup-dock__content"><strong>{insufficientBalance?"Missed — insufficient balance":creditPosted?"Amount credited":debitPosted?"Amount locked":"Trade Offer"}</strong><span>{heading} · {packageName} · {formatPercent(profitRateBps)} profit return</span><span>{creditPosted?"Return credited to your wallet":debitPosted?"Trade executing · amount locked":expiryLabel}: {expiryCountdown}</span><div className="opportunity-popup-dock__trade-id"><span>Trade ID</span><TradeIdCopyButton tradeId={displayedTradeId} className="trade-id-copy--compact"/></div></div>
-    <div className="opportunity-popup-dock__actions"><button type="button" aria-label="Maximize opportunity alert" onClick={()=>{setMinimized(false);setCollapsed(false);}}>Maximize</button><button type="button" className="opportunity-popup-dock__dismiss" onClick={dismiss}>Dismiss</button><button type="button" className="opportunity-popup-dock__collapse" aria-label="Hide minimized trade alert" aria-expanded="true" onClick={()=>setCollapsed(true)}><span>Hide</span><ChevronDown size={16} aria-hidden="true"/></button></div>
+    <div className="opportunity-popup-dock__actions"><button type="button" aria-label="Maximize opportunity alert" onClick={()=>{setMinimized(false);setCollapsed(false);}}>Maximize</button><button type="button" className="opportunity-popup-dock__collapse" aria-label="Hide minimized trade alert" aria-expanded="true" onClick={()=>setCollapsed(true)}><span>Hide</span><ChevronDown size={16} aria-hidden="true"/></button></div>
   </div>;
 
   const symbol=String(popup.companySymbol||popup.symbol||"ASSET").toUpperCase();
@@ -2125,7 +2103,7 @@ function CustomerOpportunityAlert({sound,soundSettings,onOpen,delivery,opportuni
   });
   return <div ref={popupSurfaceRef} className={`center-opportunity-toast opportunity-reference-popup ${statusTone}`} role="region" aria-label="Trade Offer alert">
     <div className="reference-popup-ticker" aria-hidden="true"><span>{symbol} · {popup.currency||"Currency unavailable"}</span><span className="up">TARGET +{formatPercent(profitRateBps)}</span><span>{packageName}</span><span>{connectionLabel}</span><span>{exchangeCountry}</span><span>{symbol} · {popup.currency||"Currency unavailable"}</span><span className="up">TARGET +{formatPercent(profitRateBps)}</span><span>{packageName}</span><span>{connectionLabel}</span><span>{exchangeCountry}</span></div>
-    <div className="reference-popup-head"><div className="reference-popup-live"><span className="reference-popup-live-dot"/><span className="reference-popup-eq" aria-hidden="true"><i/><i/><i/><i/><i/></span> {creditPosted?"SETTLED":debitPosted?"TRADE LIVE":"TRADE OFFER"}<span className="reference-popup-sync" role="status" aria-live="polite">{asOfLabel?`as of ${asOfLabel} UTC`:"live"}{dataAgeSeconds!==null?` · synced ${dataAgeSeconds}s ago`:""} · {stageNowLabel}</span></div><div className="reference-popup-head-actions"><span className={"opportunity-popup-connection opportunity-popup-connection--"+connectionStatus} role="status"><span aria-hidden="true"/>{connectionLabel}</span><button type="button" className="opportunity-popup-minimize" aria-label="Minimize opportunity alert" onClick={()=>{stopConfiguredSound();setMinimized(true);setCollapsed(false);}}>Minimize</button><button type="button" className="reference-popup-close" aria-label="Close pop-up" onClick={dismiss}><X size={16}/></button></div></div>
+    <div className="reference-popup-head"><div className="reference-popup-live"><span className="reference-popup-live-dot"/><span className="reference-popup-eq" aria-hidden="true"><i/><i/><i/><i/><i/></span> {creditPosted?"SETTLED":debitPosted?"TRADE LIVE":"TRADE OFFER"}<span className="reference-popup-sync" role="status" aria-live="polite">{asOfLabel?`as of ${asOfLabel} UTC`:"live"}{dataAgeSeconds!==null?` · synced ${dataAgeSeconds}s ago`:""} · {stageNowLabel}</span></div><div className="reference-popup-head-actions"><span className={"opportunity-popup-connection opportunity-popup-connection--"+connectionStatus} role="status"><span aria-hidden="true"/>{connectionLabel}</span><button type="button" className="opportunity-popup-minimize" aria-label="Minimize opportunity alert" onClick={()=>{stopConfiguredSound();setMinimized(true);setCollapsed(false);}}>Minimize</button></div></div>
     <div className="reference-popup-asset"><div className="reference-popup-asset-icon reference-popup-asset-icon--logo">{popup.companyLogoUrl||popup.companyDisplayName?<CompanyReferenceLogo name={String(popup.companyDisplayName||heading||symbol)} logoUrl={popup.companyLogoUrl?String(popup.companyLogoUrl):null} size={72}/>:<TrendingUp size={34}/>}</div><div className="reference-popup-asset-copy"><strong>{heading}</strong><div><span className="reference-popup-symbol">{symbol}</span><span>{popup.sector||popup.industry||"Trading Desk"}</span><span className="reference-popup-symbol">{popup.currency||"Currency unavailable"}</span></div></div></div>
     <div className="reference-popup-trust" aria-hidden="true"><span className="reference-popup-trust__chip"><ShieldCheck size={13}/>Server-verified pricing</span><span className="reference-popup-trust__chip"><Landmark size={13}/>Audit-logged ledger</span><span className="reference-popup-trust__chip"><Lock size={13}/>All-or-none allocation</span></div>
     <div className="reference-popup-metrics"><div><span>Entry Capital</span><strong>{requiredMoney}</strong></div><div><span>Profit Return</span><strong className="positive">+{profitAmount}</strong></div><div className="positive-card"><span>Return Rate</span><strong className="positive">{formatPercent(profitRateBps)}</strong></div></div>

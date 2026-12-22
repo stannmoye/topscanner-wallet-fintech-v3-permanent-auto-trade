@@ -1,3 +1,13 @@
+## 2026-12-22 (main) — Trade pop-up: removed the Dismiss and Close (X) buttons (all themes)
+
+- **Ask** — owner: drop the **Dismiss** button from the trade pop-up in **both** the minimised and maximised states, and drop the **X/cut (Close)** button on the maximised card; the only controls wanted are the maximise/restore and the collapse-to-arrow. Do it for **all themes** and remove them **completely**.
+- **Removed** — the minimised-dock `button.opportunity-popup-dock__dismiss` ("Dismiss") and the maximised card's `button.reference-popup-close` ("Close pop-up", `<X/>`) are gone from [client/src/App.tsx](file:///workspace/topscanner-wallet-fintech-v3-permanent-auto-trade/client/src/App.tsx#L2090). The minimised dock now shows only **Maximize** + **Hide** (collapse-to-arrow, per the earlier request), and the card header keeps only the connection chip + **Minimize**.
+- **Dead code removed** — the pop-up's now-unused `dismiss()` handler (which posted the `dismissed` lifecycle receipt) was deleted, along with its now-unused `hasPersistedCustomerOpportunityDismissal` import. The `dismissed` ref that filters already-dismissed offers is untouched. Auto-expiry (`stop()` → retry next offer) and the minimise/acknowledge paths are unchanged, so trade timing, holds, debits and settlement are unaffected.
+- **Not touched** — unrelated "Dismiss" affordances elsewhere (admin sound-settings audio warning, crypto-deposit admin flow, flash/message dismiss buttons) are out of scope. The (now orphaned) `.opportunity-popup-dock__dismiss` / `.reference-popup-close` CSS was left in place to avoid disturbing the shared `.reference-popup-more` selector and the responsive-layout harness.
+- **Visual inspection** — the same static-CSS harness rendered the minimised dock and the card header across **all six themes** (original, midnight-premium, clean-light, emerald-finance, aurora-modern, gold-luxe): no X, no Dismiss, no leftover empty gap — the remaining controls sit cleanly right-aligned — **0 defects**.
+- **Checks** — `npx tsc --noEmit` clean; `npx vitest run` (full suite) → **2994 passed / 45 skipped / 0 failed (333 files)**.
+- **Next** — pushed to `main`.
+
 ## 2026-12-22 (main) — Per-wallet Withdraw button; "debited" → "Locked"; green + credit kept visible at trade end
 
 - **Ask** — owner: (1) alongside each wallet tile's **Deposit** and **Swap**, add a **Withdraw** button, wired to *that wallet's* withdrawal page, matching the container and sitting **below Swap**, for **all themes**; (2) where money is reserved for trading change the wording **"debited" → "Locked"**; (3) make sure the trade-end **credit is clearly visible in green with a `+` and the amount** after every trade.
