@@ -8249,4 +8249,64 @@
   }
 }
 
+/* 207 — Lighten the rail typography (owner: the rail text reads too bold).
+   The reference paint layers leaned on heavy 700–900 weights across the
+   account-centre menu; this final layer calms them into a 400–600 range so the
+   menu reads lighter and cleaner. Captions stay semibold for hierarchy, labels
+   drop to medium, and secondary text goes regular. Visual paint only — no DOM,
+   routing or behaviour change, and no other theme is touched. */
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail{
+  font-weight:400 !important;
+  -webkit-font-smoothing:antialiased;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-group-heading span,
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-tools-heading{
+  font-weight:600 !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail :is(
+  nav button,
+  .customer-rail-group button,
+  .customer-rail-logout,
+  .arb-theme-selector-trigger,
+  .arb-theme-selector-trigger-label
+){
+  font-weight:500 !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-brand-note strong{
+  font-weight:600 !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail .customer-rail-sound-toggle strong{
+  font-weight:600 !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail :is(
+  .customer-rail-brand-note span,
+  .customer-rail-sound-toggle small,
+  .customer-rail-sound-hint
+){
+  font-weight:400 !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail :is(
+  .customer-rail-promo-copy strong,
+  .customer-rail-bonus-head strong,
+  .customer-rail-bonus-type,
+  .customer-rail-bonus-code,
+  .customer-rail-bonus-remaining,
+  .customer-rail-bonus-message
+){
+  font-weight:600 !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail :is(
+  .customer-rail-bonus-value,
+  .customer-rail-bonus-claim,
+  .customer-rail-bonus-manual button
+){
+  font-weight:700 !important;
+}
+:root[data-arb-theme="gold-luxe"][data-arb-theme] .customer-portal .customer-primary-rail :is(
+  .customer-rail-bonus-name,
+  .customer-rail-bonus-manual input
+){
+  font-weight:500 !important;
+}
+
 
