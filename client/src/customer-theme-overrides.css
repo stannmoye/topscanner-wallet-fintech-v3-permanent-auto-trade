@@ -8403,6 +8403,20 @@
     margin-left:calc(var(--customer-rail-w) + var(--customer-content-inline-pad)) !important;
     margin-right:var(--customer-content-inline-pad) !important;
   }
+
+  /* Trade-record structure parity with mobile. The portal ships TWO renderings of
+     "Today's trade record": the full page band below the welcome panel (Offers Remain /
+     Offers Used / Today Profit / Next Offers) and a compact header strip (Available / Used
+     / Profit / Next). trading-experience.css swaps to the compact strip at >=1024px, so a
+     laptop showed different labels and a different position than a phone. On desktop we now
+     keep the SAME structure the phone uses — show the full band in the page body and retire
+     the header strip — so the tiles read identically at every size (only their width adapts). */
+  :root[data-arb-theme] body .customer-portal .portal-header .customer-daily-offer-record--header{
+    display:none !important;
+  }
+  :root[data-arb-theme] body .customer-portal .customer-daily-offer-record-band{
+    display:block !important;
+  }
 }
 
 
