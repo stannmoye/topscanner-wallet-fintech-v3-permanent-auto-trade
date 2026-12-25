@@ -8331,15 +8331,29 @@
    a different density from another), so theme isolation is preserved.
    ========================================================================== */
 @media (min-width:1024px){
-  /* Centralised compact tokens: band + content insets that no longer scale up. */
+  /* Centralised compact tokens: rail width + band/content insets (flat, no viewport ramp). */
   :root[data-arb-theme] body .customer-portal{
+    --customer-rail-w:240px;                            /* desktop rail: wider than the 194px base */
     --customer-content-inline-pad:clamp(16px,1.4vw,26px);
     --customer-top-band-gap:clamp(10px,0.9vw,14px);
   }
 
-  /* A. Main content frame — compact, flat padding capped well below the old vw ramp. */
+  /* D. Widen the account rail on desktop. The base rail is a fixed 194px; every downstream
+     offset (.portal-main margin, header bands) is derived from --customer-rail-w so the wider
+     rail never misaligns the content column. Icons/labels/alignment are preserved. */
+  :root[data-arb-theme] body .customer-portal .customer-primary-rail{
+    width:var(--customer-rail-w) !important;
+    min-width:var(--customer-rail-w) !important;
+    max-width:var(--customer-rail-w) !important;
+  }
+  :root[data-arb-theme] body .customer-portal .portal-main{
+    margin-left:var(--customer-rail-w) !important;
+  }
+
+  /* A. Main content frame — fills the FULL width to the right of the rail (no 1440px cap, so
+     wide monitors no longer show empty centred gutters). Padding stays compact + flat. */
   :root[data-arb-theme] body .customer-portal .portal-page{
-    max-width:1440px !important;
+    max-width:none !important;
     padding:clamp(16px,1.1vw,22px) clamp(16px,1.4vw,26px) clamp(24px,2vw,36px) !important;
   }
 
@@ -8373,21 +8387,21 @@
     padding:clamp(12px,1.1vw,16px) clamp(11px,1vw,13px) !important;
   }
 
-  /* D/E. Header bands align to the SAME 1440px frame as .portal-page on wide
-     screens. Previously they used a 1320px frame, so the wallet/workspace bands
-     sat ~60px off the page content on 1920px+ monitors. No structure change. */
+  /* D/E. Header bands span the SAME full-width rail as .portal-page on desktop: they fill
+     `100% - rail` (no 1440px cap / no centring gutter), so the wallet / welcome / daily-offer
+     bands and the workspaces menu line up with the page content down every desktop width. */
   :root[data-arb-theme] body .customer-portal :is(.customer-top-wallet-band,.customer-top-welcome-band,.customer-daily-offer-record-band){
     width:auto !important;
-    max-width:min(1440px,100% - 194px) !important;
-    margin-left:calc(194px + max(0px,(100% - 194px - 1440px) / 2)) !important;
-    margin-right:auto !important;
+    max-width:none !important;
+    margin-left:var(--customer-rail-w) !important;
+    margin-right:0 !important;
     padding-inline:var(--customer-content-inline-pad) !important;
   }
   :root[data-arb-theme] body .customer-portal .customer-top-workspace-menu{
     width:auto !important;
-    max-width:calc(min(1440px,100% - 194px) - 2 * var(--customer-content-inline-pad)) !important;
-    margin-left:calc(194px + max(0px,(100% - 194px - 1440px) / 2) + var(--customer-content-inline-pad)) !important;
-    margin-right:auto !important;
+    max-width:none !important;
+    margin-left:calc(var(--customer-rail-w) + var(--customer-content-inline-pad)) !important;
+    margin-right:var(--customer-content-inline-pad) !important;
   }
 }
 
