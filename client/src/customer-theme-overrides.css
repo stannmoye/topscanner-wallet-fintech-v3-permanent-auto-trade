@@ -8419,4 +8419,18 @@
   }
 }
 
+/* Collapsible welcome band. The themed hero (.customer-market-hero) is given an
+   `!important` min-height (clamp(210px,22vw,286px) on the desktop themes), which pins
+   the grid item's block size and defeats the `.customer-welcome-shell` 0fr collapse:
+   clicking "Hide" emptied the hero but left its reserved height behind — the large
+   blank gap the owner reported. Restore the collapse by neutralising that min-height
+   ONLY while the band is collapsed, so the shell's 0fr track can shrink to zero and
+   the panel truly rolls up (and rolls back down on "Show"). Scoped to the collapsed
+   state, the customer portal and every customer theme; applied flat at all widths so
+   the same hide/show behaviour holds on laptop, tablet and mobile. No other state,
+   component, colour, or admin surface is touched. */
+:root[data-arb-theme] body .customer-portal .customer-top-welcome-band.is-collapsed .customer-welcome-shell > .customer-market-hero{
+  min-height:0 !important;
+}
+
 
