@@ -8309,4 +8309,86 @@
   font-weight:500 !important;
 }
 
+/* ==========================================================================
+   COMPACT DESKTOP DENSITY SYSTEM (2026-12-26)
+   --------------------------------------------------------------------------
+   ROOT CAUSE (audited): the compact density the portal shows on phones comes
+   from the small-viewport media queries (max-width:900px/1000px/1100px) and
+   the `(pointer:coarse)` touch query in index.css / customer-reference.css.
+   A real laptop is `pointer:fine` and wider than 1100px, so it never matches
+   those queries and instead falls through to the desktop rules whose spacing
+   is inflated by viewport-relative clamps — page padding clamp(18px,2.2vw,32px)
+   / clamp(15px,2.3vw,34px), grid gaps clamp(10px,1.4vw,18px) and section
+   margins clamp(14px,1.8vw,22px). Chrome-Android "Desktop site" still reports
+   `(pointer:coarse)`, so it keeps the compact rules and keeps looking tight —
+   which is exactly why the phone and the laptop disagree.
+
+   This layer re-applies a compact, FLAT desktop density (spacing stops growing
+   with the viewport) on desktop widths. It is a layout/density correction only:
+   no structure, colour, theme token, typography family, button, form, API,
+   database, trading, wallet, notification or admin change. It is scoped to the
+   customer portal and applies uniformly to every customer theme (no theme gets
+   a different density from another), so theme isolation is preserved.
+   ========================================================================== */
+@media (min-width:1024px){
+  /* Centralised compact tokens: band + content insets that no longer scale up. */
+  :root[data-arb-theme] body .customer-portal{
+    --customer-content-inline-pad:clamp(16px,1.4vw,26px);
+    --customer-top-band-gap:clamp(10px,0.9vw,14px);
+  }
+
+  /* A. Main content frame — compact, flat padding capped well below the old vw ramp. */
+  :root[data-arb-theme] body .customer-portal .portal-page{
+    max-width:1440px !important;
+    padding:clamp(16px,1.1vw,22px) clamp(16px,1.4vw,26px) clamp(24px,2vw,36px) !important;
+  }
+
+  /* C. Section rhythm — tighter page/workspace heading spacing. */
+  :root[data-arb-theme] body .customer-portal :is(.portal-page-top,.customer-page-heading,.customer-workspace-heading){
+    gap:14px !important;
+    margin-bottom:clamp(12px,1vw,16px) !important;
+  }
+
+  /* B/C. Dashboard grids — keep related cards close. FLAT gap: it deliberately
+     does NOT grow with the viewport (the old clamp(10px,1.4vw,18px) reached 18px
+     on wide monitors; a flat 10px keeps the density identical phone → ultrawide). */
+  :root[data-arb-theme] body .customer-portal :is(
+    .customer-metric-grid,.customer-quick-actions,.customer-kpi-grid,.customer-card-grid,.customer-workspace-categories
+  ){
+    gap:10px !important;
+  }
+  :root[data-arb-theme] body .customer-portal .customer-balance-cards{gap:8px !important}
+  :root[data-arb-theme] body .customer-portal .customer-quick-actions{margin:clamp(10px,0.9vw,12px) 0 !important}
+
+  /* B. Cards/panels — reduced internal padding, consistent, not over-stretched. */
+  :root[data-arb-theme] body .customer-portal :is(.customer-panel,.customer-ledger-panel,.customer-workspace-card){
+    padding:clamp(12px,1vw,16px) !important;
+  }
+  :root[data-arb-theme] body .customer-portal .customer-ledger-panel{margin-top:clamp(12px,1vw,16px) !important}
+  :root[data-arb-theme] body .customer-portal .customer-ledger-panel .customer-panel{padding:11px !important}
+  :root[data-arb-theme] body .customer-portal .customer-ledger-panel .customer-metric-grid{gap:8px !important}
+  :root[data-arb-theme] body .customer-portal .customer-workspace-menu{margin:clamp(12px,1vw,16px) 0 !important}
+  :root[data-arb-theme] body .customer-portal .customer-home-page .customer-balance-ribbon{
+    margin:0 0 clamp(10px,0.9vw,14px) !important;
+    padding:clamp(12px,1.1vw,16px) clamp(11px,1vw,13px) !important;
+  }
+
+  /* D/E. Header bands align to the SAME 1440px frame as .portal-page on wide
+     screens. Previously they used a 1320px frame, so the wallet/workspace bands
+     sat ~60px off the page content on 1920px+ monitors. No structure change. */
+  :root[data-arb-theme] body .customer-portal :is(.customer-top-wallet-band,.customer-top-welcome-band,.customer-daily-offer-record-band){
+    width:auto !important;
+    max-width:min(1440px,100% - 194px) !important;
+    margin-left:calc(194px + max(0px,(100% - 194px - 1440px) / 2)) !important;
+    margin-right:auto !important;
+    padding-inline:var(--customer-content-inline-pad) !important;
+  }
+  :root[data-arb-theme] body .customer-portal .customer-top-workspace-menu{
+    width:auto !important;
+    max-width:calc(min(1440px,100% - 194px) - 2 * var(--customer-content-inline-pad)) !important;
+    margin-left:calc(194px + max(0px,(100% - 194px - 1440px) / 2) + var(--customer-content-inline-pad)) !important;
+    margin-right:auto !important;
+  }
+}
+
 
