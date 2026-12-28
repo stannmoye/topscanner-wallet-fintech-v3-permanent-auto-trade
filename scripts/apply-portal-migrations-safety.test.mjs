@@ -29,18 +29,16 @@ describe("portal migration diagnostic privacy", () => {
     const journal = JSON.parse(await readFile(new URL("../drizzle/meta/_journal.json", import.meta.url), "utf8"));
     const masterIndex = journal.entries.findIndex(entry => entry.tag === "0100_global_trade_master_controls");
     expect(journal.entries[masterIndex + 1]?.tag).toBe("0101_package_fee_policy_versions");
-    expect(journal.entries.at(-1).tag).toBe("0128_tender_weekly_ingest");
-    expect(journal.entries.at(-2).tag).toBe("0127_tender_expansion");
-    expect(journal.entries.at(-3).tag).toBe("0126_tender_admin_corrections");
-    expect(journal.entries.at(-4).tag).toBe("0125_tender_bid");
-    expect(journal.entries.at(-5).tag).toBe("0121_device_details");
-    expect(journal.entries.at(-6).tag).toBe("0120_trusted_devices");
-    expect(journal.entries.at(-7).tag).toBe("0119_customer_personal_details");
-    expect(journal.entries.at(-8).tag).toBe("0116_immediate_trade_settlement");
-    expect(journal.entries.at(-9).tag).toBe("0115_trade_public_id_registry");
-    expect(journal.entries.at(-10).tag).toBe("0114_enable_automatic_financial_execution_all_packages");
-    expect(journal.entries.at(-11).tag).toBe("0113_enable_tiers_for_informational_delivery");
-    expect(journal.entries.at(-12).tag).toBe("0112_permanent_automatic_financial_execution");
+    // Append-only integrity: idx equals array position, and from the trading chain
+    // onward `when` strictly increases. (A few earliest imported entries carry
+    // out-of-order placeholder timestamps.) Replaces a fixed tail tag snapshot
+    // that went stale on every later append.
+    journal.entries.forEach((entry, index) => expect(entry.idx).toBe(index));
+    const appendOnlyStart = journal.entries.findIndex((entry) => entry.tag === "0072_wallet_ledger_reconciliation_indexes");
+    expect(appendOnlyStart).toBeGreaterThanOrEqual(0);
+    for (let index = appendOnlyStart + 1; index < journal.entries.length; index += 1) {
+      expect(journal.entries[index].when).toBeGreaterThan(journal.entries[index - 1].when);
+    }
     expect(await readFile(new URL("../drizzle/0099_trading_global_timing_policy_version.sql", import.meta.url), "utf8")).toContain("trade.timingPolicyVersion");
     expect(await readFile(new URL("../drizzle/0100_global_trade_master_controls.sql", import.meta.url), "utf8")).toContain("trade.globalControls");
   });

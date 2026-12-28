@@ -30,17 +30,36 @@ Related documents (canonical; this guide links to them rather than duplicating):
 
 ---
 
-## 0. The two installer front doors (pick one)
+## 0. One engine, one wizard, and where `vps-setup.sh` belongs
 
-There is **one guarded engine** (`installer/run-install.mjs`) and two front doors
-that feed it. **Do not run both setup paths on the same host.**
+There is **one guarded engine** (`installer/run-install.mjs`). It is fed by the
+**browser wizard** (`installer/index.php`), which is the **only** component that
+writes the private `.env` and `.installer-bootstrap.json` the engine requires.
+The engine then installs dependencies, runs guarded migrations, builds
+`dist/index.js`, and (on a fresh install) creates the accounts.
 
-| Front door | Host type | Entry point |
+`installer/vps-setup.sh` is **not** an installer front door. It is a
+**post-install service provisioner**: it takes an already-installed checkout and
+creates the systemd service and nginx reverse proxy. Because it **requires a
+finished `.env` and a built `dist/index.js`**, it must run **after** the wizard and
+the engine — never before them. (It refuses to start otherwise.)
+
+The order is therefore always the same on both host types:
+
+1. **Wizard** (`https://YOUR-DOMAIN/installer/`) → writes `.env` + bootstrap.
+2. **Engine** (`installer/run-install.mjs`, or the `installer/install.sh` wrapper)
+   → dependencies, migrations, build, accounts.
+3. **Service provisioning** — on a self-managed VPS only, as the final step:
+   `sudo bash installer/vps-setup.sh ...`.
+
+| Host type | How you reach the wizard | Service provisioning step |
 | --- | --- | --- |
-| A. cPanel browser wizard | Existing cPanel/shared host with a domain | Open `https://YOUR-DOMAIN/installer/` |
-| B. Fresh VPS setup | Clean Debian/Ubuntu VPS, no cPanel | `sudo bash installer/vps-setup.sh ...` |
+| cPanel / shared host with a domain | Open `https://YOUR-DOMAIN/installer/` (PHP served by cPanel) | None — cPanel's *Setup Node.js App* supervises the process. Do **not** run `vps-setup.sh`. |
+| Self-managed Debian/Ubuntu VPS, no panel | Temporarily serve `https://YOUR-DOMAIN/installer/` (PHP FPM + the web server) | Run `vps-setup.sh` **after** the engine (see §3). |
 
-Both end at the same canonical command:
+**Do not run both setup paths on the same host.**
+
+Canonical engine command (the wrapper `installer/install.sh` accepts the same flags):
 
 ```bash
 # fresh empty database
@@ -65,7 +84,7 @@ the wizard bootstrap.
 | **Node.js 20+** (Node 22 recommended) | Runs the application and installer. | **cPanel:** *Setup Node.js App* → choose Node 22 (or 20). **Debian/Ubuntu VPS:** install from the NodeSource repo (see below). |
 | **pnpm 10.18.x** | The repo pins the lockfile to pnpm 10.18.x. | `corepack enable && corepack prepare pnpm@10.18.0 --activate` |
 | **MySQL 8 / MariaDB** | Application database. | **cPanel:** *MySQL® Databases*. **VPS:** `sudo apt-get install -y mariadb-server` |
-| **PHP 8.2+** *with `pdo_mysql`, `openssl`, `json`, `mbstring`* | Required **only for the cPanel browser wizard**. | **cPanel:** *MultiPHP Manager* / *Select PHP Version* → enable the extensions. Not needed for the VPS path. |
+| **PHP 8.2+** *with `pdo_mysql`, `openssl`, `json`, `mbstring`* | Required **for the browser wizard on every host**, because the wizard is the only component that writes `.env` and `.installer-bootstrap.json`. The Node application itself does not use PHP at runtime. | **cPanel:** *MultiPHP Manager* / *Select PHP Version* → enable the extensions. **Debian/Ubuntu VPS:** `sudo apt-get install -y php8.2-fpm php8.2-mysql php8.2-mbstring` and serve the wizard (see §3). |
 | **HTTPS** | Production web endpoint and secure cookies. | **cPanel:** *SSL/TLS Status* (AutoSSL). **VPS:** `certbot` via `vps-setup.sh --enable-https`. |
 | **Git + curl** | Fetch/build and provision the runtime. | `sudo apt-get install -y git curl ca-certificates` |
 | **A private application root** | Code, `.env`, and installer state must not be publicly readable. | Outside `public_html` (cPanel) or a private directory (VPS). |
@@ -176,16 +195,79 @@ verifying the real proxy chain.
 
 ## 3. Path B — fresh VPS (no cPanel)
 
-1. Upload the ZIP to a clean Debian/Ubuntu VPS and extract it into a private
-   directory. Connect as a sudo-capable administrator.
-2. Review and run the preflight, then inspect the setup help:
+On a fresh Debian/Ubuntu VPS you do **not** need a hosting panel (cPanel, aaPanel,
+CyberPanel, …). The repository ships everything: the PHP wizard writes the private
+state, the engine installs/builds, and `vps-setup.sh` creates the service and
+reverse proxy. A panel is only relevant to the *panel-managed update* path in
+[README → Existing VPS or hosting-panel deployment](./README.md#existing-vps-or-hosting-panel-deployment-no-host-provisioning).
+
+Because the wizard is a PHP application, install PHP FPM on the VPS **before** you
+start. The order below is mandatory: the engine needs the wizard's `.env` and
+bootstrap, and `vps-setup.sh` needs the engine's `.env` and `dist/index.js`.
+
+1. **Prepare the host.** Upload the ZIP and extract it into a private directory
+   (for example `/var/www/arbitrade-platform`), then install the prerequisites
+   (connect first as a sudo-capable administrator). Node.js 22 + pnpm 10.18.x can
+   be installed now or deferred to `--install-runtime` in step 5.
 
    ```bash
-   sudo bash installer/vps-preflight.sh
-   sudo bash installer/vps-setup.sh --help
+   sudo apt-get update
+   sudo apt-get install -y git curl ca-certificates nginx mariadb-server \
+     php8.2-fpm php8.2-mysql php8.2-mbstring
    ```
 
-3. Provision the host, runtime, service, and reverse proxy (adjust options; add
+   Confirm DNS points the domain at this VPS and that ports 80/443 are open before
+   requesting TLS. Create the database and a dedicated least-privilege user (for
+   example with `mysql`/`mariadb`), and keep a backup policy in place.
+
+2. **Temporarily serve the wizard.** It must be reachable at `/installer/`. Add a
+   temporary nginx site whose document root is the checkout and that hands `.php`
+   to PHP FPM, then reload nginx:
+
+   ```nginx
+   server {
+       listen 80;
+       server_name example.com;
+       root /var/www/arbitrade-platform;
+       index index.php;
+       location / { try_files $uri $uri/ =404; }
+       location ~ \.php$ {
+           include snippets/fastcgi-php.conf;
+           fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+       }
+   }
+   ```
+
+   ```bash
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+   Open `https://YOUR-DOMAIN/installer/` and complete the same three wizard
+   missions as Path A (path, **profile**, connection, and account credentials).
+   This writes the private `.env` and `.installer-bootstrap.json`.
+
+3. **Run the engine** from the private application root — the exact command the
+   wizard prints (the wrapper `installer/install.sh` accepts the same flags):
+
+   ```bash
+   bash installer/install.sh --fresh-install --profile=app-crypto
+   # or, for an already-imported database:
+   bash installer/install.sh --existing-database --confirm-existing-migrations --profile=app-crypto
+   ```
+
+   This installs locked dependencies, runs the guarded migrations, builds
+   `dist/index.js`, and (fresh installs only) creates the accounts. If Node.js or
+   pnpm is still missing, add `--install-missing` (Debian/Ubuntu root only). The
+   same script also runs the read-only `sudo bash installer/vps-preflight.sh`
+   checks you can execute first.
+
+4. **Remove the temporary wizard site.** The wizard self-locks as soon as `.env`
+   exists (it returns 403), and it must not stay public. Delete the temporary
+   server block from step 2, reload nginx, and remove or deny public access to
+   `/installer/`.
+
+5. **Provision the service and reverse proxy** — this is where `vps-setup.sh`
+   belongs, now that `.env` and `dist/index.js` exist (adjust options; add
    `--enable-https` only after DNS points at the VPS and ports 80/443 are open):
 
    ```bash
@@ -196,11 +278,7 @@ verifying the real proxy chain.
    file, a systemd service, and an nginx reverse proxy. It refuses to overwrite an
    existing service or nginx configuration.
 
-4. With the web endpoint available, open `https://YOUR-DOMAIN/installer/` and
-   complete the same three wizard missions as Path A (including the **profile**
-   step), then run the printed `node installer/run-install.mjs ... --profile=...`
-   command from the private application root.
-5. Verify:
+6. **Verify**:
 
    ```bash
    pnpm installer:verify
@@ -217,7 +295,9 @@ verifying the real proxy chain.
    ```
 
 Do **not** run the VPS provisioning flow on a host with existing applications
-unless every change has been reviewed and a recovery plan approved.
+unless every change has been reviewed and a recovery plan approved. Do **not** run
+`vps-setup.sh` first — it needs the wizard's `.env` and the engine's
+`dist/index.js`, both of which are created by the earlier steps.
 
 ---
 
@@ -458,6 +538,20 @@ pnpm installer:runtime         # start command + local /api/health
 These never print database URLs, passwords, or tokens. A `NOT READY` result exits
 non-zero. Health cannot pass until the Node app has been started.
 
+### Deploying updates from GitHub (after the first install)
+
+Once the site is running, pull new releases **from the server** on demand:
+
+```bash
+pnpm deploy:pull                                  # read-only: is an update available?
+node scripts/pull-deploy.mjs --apply              # apply it (fetch main, fast-forward, install, build, restart)
+```
+
+It pulls only `main`, refuses a dirty tree or a non-fast-forward, is a no-op when
+already current, and rolls the code back if install/build fails. See
+[installer/README.md → Pulling updates from GitHub](./README.md#pulling-updates-from-github-on-demand-deploy)
+for the optional systemd timer / cron and all options.
+
 ---
 
 ## 9. Troubleshooting and recovery
@@ -486,6 +580,7 @@ Full recovery procedure:
 ## 10. Install sign-off checklist
 
 - [ ] Chosen path (A cPanel or B VPS) — only one used on this host.
+- [ ] Wizard host has PHP 8.2+ with `pdo_mysql`, `openssl`, `json`, `mbstring`.
 - [ ] Node.js 20+ (22 recommended) and pnpm 10.18.x verified.
 - [ ] Database created, dedicated user granted, backup taken.
 - [ ] Wizard completed and the exact `--profile=...` command run to completion.

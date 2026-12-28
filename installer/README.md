@@ -42,13 +42,16 @@ The browser wizard generates independent session and password-pepper secrets and
 
 ### B. Fresh VPS without cPanel or a hosted domain
 
-1. Upload the ZIP to a clean supported Debian/Ubuntu VPS and extract it into a private directory. Connect as a sudo-capable administrator.
-2. Review and run `sudo bash installer/vps-preflight.sh`, then inspect `sudo bash installer/vps-setup.sh --help`.
-3. Run the documented VPS setup command from the console using only reviewed options. This path may install system packages and Node.js/pnpm, create a service user, configure systemd and Nginx, and optionally configure TLS. Point DNS to the VPS and open the required ports before requesting TLS.
-4. Configure the private environment and database. Once the domain/web endpoint is available, use `https://YOUR-DOMAIN/installer/` for the guided browser stages, including database connection and (for fresh installs) separate administrator and customer credentials. The installer creates both accounts transactionally after guarded migrations. Run the corresponding fresh or existing database CLI command shown by the wizard from the private application root.
-5. Verify with `pnpm installer:verify`, `pnpm installer:diagnose`, and the HTTPS `/api/health` endpoint. Keep rollback scripts and a verified database backup available.
+No hosting panel is required. The wizard is a PHP application, so install PHP FPM first; the engine needs the wizard's `.env`/bootstrap, and `vps-setup.sh` needs the engine's `.env`/`dist/index.js` — so the order below must not be reversed.
 
-Do not run the fresh-VPS provisioning flow on a server with existing applications unless every proposed host change has been reviewed and an operator-approved recovery plan exists. The universal ZIP contains no database snapshot or deployment secrets.
+1. Upload the ZIP to a clean supported Debian/Ubuntu VPS and extract it into a private directory (for example `/var/www/arbitrade-platform`). Connect as a sudo-capable administrator. Install prerequisites: `sudo apt-get install -y git curl ca-certificates nginx mariadb-server php8.2-fpm php8.2-mysql php8.2-mbstring`. Create the database and a dedicated user, then point DNS at the VPS and open ports 80/443 before requesting TLS.
+2. Temporarily serve `https://YOUR-DOMAIN/installer/` (an nginx site whose root is the checkout, with `.php` handed to PHP FPM). Open the wizard and complete the guided stages — database connection and, for fresh installs, separate administrator and customer credentials. This writes the private `.env` and `.installer-bootstrap.json`.
+3. From the private application root, run the CLI command the wizard prints (fresh: `node installer/run-install.mjs --fresh-install`, or the `installer/install.sh` wrapper with the same flags). This installs dependencies, runs guarded migrations, builds `dist/index.js`, and creates both accounts transactionally in fresh mode.
+4. Remove the temporary wizard site and deny public access to `/installer/` (the wizard self-locks once `.env` exists).
+5. Provision the systemd service and nginx reverse proxy with `sudo bash installer/vps-setup.sh --domain=example.com [--email=... --enable-https]` **now that `.env` and `dist/index.js` exist**. This may install Node.js/pnpm (`--install-runtime`), create a service user, and configure systemd/Nginx/TLS; it never overwrites existing service or nginx configuration.
+6. Verify with `pnpm installer:verify`, `pnpm installer:diagnose`, and the HTTPS `/api/health` endpoint. Keep rollback scripts and a verified database backup available.
+
+Do not run the fresh-VPS provisioning flow on a server with existing applications unless every proposed host change has been reviewed and an operator-approved recovery plan exists. The universal ZIP contains no database snapshot or deployment secrets. Do not run `vps-setup.sh` before steps 2–3 — it requires the wizard's `.env` and the engine's `dist/index.js`.
 
 ## Trading tier qualification worker: post-install verification
 
@@ -161,6 +164,8 @@ cPanel and VPS hosts expose different scheduler APIs. The installer does not pre
 
 ## VPS provisioning
 
+`vps-setup.sh` is a **post-install** step, not an installer front door. Run the browser wizard and the canonical installer **first** (§B above), then run this script to create the systemd service and nginx reverse proxy. It refuses to run until a regular (non-symlink) `.env` and a built `dist/index.js` already exist.
+
 For an existing, built checkout on a supported Debian/Ubuntu VPS:
 
 ~~~bash
@@ -180,6 +185,69 @@ sudo bash installer/vps-setup.sh --domain=example.com --email=admin@example.com 
 ~~~
 
 The script requires a configured .env and built dist/index.js. It creates a dedicated service user, protected systemd environment file, systemd service, and nginx reverse-proxy configuration. It refuses to overwrite an existing service or nginx configuration. Inspect the script before running it as root. Cron tasks and application-specific secrets still require explicit configuration.
+
+## Pulling updates from GitHub (on-demand deploy)
+
+After the site is running you can deploy a new release **from the server**, without GitHub reaching into it. `scripts/pull-deploy.mjs` fetches `main`, compares the local commit with the latest commit on `origin/main`, and — only when the change is a safe fast-forward on a clean tree — installs, builds, restarts the service, and checks health.
+
+~~~bash
+# 1. Read-only: is an update available? (makes no changes)
+pnpm deploy:pull            # or: node scripts/pull-deploy.mjs
+
+# 2. Apply it.
+node scripts/pull-deploy.mjs --apply
+~~~
+
+Safety guarantees:
+
+- Pulls the tracked branch (`main` by default) from the configured remote (`origin`) only.
+- Refuses to run on a **dirty working tree**; uncommitted local changes are never overwritten.
+- Refuses anything that is **not a fast-forward**: if the server has commits that are not on `origin/main`, it stops instead of merging or forcing.
+- If the local commit already equals `origin/main` it reports "already up to date" and exits **without** installing, building, or restarting.
+- Uses a lock file (`.pull-deploy.lock`) so two runs cannot overlap.
+- If `pnpm install` or `pnpm build` fails, it **rolls the code back** to the exact previous commit and leaves the running service untouched.
+
+Options: `--apply` (deploy), `--check` (read-only, default), `--branch=<name>`, `--remote=<name>`, `--service=arbitrade.service` (use `--service=none` for a panel-managed host that restarts itself), `--skip-install`, `--skip-build`, `--skip-restart`, `--health-url=https://…/api/health`, `--root=<path>`.
+
+### Running it on demand with a timer or cron
+
+On-demand is the primary mode. If you also want a safety-net poll, a systemd timer (recommended) or a cron entry can call the same script; both are idempotent — when there is nothing new they exit immediately.
+
+Systemd timer (polls every 5 minutes). The unit must run as a user that can run `git`, `pnpm`, and `systemctl restart` — normally root:
+
+~~~ini
+# /etc/systemd/system/arbitrade-pull.service
+[Unit]
+Description=Arbitrade pull-deploy
+[Service]
+Type=oneshot
+WorkingDirectory=/var/www/arbitrade-platform
+ExecStart=/usr/bin/node /var/www/arbitrade-platform/scripts/pull-deploy.mjs --apply
+~~~
+
+~~~ini
+# /etc/systemd/system/arbitrade-pull.timer
+[Unit]
+Description=Poll GitHub for Arbitrade updates
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Persistent=true
+[Install]
+WantedBy=timers.target
+~~~
+
+~~~bash
+sudo systemctl daemon-reload && sudo systemctl enable --now arbitrade-pull.timer
+~~~
+
+Cron alternative:
+
+~~~cron
+*/5 * * * * cd /var/www/arbitrade-platform && /usr/bin/node scripts/pull-deploy.mjs --apply >> /var/log/arbitrade-pull.log 2>&1
+~~~
+
+Keep the checkout on `main` and do not edit source files directly on the server; commit and push from your workstation and let the server pull.
 
 ## Starting, restarting, and diagnosing the application
 

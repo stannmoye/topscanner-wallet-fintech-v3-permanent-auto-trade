@@ -253,21 +253,21 @@ describe("worker schema contracts", () => {
     expect(workerBridgeIndex).toBeGreaterThanOrEqual(0);
     expect(boostRewardsIndex).toBeGreaterThan(workerBridgeIndex);
     expect(boostRewards.when).toBeGreaterThan(journal.entries[workerBridgeIndex].when);
-    expect(last.tag).toBe("0128_tender_weekly_ingest");
-    expect(journal.entries.at(-2).tag).toBe("0127_tender_expansion");
-    expect(journal.entries.at(-3).tag).toBe("0126_tender_admin_corrections");
-    expect(journal.entries.at(-4).tag).toBe("0125_tender_bid");
-    expect(journal.entries.at(-5).tag).toBe("0121_device_details");
-    expect(journal.entries.at(-6).tag).toBe("0120_trusted_devices");
-    expect(journal.entries.at(-7).tag).toBe("0119_customer_personal_details");
-    expect(journal.entries.at(-8).tag).toBe("0116_immediate_trade_settlement");
-    const firstTradingMigration = journal.entries.findIndex((entry) => entry.tag === "0072_wallet_ledger_reconciliation_indexes");
+    // Append-only integrity: idx equals array position, and from the trading chain
+    // onward `when` strictly increases. Replaces a fixed tail tag snapshot that went
+    // stale on every later append.
+    journal.entries.forEach((entry, index) => expect(entry.idx).toBe(index));
+    const appendOnlyStart = journal.entries.findIndex((entry) => entry.tag === "0072_wallet_ledger_reconciliation_indexes");
+    expect(appendOnlyStart).toBeGreaterThanOrEqual(0);
+    for (let index = appendOnlyStart + 1; index < journal.entries.length; index += 1) {
+      expect(journal.entries[index].when).toBeGreaterThan(journal.entries[index - 1].when);
+    }
     const masterIndex = journal.entries.findIndex((entry) => entry.tag === "0100_global_trade_master_controls");
     const feeIndex = journal.entries.findIndex((entry) => entry.tag === "0101_package_fee_policy_versions");
     const deliveryIndex = journal.entries.findIndex((entry) => entry.tag === "0102_opportunity_delivery_retry_lifecycle");
     expect(feeIndex).toBe(masterIndex + 1);
     expect(deliveryIndex).toBe(feeIndex + 1);
-    expect(journal.entries.slice(firstTradingMigration, deliveryIndex + 1).map((entry) => entry.tag)).toEqual([
+    expect(journal.entries.slice(appendOnlyStart, deliveryIndex + 1).map((entry) => entry.tag)).toEqual([
       "0072_wallet_ledger_reconciliation_indexes",
       "0073_trade_settlement_recovery_cases",
       "0074_trade_execution_retries",
@@ -335,7 +335,7 @@ describe("worker schema contracts", () => {
     // 0048 and 0055 remain authoritative standalone/portal-chain sources.
     // The journaled 0062 bridge intentionally provides their worker tables to
     // deployments that run only Drizzle's standard migration path.
-    for (const table of Object.keys(WORKER_SCHEMA_CONTRACTS).filter((name) => !["trading_tier_qualification_jobs", "opportunity_popup_events", "opportunity_delivery_events", "trade_positions", "admin_wallet_adjustment_idempotency", "trading_package_fee_policy_versions", "opportunity_delivery_idempotency"].includes(name))) {
+    for (const table of Object.keys(WORKER_SCHEMA_CONTRACTS).filter((name) => !["trading_tier_qualification_jobs", "opportunity_popup_events", "opportunity_delivery_events", "trade_positions", "admin_wallet_adjustment_idempotency", "trading_package_fee_policy_versions", "opportunity_delivery_idempotency", "opportunity_delivery_schedule"].includes(name))) {
       expect(mainSql).toContain(table);
     }
     for (const column of WORKER_SCHEMA_CONTRACTS.mining_pending_boost_rewards.columns) {

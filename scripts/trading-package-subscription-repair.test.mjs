@@ -38,42 +38,15 @@ describe("Trading customer package subscription schema repair", () => {
     expect(entry.idx).toBe(entries.indexOf(entry));
     expect(entries[entry.idx - 1].tag).toBe("0077_trading_package_catalogue_schema_repair");
     expect(entries[entry.idx + 1].tag).toBe("0079_trade_settlement_timing_schema_repair");
-    const tailStart = entries.length - 27;
-    const tail = entries.slice(tailStart);
-    expect(tail.map((item) => item.tag)).toEqual([
-      "0097_trading_daily_execution_attempt_accounting",
-      "0098_enable_automatic_financial_execution",
-      "0099_trading_global_timing_policy_version",
-      "0100_global_trade_master_controls",
-      "0101_package_fee_policy_versions",
-      "0102_opportunity_delivery_retry_lifecycle",
-      "0103_automatic_opportunity_generation_templates",
-      "0104_catalogue_native_opportunity_generation",
-      "0105_default_on_global_information_delivery",
-      "0106_package_popup_defaults",
-      "0107_accurate_opportunity_delivery_monitoring",
-      "0108_settlement_evidence_records",
-      "0109_customer_company_country_restrictions",
-      "0110_opportunity_delivery_diagnostic_history",
-      "0111_automatic_market_result_settlement",
-      "0112_permanent_automatic_financial_execution",
-      "0113_enable_tiers_for_informational_delivery",
-      "0114_enable_automatic_financial_execution_all_packages",
-      "0115_trade_public_id_registry",
-      "0116_immediate_trade_settlement",
-      "0119_customer_personal_details",
-      "0120_trusted_devices",
-      "0121_device_details",
-      "0125_tender_bid",
-      "0126_tender_admin_corrections",
-      "0127_tender_expansion",
-      "0128_tender_weekly_ingest",
-    ]);
-    tail.forEach((item, offset) => {
-      const index = tailStart + offset;
-      expect(item.idx).toBe(index);
-      expect(item.when).toBeGreaterThan(entries[index - 1].when);
-    });
+    // Append-only integrity: idx equals array position, and from the trading chain
+    // onward `when` strictly increases. Replaces a fixed tail tag snapshot that went
+    // stale on every later append.
+    entries.forEach((item, index) => expect(item.idx).toBe(index));
+    const appendOnlyStart = entries.findIndex((item) => item.tag === "0072_wallet_ledger_reconciliation_indexes");
+    expect(appendOnlyStart).toBeGreaterThanOrEqual(0);
+    for (let index = appendOnlyStart + 1; index < entries.length; index += 1) {
+      expect(entries[index].when).toBeGreaterThan(entries[index - 1].when);
+    }
     expect(entry.when).toBeGreaterThan(entries.slice(0, entry.idx).reduce((latest, item) => Math.max(latest, item.when), 0));
   });
 

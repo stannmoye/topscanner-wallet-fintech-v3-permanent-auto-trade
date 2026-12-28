@@ -41,6 +41,7 @@
     "db:collect-trade-recovery-evidence": "node scripts/collect-trade-recovery-evidence.mjs",
     "db:ensure-worker-schema": "node scripts/ensure-worker-runtime-schema.mjs",
     "installer:verify-workers": "node installer/verify-worker-runtime.mjs",
+    "deploy:pull": "node scripts/pull-deploy.mjs",
     "profile:worker-health": "node --expose-gc --import tsx scripts/profile-worker-health.ts"
   },
   "dependencies": {

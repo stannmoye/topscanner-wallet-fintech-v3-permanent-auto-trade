@@ -82,6 +82,10 @@ const portalMigrationFiles = [
   "0146_theme_color_overrides.sql",
   "0147_support_ticket_advanced.sql",
   "0148_registration_email_verification.sql",
+  // Customer Google / Microsoft sign-in links and first-login Terms &
+  // Conditions acceptance. Idempotent/additive, safe to replay.
+  "0149_customer_social_identities.sql",
+  "0150_customer_terms_acceptance.sql",
   // 0101/0102 are reported through MAIN DRIZZLE MIGRATIONS, not this
   // portal tracker, because guarded-main-migrate owns their execution.
 ];

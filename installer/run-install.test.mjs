@@ -194,7 +194,9 @@ describe("main migration preflight integration", () => {
     expect(source).toContain("FROM __drizzle_migrations");
     expect(source).toContain("if (!preflight.allowed)");
     expect(source).toContain("No migrations were run.");
-    expect(source.indexOf("if (!preflight.allowed)")).toBeLessThan(source.indexOf("CREATE TABLE IF NOT EXISTS"));
+    // Anchor on the persisted guard-table creation itself rather than the first
+    // "CREATE TABLE IF NOT EXISTS" in the file, which also appears in comments.
+    expect(source.indexOf("if (!preflight.allowed)")).toBeLessThan(source.indexOf("CREATE TABLE IF NOT EXISTS \\`${guardTable}\\`"));
   });
 
   it("keeps failed or interrupted main migration runs blocked from blind retry", async () => {
