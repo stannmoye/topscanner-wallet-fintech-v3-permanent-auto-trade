@@ -43,6 +43,13 @@ describe("KYC document-capture schema (0156)", () => {
     expect(migrationRunner).toContain("0156_kyc_document_capture.sql");
   });
 
+  it("pre-creates the portal-chain KYC v2 tables before applying 0156", () => {
+    expect(migrationRunner).toContain("JOURNAL_MIGRATIONS_REQUIRING_KYC_V2");
+    expect(migrationRunner).toContain('new Set(["0156_kyc_document_capture"])');
+    expect(migrationRunner).toContain("if (JOURNAL_MIGRATIONS_REQUIRING_KYC_V2.has(entry.tag))");
+    expect(migrationRunner).toContain("await reconcileKycSchema(connection, root);");
+  });
+
   it("is covered by the read-only portal schema audit", () => {
     expect(portalAudit).toContain("0156_kyc_document_capture.sql");
   });

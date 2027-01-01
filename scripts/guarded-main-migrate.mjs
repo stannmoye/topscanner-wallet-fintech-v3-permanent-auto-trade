@@ -436,6 +436,14 @@ const KYC_REQUIRED_TABLES = [
   "kyc_provider_attempts", "kyc_rejection_reasons", "kyc_retention_policies", "kyc_audit_logs",
 ];
 
+// Journal migrations that ALTER the portal-chain KYC v2 tables above. Because the
+// KYC v2 tables are created only by the portal-only chain (drizzle/0033_kyc_v2.sql),
+// a host that boots through guarded-main-migrate alone reaches these migrations
+// before the tables exist and aborts with ER_NO_SUCH_TABLE. Ensure the additive KYC
+// v2 schema (reconcileKycSchema) before applying any of them. drizzle/0156 alters
+// kyc_documents and kyc_face_verifications, both created by 0033.
+const JOURNAL_MIGRATIONS_REQUIRING_KYC_V2 = new Set(["0156_kyc_document_capture"]);
+
 async function reconcileKycSchema(connection, root) {
   const readTables = async () => {
     const [rows] = await connection.query(
@@ -810,6 +818,13 @@ async function main() {
       if (appliedHashes.has(hash)) continue;
       if (hasExistingHistory && migrationTimestamp <= latestRecordedTimestamp) {
         throw new Error("An unrecorded migration predates the latest recorded Drizzle history; automatic out-of-order recovery is blocked.");
+      }
+
+      if (JOURNAL_MIGRATIONS_REQUIRING_KYC_V2.has(entry.tag)) {
+        const kycV2 = await reconcileKycSchema(connection, root);
+        if (kycV2.repaired) {
+          console.log("[main-migrate] Pre-created the additive KYC v2 schema required by " + entry.tag + ".sql.");
+        }
       }
 
       currentMigration = entry.tag;
