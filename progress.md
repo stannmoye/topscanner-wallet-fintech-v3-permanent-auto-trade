@@ -1,3 +1,10 @@
+## 2027-01-01 (main) — aaPanel guide: fix pre-wizard Node/pnpm/deps preflight gap
+
+- **Ask** — while following the guide, the owner's browser wizard (`http://my.coinki.org/installer/`) showed the "Launch readiness scan" locked with three failing checks; asked why.
+- **Diagnosis (verified against the live page + code)** — the wizard's preflight ([`installer/index.php`](file:///workspace/repo/installer/index.php#L266-L281)) blocks on: **Node.js runtime ✕**, **pnpm ✕**, **Dependencies installed ✕** (PHP 8.4, extensions, writability, package, HTTPS, disk all pass). Root cause: the wizard is PHP and must itself *execute* `node --version` / `pnpm --version` via `proc_open`, but aaPanel's Node lives in `/www/server/nodejs/…/bin`, which the PHP-FPM (`www`) PATH does not include; and the guide only ran `pnpm install` inside the Phase 6 engine — **after** the wizard — while the preflight requires `node_modules/.modules.yaml` to already exist.
+- **Guide fix** (`installer/AAPANEL_COMPLETE_INSTALL_GUIDE.md`) — added **§7.1 "Install the JavaScript dependencies and make Node visible to PHP (do this BEFORE the wizard)"** (`corepack` + `pnpm install --frozen-lockfile`, then PHP-FPM `env[PATH]`/`env[ARBITRADE_NODE_BINARY]`/`env[ARBITRADE_PNPM_BINARY]` + PHP restart, or symlinks); made the Phase 5 preflight description exact (the full green list); added a Phase 2 warning that shell-level Node isn't enough; added 3 troubleshooting rows (Node ✕ / pnpm ✕ / Dependencies ✕) and updated the final checklist.
+- **Checks** — docs-only; no application, admin, theme, wallet or DB code changed. Pushed to `main`.
+
 ## 2027-01-01 (main) — aaPanel guide: single-Nginx vs Multi-WebServer decision
 
 - **Ask** — during installation the owner hit aaPanel's "Multi-WebServer Hosting" (Nginx + Apache + OpenLiteSpeed) vs a single web server choice, and asked which to pick given the host will run Arbitrade **and** other domains.

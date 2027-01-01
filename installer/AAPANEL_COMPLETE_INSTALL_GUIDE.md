@@ -333,6 +333,10 @@ corepack prepare pnpm@10.18.0 --activate
 > library versions. Using the pinned pnpm guarantees you install the *same* versions
 > the project was tested with. Wrong pnpm = the installer refuses to run.
 
+> ⚠️ **Installing Node/pnpm for your *shell* is not enough.** The wizard runs *as PHP*,
+> and PHP does not see `/www/server/nodejs` by default. §7.1 shows how to make PHP able
+> to run `node`/`pnpm` **and** install `node_modules` — do it before opening the wizard.
+
 ---
 
 ## 6. Phase 3 — Create the Arbitrade website, database and SSL
@@ -387,6 +391,43 @@ ls /www/wwwroot/arbitrade
 > make sure a web visitor can only reach the app through the reverse proxy, never the
 > raw files.
 
+### 7.1 — Install the JavaScript dependencies and make Node visible to PHP (do this BEFORE the wizard)
+
+The wizard (Phase 5) will **not unlock** until two things are true: PHP itself can run
+`node --version` and `pnpm --version`, and `node_modules` already exists. Do this now:
+
+```bash
+cd /www/wwwroot/arbitrade
+export PATH=/www/server/nodejs/vXX.XX.X/bin:$PATH   # your real Node folder (Phase 2)
+corepack enable
+corepack prepare pnpm@10.18.0 --activate
+pnpm install --frozen-lockfile                      # creates node_modules/.modules.yaml
+```
+
+Then give **PHP-FPM** the same paths, because PHP runs as the `www` user and does
+**not** see `/www/server/nodejs` by default. Edit the PHP-FPM pool config, then restart PHP:
+
+```ini
+# file: /www/server/php/84/etc/php-fpm.d/*.conf   (adjust 84 → your PHP version)
+env[PATH] = /www/server/nodejs/vXX.XX.X/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+env[ARBITRADE_NODE_BINARY] = /www/server/nodejs/vXX.XX.X/bin/node
+env[ARBITRADE_PNPM_BINARY] = /www/server/nodejs/vXX.XX.X/bin/pnpm
+```
+```bash
+systemctl restart php-fpm-84        # or App Store → PHP → Restart in the panel
+```
+
+Don't want to edit PHP config? Symlink instead and ensure `proc_open` is not disabled:
+```bash
+ln -sf /www/server/nodejs/vXX.XX.X/bin/node /usr/local/bin/node
+ln -sf /www/server/nodejs/vXX.XX.X/bin/pnpm /usr/local/bin/pnpm
+```
+
+> 🔒 **Why this must happen before the wizard?** The wizard's "Launch readiness scan"
+> runs as PHP and blocks on three terminal-only items: **Node.js runtime**, **pnpm**,
+> and **Dependencies installed** (`node_modules/.modules.yaml`). If any shows ✕, the
+> wizard stays locked and Next/submit stay disabled. `pnpm` must be exactly **10.18.x**.
+
 ---
 
 ## 8. Phase 5 — Run the browser wizard (Mission 01–03)
@@ -400,8 +441,12 @@ Open:
 https://arbitrade.example.com/installer/
 ```
 
-The wizard shows a preflight (it checks PHP version/extensions, disk space, and that
-the JS libraries are present). If it flags something, fix it and reload.
+The wizard shows a **Launch readiness scan** — a preflight it runs *as PHP*. It stays
+locked until every required item is green: **PHP 8.2+**; the extensions `pdo_mysql`,
+`openssl`, `json`, `mbstring`; a **writable** app root; `package.json` + `pnpm-lock.yaml`;
+**Node.js 20+**; **pnpm 10.18.x** (PHP must be able to *execute* both); and
+**`node_modules` installed**. The last three are exactly what §7.1 sets up — if any shows
+✕, redo §7.1 and reload. ("Production build" stays a `!`, not an ✕ — it builds in Phase 6.)
 
 Then complete the three "missions":
 
@@ -893,6 +938,9 @@ plan. A missing tracker means **unknown**, not "never ran". See
 | Wizard page shows PHP warnings / 500 | Wrong PHP version or missing extensions | In the panel, set the site's PHP to **8.2** and enable `pdo_mysql`, `openssl`, `mbstring`, `json`. |
 | "pnpm 10.18.x is required" | Wrong pnpm | `corepack prepare pnpm@10.18.0 --activate`. |
 | `node`/`pnpm` not found | Panel Node bin not on PATH | `export PATH=/www/server/nodejs/vXX.XX.X/bin:$PATH` (persist in `/root/.bashrc`). |
+| Wizard scan shows **Node.js runtime ✕** *(even though `node -v` works in SSH)* | PHP-FPM can't execute `node` — it's not on PHP's PATH, or `proc_open` is disabled | Do **§7.1**: set `env[PATH]` + `env[ARBITRADE_NODE_BINARY]` in the PHP-FPM pool config and restart PHP; confirm `proc_open` isn't in `disable_functions`. |
+| Wizard scan shows **pnpm ✕** | `pnpm` not reachable by PHP, or not exactly 10.18.x | `corepack enable && corepack prepare pnpm@10.18.0 --activate`, then point `env[ARBITRADE_PNPM_BINARY]` at the shim (**§7.1**). |
+| Wizard scan shows **Dependencies installed ✕** | `pnpm install --frozen-lockfile` hasn't been run in the app root | `cd /www/wwwroot/arbitrade && pnpm install --frozen-lockfile` (**§7.1**), then reload the wizard. |
 | Database connection fails | Wrong host/name/user/password or missing grants | Recheck the wizard's DB fields against Phase 6.2; host is usually `127.0.0.1`. |
 | Fresh mode says "tables exist" | The database isn't empty | Use a new empty database, or restore data and use *existing* mode. |
 | `/api/health` fails | App not running, wrong `PORT`, or no build | Restart the Node project; confirm `PORT=3000`; rebuild with `pnpm build` if `dist` is missing. |
@@ -987,7 +1035,7 @@ pnpm installer:migration-recovery
 - [ ] Fresh Ubuntu 22.04/24.04 (no pre-existing Nginx/PHP/MySQL).
 - [ ] aaPanel installed; login saved; panel SSL on; panel port restricted to my IP.
 - [ ] Stack installed: Nginx, MySQL 8/MariaDB, PHP 8.2 (`pdo_mysql`, `openssl`, `mbstring`, `json`), Node.js 22, PM2.
-- [ ] Node.js 20+ and pnpm 10.18.x verified.
+- [ ] Node.js 20+ and pnpm 10.18.x verified **and reachable by PHP-FPM**; `node_modules` installed (§7.1).
 
 **Domain, database, SSL**
 - [ ] DNS A record points at the server.
