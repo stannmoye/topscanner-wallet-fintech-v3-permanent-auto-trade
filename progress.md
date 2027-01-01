@@ -1,3 +1,9 @@
+## 2027-01-01 (main) — aaPanel guide: clarify site root/domain placeholders (`arbitrade` ≠ domain)
+
+- **Ask** — the owner noted the guide keeps saying `/www/wwwroot/arbitrade`, but their actual subdomain is **`my.coinki.org`**, not "arbitrade".
+- **Clarification / change** — `arbitrade` is only an example **folder name**; it is unrelated to the domain. The real rule is *code folder == the site's "Root directory" in the panel*. Added to [`installer/AAPANEL_COMPLETE_INSTALL_GUIDE.md`](file:///workspace/repo/installer/AAPANEL_COMPLETE_INSTALL_GUIDE.md): a top **"⚙️ FIRST: your two values"** mapping box (`arbitrade.example.com` → **`my.coinki.org`**; `/www/wwwroot/arbitrade` → **`/www/wwwroot/my.coinki.org`**), a concrete §3.2 (domain → site root pair, `APP_ROOT`), and a clarified Phase 3 Step 6.1 (leave the panel default root `/www/wwwroot/my.coinki.org`; it must match the code folder exactly).
+- **Checks** — docs-only; no application, admin, theme, wallet or DB code changed. Pushed to `main`.
+
 ## 2027-01-01 (main) — aaPanel guide: fix pre-wizard Node/pnpm/deps preflight gap
 
 - **Ask** — while following the guide, the owner's browser wizard (`http://my.coinki.org/installer/`) showed the "Launch readiness scan" locked with three failing checks; asked why.

@@ -23,6 +23,25 @@ This guide is the *friendly, complete* companion to the repo's technical documen
 
 If this guide and those ever disagree, **they win** — they are the source of truth.
 
+> ### ⚙️ FIRST: your two values (read this once)
+>
+> This guide uses two **placeholders**. Replace them with *your* real values everywhere:
+>
+> | Placeholder in this guide | What it means | Our value |
+> | --- | --- | --- |
+> | `arbitrade.example.com` | your Arbitrade **domain** | **`my.coinki.org`** |
+> | `/www/wwwroot/arbitrade` | the **site-root folder** that holds the code | **`/www/wwwroot/my.coinki.org`** |
+>
+> ⚠️ **The folder name is NOT the domain name.** "arbitrade" here is just an example
+> folder name; it has nothing to do with the domain. The **only** rule is:
+> **the folder that holds the code must equal the site's "Root directory" in the panel**
+> (Website → your domain → Root directory). aaPanel defaults that to
+> `/www/wwwroot/<your-domain>`, so for `my.coinki.org` it is **`/www/wwwroot/my.coinki.org`**.
+> Everywhere this guide says `cd /www/wwwroot/arbitrade`, use **your** site root instead.
+> If you already put the code somewhere else, no problem — just use that same path
+> consistently in every command. (Tip: check the real path in the panel, or run
+> `ls -d /www/wwwroot/*/` to list all site roots.)
+
 ---
 
 ## Table of contents
@@ -155,8 +174,13 @@ Read these once. They make everything else easy.
 
 ### 3.2 The names (domains)
 
-- Decide the domain for Arbitrade, e.g. `arbitrade.example.com`.
-- In your domain registrar, create an **A record** pointing it at your server's IP.
+- Decide the domain for Arbitrade. **In our walkthrough that is the subdomain
+  `my.coinki.org`** (the guide's `arbitrade.example.com` is only a placeholder).
+- **Remember this pair:** domain `my.coinki.org` → site root `/www/wwwroot/my.coinki.org`
+  (aaPanel names the folder after the domain by default). That folder is your
+  **`APP_ROOT`**; every command in this guide runs inside it.
+- In your domain registrar, create an **A record** pointing the subdomain at your
+  server's IP.
 - DNS can take from minutes to a few hours to "propagate". **Wait** for it to work
   before requesting SSL (Phase 3).
 
@@ -348,10 +372,17 @@ corepack prepare pnpm@10.18.0 --activate
 In aaPanel:
 
 1. **Website → Add site**.
-2. **Domain:** `arbitrade.example.com`.
-3. **Root directory:** `/www/wwwroot/arbitrade` (this will hold the code).
+2. **Domain:** `my.coinki.org`  *(the guide's `arbitrade.example.com` placeholder)*.
+3. **Root directory:** leave the panel default — `/www/wwwroot/my.coinki.org`
+   *(this is your `APP_ROOT`; it will hold the code). **Write this exact path down**,
+   because every later command uses it.*
 4. **PHP version:** **8.2** (needed for the wizard).
 5. Create.
+
+> 🔒 **ORDER MATTERS:** the **Root directory** you set here is the folder you upload the
+> code into (Phase 4) and the folder every command `cd`s into. It does **not** have to be
+> named `arbitrade` — it just has to match the code folder exactly. For us that means
+> `/www/wwwroot/my.coinki.org` everywhere the guide shows `/www/wwwroot/arbitrade`.
 
 ### Step 6.2 — Create the database
 
