@@ -225,4 +225,47 @@ describe("executeCompatibleMigrationSql", () => {
     ]);
     expect(connection.executions.some((item) => item.sql.includes("information_schema.tables"))).toBe(false);
   });
+
+  it("skips an ADD of a retired column while applying the remaining clauses", async () => {
+    const connection = createConnection({ tables: ["example_table"] });
+    const skipped = [];
+
+    await executeCompatibleMigrationSql(
+      connection,
+      "ALTER TABLE `example_table` ADD COLUMN IF NOT EXISTS `retired_column` INT, ADD COLUMN IF NOT EXISTS `kept_column` INT;",
+      { skipColumns: new Set(["example_table.retired_column"]), onSkip: (info) => skipped.push(info) },
+    );
+
+    expect(connection.queries).toEqual([
+      "ALTER TABLE `example_table` ADD COLUMN `kept_column` INT",
+    ]);
+    expect(skipped).toEqual([{ label: "ALTER TABLE example_table.retired_column" }]);
+  });
+
+  it("skips a MODIFY of a retired column without touching the table", async () => {
+    const connection = createConnection({ tables: ["example_table"] });
+    const skipped = [];
+
+    await executeCompatibleMigrationSql(
+      connection,
+      "ALTER TABLE `example_table` MODIFY COLUMN `retired_column` BIGINT NOT NULL;",
+      { skipColumns: new Set(["example_table.retired_column"]), onSkip: (info) => skipped.push(info) },
+    );
+
+    expect(connection.queries).toEqual([]);
+    expect(skipped).toEqual([{ label: "ALTER TABLE example_table.retired_column" }]);
+  });
+
+  it("applies every clause when skipColumns is not supplied", async () => {
+    const connection = createConnection({ tables: ["example_table"] });
+
+    await executeCompatibleMigrationSql(
+      connection,
+      "ALTER TABLE `example_table` ADD COLUMN IF NOT EXISTS `retired_column` INT, ADD COLUMN IF NOT EXISTS `kept_column` INT;",
+    );
+
+    expect(connection.queries).toEqual([
+      "ALTER TABLE `example_table` ADD COLUMN `retired_column` INT, ADD COLUMN `kept_column` INT",
+    ]);
+  });
 });

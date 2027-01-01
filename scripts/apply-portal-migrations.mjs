@@ -140,6 +140,30 @@ const baselineReviewed = process.argv.includes("--baseline-reviewed");
 // untracked, imported portal schema. In that case the tracked runner applies the
 // (additive, replay-safe) portal migrations and records each one normally.
 const freshInstall = process.env.ARBITRADE_FRESH_INSTALL === "1";
+
+// Migrations whose statements are pure width-widening `ALTER TABLE ... MODIFY
+// COLUMN ... BIGINT` operations with no other side effect. Every statement is
+// idempotent (re-widening an already-widened column is a no-op), so a run that
+// was interrupted part way — the classic "MySQL committed some DDL, then failed"
+// case — can be safely replayed without duplicating or damaging the columns it
+// already changed. This lets the runner recover a partially executed 0043
+// instead of dead-ending on the tracker's generic failed/started stop. Keep this
+// list to files whose re-application is provably side-effect free.
+const replaySafeMigrations = new Set(["0043_wallet_minor_units_bigint.sql"]);
+
+// Columns the authoritative main migration chain has retired. The portal chain
+// replays legacy files after the main chain, so a file that once ADDed one of
+// these columns (0051, 0088) would otherwise re-create retired schema on every
+// fresh install. 0154_retire_dormant_tier_policy_controls.sql drops them from
+// opportunity_package_policies because no runtime path reads them; passing this
+// list lets the executor skip those clauses and keep the retirement intact.
+const retiredColumns = new Set([
+  "opportunity_package_policies.popupDisplayTargetSeconds",
+  "opportunity_package_policies.maxDeliveryAttempts",
+  "opportunity_package_policies.maxSuccessfulTradesPerDay",
+  "opportunity_package_policies.maxConcurrentActiveTrades",
+  "opportunity_package_policies.closePolicy",
+]);
 let url;
 try {
   url = new URL(databaseUrl);
@@ -269,7 +293,8 @@ try {
       [filename],
     );
     const record = rows[0];
-    const classification = classifyPortalMigrationRecord(record, fileChecksum);
+    const replaySafe = replaySafeMigrations.has(filename);
+    const classification = classifyPortalMigrationRecord(record, fileChecksum, { replaySafe });
     if (classification.action === "skip") {
       console.log(`Skipping ${filename}: ${classification.reason}`);
       continue;
@@ -277,9 +302,15 @@ try {
     if (classification.action !== "run") {
       throw new Error(`${filename}: ${classification.reason} No SQL was executed for this migration. Inspect the database and migration file manually before recovery.`);
     }
+    if (record && replaySafe) {
+      console.log(`Recovering ${filename}: ${classification.reason}`);
+    }
 
+    // Upsert the in-progress record so an interrupted replay-safe migration can
+    // be re-run without hitting the migrationName primary key.
     await connection.execute(
-      "INSERT INTO portal_schema_migrations (migrationName,checksum,status,startedAt,detailsJson) VALUES (?,?,?,?,?)",
+      "INSERT INTO portal_schema_migrations (migrationName,checksum,status,startedAt,errorCode,detailsJson) VALUES (?,?,?,?,NULL,?) " +
+        "ON DUPLICATE KEY UPDATE checksum=VALUES(checksum),status=VALUES(status),startedAt=VALUES(startedAt),appliedAt=NULL,errorCode=NULL,detailsJson=VALUES(detailsJson)",
       [filename, fileChecksum, "started", new Date(), JSON.stringify({ runner: "scripts/apply-portal-migrations.mjs" })],
     );
 
@@ -294,8 +325,11 @@ try {
         // whole run with ER_NO_SUCH_TABLE. The main chain keeps this off so a
         // genuinely missing table still fails loudly.
         skipMissingTables: true,
+        // Same idea at the column level: skip clauses that target a column the
+        // main chain has retired, so a replayed file cannot resurrect it.
+        skipColumns: retiredColumns,
         onSkip: ({ label }) =>
-          console.log(`Skipping ${label}: the table does not exist in this schema (removed by the main migration chain).`),
+          console.log(`Skipping ${label}: this object was retired by the main migration chain or does not exist in this schema.`),
       });
       if (filename === "0037_coinki_token_configuration.sql") {
         const { migrateMiningTokenToCki } = await import("./migrate-mining-token-to-cki.mjs");

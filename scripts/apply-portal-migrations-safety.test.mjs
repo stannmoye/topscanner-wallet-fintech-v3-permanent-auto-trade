@@ -24,6 +24,15 @@ describe("portal migration diagnostic privacy", () => {
     // reference (0154 drops customer_opportunity_rules, which 0043 widens), so
     // the portal runner must opt into skipping those no-op statements.
     expect(source).toContain("skipMissingTables: true");
+    // The retired-table skip is paired with a retired-column skip so a replayed
+    // legacy file (0051/0088) cannot resurrect the columns 0154 drops, and an
+    // idempotent replay-safe migration (0043) can recover from a partial run.
+    expect(source).toContain("skipColumns: retiredColumns");
+    expect(source).toContain("const retiredColumns = new Set([");
+    expect(source).toContain('"opportunity_package_policies.closePolicy",');
+    expect(source).toContain('const replaySafeMigrations = new Set(["0043_wallet_minor_units_bigint.sql"]);');
+    expect(source).toContain("classifyPortalMigrationRecord(record, fileChecksum, { replaySafe })");
+    expect(source).toContain("ON DUPLICATE KEY UPDATE checksum=VALUES(checksum)");
     expect(source).toContain('"0099_trading_global_timing_policy_version.sql"');
     expect(source).toContain('"0100_global_trade_master_controls.sql"');
     const trackedPortalFiles = source.match(/const migrationFiles = \[([\s\S]*?)\];/)?.[1] ?? "";

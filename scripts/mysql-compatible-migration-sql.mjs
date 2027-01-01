@@ -68,6 +68,15 @@ function stripLeadingComments(input) {
 
 const unquoteIdentifier = value => value.replace(new RegExp(String.fromCharCode(96), "g"), "");
 
+// Extract the column an ALTER TABLE clause targets, so a caller can skip a
+// clause whose column the main chain has retired. Handles `ADD [COLUMN] [IF
+// [NOT] EXISTS] col`, `MODIFY [COLUMN] col`, `DROP [COLUMN] col`,
+// `ALTER [COLUMN] col` and `CHANGE [COLUMN] old new` (the source name).
+function clauseTargetColumn(clause) {
+  const match = clause.trim().match(/^(?:ADD|MODIFY|DROP|ALTER|CHANGE)\s+(?:COLUMN\s+)?(?:IF\s+(?:NOT\s+)?EXISTS\s+)?(\S+)/i);
+  return match ? unquoteIdentifier(match[1]) : null;
+}
+
 async function tableExists(connection, tableName) {
   const [rows] = await connection.execute(
     "SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=? LIMIT 1",
@@ -126,6 +135,16 @@ export async function executeCompatibleMigrationSql(connection, sql, options = {
       const clauses = splitTopLevelComma(alter[2]);
       const compatibleClauses = [];
       for (const clause of clauses) {
+        // A caller may declare columns the main chain has retired. The portal
+        // chain replays legacy files (0051, 0088) that once ADDed those columns
+        // on a schema where 0154 had not yet dropped them; replaying them now
+        // would resurrect retired schema. Drop any clause that targets a
+        // retired column before it is widened, added or renamed.
+        const targetColumn = clauseTargetColumn(clause);
+        if (targetColumn && options.skipColumns?.has(tableName + "." + targetColumn)) {
+          options.onSkip?.({ label: "ALTER TABLE " + tableName + "." + targetColumn });
+          continue;
+        }
         const addition = clause.trim().match(/^ADD\s+COLUMN\s+IF\s+NOT\s+EXISTS\s+(\S+)([\s\S]*)$/i);
         if (addition) {
           const columnName = unquoteIdentifier(addition[1]);
