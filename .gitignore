@@ -1,6 +1,16 @@
 dist/
 node_modules/
 logs/
+# Installer-generated secrets and state (never commit; the installer writes
+# these into the private application root at install time).
+.env
+.env.*
+!.env.example
+.installer-bootstrap.json
+.installer-bootstrap.tmp.*
+.configured
+installer/.installed
+installer/.install-in-progress.json
 # Offline crypto key material and the sweeper's protected config (never commit).
 .crypto-deposit/
 *.sweeper.json

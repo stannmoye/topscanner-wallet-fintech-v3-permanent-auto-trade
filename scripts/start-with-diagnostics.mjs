@@ -1,3 +1,11 @@
+// Load the installer-generated .env before anything reads process.env. The
+// migration and schema-repair phases this supervisor spawns (for example
+// scripts/guarded-main-migrate.mjs) require DATABASE_URL, and the packaged
+// `pnpm start` command must not depend on the shell having exported it first.
+// The bundled application entry (server/_core/index.ts) already imports this,
+// so the value is identical; loading it here only makes the pre-server phases
+// behave the same when launched directly from a private application root.
+import "dotenv/config";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
