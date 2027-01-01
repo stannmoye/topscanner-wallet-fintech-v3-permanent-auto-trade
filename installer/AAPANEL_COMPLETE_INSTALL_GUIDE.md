@@ -265,6 +265,40 @@ When you first log into aaPanel it offers a list of software. Install this set:
 | **Node.js** | Version **22** | Runs the actual application. |
 | **PM2** | latest | Keeps the Node app alive. |
 
+### 5.1 — Which web server? Single **Nginx** (not Multi-WebServer)
+
+aaPanel may ask you to choose between **"Multi-WebServer Hosting"** (installs
+Nginx **+** Apache **+** OpenLiteSpeed together, and lets each site pick one) and a
+**single** web server. **Choose the single one — Nginx.** Turn "Multi-WebServer
+Hosting" **OFF**; do not install Apache or OpenLiteSpeed.
+
+> 🧠 **Think of it this way:** the web server is the "receptionist" who answers
+> visitors at the door. Arbitrade is a Node.js app that does not answer the door
+> itself — it waits in a back room on a port (`127.0.0.1:3000`). Nginx is the
+> receptionist that takes the visitor from the door to that back room. That trip
+> is called a **reverse proxy**, and Nginx is the standard tool for it.
+
+Why single Nginx here:
+
+- **It does the reverse proxy Arbitrade needs.** Everything in this guide (SSL,
+  the deny rules, Phase 7's proxy to `127.0.0.1:3000`) assumes one Nginx.
+- **One Nginx hosts *all* your domains.** Nginx serves unlimited sites from a
+  single instance — you add one "site" per domain and it routes by domain name.
+  You do **not** need Apache to host several domains.
+- **Fewer moving parts = fewer conflicts** (your goal). The multi mode installs
+  Apache too; it auto-starts, is hard to turn off, and just adds an extra proxy
+  hop and RAM/CPU use for no benefit.
+
+> ⚠️ **Decide now.** aaPanel can change the web server later, but when you switch
+> Apache ↔ Nginx the **existing site configs do not carry over** — you must
+> recreate every site. Starting on single Nginx avoids that entirely.
+
+**The only reason to pick Multi + Apache:** a *different* domain on this server is
+a legacy PHP site that genuinely needs **`.htaccess`** files (`.htaccess` is
+Apache-only). If none of your other sites needs `.htaccess`, you never need
+Apache. If exactly one does, multi mode lets that one site use Apache while
+Arbitrade and everything else stay on Nginx.
+
 Where to find them in the panel:
 
 - The first-login wizard lets you pick the web server + database + PHP in one go.

@@ -1,3 +1,9 @@
+## 2027-01-01 (main) — aaPanel guide: single-Nginx vs Multi-WebServer decision
+
+- **Ask** — during installation the owner hit aaPanel's "Multi-WebServer Hosting" (Nginx + Apache + OpenLiteSpeed) vs a single web server choice, and asked which to pick given the host will run Arbitrade **and** other domains.
+- **Answer / change** — recommend **single web server = Nginx**; keep Multi-WebServer Hosting OFF. Added a new subsection **§5.1 "Which web server? Single Nginx (not Multi-WebServer)"** to [`installer/AAPANEL_COMPLETE_INSTALL_GUIDE.md`](file:///workspace/repo/installer/AAPANEL_COMPLETE_INSTALL_GUIDE.md) explaining: Nginx does the reverse proxy Arbitrade needs (`127.0.0.1:3000`); one Nginx hosts unlimited domains via per-domain sites; multi mode installs Apache too (extra hop/RAM, hard to disable); decide now because Apache↔Nginx switches don't carry existing vhosts over; and the only reason for Multi + Apache is a legacy site that truly needs `.htaccess`. Grounded in aaPanel's Multi-WebServer Hosting docs + forum.
+- **Checks** — docs-only; no application, admin, theme, wallet or DB code changed. Pushed to `main`.
+
 ## 2026-12-31 (main) — New: complete plain-language aaPanel installation guide
 
 - **Ask** — the owner is deploying on a fresh Ubuntu VPS with a hosting panel (aaPanel) so Arbitrade and other domains can coexist without conflicting, and requested a very comprehensive, easy-to-understand, start-to-finish installation document, committed and pushed to `main`.
