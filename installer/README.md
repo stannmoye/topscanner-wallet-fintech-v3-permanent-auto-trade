@@ -3,6 +3,8 @@
 > **New to this?** Start with [INSTALLATION_GUIDE.md](./INSTALLATION_GUIDE.md) — the complete end-to-end guide that explains how to obtain every requirement (server software and external keys/APIs notch by notch), the App-only vs App + crypto profile choice, and every background worker.
 >
 > **Using a hosting panel (aaPanel)?** Follow [AAPANEL_COMPLETE_INSTALL_GUIDE.md](./AAPANEL_COMPLETE_INSTALL_GUIDE.md) — a plain-language, start-to-finish walkthrough (panel install → app install → admin setup → crypto → extra domains → updates).
+>
+> **Just want the short version?** [SIMPLE_INSTALL.md](./SIMPLE_INSTALL.md) is the whole install on one page, seven steps — ideal for re-installing.
 
 ## Installation profiles
 

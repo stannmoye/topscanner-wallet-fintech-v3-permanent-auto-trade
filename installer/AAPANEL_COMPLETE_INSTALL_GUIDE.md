@@ -17,6 +17,7 @@
 
 This guide is the *friendly, complete* companion to the repo's technical documents:
 
+- [`installer/SIMPLE_INSTALL.md`](./SIMPLE_INSTALL.md) — **just want the short version?** The whole install in one page, seven steps. Use this when re-installing; come back here for the "why".
 - [`installer/INSTALLATION_GUIDE.md`](./INSTALLATION_GUIDE.md) — the formal requirements list.
 - [`installer/README.md`](./README.md) — installer internals, recovery, panels, updates.
 - [`docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md`](../docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md) — how the crypto wallet really works.
