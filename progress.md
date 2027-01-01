@@ -1,3 +1,9 @@
+## 2027-01-01 (main) — aaPanel guide: clarify disabled TOTP encryption-key field (wizard Mission 02)
+
+- **Ask** — the owner saw the wizard's "Original TOTP encryption key" field disabled and asked whether to leave it or fix it (they had generated a key on the server).
+- **Clarification / change** — the field is **disabled by design on Fresh installation**: the wizard generates a new 32-byte key itself and writes `TOTP_ENCRYPTION_KEY` to `.env` ([`installer/index.php`](file:///workspace/repo/installer/index.php#L207-L213); JS gates it on `mode === 'fresh'`, [index.php](file:///workspace/repo/installer/index.php#L341)). It only enables for **Restore / migrate existing database**, where the *original* key (64 hex or base64) is required to decrypt previously-enrolled 2FA secrets. Added a 🔒 note to Mission 02 in [`installer/AAPANEL_COMPLETE_INSTALL_GUIDE.md`](file:///workspace/repo/installer/AAPANEL_COMPLETE_INSTALL_GUIDE.md#L505). Advice: on an empty DB, leave it and click Next; back up `.env`.
+- **Checks** — docs-only; no application, admin, theme, wallet or DB code changed. Pushed to `main`.
+
 ## 2027-01-01 (main) — aaPanel guide: clarify site root/domain placeholders (`arbitrade` ≠ domain)
 
 - **Ask** — the owner noted the guide keeps saying `/www/wwwroot/arbitrade`, but their actual subdomain is **`my.coinki.org`**, not "arbitrade".

@@ -502,6 +502,14 @@ Then complete the three "missions":
 - **Database:** host `127.0.0.1`, port `3306`, and the name/user/password from
   Step 6.2.
 
+> 🔒 **"Original TOTP encryption key" is greyed-out on purpose.** On **Fresh
+> installation** the wizard *generates* a brand-new 32-byte key itself and saves it to
+> `.env` — you do **not** paste anything, so leave the field disabled and click Next.
+> It only switches on if you choose **Restore / migrate existing database**, and then you
+> **must** enter the *original* key from the old server (64 hex characters or base64),
+> or already-enrolled authenticator (2FA) secrets can't be decrypted. **Keep the key that
+> ends up in `.env` backed up forever** — losing it breaks enrolled 2FA.
+
 ### Mission 03 — Secure your access
 
 - **Administrator** email + password.
