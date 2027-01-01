@@ -1,3 +1,10 @@
+## 2027-01-01 (main) — aaPanel guide: profile-mismatch guard documented (engine refuses on wrong --profile)
+
+- **Ask** — the owner ran `bash installer/install.sh --fresh-install --profile=app-crypto` and the engine stopped: *"[installer] ERROR: The selected installation profile does not match the profile saved by the web wizard."*
+- **Cause** — the wizard saved `profile: "app"` (Application only) in `.installer-bootstrap.json`; the engine's guard ([`installer/run-install.mjs`](file:///workspace/repo/installer/run-install.mjs#L195-L204)) refuses when the CLI/env profile disagrees with the wizard's saved profile. Fix: omit `--profile` (uses the saved choice) or pass `--profile=app`. Confirmed `INSTALL_PROFILE` is consumed **only** by the installer; the running app / workers never read it, so crypto is enabled at runtime via `CRYPTO_DEPOSIT_*` + `crypto:keys`, independent of the profile.
+- **Guide fix** — added a ⚠️ note under Phase 6 in [`installer/AAPANEL_COMPLETE_INSTALL_GUIDE.md`](file:///workspace/repo/installer/AAPANEL_COMPLETE_INSTALL_GUIDE.md#L560) (the two command examples previously hard-coded `--profile=app-crypto`), with the check command `grep -o '"profile":"[^"]*"' .installer-bootstrap.json`.
+- **Checks** — docs-only; no application, admin, theme, wallet or DB code changed. Pushed to `main`.
+
 ## 2027-01-01 (main) — aaPanel guide: clarify disabled TOTP encryption-key field (wizard Mission 02)
 
 - **Ask** — the owner saw the wizard's "Original TOTP encryption key" field disabled and asked whether to leave it or fix it (they had generated a key on the server).

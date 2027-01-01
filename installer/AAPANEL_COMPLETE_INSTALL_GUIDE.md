@@ -557,6 +557,16 @@ For an already-imported database (only if you chose "restore"):
 bash installer/install.sh --existing-database --confirm-existing-migrations --profile=app-crypto
 ```
 
+> ⚠️ **The `--profile` value MUST match what you selected in Mission 01.** If you chose
+> **Application only**, use `--profile=app` — or simply **omit `--profile`** and the
+> wizard's saved choice is used automatically. Passing a profile that differs from the
+> wizard's makes the engine stop with *"The selected installation profile does not match
+> the profile saved by the web wizard."* See what was saved with:
+>
+> ```bash
+> grep -o '"profile":"[^"]*"' .installer-bootstrap.json
+> ```
+
 The wrapper checks Node.js 20+, pnpm 10.18.x, your `.env`, and the wizard bootstrap,
 then delegates to the real engine (`installer/run-install.mjs`).
 
