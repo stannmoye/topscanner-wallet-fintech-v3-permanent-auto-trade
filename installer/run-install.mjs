@@ -321,7 +321,7 @@ try {
   }
 }
 
-const runPnpm = (args) => run(pnpm.command, [...pnpm.prefix, ...args]);
+const runPnpm = (args, extraEnv = {}) => run(pnpm.command, [...pnpm.prefix, ...args], extraEnv);
 const progress = { mode, status: "running", startedAt: new Date().toISOString(), stage: "preparing-dependencies" };
 async function setStage(stage) {
   progress.status = "running";
@@ -339,7 +339,11 @@ if (mode === "fresh") {
   await setStage("main-database-migrations");
   run("node", ["scripts/guarded-main-migrate.mjs"]);
   await setStage("portal-database-migrations");
-  runPnpm(["db:portal-migrate"]);
+  // The fresh install started from an empty database, so the main migration
+  // chain above is what created the shared portal baseline tables. Signal the
+  // portal runner to proceed with the tracked migrations instead of stopping
+  // for a manual baseline review of objects this same install just created.
+  runPnpm(["db:portal-migrate"], { ARBITRADE_FRESH_INSTALL: "1" });
   await setStage("mining-database-migrations");
   run("node", ["scripts/apply-mining-migrations.mjs", "--confirm-host-migration", "--confirm-production"]);
   await setStage("initial-reward-rate-migration");

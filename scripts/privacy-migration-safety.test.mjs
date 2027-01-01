@@ -18,7 +18,10 @@ describe("Privacy Centre migration and installation contract", () => {
   it("creates dedicated versioning, request, request-event and audit tables without destructive SQL", async () => {
     const sql = await readFile(migrationPath, "utf8");
     const htmlSql = await readFile(htmlMigrationPath, "utf8");
-    expect(htmlSql).toContain("ADD COLUMN `htmlContent` LONGTEXT NULL");
+    // The main chain (ensurePrivacyCenterSchema) and the startup repair phase
+    // both replay this file before the tracked portal runner does, so the column
+    // addition must stay idempotent or a fresh install fails with a duplicate column.
+    expect(htmlSql).toContain("ADD COLUMN IF NOT EXISTS `htmlContent` LONGTEXT NULL");
     expect(htmlSql).not.toMatch(/\bDROP\s+TABLE\b/i);
     for (const table of ["privacy_policy_versions", "privacy_requests", "privacy_request_events", "privacy_audit_events"]) {
       expect(sql).toContain("CREATE TABLE IF NOT EXISTS `" + table + "`");

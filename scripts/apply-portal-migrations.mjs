@@ -133,6 +133,13 @@ const targetTables = [
   "customer_ui_overrides", "customer_ui_strings", "v5_theme_color_overrides",
 ];
 const baselineReviewed = process.argv.includes("--baseline-reviewed");
+// The installer sets this only for a brand-new database whose schema was built
+// by this same run's main migration chain (guarded-main-migrate.mjs). That chain
+// legitimately pre-creates a subset of the baseline tables below through its
+// idempotent reconciliations, so their presence must not be mistaken for an
+// untracked, imported portal schema. In that case the tracked runner applies the
+// (additive, replay-safe) portal migrations and records each one normally.
+const freshInstall = process.env.ARBITRADE_FRESH_INSTALL === "1";
 let url;
 try {
   url = new URL(databaseUrl);
@@ -204,12 +211,18 @@ try {
     if (baselineReviewed && targetRows.length === 0) {
       throw new Error("--baseline-reviewed requires existing portal schema objects. For a fresh schema, omit this flag and let the tracked runner apply migrations.");
     }
-    if (targetRows.length > 0 && !baselineReviewed) {
+    if (targetRows.length > 0 && !baselineReviewed && !freshInstall) {
       throw new Error(
         "Existing portal schema objects were found but no per-file tracker exists. No migration SQL was run and no tracker table was created. " +
         "Review each migration against the actual schema and data, take a restorable backup, then rerun with " +
         "--baseline-reviewed only after confirming that every listed migration is already represented in this database. " +
         "Detected: " + targetRows.map((row) => row.table_name).join(", "),
+      );
+    }
+    if (targetRows.length > 0 && freshInstall && !baselineReviewed) {
+      console.log(
+        "Fresh install: " + targetRows.length + " portal baseline table(s) were created by the main migration chain in this same run. " +
+        "The tracked runner will apply the portal migrations and record each one.",
       );
     }
   }
