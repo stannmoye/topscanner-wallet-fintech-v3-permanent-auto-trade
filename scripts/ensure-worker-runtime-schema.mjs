@@ -197,6 +197,14 @@ async function main() {
     const opportunityScheduleMigration = await readFile(resolve(root, "drizzle/0159_opportunity_delivery_schedule.sql"), "utf8");
     await executeCompatibleMigrationSql(db, opportunityScheduleMigration);
 
+    // Custody-free external-wallet links are defined in the portal migration
+    // chain, but the customer-facing upload/review paths run on hosts that only
+    // invoke this runtime bridge. Apply the same idempotent DDL here so the
+    // tables the installer's worker-schema verification requires always exist
+    // before the worker starts. CREATE TABLE IF NOT EXISTS preserves any rows.
+    const externalWalletMigration = await readFile(resolve(root, "drizzle/0160_customer_external_wallets.sql"), "utf8");
+    await executeCompatibleMigrationSql(db, externalWalletMigration);
+
     // Settlement reconciliation and manual confirmation use the same canonical schema
     // even when an older migration tracker says settlement DDL was already applied.
     const settlementSchemaMigration = await readFile(resolve(root, "drizzle/0085_trade_settlement_schema_reconciliation.sql"), "utf8");

@@ -118,6 +118,11 @@ const migrationFiles = [
   // means nothing accepted yet, so the gate is shown once per version.
   // Idempotent/additive, safe to replay.
   "0150_customer_terms_acceptance.sql",
+  // Custody-free external-wallet links (BANK / CRYPTO / EWALLET) and their
+  // append-only audit trail. Declared in drizzle/schema.ts and required by the
+  // installer's worker-schema verification. Idempotent/additive
+  // (CREATE TABLE IF NOT EXISTS), safe to replay.
+  "0160_customer_external_wallets.sql",
   // 0101/0102 are canonical Drizzle-journal migrations. They must not be
   // replayed by this legacy portal tracker after guarded-main-migrate.
 ];

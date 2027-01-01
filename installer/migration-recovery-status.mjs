@@ -86,6 +86,9 @@ const portalMigrationFiles = [
   // Conditions acceptance. Idempotent/additive, safe to replay.
   "0149_customer_social_identities.sql",
   "0150_customer_terms_acceptance.sql",
+  // Custody-free external-wallet links (BANK / CRYPTO / EWALLET) and their
+  // append-only audit trail. Idempotent/additive, safe to replay.
+  "0160_customer_external_wallets.sql",
   // 0101/0102 are reported through MAIN DRIZZLE MIGRATIONS, not this
   // portal tracker, because guarded-main-migrate owns their execution.
 ];

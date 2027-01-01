@@ -77,6 +77,9 @@ const migrations = [
   { file: "0159_opportunity_delivery_schedule.sql",
     tables: ["opportunity_delivery_schedule"],
     columns: [["opportunity_delivery_schedule","userId","int"],["opportunity_delivery_schedule","dayKey","varchar"],["opportunity_delivery_schedule","slotIndex","int"],["opportunity_delivery_schedule","scheduledAt","timestamp"],["opportunity_delivery_schedule","status","enum"],["opportunity_delivery_schedule","attempts","int"],["opportunity_delivery_schedule","lockedUntil","timestamp"],["opportunity_delivery_schedule","deliveredAt","timestamp"]] },
+  { file: "0160_customer_external_wallets.sql",
+    tables: ["customer_external_wallets","external_wallet_audit_events"],
+    columns: [["customer_external_wallets","userId","int"],["customer_external_wallets","walletType","varchar"],["customer_external_wallets","identifier","varchar"],["customer_external_wallets","status","varchar"],["customer_external_wallets","flagged","tinyint"],["external_wallet_audit_events","walletId","int"],["external_wallet_audit_events","userId","int"],["external_wallet_audit_events","actorType","varchar"],["external_wallet_audit_events","event","varchar"]] },
 ];
 
 const url = new URL(rawDatabaseUrl);
