@@ -388,8 +388,29 @@ In aaPanel:
 
 1. **Database → Add database**.
 2. Name: `arbitrade_db`. User: `arbitrade_user` (the panel creates a strong password).
-3. **Copy the exact database name, user, and password into a safe place** — the
+3. **Set the character set / collation to `utf8mb4` / `utf8mb4_unicode_ci`.**
+4. **Copy the exact database name, user, and password into a safe place** — the
    wizard will ask for them.
+
+> ⚠️ **The database must be `utf8mb4`.** Every table is created without an explicit
+> charset, so it inherits the database default. If the database is created as **`utf8`**
+> (MySQL 8 calls it **`utf8mb3`**), migrations fail part-way with
+> `ER_COLLATION_CHARSET_MISMATCH: COLLATION 'utf8mb4_unicode_ci' is not valid for
+> CHARACTER SET 'utf8mb3'`. The wizard now repairs an **empty** database automatically and
+> otherwise stops before any migration runs, but setting it correctly here avoids the
+> whole problem. To fix an existing one:
+>
+> ```sql
+> SELECT @@character_set_database;   -- must print utf8mb4
+> -- empty database, nothing to keep:
+> DROP DATABASE `arbitrade_db`;
+> CREATE DATABASE `arbitrade_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+> -- or keep the data and convert it:
+> ALTER DATABASE `arbitrade_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+> ```
+>
+> (To convert existing tables too, generate the statements and run them:
+> `SELECT CONCAT('ALTER TABLE \`', table_name, '\` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;') FROM information_schema.tables WHERE table_schema='arbitrade_db' AND table_type='BASE TABLE';`)
 
 ### Step 6.3 — Turn on HTTPS (SSL)
 

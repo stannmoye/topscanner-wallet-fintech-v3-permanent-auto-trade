@@ -164,6 +164,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $tableRows = $pdo->query('SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() ORDER BY table_name')->fetchAll(PDO::FETCH_COLUMN);
         $tableNames = array_values(array_map('strval', $tableRows));
         $tableCount = count($tableNames);
+        // Migration tables are created without an explicit charset, so they inherit
+        // the database default. A database created as `utf8` (MySQL 8 reports that
+        // as utf8mb3) makes the migration chain fail part-way through with
+        // ER_COLLATION_CHARSET_MISMATCH, so normalise an empty database here and
+        // otherwise stop before any migration runs.
+        $databaseCharset = strtolower((string)$pdo->query('SELECT @@character_set_database')->fetchColumn());
+        if ($databaseCharset !== 'utf8mb4') {
+            if ($tableCount === 0) {
+                $pdo->exec('ALTER DATABASE ' . $dbName . ' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+            } else {
+                throw new RuntimeException("The database {$dbName} uses character set {$databaseCharset}; Arbitrade requires utf8mb4. If it holds no data to keep, recreate it with: DROP DATABASE {$dbName}; CREATE DATABASE {$dbName} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; otherwise convert it (ALTER DATABASE {$dbName} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; plus ALTER TABLE ... CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; for every table) and re-run the installer. No data was changed.");
+            }
+        }
         if ($mode === 'fresh' && $tableCount !== 0) throw new RuntimeException("Fresh installation requires an empty database; this database contains {$tableCount} tables. No data was changed.");
         $backupConfirmed = isset($_POST['backup_confirmed']) && $_POST['backup_confirmed'] === '1';
         if ($mode === 'existing') {
