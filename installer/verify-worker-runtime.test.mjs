@@ -41,14 +41,17 @@ describe("worker runtime installer verification", () => {
 
 
   it("keeps the existing installer diagnostics aligned with the canonical startup wrapper", async () => {
-    const [installerVerifier, deploymentDiagnostic] = await Promise.all([
+    const [installerVerifier, deploymentDiagnostic, runtimeStatus] = await Promise.all([
       readFile(new URL("./verify-install.mjs", import.meta.url), "utf8"),
       readFile(new URL("./diagnose-deployment.mjs", import.meta.url), "utf8"),
+      readFile(new URL("./runtime-status.mjs", import.meta.url), "utf8"),
     ]);
     expect(installerVerifier).toContain('startCommand.includes("scripts/start-with-diagnostics.mjs")');
     expect(deploymentDiagnostic).toContain('start.includes("scripts/start-with-diagnostics.mjs")');
+    expect(runtimeStatus).toContain('startCommand.includes("scripts/start-with-diagnostics.mjs")');
     expect(installerVerifier).not.toContain('startCommand.includes("NODE_ENV=production") && startCommand.includes("node dist/index.js")');
     expect(deploymentDiagnostic).not.toContain('start.includes("NODE_ENV=production") && start.includes("node dist/index.js")');
+    expect(runtimeStatus).not.toContain('startCommand.includes("NODE_ENV=production") && startCommand.includes("node dist/index.js")');
   });
 
   it("accepts the expected worker-health columns and unique/index ordering", () => {

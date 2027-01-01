@@ -65,10 +65,10 @@ try {
   fail("Cannot read package.json from the repository root.");
 }
 const startCommand = String(packageJson?.scripts?.start || "");
-if (startCommand.includes("NODE_ENV=production") && startCommand.includes("node dist/index.js")) {
-  pass("Production start script is configured.");
+if (startCommand.includes("scripts/start-with-diagnostics.mjs")) {
+  pass("Production start script uses the supported startup wrapper.");
 } else {
-  fail("package.json start script should run NODE_ENV=production node dist/index.js.");
+  fail("package.json start script must use scripts/start-with-diagnostics.mjs so guarded migrations and worker-schema preflight run before the persistent server.");
 }
 
 try {
