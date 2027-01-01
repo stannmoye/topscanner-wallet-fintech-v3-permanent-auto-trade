@@ -24,6 +24,7 @@ the crypto deposit wallet is part of this deployment.
 Related documents (canonical; this guide links to them rather than duplicating):
 
 - [installer/README.md](./README.md) — installer architecture, guarded modes, recovery.
+- [installer/AAPANEL_COMPLETE_INSTALL_GUIDE.md](./AAPANEL_COMPLETE_INSTALL_GUIDE.md) — plain-language, start-to-finish walkthrough for a hosting-panel (aaPanel) VPS.
 - [docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md](../docs/CRYPTO_DEPOSIT_WALLET_SYSTEM.md) — how the deposit wallet works, testing/drills (§9), operations runbook (§11).
 - [docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md](../docs/CRYPTO_DEPOSITS_DEVELOPMENT_PLAN.md) — staged development plan.
 - [`.env.example`](../.env.example) — the runtime environment template.
