@@ -509,6 +509,15 @@ Then complete the three "missions":
 > **must** enter the *original* key from the old server (64 hex characters or base64),
 > or already-enrolled authenticator (2FA) secrets can't be decrypted. **Keep the key that
 > ends up in `.env` backed up forever** — losing it breaks enrolled 2FA.
+>
+> **Where the key comes from:**
+> - **Restoring an existing database** → take it from the *old* server's `.env`, or from
+>   your backup: `grep TOTP_ENCRYPTION_KEY /old/path/.env`. It must be the *same* key that
+>   was used before, or the old 2FA secrets stay unreadable.
+> - **Generating a new one** (only valid when the database has **no** enrolled
+>   authenticators — i.e. a genuinely new deployment): `openssl rand -hex 32` (64 hex) or
+>   `openssl rand -base64 32`. A freshly generated key **cannot** decrypt secrets that
+>   were encrypted with a different key.
 
 ### Mission 03 — Secure your access
 
