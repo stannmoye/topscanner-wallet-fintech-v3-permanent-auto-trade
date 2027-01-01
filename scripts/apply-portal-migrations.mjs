@@ -284,7 +284,19 @@ try {
     );
 
     try {
-      await executeCompatibleMigrationSql(connection, sql);
+      await executeCompatibleMigrationSql(connection, sql, {
+        // The portal chain replays legacy migrations AFTER the authoritative
+        // main migration chain. That chain now retires tables some of these
+        // legacy files still reference (for example 0154 drops
+        // customer_opportunity_rules, which 0043 widens). A reference to a
+        // table the main chain removed is not an error: there is nothing left
+        // to alter. Skip it and keep the install moving instead of failing the
+        // whole run with ER_NO_SUCH_TABLE. The main chain keeps this off so a
+        // genuinely missing table still fails loudly.
+        skipMissingTables: true,
+        onSkip: ({ label }) =>
+          console.log(`Skipping ${label}: the table does not exist in this schema (removed by the main migration chain).`),
+      });
       if (filename === "0037_coinki_token_configuration.sql") {
         const { migrateMiningTokenToCki } = await import("./migrate-mining-token-to-cki.mjs");
         await migrateMiningTokenToCki(connection);

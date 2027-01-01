@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { executeCompatibleMigrationSql } from "./mysql-compatible-migration-sql.mjs";
 
-function createConnection({ columns = [], indexes = [] } = {}) {
+function createConnection({ columns = [], indexes = [], tables = ["example_table"] } = {}) {
   const queries = [];
   const executions = [];
   return {
@@ -14,6 +14,9 @@ function createConnection({ columns = [], indexes = [] } = {}) {
       }
       if (sql.includes("information_schema.statistics")) {
         return [indexes.includes(params[1]) ? [{ present: 1 }] : [], []];
+      }
+      if (sql.includes("information_schema.tables")) {
+        return [tables.includes(params[0]) ? [{ present: 1 }] : [], []];
       }
       throw new Error("Unexpected metadata query: " + sql);
     },
@@ -163,5 +166,63 @@ describe("executeCompatibleMigrationSql", () => {
     await executeCompatibleMigrationSql(connection, "\n  UPDATE `example_table` SET `value`=1; \n");
 
     expect(connection.queries).toEqual(["UPDATE `example_table` SET `value`=1"]);
+  });
+
+  it("skips an ALTER on a table the main chain retired when skipMissingTables is enabled", async () => {
+    const connection = createConnection({ tables: [] });
+    const skipped = [];
+
+    await executeCompatibleMigrationSql(
+      connection,
+      "ALTER TABLE `retired_table` MODIFY COLUMN `amountMinor` BIGINT NOT NULL;",
+      { skipMissingTables: true, onSkip: (info) => skipped.push(info) },
+    );
+
+    expect(connection.queries).toEqual([]);
+    expect(skipped).toEqual([{ label: "ALTER TABLE retired_table" }]);
+  });
+
+  it("still applies an ALTER when the table exists and skipMissingTables is enabled", async () => {
+    const connection = createConnection({ tables: ["example_table"] });
+
+    await executeCompatibleMigrationSql(
+      connection,
+      "ALTER TABLE `example_table` MODIFY COLUMN `amountMinor` BIGINT NOT NULL;",
+      { skipMissingTables: true },
+    );
+
+    expect(connection.queries).toEqual([
+      "ALTER TABLE `example_table` MODIFY COLUMN `amountMinor` BIGINT NOT NULL",
+    ]);
+  });
+
+  it("skips a CREATE INDEX on a retired table when skipMissingTables is enabled", async () => {
+    const connection = createConnection({ tables: [] });
+    const skipped = [];
+
+    await executeCompatibleMigrationSql(
+      connection,
+      "CREATE INDEX IF NOT EXISTS `idx_retired` ON `retired_table` (`one`);",
+      { skipMissingTables: true, onSkip: (info) => skipped.push(info) },
+    );
+
+    expect(connection.queries).toEqual([]);
+    expect(skipped).toEqual([{ label: "CREATE INDEX ON retired_table" }]);
+  });
+
+  it("keeps the strict default so the main chain still surfaces a missing table", async () => {
+    const connection = createConnection({ tables: [] });
+
+    await executeCompatibleMigrationSql(
+      connection,
+      "ALTER TABLE `retired_table` MODIFY COLUMN `amountMinor` BIGINT NOT NULL;",
+    );
+
+    // Without the opt-in, the statement is passed through and MySQL raises
+    // ER_NO_SUCH_TABLE: the main chain must fail loudly rather than skip.
+    expect(connection.queries).toEqual([
+      "ALTER TABLE `retired_table` MODIFY COLUMN `amountMinor` BIGINT NOT NULL",
+    ]);
+    expect(connection.executions.some((item) => item.sql.includes("information_schema.tables"))).toBe(false);
   });
 });

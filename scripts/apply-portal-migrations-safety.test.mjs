@@ -19,7 +19,11 @@ describe("portal migration diagnostic privacy", () => {
     expect(source).not.toContain('"opportunity_popup_events", "opportunity_delivery_events"');
     expect(source).toContain('import { executeCompatibleMigrationSql } from "./mysql-compatible-migration-sql.mjs";');
     expect(source).toContain("multipleStatements: true");
-    expect(source).toContain("await executeCompatibleMigrationSql(connection, sql);");
+    expect(source).toContain("await executeCompatibleMigrationSql(connection, sql, {");
+    // The main chain now retires tables some legacy portal files still
+    // reference (0154 drops customer_opportunity_rules, which 0043 widens), so
+    // the portal runner must opt into skipping those no-op statements.
+    expect(source).toContain("skipMissingTables: true");
     expect(source).toContain('"0099_trading_global_timing_policy_version.sql"');
     expect(source).toContain('"0100_global_trade_master_controls.sql"');
     const trackedPortalFiles = source.match(/const migrationFiles = \[([\s\S]*?)\];/)?.[1] ?? "";

@@ -68,6 +68,14 @@ function stripLeadingComments(input) {
 
 const unquoteIdentifier = value => value.replace(new RegExp(String.fromCharCode(96), "g"), "");
 
+async function tableExists(connection, tableName) {
+  const [rows] = await connection.execute(
+    "SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=? LIMIT 1",
+    [tableName],
+  );
+  return rows.length > 0;
+}
+
 function safeStatementLabel(statement) {
   const compact = stripLeadingComments(statement).replace(/\s+/g, " ").trim();
   const patterns = [
@@ -103,6 +111,18 @@ export async function executeCompatibleMigrationSql(connection, sql, options = {
     const alter = statement.match(/^ALTER\s+TABLE\s+(\S+)\s+([\s\S]+)$/i);
     if (alter) {
       const tableName = unquoteIdentifier(alter[1]);
+      // The tracked portal runner applies legacy migrations after the
+      // authoritative main migration chain. When the main chain has since
+      // retired a table (for example 0154 drops customer_opportunity_rules),
+      // an older portal migration that only widens or repairs that table has
+      // nothing left to act on. `skipMissingTables` lets that runner move on
+      // without editing historical SQL, which would invalidate the checksum
+      // recorded for the migration. The main chain leaves this off so a
+      // genuinely missing table still fails loudly (ER_NO_SUCH_TABLE).
+      if (options.skipMissingTables && !(await tableExists(connection, tableName))) {
+        options.onSkip?.({ label: "ALTER TABLE " + tableName });
+        continue;
+      }
       const clauses = splitTopLevelComma(alter[2]);
       const compatibleClauses = [];
       for (const clause of clauses) {
@@ -163,6 +183,13 @@ export async function executeCompatibleMigrationSql(connection, sql, options = {
     if (createIndex) {
       const indexName = unquoteIdentifier(createIndex[2]);
       const tableName = unquoteIdentifier(createIndex[3]);
+      // Same rationale as the ALTER branch above: an index cannot exist on a
+      // table the main chain has retired, so a legacy portal migration that
+      // creates one is a no-op on that schema.
+      if (options.skipMissingTables && !(await tableExists(connection, tableName))) {
+        options.onSkip?.({ label: "CREATE INDEX ON " + tableName });
+        continue;
+      }
       const [existing] = await connection.execute(
         "SELECT 1 FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name=? AND index_name=? LIMIT 1",
         [tableName, indexName],
