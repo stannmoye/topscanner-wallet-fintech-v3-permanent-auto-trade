@@ -67,6 +67,7 @@ If this guide and those ever disagree, **they win** — they are the source of t
 19. [Appendix A — Glossary](#19-appendix-a--glossary)
 20. [Appendix B — Command cheat-sheet](#20-appendix-b--command-cheat-sheet)
 21. [Appendix C — Final checklist (print this)](#21-appendix-c--final-checklist-print-this)
+22. [Appendix D — Verified end-to-end run (`my.coinki.org`)](#22-appendix-d--verified-end-to-end-run-mycoinkiorg)
 
 ---
 
@@ -181,6 +182,15 @@ Read these once. They make everything else easy.
   **`APP_ROOT`**; every command in this guide runs inside it.
 - In your domain registrar, create an **A record** pointing the subdomain at your
   server's IP.
+- **Also create a record for `www`** (a second A record to the same IP, or a CNAME
+  `www` → `my.coinki.org`) if you want `https://www.my.coinki.org` to work. Nginx and
+  the SSL certificate are issued **per name**, so `www` is a separate name that needs
+  its own DNS record *and* its own certificate entry. If `www` has no DNS record, only
+  `https://my.coinki.org` will resolve — this is normal and does not affect the app.
+  Verify DNS before requesting SSL:
+  ```bash
+  getent hosts my.coinki.org www.my.coinki.org   # each name you use must print an address
+  ```
 - DNS can take from minutes to a few hours to "propagate". **Wait** for it to work
   before requesting SSL (Phase 3).
 
@@ -674,13 +684,26 @@ wizard) from a folder that also contains your source code and `.env`.
 
    Save and reload Nginx.
 
-3. **Verify with your browser** — every one of these must return **403 or 404**, never
-   the file's contents:
+3. **Verify** — check from a terminal (or your browser). Because the site is a **pure
+   reverse proxy**, Nginx answers `/.env`, `/installer/` and other secret paths with
+   the deny rules above (404). Any other unknown path is handed to the Node app, which
+   serves its normal HTML shell — the real file on disk is **never** served:
 
-   - `https://arbitrade.example.com/.env`
-   - `https://arbitrade.example.com/package.json`
-   - `https://arbitrade.example.com/installer/`
-   - `https://arbitrade.example.com/installer/index.php`
+   ```bash
+   curl -s -o /dev/null -w '%{http_code}\n' https://my.coinki.org/.env            # 404
+   curl -s -o /dev/null -w '%{http_code}\n' https://my.coinki.org/installer/      # 404
+   curl -s -o /dev/null -w '%{http_code}\n' https://my.coinki.org/installer/index.php  # 404
+   curl -s -o /dev/null -w '%{http_code}\n' https://my.coinki.org/.git/config     # 404
+   # /package.json returns 200, but it is the app's HTML shell (Content-Type: text/html),
+   # never the real package.json file. Confirm with:
+   curl -sI https://my.coinki.org/package.json | grep -i content-type            # text/html
+   ```
+
+   > 🧠 **Why `/package.json` is `200` and not `404`.** It only *looks* like a file
+   > path. In a reverse-proxy setup the request goes to the Node app, which replies
+   > with its index page for unknown routes (a single-page-app fallback). The bytes on
+   > disk are never read, so nothing leaks. What must **never** happen is a
+   > `Content-Type: application/json` body here — that would mean a raw file download.
 
 > 🧠 **Why not just delete the `installer/` folder?** Because it isn't only the wizard
 > — it also holds the tools you use later (`pnpm installer:verify`,
@@ -1126,7 +1149,7 @@ pnpm installer:migration-recovery
 - [ ] Wizard completed (Missions 01–03); profile chosen.
 - [ ] Engine ran to completion (`--profile=...`).
 - [ ] `pnpm installer:verify`, `installer:diagnose`, `/api/health` all pass.
-- [ ] `/installer/` denied; `/.env` and `/package.json` not downloadable.
+- [ ] `/installer/` denied; `/.env` and `/.git/config` return 404; `/package.json` returns the app's HTML shell (`text/html`), never the real file.
 
 **App & domain**
 - [ ] Node project created with start command `pnpm start`, under PM2.
@@ -1155,6 +1178,139 @@ pnpm installer:migration-recovery
 - [ ] `pnpm deploy:pull` works; `--apply --service=none` + panel restart understood.
 - [ ] Database + `.env` backups scheduled and encrypted.
 - [ ] Recovery reports understood.
+
+---
+
+## 22. Appendix D — Verified end-to-end run (`my.coinki.org`)
+
+This appendix records a **complete, real installation that finished successfully**, so
+you can see exactly what "done" looks like and repeat it. Everything below was run on
+a fresh server and produced a fully accessible HTTPS site with the application running.
+
+### 22.1 What was installed
+
+| Item | Value used in this run |
+| --- | --- |
+| Server | Fresh Ubuntu (aaPanel v8) |
+| Public IP | `96.44.136.53` |
+| Domain (site) | `my.coinki.org` (Cloudflare-proxied) |
+| Site root (`APP_ROOT`) | `/www/wwwroot/my.coinki.org` |
+| Web server | Nginx (single web server) |
+| Database | MySQL/MariaDB, fresh DB `coinki_portal` (created by the installer) |
+| PHP | 8.5 CLI (only to run the wizard; the site itself is not PHP) |
+| Node | v22.24.0 |
+| pnpm | 10.18.0 |
+| PM2 | 7.1.4 (process `coinki-portal`) |
+| Install profile | `app-crypto` |
+| Admin account | `admin@coinki.org` |
+| Customer account | `info@coinki.org` |
+| `PUBLIC_APP_URL` | `https://my.coinki.org` |
+| App port | `3000` (localhost only; Nginx proxies to it) |
+
+### 22.2 The exact command sequence that worked
+
+```bash
+# --- Phase A: base runtime -----------------------------------------------------
+# aaPanel already installed; install just the pieces the installer needs.
+# (PHP CLI is used to run the browser wizard headlessly; Node/pnpm/PM2 run the app.)
+
+# --- Phase B: code ------------------------------------------------------------
+cd /www/wwwroot
+git clone https://github.com/stannmoye/topscanner-wallet-fintech-v3-permanent-auto-trade.git my.coinki.org
+cd my.coinki.org
+pnpm install --frozen-lockfile           # creates node_modules/.modules.yaml
+
+# --- Phase C: the wizard (Missions 01–03), run headlessly ----------------------
+# Normally you open https://my.coinki.org/installer/ in a browser. It can also be
+# driven over HTTP/CLI. It writes .env, .installer-bootstrap.json and .configured.
+php -S 127.0.0.1:8099 -t /www/wwwroot/my.coinki.org    # then POST the wizard fields
+chmod 600 .env .installer-bootstrap.json .configured
+
+# --- Phase D: the installer engine (app + crypto profile) ----------------------
+ARBITRADE_FRESH_INSTALL=1 node installer/run-install.mjs --fresh-install --profile=app-crypto
+
+# --- Phase E: run the app under PM2 -------------------------------------------
+pm2 start "pnpm start" --name coinki-portal
+pm2 save
+pm2 startup systemd -u root --hp /root     # enabled; survives reboot
+
+# --- Phase F: Nginx reverse proxy + lock the doors -----------------------------
+# (see §10 Phase 7 and §11 Phase 8). Proxy / → http://127.0.0.1:3000 and deny
+# /installer/ and dotfiles, then: nginx -t && nginx -s reload
+
+# --- Phase G: verify -----------------------------------------------------------
+pnpm installer:verify         # 151 passed, 0 failed
+pnpm installer:diagnose       # 0 failed, 0 warnings — READY
+pnpm installer:verify-workers #  4 passed, 0 failed — READY
+pnpm installer:runtime        # start wrapper OK, local /api/health OK
+curl -fsS https://my.coinki.org/api/health     # {"status":"ok"}
+```
+
+### 22.3 Verification results (as observed)
+
+```text
+installer:verify        151 passed, 0 failed, 2 manual checks/warnings  → READY WITH WARNINGS
+installer:diagnose      Checks failed: 0; warnings: 0                    → READY
+installer:verify-workers 4 passed, 0 failed                             → READY
+installer:runtime       start wrapper OK; local /api/health status=ok
+vitest (installer suite) 41 files / 276 tests passed
+```
+
+Public checks through Cloudflare:
+
+```text
+https://my.coinki.org/                 → 200 (the application)
+https://my.coinki.org/api/health       → {"status":"ok"}
+https://my.coinki.org/.env             → 404
+https://my.coinki.org/installer/       → 404
+https://my.coinki.org/installer/index.php → 404
+https://my.coinki.org/.git/config      → 404
+https://my.coinki.org/package.json     → 200, Content-Type: text/html  (SPA shell, not the file)
+```
+
+### 22.4 Code defects found during this install (both fixed and pushed to `main`)
+
+A real deployment is the best test. Two genuine defects surfaced and were fixed,
+tested, and pushed:
+
+1. **`pnpm start` did not load `.env` before its migration phases.**
+   `scripts/start-with-diagnostics.mjs` spawns `scripts/guarded-main-migrate.mjs`
+   (and the schema-repair phases) before launching the server, and those phases read
+   `process.env.DATABASE_URL`. Nothing loaded `.env`, so a fresh install crash-looped
+   with `[main-migrate] ERROR: DATABASE_URL is required.` **Fix:** import
+   `dotenv/config` at the very top of `start-with-diagnostics.mjs` so the packaged
+   `pnpm start` command behaves correctly without the shell exporting anything
+   (commit `8c87f92c`).
+
+2. **`pnpm installer:runtime` failed on every healthy deployment.**
+   `installer/runtime-status.mjs` still asserted the old start command
+   (`NODE_ENV=production node dist/index.js`) while the canonical script is
+   `scripts/start-with-diagnostics.mjs`. `verify-install.mjs` and
+   `diagnose-deployment.mjs` had already been updated; `runtime-status.mjs` was missed
+   because **no test covered it**. **Fix:** point `runtime-status.mjs` at the wrapper
+   and extend the diagnostics-alignment test so all three checks stay in sync
+   (commit `8ab2261b`).
+
+> 🧠 **Lesson for next time:** after any install, run the four verifiers in §22.2
+> Phase G. A script that "passes in CI" can still fail on a real host if no test
+> exercises the exact command you run.
+
+### 22.5 Crypto status of this run
+
+- `CRYPTO_DEPOSIT_BTC_API=https://mempool.space` — **set**.
+- `CRYPTO_DEPOSIT_ALCHEMY_URL=https://eth-mainnet.g.alchemy.com/v2/<key>` — **set**.
+- `CRYPTO_DEPOSIT_XPUB_FILE=.crypto-deposit/xpub.json` — **path set, file not yet
+  imported**. The owner is performing the **offline key ceremony** (§13.1): generating
+  the seed on an offline machine, storing it on paper in two locations, and importing
+  only the watch-only bundle. Until that import, the deposit watcher stays **idle** —
+  which is the correct, safe state and does not affect the rest of the app.
+
+### 22.6 Known outstanding item: `www`
+
+`my.coinki.org` resolves and serves correctly. **`www.my.coinki.org` had no DNS record
+at install time** (`NXDOMAIN`), so `https://www.my.coinki.org` did not resolve. To
+enable it: add an A record (or CNAME to `my.coinki.org`) for `www`, re-issue the SSL
+certificate with `www.my.coinki.org` added to the site, and reload Nginx (§3.2).
 
 ---
 
